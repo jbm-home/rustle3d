@@ -13,7 +13,38 @@ mollifier for near-parallel edges); our own XPBD solver
 
 ## Status (2026-11-30, M45)
 
-Proposed. Not started.
+**Stopped at the go/no-go gate** (Plan, step 1). The CPU prototype is
+kept aside, not merged (a local git stash, "M45 OGC self-contact
+prototype"). What it showed:
+
+- Scenes A and B pass. A strip folded in two rests with its layers 3 mm
+  apart; particle spheres give 8 mm. A ribbon falling in a pile has no
+  crossing; particle spheres give 118 to 146. Nothing is held at rest.
+- Our drapes do not start untangled. Pieces are placed overlapping where
+  they will be sewn: an A-line skirt starts with 418 crossings, all
+  within 8 cm of a seam along the cloth. Held by their bounds from the
+  start, seams stayed 3 to 15 cm open. With the bounds only after the
+  sewing ramp (0.6 s), seams close and nothing goes into the body. But
+  the crossings made while sewing stay: 76 on the T-shirt, 473 on the
+  hoodie.
+- The cost is the deal-breaker. On the CPU, a T-shirt takes 1.33 times
+  as long per frame (40 against 30 ms after sewing). The hoodie came apart:
+  27 m/s while sewing, then 163 vertices held for good and a detection
+  every substep. The GPU's cost (per dispatch, physics.md §7) would grow
+  the same way, too much for mid-range PCs.
+- Lessons kept for a next attempt:
+  - contacts must be kept within the query distance, not only within
+    `r` (a pair just outside at a detection otherwise ends at zero
+    distance, frozen);
+  - the self contacts must be solved after the grab;
+  - edge pairs need hash cells of both half-lengths plus the query
+    (narrower ones missed pairs and cloth crossed);
+  - cloth resting on the body must hold for the cloth over it (shock
+    propagation), or it is held inside the body.
+
+A next attempt needs a drape that starts without overlaps (pieces placed
+apart, sewn without crossing). That is its own piece of work: see
+physics.md §5, "Crossings after sewing".
 
 ## User story
 As a designer, when my skirt folds, a pleat closes or a sleeve lies on the

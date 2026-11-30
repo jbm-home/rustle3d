@@ -758,7 +758,17 @@ one and the inseam swept through the gap.
   folds look slightly puffy; it costs ≈ 1 ms per frame on the skirt.
 - **Later**: point–triangle contacts within a garment too (they hold
   layers of different garments since M19, see Several garments), and
-  edge–edge contacts [6].
+  edge–edge contacts [6]. Tried with Offset Geometric Contact (Chen et
+  al. 2025) and per-vertex displacement bounds (Wu et al. 2020) in M45;
+  stopped at its gate (spec 39, Status, with the numbers and lessons).
+- **Crossings after sewing** (found 2026-11-30, M45): the drape places
+  pieces overlapping where they will be sewn (an A-line skirt starts
+  with 418 edge–triangle crossings within a garment, all within 8 cm of
+  a seam along the cloth). Some are not undone by the sewing. After 2 s
+  the T-shirt still has 56 crossings, the joggers 269 and the hoodie 407
+  (up to 49 cm from a seam), with today's particle repulsion. They are
+  mostly small and hidden, but any contact model that keeps cloth from
+  crossing (spec 39) needs a start without them.
 
 ### Objects: weightless, stuffed (M46)
 

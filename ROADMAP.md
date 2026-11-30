@@ -55,7 +55,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M42b | Photo scene ✅ (2026-11-26) | The light's turn and brightness and the lens are set while the 3D view shows the photo as it will be; the scene is saved with the project |
 | M43 | Fabric relief: normal and roughness maps | A denim's weave and a satin's sheen show in the 3D view and the photo |
 | M44 | Fabric presets from open measurements | Presets whose weights and thicknesses come from a published dataset, each value with its source |
-| M45 | Self-collision by contacts | A folded skirt's layers lie on each other, without the puffy ~8 mm gap |
+| M45 | Self-collision by contacts ⏸ (stopped at its gate 2026-11-30, spec 39) | A folded skirt's layers lie on each other, without the puffy ~8 mm gap |
 | M46 | Objects: projects without a body ✅ (2026-11-28) | A cushion drapes round and smooth, stuffed; a tote bag as an object hangs flat, without folds |
 | M47 | The body at creation: size, silhouette, height ✅ (2026-11-28) | A project made for a women's 38 pear shape, 1.60 m; its size range starts around its own size |
 | M48 | Sizes and units of the user's region ✅ 2026-11-28 (step 1: sizes, body measurements; step 2: every length) | A user in the US sees a 6 for the 38 and measurements in inches; every length of the app follows (step 2) |
@@ -95,8 +95,10 @@ moves to Linux.
   no-crossing guarantee, instead of the particle spheres whose layers
   stay up to ~8 mm apart (physics.md §5), on the CPU and the GPU.
   Reimplemented from the paper. Spec 39 (2026-11-30): within a garment
-  only, kept on XPBD, a CPU prototype as go/no-go gate (else a VBD
-  milestone).
+  only, kept on XPBD, a CPU prototype as go/no-go gate. **Stopped at the
+  gate** (spec 39, Status): fine on sheets, but our drapes start with
+  pieces overlapping where they are sewn, and the cost on garments was
+  too high for mid-range PCs. Needs a drape that starts untangled first.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
