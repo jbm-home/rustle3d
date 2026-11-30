@@ -94,7 +94,9 @@ moves to Linux.
   et al., SIGGRAPH 2025): point–triangle and edge–edge contacts with a
   no-crossing guarantee, instead of the particle spheres whose layers
   stay up to ~8 mm apart (physics.md §5), on the CPU and the GPU.
-  Reimplemented from the paper.
+  Reimplemented from the paper. Spec 39 (2026-11-30): within a garment
+  only, kept on XPBD, a CPU prototype as go/no-go gate (else a VBD
+  milestone).
 
 ## Test report 2026-11-24 (open points: to take up next)
 

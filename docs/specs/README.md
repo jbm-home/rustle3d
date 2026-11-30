@@ -48,3 +48,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 36 | [Objects: projects without a body](36-objects.md) | M46 |
 | 37 | [The body at creation: size, silhouette and height](37-body-at-creation.md) | M47 |
 | 38 | [Sizes and units of the user's region](38-region.md) | M48 |
+| 39 | [Self-collision by contacts](39-self-collision.md) | M45 |
