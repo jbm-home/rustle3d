@@ -17,6 +17,9 @@ pub struct Mesh {
     /// Texture coordinates on the surface's print (spec 25), one per
     /// position; empty without a print.
     pub uvs: Vec<[f32; 2]>,
+    /// Texture coordinates on the surface's relief (spec 40), one per
+    /// position; empty without a relief.
+    pub relief_uvs: Vec<[f32; 2]>,
 }
 
 impl Mesh {
@@ -87,8 +90,7 @@ mod tests {
             positions: vec![Vec3::ZERO, Vec3::X, Vec3::new(1.0, 0.0, -1.0), -Vec3::Z],
             normals: Vec::new(),
             indices: vec![0, 1, 2, 0, 2, 3],
-            colors: Vec::new(),
-            uvs: Vec::new(),
+            ..Default::default()
         };
         quad.recompute_normals();
         assert!(quad.normals.iter().all(|n| (*n - Vec3::Y).length() < 1e-6));

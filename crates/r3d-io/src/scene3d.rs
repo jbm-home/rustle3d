@@ -12,6 +12,9 @@ pub struct Mesh3d {
     /// one, `v` pointing down the image, so a texture repeats at a fixed
     /// size on every piece and follows the grain.
     pub uvs: Vec<[f32; 2]>,
+    /// Texture coordinates on the material's relief (spec 40), one per
+    /// position, or none: in repeats of the relief along the grain.
+    pub relief_uvs: Vec<[f32; 2]>,
     /// Triangle corners, counter-clockwise seen from outside.
     pub indices: Vec<u32>,
     /// Index into [`Scene3d::materials`].
@@ -28,13 +31,27 @@ pub struct Material3d {
     pub sheen: f32,
     /// How spread the sheen is, 0–1.
     pub sheen_roughness: f32,
-    /// Microfacet roughness, 0–1.
+    /// Microfacet roughness, 0–1 (with a relief's roughness map, what
+    /// multiplies it).
     pub roughness: f32,
     /// Cloth is a single layer seen from both sides.
     pub double_sided: bool,
     /// The print, drawn over the whole surface (the colour above is then
     /// its average, for the sheen's tint).
     pub texture: Option<Image3d>,
+    /// The fabric's relief, at the meshes' relief coordinates.
+    pub relief: Option<Relief3d>,
+}
+
+/// A fabric's relief: a normal map and a roughness map.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Relief3d {
+    /// Tangent space, glTF's convention (green toward the image's top).
+    pub normal: Option<Image3d>,
+    /// Roughness in green.
+    pub roughness: Option<Image3d>,
+    /// How much the normal map bends the normal (glTF's `scale`).
+    pub strength: f32,
 }
 
 /// An image file to embed or write beside a 3D export.

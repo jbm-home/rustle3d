@@ -4759,6 +4759,188 @@ Take the print off the garment: back to its plain colour. The image file, if any
 
 </details>
 
+### `garment.set_relief`
+
+Give the garment's fabric a relief of its own: a built-in weave (plain, twill, satin, knit, drawn at a real thread count) or the user's normal and/or roughness maps (PNG/JPEG in the project folder; `r3d texture` copies one in). The relief lies along each piece's grainline (`width_mm` × `height_mm` per repeat) and bends the light in the 3D view, photos and the glTF export; `strength` 0 makes the fabric smooth. Without one, a garment shows its fabric's own weave (garment.remove_relief goes back to it).
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "ReliefImages": {
+      "additionalProperties": false,
+      "description": "A relief's own images: at least one of them.",
+      "properties": {
+        "normal": {
+          "description": "A tangent-space normal map in glTF's convention (red to the\nimage's right, green to its top), PNG or JPEG.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "roughness": {
+          "description": "A roughness map: its green channel is the roughness (a grey image,\nor a glTF metallic-roughness image), PNG or JPEG.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "ReliefSource": {
+      "description": "Where a relief's maps come from.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A weave drawn by our code.",
+          "properties": {
+            "weave": {
+              "$ref": "#/$defs/Weave"
+            }
+          },
+          "required": [
+            "weave"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The user's maps, files relative to the project folder.",
+          "properties": {
+            "images": {
+              "$ref": "#/$defs/ReliefImages"
+            }
+          },
+          "required": [
+            "images"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Weave": {
+      "description": "The weaves drawn by [`weave`].",
+      "oneOf": [
+        {
+          "const": "plain",
+          "description": "Each thread over one, under one (poplin, canvas).",
+          "type": "string"
+        },
+        {
+          "const": "twill",
+          "description": "The warp over three wefts and under one, a step further each row:\ndiagonal ribs (denim, gabardine).",
+          "type": "string"
+        },
+        {
+          "const": "satin",
+          "description": "The warp over four and under one, binding points spread: long\nsmooth floats along the grain (satin).",
+          "type": "string"
+        },
+        {
+          "const": "knit",
+          "description": "The face of a jersey: columns of V-shaped loops along the grain.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Give the garment's fabric a relief of its own (spec 40).",
+  "properties": {
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Defaults to the project's garment."
+    },
+    "height_mm": {
+      "description": "Height of one repeat along the grain (mm, 0.1–5000); omitted: the\nimage's proportions, or the weave's own.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "relief": {
+      "$ref": "#/$defs/ReliefSource",
+      "description": "`{\"weave\": \"plain\" | \"twill\" | \"satin\" | \"knit\"}`, or `{\"images\":\n{\"normal\": \"textures/n.png\", \"roughness\": \"textures/r.png\"}}` (at\nleast one): PNG or JPEG files in the project folder, the normal\nmap in glTF's convention (green toward the image's top), the\nroughness in the green channel."
+    },
+    "strength": {
+      "default": 1.0,
+      "description": "0 (smooth) to 2; default 1, as drawn.",
+      "format": "double",
+      "type": "number"
+    },
+    "width_mm": {
+      "description": "Width of one repeat across the grain (mm, 0.1–5000); omitted: the\nweave's usual one (plain 0.7, twill 1.8, satin 0.75, knit 0.7).\nRequired for images.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "relief"
+  ],
+  "title": "GarmentSetRelief",
+  "type": "object"
+}
+```
+
+</details>
+
+### `garment.remove_relief`
+
+Take the garment's own relief off: it shows its fabric's usual weave again (cotton plain, denim and wool twill, silk satin, jersey knit). Image files stay in the project folder.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Back to the fabric's own relief.",
+  "properties": {
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Defaults to the project's garment."
+    }
+  },
+  "title": "GarmentRemoveRelief",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `panel.set_print_placement`
 
 Shift (mm) and turn (degrees) the garment's print on one piece, e.g. to centre a motif on a front or match stripes across a seam. Zero for both lays the print as on every other piece.
@@ -7354,7 +7536,7 @@ Read-only. Lengths in mm, areas in mm², rounded to 0.001.
 
 ### `project.summary`
 
-Project name, display unit, the garments (fabric, colour, notes, print), the size range (names, base, shown; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), entity counts and a summary of every panel.
+Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), entity counts and a summary of every panel.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -8269,7 +8451,7 @@ Export all panels as a PDF at 1:1 scale, tiled on A4/Letter pages (labelled A1, 
 
 ### `export.gltf`
 
-Export the draped garment as glTF 2.0 binary (GLB): one named node and mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline (in repeats of the garment's print, embedded as its base colour texture; 1 unit = 1 m of fabric without one), the fabric as a PBR material with KHR_materials_sheen; the avatar too if asked. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written path.
+Export the draped garment as glTF 2.0 binary (GLB): one named node and mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline (in repeats of the garment's print, embedded as its base colour texture; 1 unit = 1 m of fabric without one), the fabric as a PBR material with KHR_materials_sheen and its relief (a normal and a metallic-roughness texture on TEXCOORD_1, in repeats of the relief along the grain); the avatar too if asked. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written path.
 
 <details><summary>Parameters (JSON schema)</summary>
 

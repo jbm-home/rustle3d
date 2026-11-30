@@ -13,8 +13,9 @@ use flutter_rust_bridge::frb;
 use r3d_commands::actions::AvatarMotion;
 use r3d_commands::drape::{self, Animation, ClothAt, ClothMarks, Drape, Form};
 use r3d_commands::fit::{self, FitMap, Probe};
-use r3d_commands::prints::{PrintImage, Prints, aspect_of, piece_uvs};
+use r3d_commands::prints::{Looks, Prints, aspect_of, piece_uvs};
 use r3d_commands::production;
+use r3d_commands::reliefs::{self, Reliefs};
 use r3d_commands::{Progress, Script, Status, Step, Workspace};
 use r3d_sim::{CpuSolver, SimScene, Solver};
 use r3d_sim_gpu::{GpuContext, GpuSolver};
@@ -145,16 +146,15 @@ fn piece_meshes(
     cloth: &ClothAt,
     paint: Option<&[[f32; 4]]>,
     project: &r3d_core::Project,
-    prints: &HashMap<r3d_core::GarmentId, Arc<PrintImage>>,
+    looks: &Looks,
 ) -> Vec<ClothPiece> {
     drape
         .pieces
         .iter()
         .filter_map(|piece| {
-            let print = project
-                .panel(piece.panel)
-                .and_then(|p| prints.get(&p.garment))
-                .cloned();
+            let garment = project.panel(piece.panel).map(|p| p.garment);
+            let print = garment.and_then(|g| looks.prints.get(&g)).cloned();
+            let relief = garment.and_then(|g| looks.reliefs.get(&g)).cloned();
             let mesh = Mesh {
                 positions: cloth.positions.get(piece.particles.clone())?.to_vec(),
                 normals: cloth.normals.get(piece.particles.clone())?.to_vec(),
@@ -164,7 +164,21 @@ fn piece_meshes(
                     .map(<[_]>::to_vec)
                     .unwrap_or_default(),
                 uvs: match print {
-                    Some(_) => piece_uvs(project, drape, piece, aspect_of(project, prints, piece)),
+                    Some(_) => piece_uvs(
+                        project,
+                        drape,
+                        piece,
+                        aspect_of(project, &looks.prints, piece),
+                    ),
+                    None => Vec::new(),
+                },
+                relief_uvs: match relief {
+                    Some(_) => reliefs::piece_uvs(
+                        project,
+                        drape,
+                        piece,
+                        reliefs::aspect_of(project, &looks.reliefs, piece),
+                    ),
                     None => Vec::new(),
                 },
             };
@@ -172,6 +186,7 @@ fn piece_meshes(
                 panel: piece.panel,
                 mesh,
                 print,
+                relief,
             })
         })
         .collect()
@@ -646,6 +661,8 @@ pub struct Engine {
     tape: Mutex<Option<Vec<(glam::Vec3, glam::Vec3)>>>,
     /// The garments' prints, drawn or read once.
     prints: Mutex<Prints>,
+    /// The garments' reliefs, drawn or read once.
+    reliefs: Mutex<Reliefs>,
 }
 
 /// An arrangement point of the imported body as drawn in a 3D view.
@@ -778,6 +795,7 @@ impl Engine {
             fit_map: Mutex::new(None),
             tape: Mutex::new(None),
             prints: Mutex::new(Prints::default()),
+            reliefs: Mutex::new(Reliefs::default()),
         })
     }
 
@@ -1372,8 +1390,8 @@ impl Engine {
                     let body = surface
                         .as_deref()
                         .zip(form.as_deref().map(|f| &f.triangles[..]));
-                    let prints = self.prints_of(project, ws.dir())?;
-                    let scene = drape::scene3d(project, drape, &positions, body, &prints);
+                    let looks = self.looks_of(project, ws.dir())?;
+                    let scene = drape::scene3d(project, drape, &positions, body, &looks);
                     if format == ExportFormat::Glb {
                         r3d_io::gltf::to_glb(&scene)
                     } else {
@@ -1452,7 +1470,7 @@ impl Engine {
                     _ => start,
                 };
                 let animation = self.animation.lock().map_err(|_| poisoned())?.clone();
-                let prints = self.prints_of(project, ws.dir())?;
+                let prints = self.looks_of(project, ws.dir())?.prints;
                 let motions = captured_motions(&ws);
                 let dressed = Dressed {
                     project,
@@ -1623,7 +1641,7 @@ impl Engine {
     fn dressed_now(&self) -> Result<(r3d_core::Project, crate::techpack::Dressed), ApiError> {
         let ws = self.workspace()?;
         let project = ws.session().project().clone();
-        let prints = self.prints_of(&project, ws.dir())?;
+        let looks = self.looks_of(&project, ws.dir())?;
         drop(ws);
         // Locks in the engine's usual order: the simulation before the
         // cloth.
@@ -1645,7 +1663,7 @@ impl Engine {
             _ => start,
         };
         let at = ClothAt::new(drape, &positions);
-        let cloth_meshes = piece_meshes(drape, &at, None, &project, &prints)
+        let cloth_meshes = piece_meshes(drape, &at, None, &project, &looks)
             .into_iter()
             .map(|piece| {
                 let material = piece.material(&project);
@@ -1668,10 +1686,8 @@ impl Engine {
         let body = form.as_deref().map(|f| {
             let mut mesh = Mesh {
                 positions: f.posed(animation.as_ref(), time),
-                normals: Vec::new(),
                 indices: f.triangles.iter().flatten().copied().collect(),
-                colors: Vec::new(),
-                uvs: Vec::new(),
+                ..Default::default()
             };
             mesh.recompute_normals();
             mesh
@@ -1933,7 +1949,7 @@ impl Engine {
                     .rgb();
                 r3d_core::print::builtin(kind, rgb)
             }
-            None => match self.prints_of(project, ws.dir())?.get(&id) {
+            None => match self.looks_of(project, ws.dir())?.prints.get(&id) {
                 Some(print) => (*print.texture).clone(),
                 None => return Ok(Vec::new()),
             },
@@ -2088,7 +2104,7 @@ impl Engine {
         let g = slot
             .as_mut()
             .ok_or_else(|| ApiError::new("no_view", "no view attached"))?;
-        let prints = self.prints_of(project, ws.dir())?;
+        let looks = self.looks_of(project, ws.dir())?;
         let kind = g
             .views
             .get(&view)
@@ -2097,7 +2113,7 @@ impl Engine {
         if kind == ViewKind::Garment {
             self.refresh_avatar(g, project)?;
         }
-        let key = self.frame_key(g, view, &ws, selected.clone(), edges.clone(), &prints)?;
+        let key = self.frame_key(g, view, &ws, selected.clone(), edges.clone(), &looks)?;
         let theme = g.theme;
         let v = g
             .views
@@ -2113,7 +2129,7 @@ impl Engine {
         };
         match v.kind {
             ViewKind::Board => {
-                let prints = crate::cloth::board_prints(&prints);
+                let prints = crate::cloth::board_prints(&looks.prints);
                 let scene = self
                     .board_scene(project, &selected)
                     .with_selected_edges(&edges)
@@ -2140,7 +2156,7 @@ impl Engine {
                 } else {
                     drop(photo);
                     let revision = ws.session().revision();
-                    self.render_garment(g, project, revision, &prints, &selected, view)?;
+                    self.render_garment(g, project, revision, &looks, &selected, view)?;
                 }
             }
         }
@@ -2186,7 +2202,7 @@ impl Engine {
         ws: &Workspace,
         selected: Vec<PanelId>,
         edges: Vec<EdgeId>,
-        prints: &HashMap<r3d_core::GarmentId, Arc<PrintImage>>,
+        looks: &Looks,
     ) -> Result<Option<FrameKey>, ApiError> {
         let Some(v) = g.views.get(&view) else {
             return Ok(None);
@@ -2217,8 +2233,14 @@ impl Engine {
                 }
             }
         };
-        let mut prints: Vec<_> = prints.iter().map(|(id, p)| (*id, p.key)).collect();
+        let mut prints: Vec<_> = looks.prints.iter().map(|(id, p)| (*id, p.key)).collect();
         prints.sort_unstable();
+        let mut reliefs: Vec<_> = looks
+            .reliefs
+            .iter()
+            .map(|(id, r)| (*id, r.image.key))
+            .collect();
+        reliefs.sort_unstable();
         Ok(Some(FrameKey {
             revision: ws.session().revision(),
             size: (v.width, v.height),
@@ -2226,6 +2248,7 @@ impl Engine {
             selected,
             edges,
             prints,
+            reliefs,
             shown,
         }))
     }
@@ -2249,10 +2272,8 @@ impl Engine {
         if let Some(form) = self.form_soon(key)? {
             let mut mesh = Mesh {
                 positions: form.positions.clone(),
-                normals: Vec::new(),
                 indices: form.triangles.iter().flatten().copied().collect(),
-                colors: Vec::new(),
-                uvs: Vec::new(),
+                ..Default::default()
             };
             mesh.recompute_normals();
             // A body of another height (a child's after an adult's) is
@@ -2293,26 +2314,28 @@ impl Engine {
         };
         let mut mesh = Mesh {
             positions: form.posed(Some(&animation), time),
-            normals: Vec::new(),
             indices: form.triangles.iter().flatten().copied().collect(),
-            colors: Vec::new(),
-            uvs: Vec::new(),
+            ..Default::default()
         };
         mesh.recompute_normals();
         Ok(Some(mesh))
     }
 
-    /// The garments' prints (images read from `dir`, the project folder).
-    fn prints_of(
-        &self,
-        project: &r3d_core::Project,
-        dir: &Path,
-    ) -> Result<HashMap<r3d_core::GarmentId, Arc<PrintImage>>, ApiError> {
-        Ok(self
-            .prints
-            .lock()
-            .map_err(|_| poisoned())?
-            .all(project, Some(dir)))
+    /// The garments' prints and reliefs (images read from `dir`, the
+    /// project folder).
+    fn looks_of(&self, project: &r3d_core::Project, dir: &Path) -> Result<Looks, ApiError> {
+        Ok(Looks {
+            prints: self
+                .prints
+                .lock()
+                .map_err(|_| poisoned())?
+                .all(project, Some(dir)),
+            reliefs: self
+                .reliefs
+                .lock()
+                .map_err(|_| poisoned())?
+                .all(project, Some(dir)),
+        })
     }
 
     /// Where `project`'s marks lie on `drape` (the loaded cloth), found
@@ -2340,7 +2363,7 @@ impl Engine {
         g: &mut Graphics,
         project: &r3d_core::Project,
         revision: u64,
-        prints: &HashMap<r3d_core::GarmentId, Arc<PrintImage>>,
+        looks: &Looks,
         selected: &[PanelId],
         view: u32,
     ) -> Result<(), ApiError> {
@@ -2412,7 +2435,7 @@ impl Engine {
             _ => None,
         };
         let pieces = match (cloth.as_ref(), at.as_ref()) {
-            (Some(d), Some(at)) => piece_meshes(d, at, paint.as_deref(), project, prints),
+            (Some(d), Some(at)) => piece_meshes(d, at, paint.as_deref(), project, looks),
             _ => Vec::new(),
         };
         drop(cloth);
@@ -2445,13 +2468,16 @@ impl Engine {
                 mesh: avatar,
                 material: Material::mannequin(&theme),
                 print: None,
+                relief: None,
             });
         }
         for piece in &pieces {
-            let (material, print) = if !piece.mesh.colors.is_empty() {
-                // A fit map: its colours, no sheen nor print over them.
+            let (material, print, relief) = if !piece.mesh.colors.is_empty() {
+                // A fit map: its colours, no sheen, print nor relief over
+                // them.
                 let plain = ClothPiece {
                     print: None,
+                    relief: None,
                     mesh: Mesh::default(),
                     panel: piece.panel,
                 };
@@ -2459,40 +2485,41 @@ impl Engine {
                     sheen_amount: 0.0,
                     ..plain.material(project)
                 };
-                (material, None)
+                (material, None, None)
             } else if selected.contains(&piece.panel) {
                 (
                     piece.material(project).tinted(theme.selection, 0.45),
                     piece.printed(),
+                    piece.relief_map(),
                 )
             } else {
-                (piece.material(project), piece.printed())
+                (piece.material(project), piece.printed(), piece.relief_map())
             };
             draws.push(Draw {
                 mesh: &piece.mesh,
                 material,
                 print,
+                relief,
             });
         }
-        let ink = |base: [f32; 4]| Material {
-            base,
-            sheen: base,
-            sheen_amount: 0.0,
-        };
+        let ink = |base: [f32; 4]| Material::matte(base, base, 0.0);
         draws.extend(lines.iter().map(|mesh| Draw {
             mesh,
             material: ink(theme.panel_line),
             print: None,
+            relief: None,
         }));
         draws.extend(edge_line.iter().chain(&tape).map(|mesh| Draw {
             mesh,
             material: ink(theme.selection),
             print: None,
+            relief: None,
         }));
         draws.extend(trims.iter().map(|(mesh, material)| Draw {
             mesh,
             material: *material,
             print: None,
+            relief: None,
         }));
         g.garment.render(&g.gpu, target, &g.camera, &draws, &theme);
         Ok(())
@@ -2717,7 +2744,7 @@ impl Engine {
     ) -> Result<Subject, ApiError> {
         let project = ws.session().project();
         self.refresh_avatar(g, project)?;
-        let prints = self.prints_of(project, ws.dir())?;
+        let looks = self.looks_of(project, ws.dir())?;
         let published = self
             .sim
             .lock()
@@ -2738,7 +2765,7 @@ impl Engine {
                     &marks.zippers(&at),
                     &marks.stitches(&at),
                 );
-                (piece_meshes(d, &at, None, project, &prints), trims)
+                (piece_meshes(d, &at, None, project, &looks), trims)
             })
             .unwrap_or_default();
         let body = match self.moving_avatar(project, published.time)? {
@@ -2754,7 +2781,12 @@ impl Engine {
                 .into_iter()
                 .map(|p| {
                     let surface = p.surface(project);
-                    (p.mesh, surface, p.print)
+                    crate::photo::PhotoCloth {
+                        mesh: p.mesh,
+                        surface,
+                        print: p.print,
+                        relief: p.relief,
+                    }
                 })
                 .collect(),
             body,

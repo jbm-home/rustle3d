@@ -53,14 +53,14 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M41 | Diagnostic report ✅ (2026-11-26) | An agent marks the faces where a drape goes wrong and reads why: stretch, contacts, seam gaps |
 | M42 | The user's own HDRI ✅ (2026-11-26) | A photo render lit by an environment the user brings (`.hdr`) |
 | M42b | Photo scene ✅ (2026-11-26) | The light's turn and brightness and the lens are set while the 3D view shows the photo as it will be; the scene is saved with the project |
-| M43 | Fabric relief: normal and roughness maps | A denim's weave and a satin's sheen show in the 3D view and the photo |
+| M43 | Fabric relief: normal and roughness maps ✅ (2026-11-30) | A denim's weave and a satin's sheen show in the 3D view and the photo |
 | M44 | Fabric presets from open measurements | Presets whose weights and thicknesses come from a published dataset, each value with its source |
 | M45 | Self-collision by contacts ⏸ (stopped at its gate 2026-11-30, spec 39) | A folded skirt's layers lie on each other, without the puffy ~8 mm gap |
 | M46 | Objects: projects without a body ✅ (2026-11-28) | A cushion drapes round and smooth, stuffed; a tote bag as an object hangs flat, without folds |
 | M47 | The body at creation: size, silhouette, height ✅ (2026-11-28) | A project made for a women's 38 pear shape, 1.60 m; its size range starts around its own size |
 | M48 | Sizes and units of the user's region ✅ 2026-11-28 (step 1: sizes, body measurements; step 2: every length) | A user in the US sees a 6 for the 38 and measurements in inches; every length of the app follows (step 2) |
 
-Next: M43; M16's Linux part when the work
+Next: M44; M16's Linux part when the work
 moves to Linux.
 
 ## Planned milestones (proposed 2026-11-26)
@@ -83,8 +83,10 @@ moves to Linux.
   in the project (schema v28) and used by `render_photo` (spec 35).
 - **M43 — Fabric relief**: normal and roughness maps for fabrics,
   alongside the colour texture (spec 25), in the 3D view, the photo
-  render and the glTF export; a default set under CC0 (e.g. ambientCG,
-  Poly Haven).
+  render and the glTF export. Spec 40 (2026-11-30): the default set is
+  drawn by our code (plain, twill, satin, knit at real thread counts)
+  instead of a downloaded CC0 set; the user's own maps are read too.
+  Done 2026-11-30.
 - **M44 — Fabric presets from open measurements**: weights and
   thicknesses from published fabric datasets (e.g. the MIT Fabric
   Properties Dataset, Bouman et al., ICCV 2013), each value with its
@@ -146,6 +148,10 @@ back through the CPU every frame.
 ## Open points of closed milestones
 
 As noted when each milestone closed; recheck before taking one up.
+
+- **Fabric relief (M43)**: the Relief row not yet clicked by hand in
+  the app; anisotropic highlights for satin; the relief in the OBJ and
+  game-ready exports.
 
 - **Environment lighting (M42, M42b)**: OpenEXR; light bounced off the
   garment onto the floor; the photo scene's panel and its live preview

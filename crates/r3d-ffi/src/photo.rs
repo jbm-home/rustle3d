@@ -93,14 +93,18 @@ struct Shared {
     wanted: Mutex<Option<Look>>,
 }
 
+/// One piece of cloth in a photo: its mesh, surface, print and relief.
+pub(crate) struct PhotoCloth {
+    pub mesh: Mesh,
+    pub surface: Surface,
+    pub print: Option<std::sync::Arc<r3d_commands::prints::PrintImage>>,
+    pub relief: Option<r3d_commands::reliefs::GarmentRelief>,
+}
+
 /// What a photo shows, gathered on the caller's thread.
 pub(crate) struct Subject {
-    /// Each piece with its surface and its print.
-    pub cloth: Vec<(
-        Mesh,
-        Surface,
-        Option<std::sync::Arc<r3d_commands::prints::PrintImage>>,
-    )>,
+    /// Each piece of cloth.
+    pub cloth: Vec<PhotoCloth>,
     /// Trims and stitches, each a mesh in a plain colour.
     pub trims: Vec<(Mesh, Surface)>,
     pub body: Option<Mesh>,
@@ -114,13 +118,14 @@ impl Subject {
         let cloth: Vec<Cloth<'_>> = self
             .cloth
             .iter()
-            .map(|(mesh, surface, print)| Cloth {
-                mesh,
-                surface: *surface,
-                print: print.as_ref().map(|p| r3d_render::Printed {
+            .map(|c| Cloth {
+                mesh: &c.mesh,
+                surface: c.surface,
+                print: c.print.as_ref().map(|p| r3d_render::Printed {
                     key: p.key,
                     texture: &p.texture,
                 }),
+                relief: crate::cloth::relief_map(c.relief.as_ref()),
             })
             .collect();
         let extras: Vec<(&Mesh, Surface)> = self.trims.iter().map(|(m, s)| (m, *s)).collect();

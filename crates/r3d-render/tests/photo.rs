@@ -9,7 +9,7 @@ use r3d_core::{Fabric, Project, Texture};
 use r3d_render::photo::{
     self, Cloth, Environment, Lighting, PhotoRenderer, PhotoScene, Quality, Settings, Surface,
 };
-use r3d_render::{Gpu, Mesh, OrbitCamera, Printed, RenderError};
+use r3d_render::{Gpu, Mesh, OrbitCamera, Printed, ReliefMap, RenderError};
 
 fn gpu() -> Option<Gpu> {
     Gpu::headless().ok()
@@ -59,15 +59,22 @@ fn skirt_scene(fabric: Fabric) -> PhotoScene {
 
 /// The same, the skirt in `print` (2 cm repeats) if given.
 fn skirt_scene_printed(fabric: Fabric, print: Option<&Texture>) -> PhotoScene {
+    skirt_scene_with(fabric, print, None)
+}
+
+/// The same, with the fabric's `relief` map if given.
+fn skirt_scene_with(
+    fabric: Fabric,
+    print: Option<&Texture>,
+    relief: Option<&Texture>,
+) -> PhotoScene {
     let model = BodyModel::builtin().unwrap();
     let body = r3d_avatar::presets::builtin()[2].body; // Women M
     let fitted = fit(&model, &body);
     let mut avatar = Mesh {
         positions: fitted_positions(&model, &fitted),
-        normals: Vec::new(),
         indices: model.triangles().iter().flatten().copied().collect(),
-        colors: Vec::new(),
-        uvs: Vec::new(),
+        ..Default::default()
     };
     avatar.recompute_normals();
     let mut session = Session::new(Project::new("t"));
@@ -93,10 +100,10 @@ fn skirt_scene_printed(fabric: Fabric, print: Option<&Texture>) -> PhotoScene {
                     .iter()
                     .map(|q| q.position)
                     .collect(),
-                normals: Vec::new(),
                 indices: p.indices.clone(),
-                colors: Vec::new(),
                 uvs: r3d_commands::prints::piece_uvs(session.project(), &built, p, 1.0),
+                relief_uvs: r3d_commands::reliefs::piece_uvs(session.project(), &built, p, 1.0),
+                ..Default::default()
             };
             m.recompute_normals();
             m
@@ -109,6 +116,12 @@ fn skirt_scene_printed(fabric: Fabric, print: Option<&Texture>) -> PhotoScene {
             mesh,
             surface,
             print: print.map(|texture| Printed { key: 1, texture }),
+            relief: relief.map(|texture| ReliefMap {
+                key: 2,
+                texture,
+                strength: 1.0,
+                roughness: fabric.look().roughness,
+            }),
         })
         .collect();
     PhotoScene::new(&cloth, &[], Some(&avatar))
@@ -374,10 +387,8 @@ fn the_floor_catches_shadows_and_shows_the_environment() {
         positions: [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
             .map(|(x, z)| glam::Vec3::new(x, 0.3, z))
             .to_vec(),
-        normals: Vec::new(),
         indices: vec![0, 2, 1, 0, 3, 2],
-        colors: Vec::new(),
-        uvs: Vec::new(),
+        ..Default::default()
     };
     let surface = Surface::fabric(Fabric::Cotton, Some("#808080"));
     let colour = [1.0, 0.5, 0.25];
@@ -432,4 +443,34 @@ fn oversized_photos_are_refused() {
     assert!(
         PhotoRenderer::new(&gpu, &scene, &OrbitCamera::default(), settings, 3840, 2160).is_ok()
     );
+}
+
+#[test]
+fn a_close_up_shows_the_denim_weave() {
+    let Some(gpu) = gpu() else { return };
+    let twill = r3d_core::relief::weave(r3d_core::Weave::Twill);
+    // A few centimetres of the skirt's front, at the hips.
+    let camera = OrbitCamera {
+        target: glam::Vec3::new(0.0, 0.85, 0.0),
+        distance: 0.3,
+        ..OrbitCamera::facing(0.0)
+    };
+    let settings = Settings::new(Quality::Quick, Lighting::Studio);
+    let shoot = |relief: Option<&Texture>, name: &str| {
+        let scene = skirt_scene_with(Fabric::Denim, None, relief);
+        let png = photo::render_png(&gpu, &scene, &camera, settings, 320, 240).unwrap();
+        keep(name, &png);
+        pixels(&png)
+    };
+    let (w, _, smooth) = shoot(None, "photo-denim-smooth.png");
+    let (_, _, woven) = shoot(Some(&twill), "photo-denim-twill.png");
+    // The ribs shade the cloth pixel to pixel; the brightness stays.
+    assert!(
+        roughness(w, &woven) > 1.5 * roughness(w, &smooth),
+        "{} vs {}",
+        roughness(w, &woven),
+        roughness(w, &smooth)
+    );
+    let (a, b) = (mean_luma(&woven), mean_luma(&smooth));
+    assert!((a - b).abs() < 0.25 * b, "{a} vs {b}");
 }

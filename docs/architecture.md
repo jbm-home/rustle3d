@@ -1,6 +1,6 @@
 # Rustle3D architecture
 
-Status: living document, last updated 2026-11-28 (objects; body sizes).
+Status: living document, last updated 2026-11-30 (fabric relief).
 
 Every choice here is the **current best guess**, not a rule. Each one says
 why it was made and what was considered, so it can be challenged and changed
@@ -91,7 +91,7 @@ Changes to the split suggested in the brief:
 ```
 Project                                        (✓ = implemented in M1)
  ├─ name, display_unit, next_id                ✓
- ├─ garments: IdMap<GarmentId, Garment>        ✓ (fabric, colour, layer; M30: fabric details, weight/width/price, notes; M21: print)
+ ├─ garments: IdMap<GarmentId, Garment>        ✓ (fabric, colour, layer; M30: fabric details, weight/width/price, notes; M21: print; M43: relief)
  ├─ panels: IdMap<PanelId, Panel>              ✓ (name, garment, contour, grain angle)
  │    Panel { name, contour: Vec<EdgeId>, internal_lines, notches,
  │            symmetry: Option<SymmetryLink>, material: MaterialId,
@@ -176,7 +176,7 @@ MySkirt.r3d/
  ├─ project.json        the document (pretty-printed, stable key order)
  ├─ avatars/            imported avatar meshes (copied in, referenced relatively; spec 27)
  ├─ imports/            pattern files imported (DXF, SVG, PDF), kept as given
- ├─ textures/           print images the user added (PNG, JPEG; spec 25)
+ ├─ textures/           print and relief images the user added (PNG, JPEG; specs 25, 40)
  ├─ exports/            default output location for OBJ/glTF/SVG/PDF/PNG
  └─ .r3d-cache/         derived data (SDF grids, meshes); safe to delete, git-ignored
 ```
@@ -663,3 +663,4 @@ code stays **i18n-ready** for more:
 | 2026-11-27 | Shirring rows are marked (`Elastic::shirring`, schema v29) and settled after every step like constraints and trims (`settle_shirring`): a row's line is clipped again to its piece along its own straight line, or removed with its elastic; `elastic.remove` takes a row's line with it when nothing else uses it. `MeshError::LineOutside` carries the line's index so the drape reports `CommandError::LineOutside` (`line_outside`, the line's ID) instead of an internal error | Agents (and the app) moved points under shirring and got an internal error from `simulate`: the rows were plain lines that kept their old ends. Marking the rows keeps the document as it was (lines and elastics, each listed and edited as before) instead of a new derived detail kind every consumer of elastics would have to learn; other lines have no rule to follow the outline, so the drape names them for the user to fix |
 | 2026-11-28 | M46: a project can make an object (`Project::object`, `r3d_core::ObjectSetup`, schema v30, `object.set`/`object.clear`), exclusive of the avatar (integrity); its scene is weightless (`SimScene::weightless`, no ground) with a stuffing pressure on cloth closed all around (`SimScene::pressure`, `Model::inflated`, the GPU kernel `inflate`); weightless cloth moves 30 times heavier, damped 5/s, and its rigid motion is taken off every frame (`solver::Drift`: exact on the CPU, from the frame read back on the GPU, applied at the first substep's `predict`) | A flag on the document rather than "no avatar" because projects without a body already existed (`avatar.remove`) and drape under gravity; agents read the kind from `project.summary`. Weight and floor are the only changes the solver needed; the heavier cloth and the drift filter answer what weightlessness exposed (flutter under pressure, rounding drift: physics.md, Objects) without touching garment drapes, whose bit-sensitive tests stay unchanged |
 | 2026-11-28 | M47: size charts know their bodies' sizes (`SizeChart::of`, `nearest`: an adult's by the bust then waist and hips) and shape them (`Silhouette`, `SizeChart::body`); `avatar.size_body`, `avatar.get`'s `size`, `grading.charts`' `silhouettes` and `nearest`; the app's new-project window builds the body from them (`body_picker.dart`) and works out a template's sizes in the background | One place for the link between measurements and sizes, used by the app, agents and the size range's defaults; computing it in Dart would duplicate the charts. The women's chart middle (44) was the size range's default whatever the body |
+| 2026-11-30 | M43: a garment's relief (`Garment::relief`, schema v31; none: its fabric's weave, `Fabric::relief`), commands `garment.set_relief`/`garment.remove_relief`, `r3d relief`; the built-in weaves are drawn by our code (`r3d_core::relief::weave`) instead of a downloaded CC0 set; a second set of texture coordinates along the grain (`Mesh::relief_uvs`, glTF `TEXCOORD_1`); prints and reliefs travel together as `r3d_commands::prints::Looks`; the 3D view gains a GGX specular lobe from its key light (`Material::roughness`, `specular`; `Material::matte` for trims, lines and the avatar) | A weave is a few threads crossing: drawn as a height field it is exact at any thread count, along the grain, with no download, asset weight or licence to track; a photographed set has its own scale and grain. The relief has its own frame because threads follow the grain whatever the print's angle or a piece's turn of it. Without a specular term the 3D view could not show a satin's sheen nor a roughness map |

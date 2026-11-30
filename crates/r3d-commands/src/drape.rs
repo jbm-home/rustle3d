@@ -3216,34 +3216,49 @@ impl Latest {
 
 /// The garment draped at `positions` (one per particle of `drape`), as
 /// meshes to export: one per piece, named after it, with texture
-/// coordinates on its garment's print (`prints`, see
-/// [`crate::prints::Prints`]); the avatar too when `avatar` (its surface
-/// and triangles) is given.
+/// coordinates on its garment's print and relief (`looks`, see
+/// [`crate::prints::Prints`] and [`crate::reliefs::Reliefs`]); the avatar
+/// too when `avatar` (its surface and triangles) is given.
 pub fn scene3d(
     project: &Project,
     drape: &Drape,
     positions: &[Vec3],
     avatar: Option<(&[Vec3], &[[u32; 3]])>,
-    prints: &std::collections::HashMap<GarmentId, std::sync::Arc<crate::prints::PrintImage>>,
+    looks: &crate::prints::Looks,
 ) -> r3d_io::scene3d::Scene3d {
-    use r3d_io::scene3d::{Image3d, Material3d, Mesh3d, Scene3d};
+    use r3d_io::scene3d::{Image3d, Material3d, Mesh3d, Relief3d, Scene3d};
+    let image = |f: &crate::reliefs::ImageFile| Image3d {
+        bytes: f.bytes.clone(),
+        mime: f.mime,
+    };
     // One material per garment, named after it.
     let garments = project.garments_by_layer();
     let mut materials: Vec<Material3d> = garments
         .iter()
-        .filter_map(|id| Some((project.garments().get(id)?, prints.get(id))))
-        .map(|(g, print)| {
+        .filter_map(|id| {
+            Some((
+                project.garments().get(id)?,
+                looks.prints.get(id),
+                looks.reliefs.get(id),
+            ))
+        })
+        .map(|(g, print, relief)| {
             let look = g.fabric.look();
             Material3d {
                 name: g.name.clone(),
                 rgb: print.map_or(g.rgb(), |p| p.mean_rgb),
                 sheen: look.sheen,
                 sheen_roughness: look.sheen_roughness,
-                roughness: look.roughness,
+                roughness: relief.map_or(look.roughness, |r| r.roughness_factor),
                 double_sided: true,
                 texture: print.map(|p| Image3d {
                     bytes: p.file.clone(),
                     mime: p.mime,
+                }),
+                relief: relief.map(|r| Relief3d {
+                    normal: r.image.normal.as_ref().map(image),
+                    roughness: r.image.roughness.as_ref().map(image),
+                    strength: r.strength,
                 }),
             }
         })
@@ -3263,8 +3278,20 @@ pub fn scene3d(
                     project,
                     drape,
                     piece,
-                    crate::prints::aspect_of(project, prints, piece),
+                    crate::prints::aspect_of(project, &looks.prints, piece),
                 ),
+                relief_uvs: match project
+                    .panel(piece.panel)
+                    .filter(|p| looks.reliefs.contains_key(&p.garment))
+                {
+                    Some(_) => crate::reliefs::piece_uvs(
+                        project,
+                        drape,
+                        piece,
+                        crate::reliefs::aspect_of(project, &looks.reliefs, piece),
+                    ),
+                    None => Vec::new(),
+                },
                 indices: piece.indices.clone(),
                 material: project
                     .panel(piece.panel)
@@ -3283,11 +3310,13 @@ pub fn scene3d(
             roughness: 0.7,
             double_sided: false,
             texture: None,
+            relief: None,
         });
         Mesh3d {
             name: "Avatar".into(),
             positions: surface.iter().map(|p| p.to_array()).collect(),
             uvs: Vec::new(),
+            relief_uvs: Vec::new(),
             indices: triangles.iter().flatten().copied().collect(),
             material: avatar_material,
         }

@@ -18,6 +18,7 @@ use crate::id::{
     PointId, SeamId, ZipperId,
 };
 use crate::print::{Print, PrintPlacement, UvFrame};
+use crate::relief::Relief;
 use crate::trim::{Button, Zipper};
 
 /// Ordered entity map.
@@ -520,6 +521,9 @@ pub struct Garment {
     /// The print on the fabric (M21); none: the plain colour.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub print: Option<Print>,
+    /// The fabric's relief (M43); none: the fabric's own weave.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relief: Option<Relief>,
     /// The Seamly2D/Valentina pattern it was imported from, so it can be
     /// drafted again for other bodies and sizes (spec 28); `None` for a
     /// garment drawn here or from another format.
@@ -677,6 +681,25 @@ impl Garment {
         self.fabric_details
             .weight_gsm
             .unwrap_or(self.fabric.weight_gsm())
+    }
+
+    /// The image files the garment uses (its print's, its relief's),
+    /// relative to the project folder.
+    pub fn image_files(&self) -> Vec<&String> {
+        let print = match self.print.as_ref().map(|p| &p.source) {
+            Some(crate::print::PrintSource::Image(file)) => Some(file),
+            _ => None,
+        };
+        let relief = self.relief.iter().flat_map(|r| match &r.source {
+            crate::relief::ReliefSource::Images(images) => images.paths().collect(),
+            crate::relief::ReliefSource::Weave(_) => Vec::new(),
+        });
+        print.into_iter().chain(relief).collect()
+    }
+
+    /// The relief the garment shows: its own, or its fabric's.
+    pub fn shown_relief(&self) -> Relief {
+        self.relief.clone().unwrap_or_else(|| self.fabric.relief())
     }
 
     /// The garment's colour (sRGB, `0xRRGGBB`): its own if it has a valid
@@ -1041,6 +1064,7 @@ impl Project {
                 fabric_details: FabricDetails::default(),
                 notes: String::new(),
                 print: None,
+                relief: None,
                 source: None,
                 draped: true,
             },
@@ -1275,6 +1299,20 @@ impl Project {
             p.grain_angle_deg + angle + p.print.angle_deg,
             p.print.offset_mm,
             repeat,
+        ))
+    }
+
+    /// The map from `panel`'s pattern (mm) to its relief's texture
+    /// coordinates: the garment's relief along the piece's grainline, in
+    /// repeats (spec 40). `aspect` is the normal map's height over its
+    /// width (for images without a height).
+    pub fn relief_frame(&self, panel: PanelId, aspect: f64) -> Option<UvFrame> {
+        let p = self.panel(panel)?;
+        let relief = self.garments.get(&p.garment)?.shown_relief();
+        Some(UvFrame::new(
+            p.grain_angle_deg,
+            DVec2::ZERO,
+            relief.repeat_mm(aspect),
         ))
     }
 

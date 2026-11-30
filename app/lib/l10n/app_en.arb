@@ -1416,6 +1416,25 @@
   "printMissing": "The image cannot be read: the plain colour is shown.",
   "printWidth": "Repeat width",
   "printAngle": "Angle to the grain",
+  "reliefTitle": "Relief",
+  "reliefHint": "The threads' bumps, seen up close and in photos.",
+  "reliefFabric": "Fabric's ({weave})",
+  "@reliefFabric": {
+    "placeholders": {
+      "weave": {
+        "type": "String"
+      }
+    }
+  },
+  "reliefPlain": "Plain weave",
+  "reliefTwill": "Twill",
+  "reliefSatin": "Satin",
+  "reliefKnit": "Knit",
+  "reliefNone": "Smooth",
+  "reliefImages": "Your maps…",
+  "reliefNormalPick": "Normal map (PNG, JPEG)",
+  "reliefRoughnessPick": "Roughness map (optional)",
+  "reliefStrength": "Strength",
   "piecePrint": "Print on this piece",
   "piecePrintAcross": "Shift across",
   "piecePrintUp": "Shift up",

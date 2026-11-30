@@ -241,6 +241,7 @@ impl CommandSpec for GarmentAdd {
                 fabric_details: FabricDetails::default(),
                 notes: String::new(),
                 print: None,
+                relief: None,
                 source: None,
                 draped: true,
             },

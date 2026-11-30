@@ -1,7 +1,9 @@
-//! A garment's print and how each piece places it (spec 25).
+//! A garment's print and how each piece places it (spec 25); its
+//! fabric's relief (spec 40).
 
 use glam::DVec2;
 use r3d_core::print::{MAX_REPEAT_MM, MIN_REPEAT_MM, PrintPlacement, image_path_ok};
+use r3d_core::relief::{self, Relief, ReliefSource};
 use r3d_core::{Garment, GarmentId, PanelId, Print, PrintSource, Transaction};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -138,6 +140,123 @@ impl CommandSpec for GarmentRemovePrint {
         let (id, g) = garment(tx, self.garment)?;
         if g.print.is_some() {
             tx.put_garment(id, Garment { print: None, ..g });
+        }
+        Ok(CommandOutput::default())
+    }
+}
+
+/// Give the garment's fabric a relief of its own (spec 40).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GarmentSetRelief {
+    /// Defaults to the project's garment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub garment: Option<GarmentId>,
+    /// `{"weave": "plain" | "twill" | "satin" | "knit"}`, or `{"images":
+    /// {"normal": "textures/n.png", "roughness": "textures/r.png"}}` (at
+    /// least one): PNG or JPEG files in the project folder, the normal
+    /// map in glTF's convention (green toward the image's top), the
+    /// roughness in the green channel.
+    pub relief: ReliefSource,
+    /// Width of one repeat across the grain (mm, 0.1–5000); omitted: the
+    /// weave's usual one (plain 0.7, twill 1.8, satin 0.75, knit 0.7).
+    /// Required for images.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width_mm: Option<f64>,
+    /// Height of one repeat along the grain (mm, 0.1–5000); omitted: the
+    /// image's proportions, or the weave's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height_mm: Option<f64>,
+    /// 0 (smooth) to 2; default 1, as drawn.
+    #[serde(default = "one")]
+    pub strength: f64,
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+impl Described for GarmentSetRelief {
+    const SUMMARY: &'static str = "Give the garment's fabric a relief of its own: a built-in weave (plain, twill, satin, knit, drawn at a real thread count) or the user's normal and/or roughness maps (PNG/JPEG in the project folder; `r3d texture` copies one in). The relief lies along each piece's grainline (`width_mm` × `height_mm` per repeat) and bends the light in the 3D view, photos and the glTF export; `strength` 0 makes the fabric smooth. Without one, a garment shows its fabric's own weave (garment.remove_relief goes back to it).";
+}
+
+impl CommandSpec for GarmentSetRelief {
+    fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
+        let repeat = |field: &'static str, v: f64| {
+            finite(field, &[v])?;
+            if !(relief::MIN_REPEAT_MM..=relief::MAX_REPEAT_MM).contains(&v) {
+                return Err(CommandError::invalid(
+                    field,
+                    Invalid::Range(relief::MIN_REPEAT_MM, relief::MAX_REPEAT_MM),
+                ));
+            }
+            Ok(v)
+        };
+        let width_mm = match (self.width_mm, &self.relief) {
+            (Some(w), _) => repeat("width_mm", w)?,
+            (None, ReliefSource::Weave(w)) => w.default_repeat_mm().x,
+            (None, ReliefSource::Images(_)) => {
+                return Err(CommandError::invalid("width_mm", Invalid::Empty));
+            }
+        };
+        let height_mm = self.height_mm.map(|h| repeat("height_mm", h)).transpose()?;
+        finite("strength", &[self.strength])?;
+        if !(0.0..=relief::MAX_STRENGTH).contains(&self.strength) {
+            return Err(CommandError::invalid(
+                "strength",
+                Invalid::Range(0.0, relief::MAX_STRENGTH),
+            ));
+        }
+        if let ReliefSource::Images(images) = &self.relief {
+            if images.paths().next().is_none() {
+                return Err(CommandError::invalid("relief", Invalid::Empty));
+            }
+            if !images.paths().all(|p| image_path_ok(p)) {
+                return Err(CommandError::invalid("relief", Invalid::Format));
+            }
+        }
+        let (id, g) = garment(tx, self.garment)?;
+        tx.put_garment(
+            id,
+            Garment {
+                relief: Some(Relief {
+                    source: self.relief.clone(),
+                    width_mm,
+                    height_mm,
+                    strength: self.strength,
+                }),
+                ..g
+            },
+        );
+        Ok(CommandOutput::default())
+    }
+
+    fn merge_key(&self) -> Option<String> {
+        Some(format!(
+            "garment.set_relief:{}",
+            self.garment.map(|g| g.to_string()).unwrap_or_default()
+        ))
+    }
+}
+
+/// Back to the fabric's own relief.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GarmentRemoveRelief {
+    /// Defaults to the project's garment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub garment: Option<GarmentId>,
+}
+
+impl Described for GarmentRemoveRelief {
+    const SUMMARY: &'static str = "Take the garment's own relief off: it shows its fabric's usual weave again (cotton plain, denim and wool twill, silk satin, jersey knit). Image files stay in the project folder.";
+}
+
+impl CommandSpec for GarmentRemoveRelief {
+    fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
+        let (id, g) = garment(tx, self.garment)?;
+        if g.relief.is_some() {
+            tx.put_garment(id, Garment { relief: None, ..g });
         }
         Ok(CommandOutput::default())
     }

@@ -3017,6 +3017,44 @@ class LEn extends L {
   String get printAngle => 'Angle to the grain';
 
   @override
+  String get reliefTitle => 'Relief';
+
+  @override
+  String get reliefHint => 'The threads\' bumps, seen up close and in photos.';
+
+  @override
+  String reliefFabric(String weave) {
+    return 'Fabric\'s ($weave)';
+  }
+
+  @override
+  String get reliefPlain => 'Plain weave';
+
+  @override
+  String get reliefTwill => 'Twill';
+
+  @override
+  String get reliefSatin => 'Satin';
+
+  @override
+  String get reliefKnit => 'Knit';
+
+  @override
+  String get reliefNone => 'Smooth';
+
+  @override
+  String get reliefImages => 'Your maps…';
+
+  @override
+  String get reliefNormalPick => 'Normal map (PNG, JPEG)';
+
+  @override
+  String get reliefRoughnessPick => 'Roughness map (optional)';
+
+  @override
+  String get reliefStrength => 'Strength';
+
+  @override
   String get piecePrint => 'Print on this piece';
 
   @override

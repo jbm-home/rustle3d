@@ -52,6 +52,7 @@ fn glb(positions: &[Vec3], triangles: &[[u32; 3]], to_file: impl Fn(Vec3) -> Vec
             name: "Avatar".into(),
             positions: positions.iter().map(|p| to_file(*p).to_array()).collect(),
             uvs: Vec::new(),
+            relief_uvs: Vec::new(),
             indices: triangles.iter().flatten().copied().collect(),
             material: 0,
         }),

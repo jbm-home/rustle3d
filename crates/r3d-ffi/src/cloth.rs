@@ -175,12 +175,14 @@ mod tests {
 }
 
 /// One piece of the cloth as the views draw it: its panel, its mesh (with
-/// texture coordinates when its garment has a print) and that print.
+/// texture coordinates when its garment has a print or a relief), that
+/// print and relief.
 #[derive(Debug)]
 pub(crate) struct ClothPiece {
     pub panel: PanelId,
     pub mesh: r3d_render::Mesh,
     pub print: Option<std::sync::Arc<r3d_commands::prints::PrintImage>>,
+    pub relief: Option<r3d_commands::reliefs::GarmentRelief>,
 }
 
 impl ClothPiece {
@@ -189,6 +191,10 @@ impl ClothPiece {
             key: p.key,
             texture: &p.texture,
         })
+    }
+
+    pub(crate) fn relief_map(&self) -> Option<r3d_render::ReliefMap<'_>> {
+        relief_map(self.relief.as_ref())
     }
 
     /// Its fabric's look in the 3D view, the print over it.
@@ -213,6 +219,18 @@ impl ClothPiece {
             mean.as_deref().or(garment.and_then(|g| g.color.as_deref())),
         )
     }
+}
+
+/// `relief` as the renderers take it.
+pub(crate) fn relief_map(
+    relief: Option<&r3d_commands::reliefs::GarmentRelief>,
+) -> Option<r3d_render::ReliefMap<'_>> {
+    relief.map(|r| r3d_render::ReliefMap {
+        key: r.image.key,
+        texture: &r.image.texture,
+        strength: r.strength,
+        roughness: r.roughness_factor,
+    })
 }
 
 /// The garments' prints as the board fills pieces with them.

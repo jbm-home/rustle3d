@@ -25,6 +25,7 @@ pub mod object;
 pub mod photo;
 pub mod print;
 pub mod project_dir;
+pub mod relief;
 pub mod remap;
 pub mod seam;
 pub mod trim;
@@ -51,5 +52,6 @@ pub use model::{
 pub use object::ObjectSetup;
 pub use photo::{PhotoCamera, PhotoLight, PhotoSetup};
 pub use print::{BuiltinPrint, Print, PrintPlacement, PrintSource, Texture, UvFrame};
+pub use relief::{Relief, ReliefImages, ReliefSource, Weave};
 pub use remap::Remap;
 pub use trim::{Button, Buttonhole, Zipper};

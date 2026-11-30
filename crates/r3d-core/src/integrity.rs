@@ -154,7 +154,11 @@ impl Project {
                         crate::print::PrintSource::Image(path) => crate::print::image_path_ok(path),
                     }
             });
-            if !hex_ok || !print_ok {
+            let relief_ok = g
+                .relief
+                .as_ref()
+                .is_none_or(crate::relief::Relief::is_valid);
+            if !hex_ok || !print_ok || !relief_ok {
                 return Err(E::BadValue {
                     entity: (*id).into(),
                 });

@@ -247,11 +247,47 @@ impl Texture {
         }
     }
 
+    /// Half the size, each byte the plain average of the 2 × 2 it
+    /// covers: the next mip-map level of a data map (normals, roughness),
+    /// whose bytes are not sRGB colours.
+    pub fn halved_raw(&self) -> Texture {
+        let (w, h) = ((self.width / 2).max(1), (self.height / 2).max(1));
+        let mut rgba = Vec::with_capacity((w * h * 4) as usize);
+        for y in 0..h {
+            for x in 0..w {
+                let mut acc = [0u32; 4];
+                for (dx, dy) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
+                    let sx = (2 * x + dx).min(self.width.saturating_sub(1));
+                    let sy = (2 * y + dy).min(self.height.saturating_sub(1));
+                    let p = self.pixel(i64::from(sx), i64::from(sy));
+                    for c in 0..4 {
+                        acc[c] += u32::from(p[c]);
+                    }
+                }
+                rgba.extend(acc.map(|a| ((a + 2) / 4) as u8));
+            }
+        }
+        Texture {
+            width: w,
+            height: h,
+            rgba,
+        }
+    }
+
     /// Scaled down by halving until both sides are at most `max` pixels.
     pub fn fitted(self, max: u32) -> Texture {
         let mut t = self;
         while t.width > max || t.height > max {
             t = t.halved();
+        }
+        t
+    }
+
+    /// [`Texture::fitted`] for a data map ([`Texture::halved_raw`]).
+    pub fn fitted_raw(self, max: u32) -> Texture {
+        let mut t = self;
+        while t.width > max || t.height > max {
+            t = t.halved_raw();
         }
         t
     }

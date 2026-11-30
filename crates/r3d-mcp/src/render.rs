@@ -9,6 +9,7 @@ use r3d_commands::Workspace;
 use r3d_commands::drape;
 use r3d_commands::fit::FitMap;
 use r3d_commands::prints::{PrintImage, Prints, aspect_of, piece_uvs};
+use r3d_commands::reliefs::{self, GarmentRelief, Reliefs};
 use r3d_commands::techpack::{ExportTechPack, Image};
 use r3d_core::Fabric;
 use r3d_core::{Localizable, Message};
@@ -17,8 +18,8 @@ use r3d_render::fitmap;
 use r3d_render::offscreen::{PNG_FORMAT, encode_png, render_pixels, render_png};
 use r3d_render::photo::{self, Cloth, Lighting, PhotoScene, Quality, Settings, Surface};
 use r3d_render::{
-    BoardRenderer, BoardScene, Draw, Gpu, Material, Mesh, OrbitCamera, Printed, Target, Theme,
-    ViewRenderer3d,
+    BoardRenderer, BoardScene, Draw, Gpu, Material, Mesh, OrbitCamera, Printed, ReliefMap, Target,
+    Theme, ViewRenderer3d,
 };
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -334,10 +335,8 @@ pub fn headless_gpu() -> Result<Gpu, RenderError> {
 fn mesh(positions: Vec<Vec3>, indices: Vec<u32>) -> Mesh {
     let mut mesh = Mesh {
         positions,
-        normals: Vec::new(),
         indices,
-        colors: Vec::new(),
-        uvs: Vec::new(),
+        ..Default::default()
     };
     mesh.recompute_normals();
     mesh
@@ -351,6 +350,9 @@ struct DressedPiece {
     /// Its garment's print, if it has one (the mesh then has texture
     /// coordinates on it).
     print: Option<Arc<PrintImage>>,
+    /// Its garment's relief, unless smooth (the mesh then has texture
+    /// coordinates on it).
+    relief: Option<GarmentRelief>,
 }
 
 impl DressedPiece {
@@ -358,6 +360,15 @@ impl DressedPiece {
         self.print.as_ref().map(|p| Printed {
             key: p.key,
             texture: &p.texture,
+        })
+    }
+
+    fn relief_map(&self) -> Option<ReliefMap<'_>> {
+        self.relief.as_ref().map(|r| ReliefMap {
+            key: r.image.key,
+            texture: &r.image.texture,
+            strength: r.strength,
+            roughness: r.roughness_factor,
         })
     }
 
@@ -417,6 +428,7 @@ impl Dressed {
             .zip(latest.form.as_ref().map(|f| &f.triangles[..]));
         let values = fit_map.map(|m| (m, m.values(&latest.drape, positions, body)));
         let prints = Prints::default().all(project, Some(ws.dir()));
+        let reliefs = Reliefs::default().all(project, Some(ws.dir()));
         let at = drape::ClothAt::new(&latest.drape, positions);
         let pieces: Vec<DressedPiece> = latest
             .drape
@@ -442,11 +454,20 @@ impl Dressed {
                 if print.is_some() {
                     m.uvs = piece_uvs(project, &latest.drape, p, aspect_of(project, &prints, p));
                 }
+                let relief = project
+                    .panel(p.panel)
+                    .and_then(|panel| reliefs.get(&panel.garment))
+                    .cloned();
+                if relief.is_some() {
+                    let aspect = reliefs::aspect_of(project, &reliefs, p);
+                    m.relief_uvs = reliefs::piece_uvs(project, &latest.drape, p, aspect);
+                }
                 Some(DressedPiece {
                     mesh: m,
                     fabric: garment.map(|g| g.fabric).unwrap_or_default(),
                     color: garment.and_then(|g| g.color.clone()),
                     print,
+                    relief,
                 })
             })
             .collect();
@@ -536,6 +557,7 @@ fn garment_png(
             mesh: a,
             material: Material::mannequin(&theme),
             print: None,
+            relief: None,
         });
     }
     draws.extend(dressed.pieces.iter().map(|p| {
@@ -544,8 +566,9 @@ fn garment_png(
                 mesh: &p.mesh,
                 material: p.material(),
                 print: p.printed(),
+                relief: p.relief_map(),
             },
-            // A fit map: its colours, no sheen nor print over them.
+            // A fit map: its colours, no sheen, print nor relief over them.
             false => Draw {
                 mesh: &p.mesh,
                 material: Material {
@@ -553,22 +576,21 @@ fn garment_png(
                     ..Material::fabric(p.fabric, p.color.as_deref())
                 },
                 print: None,
+                relief: None,
             },
         }
     }));
     draws.extend(dressed.lines.iter().map(|mesh| Draw {
         mesh,
-        material: Material {
-            base: theme.panel_line,
-            sheen: theme.panel_line,
-            sheen_amount: 0.0,
-        },
+        material: Material::matte(theme.panel_line, theme.panel_line, 0.0),
         print: None,
+        relief: None,
     }));
     draws.extend(dressed.trims.iter().map(|(mesh, material)| Draw {
         mesh,
         material: *material,
         print: None,
+        relief: None,
     }));
     let mut renderer = ViewRenderer3d::new(gpu, PNG_FORMAT);
     let mut pixels = render_pixels(gpu, width, height, |view| {
@@ -727,6 +749,7 @@ pub fn render(
                     mesh: &p.mesh,
                     surface: p.surface(),
                     print: p.printed(),
+                    relief: p.relief_map(),
                 })
                 .collect();
             let extras: Vec<(&Mesh, Surface)> = dressed

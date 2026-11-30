@@ -800,6 +800,7 @@ mod tests {
                 [0.0, 0.0, 1.0],
             ],
             uvs: Vec::new(),
+            relief_uvs: Vec::new(),
             indices: vec![0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3],
             material: 0,
         }

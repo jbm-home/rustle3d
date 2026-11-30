@@ -3044,6 +3044,44 @@ class LFr extends L {
   String get printAngle => 'Angle au droit-fil';
 
   @override
+  String get reliefTitle => 'Relief';
+
+  @override
+  String get reliefHint => 'Le grain des fils, vu de près et en photo.';
+
+  @override
+  String reliefFabric(String weave) {
+    return 'Celui du tissu ($weave)';
+  }
+
+  @override
+  String get reliefPlain => 'Toile';
+
+  @override
+  String get reliefTwill => 'Sergé';
+
+  @override
+  String get reliefSatin => 'Satin';
+
+  @override
+  String get reliefKnit => 'Jersey';
+
+  @override
+  String get reliefNone => 'Lisse';
+
+  @override
+  String get reliefImages => 'Vos cartes…';
+
+  @override
+  String get reliefNormalPick => 'Carte de normales (PNG, JPEG)';
+
+  @override
+  String get reliefRoughnessPick => 'Carte de rugosité (facultative)';
+
+  @override
+  String get reliefStrength => 'Intensité';
+
+  @override
   String get piecePrint => 'Imprimé sur cette pièce';
 
   @override

@@ -10,8 +10,9 @@ use crate::mesh::Mesh;
 /// How far points move toward the curved surface (the paper's 3/4).
 const SHAPE: f32 = 0.75;
 
-/// A triangle's corner positions, normals and texture coordinates.
-pub(crate) type Corners = ([Vec3; 3], [Vec3; 3], [[f32; 2]; 3]);
+/// A triangle's corner positions, normals and texture coordinates (on
+/// the print, then on the relief).
+pub(crate) type Corners = ([Vec3; 3], [Vec3; 3], [[f32; 4]; 3]);
 
 /// The triangles of `mesh`, each cut into `level²` curved ones. Edges on
 /// the mesh's border stay straight, so two pieces sewn along a border
@@ -29,14 +30,18 @@ pub(crate) fn tessellate(mesh: &Mesh, level: u32) -> Vec<Corners> {
             continue;
         };
         // Texture coordinates are interpolated flat (none: zeros).
-        let uv = t.map(|i| mesh.uvs.get(i as usize).copied().unwrap_or_default());
+        let uv = t.map(|i| {
+            let [u, v] = mesh.uvs.get(i as usize).copied().unwrap_or_default();
+            let [ru, rv] = mesh.relief_uvs.get(i as usize).copied().unwrap_or_default();
+            [u, v, ru, rv]
+        });
         // Which of the three edges (0: corners 0-1, 1: 1-2, 2: 2-0) is a border.
         let on_border = [
             border.contains(&key(t[0], t[1])),
             border.contains(&key(t[1], t[2])),
             border.contains(&key(t[2], t[0])),
         ];
-        let at = |i: u32, j: u32| -> (Vec3, Vec3, [f32; 2]) {
+        let at = |i: u32, j: u32| -> (Vec3, Vec3, [f32; 4]) {
             // Barycentric weights of corners 0, 1, 2.
             let w1 = i as f32 / level as f32;
             let w2 = j as f32 / level as f32;
@@ -44,7 +49,7 @@ pub(crate) fn tessellate(mesh: &Mesh, level: u32) -> Vec<Corners> {
             let w = [w0, w1, w2];
             let flat = p[0] * w0 + p[1] * w1 + p[2] * w2;
             let normal = (n[0] * w0 + n[1] * w1 + n[2] * w2).normalize_or(n[0]);
-            let tex = [0, 1].map(|c| uv[0][c] * w0 + uv[1][c] * w1 + uv[2][c] * w2);
+            let tex = [0, 1, 2, 3].map(|c| uv[0][c] * w0 + uv[1][c] * w1 + uv[2][c] * w2);
             let straight = (on_border[0] && j == 0)
                 || (on_border[1] && i + j == level)
                 || (on_border[2] && i == 0);
@@ -156,8 +161,7 @@ mod tests {
             indices: vec![
                 0, 2, 4, 4, 2, 1, 1, 2, 5, 5, 2, 0, 4, 3, 0, 1, 3, 4, 5, 3, 1, 0, 3, 5,
             ],
-            colors: Vec::new(),
-            uvs: Vec::new(),
+            ..Default::default()
         }
     }
 
@@ -207,8 +211,8 @@ mod tests {
             positions: vec![Vec3::ZERO, Vec3::X, Vec3::Y],
             normals: vec![Vec3::new(-1.0, -1.0, 1.0).normalize(), Vec3::X, Vec3::Y],
             indices: vec![0, 1, 2],
-            colors: Vec::new(),
             uvs: vec![[0.0, 0.0], [3.0, 0.0], [0.0, 3.0]],
+            ..Default::default()
         };
         for (p, _, uv) in tessellate(&mesh, 3) {
             for (v, t) in p.iter().zip(uv) {

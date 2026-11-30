@@ -21,11 +21,7 @@ const ZIPPER_WIDTH_M: f32 = 0.008;
 const STITCH_LIFT_M: f32 = 0.001;
 
 fn flat(base: Rgba) -> Material {
-    Material {
-        base,
-        sheen: base,
-        sheen_amount: 0.0,
-    }
+    Material::matte(base, base, 0.0)
 }
 
 /// A topstitch on the cloth: each stitch's two ends with the cloth's

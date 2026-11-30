@@ -5113,6 +5113,78 @@ abstract class L {
   /// **'Angle to the grain'**
   String get printAngle;
 
+  /// No description provided for @reliefTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Relief'**
+  String get reliefTitle;
+
+  /// No description provided for @reliefHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The threads\' bumps, seen up close and in photos.'**
+  String get reliefHint;
+
+  /// No description provided for @reliefFabric.
+  ///
+  /// In en, this message translates to:
+  /// **'Fabric\'s ({weave})'**
+  String reliefFabric(String weave);
+
+  /// No description provided for @reliefPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain weave'**
+  String get reliefPlain;
+
+  /// No description provided for @reliefTwill.
+  ///
+  /// In en, this message translates to:
+  /// **'Twill'**
+  String get reliefTwill;
+
+  /// No description provided for @reliefSatin.
+  ///
+  /// In en, this message translates to:
+  /// **'Satin'**
+  String get reliefSatin;
+
+  /// No description provided for @reliefKnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Knit'**
+  String get reliefKnit;
+
+  /// No description provided for @reliefNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth'**
+  String get reliefNone;
+
+  /// No description provided for @reliefImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Your maps…'**
+  String get reliefImages;
+
+  /// No description provided for @reliefNormalPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal map (PNG, JPEG)'**
+  String get reliefNormalPick;
+
+  /// No description provided for @reliefRoughnessPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Roughness map (optional)'**
+  String get reliefRoughnessPick;
+
+  /// No description provided for @reliefStrength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strength'**
+  String get reliefStrength;
+
   /// No description provided for @piecePrint.
   ///
   /// In en, this message translates to:

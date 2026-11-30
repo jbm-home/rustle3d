@@ -1,7 +1,7 @@
 # Rendering
 
-Status: living document, last updated 2026-11-26 (M42b, the photo
-scene's live preview).
+Status: living document, last updated 2026-11-30 (M43, fabric
+relief).
 
 How `r3d-render` draws, and where each algorithm comes from. Read it
 before touching `crates/r3d-render/src/photo` or its shaders. Every
@@ -47,6 +47,36 @@ same way. Built-in prints (stripes, gingham, dots, twill) are drawn by
 `r3d_core::print::builtin` in the garment's colour; images are decoded
 by `r3d_io::texture` (PNG; JPEG with `zune-jpeg`) and scaled down by
 halving to at most 2048 pixels a side.
+
+**Reliefs** (M43, spec 40): every cloth carries a relief map (the
+garment's own or its fabric's weave) at a second set of texture
+coordinates (`Mesh::relief_uvs`, `Draw::relief`): `r3d_core::UvFrame`
+along the grain only, in repeats of the relief. The map holds the
+tangent-space normal in RGB (glTF's encoding, green toward the image's
+top) and the roughness as a share of the fabric's (or, for the user's
+roughness map, the roughness itself) in alpha. Built-in weaves are
+drawn by `r3d_core::relief::weave` as height fields of round threads
+(cosine profiles across, eased over and under at each crossing, 16
+pixels a thread, 4 × 4 samples a pixel), their slopes at the threads'
+real proportions, so a repeat scaled evenly keeps its look. The
+interactive tier:
+- keeps the map in a second `PrintCache` whose mip levels average the
+  bytes as they are (`Texture::halved_raw`): averaged normals get
+  shorter where the threads spread;
+- bends the normal in the frame the screen-space derivatives of the
+  position and the relief's coordinates give (Schüler, "Normal Mapping
+  without Precomputed Tangents", ShaderX5, 2006), turned inward with
+  the normal on a cloth seen from behind;
+- adds a GGX specular lobe from the key light (Walter et al. 2007,
+  separable Smith, Schlick's Fresnel with F0 = 0.04 times the fabric's
+  specular strength, as the photo's), the key's irradiance 1.25π like
+  its diffuse, so a satin shines and cotton barely does; trims, lines
+  and the avatar stay matte (`Material::matte`);
+- widens that lobe where the averaged normal is short, by Toksvig's
+  factor (Toksvig, "Mipmapping Normal Maps", JGT 2005): with the
+  Blinn-Phong exponent `s = 2/α² − 2` matching the GGX α, `f = |n̄| /
+  (|n̄| + s(1 − |n̄|))` and `α'² = 2 / (f s + 2)`. Far away, the threads
+  fade into a slightly more matte fabric instead of flickering.
 
 ## 2. The photo renderer
 
@@ -206,8 +236,8 @@ up to 64 samples per pixel.
 - Accumulation buffers are one `vec4<f32>` per pixel each, within the
   128 MiB binding every GPU guarantees: at most 8.4 megapixels (3840 ×
   2160) and 4096 pixels a side.
-- Prints colour the cloth's albedo only (no weave normal or roughness
-  maps); the cloth is a single surface, printed alike on both sides.
+- The cloth is a single surface, printed alike on both sides; its
+  highlights are round (no anisotropic lobe along a satin's floats).
 - Environments: the floor shows no light bounced off the garment; the
   picture's own objects on the ground are flattened onto the floor.
 
@@ -223,6 +253,22 @@ No mip-maps: the samples a pixel takes average the print as they
 accumulate. The denoiser is guided by this albedo, so the print stays
 sharp after filtering. The sheen keeps the tint of the print's average
 colour.
+
+### Reliefs
+A surface with a relief (spec 40) reads its map from the same buffer as
+the prints (the images' table holds both; reliefs decoded as data, not
+sRGB), at the relief's coordinates carried by each triangle corner
+(`GpuTriangle::uv`: print in xy, relief in zw). At a hit the map's
+vector bends the shading normal in the triangle's tangent frame, the
+derivatives of its position along the relief's `u` and `v` (Lengyel,
+*Mathematics for 3D Game Programming and Computer Graphics*, §6.8),
+made orthogonal to the normal; on a cloth seen from behind the bumps
+turn inward. A bent normal facing away from the viewer is dropped for
+the unbent one. The map's alpha times the surface's factor is the GGX
+roughness there. The denoiser is guided by the bent normal: guided by
+the smooth one, its edge-stopping let it blur the threads away at close
+range; from afar the bent normals of a pixel's samples average out and
+it filters as before.
 
 ## 3. Baked maps for game exports (M15)
 The game-ready export (spec 15, `r3d_commands::game`) draws nothing on
@@ -265,4 +311,10 @@ changing nothing, and the floor's shadow under a plate in an even sky.
 even sky, integrating to 1 with a sun) and the RGBE encoding.
 Unit tests cover the hierarchy (every triangle in one leaf; walking it
 finds the brute-force closest hit), tessellation, hole capping, the
-studio and the sheen table. Set `R3D_RENDER_OUT` to keep the images.
+studio and the sheen table. `render.rs` and `photo.rs` also render a denim
+skirt close up with and without its twill (the relief must shade the
+cloth pixel to pixel at the same brightness) and a silk and a cotton
+skirt with and without their specular lobe (silk must gain much more);
+`r3d_core::relief`'s unit tests check that the weaves tile without a
+seam, their normals face out, the twill's ribs run on the diagonal and
+crowns are smoother than gaps. Set `R3D_RENDER_OUT` to keep the images.

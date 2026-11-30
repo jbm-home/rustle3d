@@ -1,6 +1,9 @@
-//! Garments' prints on the GPU (spec 25): textures uploaded once with
-//! their mip-map pyramid (Williams 1983, built on the CPU in linear light
-//! by [`r3d_core::Texture::halved`]) and kept while they are drawn.
+//! Garments' prints (spec 25) and reliefs (spec 40) on the GPU: textures
+//! uploaded once with their mip-map pyramid (Williams 1983, built on the
+//! CPU: in linear light by [`r3d_core::Texture::halved`] for prints, byte
+//! by byte by [`r3d_core::Texture::halved_raw`] for reliefs, whose
+//! averaged normals shorten where they spread) and kept while they are
+//! drawn.
 
 use std::collections::HashMap;
 
@@ -13,6 +16,17 @@ use crate::gpu::Gpu;
 pub struct Printed<'a> {
     pub key: u64,
     pub texture: &'a Texture,
+}
+
+/// A relief to draw: its map (normal in RGB, roughness in alpha), a key
+/// that changes whenever the map does, how strong the bumps are (0–2)
+/// and what multiplies the map's roughness.
+#[derive(Debug, Clone, Copy)]
+pub struct ReliefMap<'a> {
+    pub key: u64,
+    pub texture: &'a Texture,
+    pub strength: f32,
+    pub roughness: f32,
 }
 
 /// The repeating, trilinear sampler prints are read with.
@@ -32,14 +46,19 @@ pub(crate) fn sampler(gpu: &Gpu) -> wgpu::Sampler {
 
 /// `texture` on the GPU with every level of its pyramid, as stored
 /// (sRGB-encoded bytes in a `Rgba8Unorm` texture; shaders decode them,
-/// as they do the materials' colours).
-pub(crate) fn upload(gpu: &Gpu, texture: &Texture) -> wgpu::TextureView {
+/// as they do the materials' colours). A `raw` texture holds data (a
+/// relief), averaged byte by byte.
+pub(crate) fn upload(gpu: &Gpu, texture: &Texture, raw: bool) -> wgpu::TextureView {
     let mut levels = vec![texture.clone()];
     while let Some(last) = levels.last() {
         if last.width <= 1 && last.height <= 1 {
             break;
         }
-        let next = last.halved();
+        let next = if raw {
+            last.halved_raw()
+        } else {
+            last.halved()
+        };
         levels.push(next);
     }
     let size = wgpu::Extent3d {
@@ -84,18 +103,21 @@ pub(crate) fn upload(gpu: &Gpu, texture: &Texture) -> wgpu::TextureView {
     gpu_texture.create_view(&wgpu::TextureViewDescriptor::default())
 }
 
-/// Bind groups of uploaded prints (texture + sampler), by key; a white
-/// one for surfaces without a print. Prints not drawn in a frame are
-/// dropped at the next [`PrintCache::retain`].
+/// Bind groups of uploaded prints or reliefs (texture + sampler), by
+/// key; a plain one for surfaces without (white for prints, flat for
+/// reliefs). Textures not drawn in a frame are dropped at the next
+/// [`PrintCache::retain`].
 pub(crate) struct PrintCache {
     layout: wgpu::BindGroupLayout,
     sampler: wgpu::Sampler,
     plain: wgpu::BindGroup,
     groups: HashMap<u64, wgpu::BindGroup>,
+    raw: bool,
 }
 
 impl PrintCache {
-    pub(crate) fn new(gpu: &Gpu, visibility: wgpu::ShaderStages) -> Self {
+    /// A cache of prints, or of reliefs when `raw`.
+    pub(crate) fn new(gpu: &Gpu, visibility: wgpu::ShaderStages, raw: bool) -> Self {
         let layout = gpu
             .device
             .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -120,17 +142,22 @@ impl PrintCache {
                 ],
             });
         let sampler = sampler(gpu);
-        let white = Texture {
-            width: 1,
-            height: 1,
-            rgba: vec![255; 4],
+        let plain = if raw {
+            r3d_core::relief::flat()
+        } else {
+            Texture {
+                width: 1,
+                height: 1,
+                rgba: vec![255; 4],
+            }
         };
-        let plain = Self::group(gpu, &layout, &sampler, &upload(gpu, &white));
+        let plain = Self::group(gpu, &layout, &sampler, &upload(gpu, &plain, raw));
         Self {
             layout,
             sampler,
             plain,
             groups: HashMap::new(),
+            raw,
         }
     }
 
@@ -160,16 +187,16 @@ impl PrintCache {
         &self.layout
     }
 
-    /// Upload `print` unless it already is.
-    pub(crate) fn prepare(&mut self, gpu: &Gpu, print: Printed<'_>) {
-        if !self.groups.contains_key(&print.key) {
-            let view = upload(gpu, print.texture);
+    /// Upload `texture` under `key` unless it already is.
+    pub(crate) fn prepare(&mut self, gpu: &Gpu, key: u64, texture: &Texture) {
+        if !self.groups.contains_key(&key) {
+            let view = upload(gpu, texture, self.raw);
             let group = Self::group(gpu, &self.layout, &self.sampler, &view);
-            self.groups.insert(print.key, group);
+            self.groups.insert(key, group);
         }
     }
 
-    /// The bind group of `print` (prepared before), or the white one.
+    /// The bind group of `print` (prepared before), or the plain one.
     pub(crate) fn get(&self, print: Option<u64>) -> &wgpu::BindGroup {
         print
             .and_then(|k| self.groups.get(&k))

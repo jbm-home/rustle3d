@@ -8,7 +8,7 @@ use r3d_geom::{Aabb, DVec2, polygon};
 use wgpu::util::DeviceExt;
 
 use crate::gpu::Gpu;
-use crate::print::{PrintCache, Printed};
+use crate::print::PrintCache;
 use crate::targets::Attachments;
 use crate::theme::{PIECE_COLORS, Rgba, SEAM_COLORS, Theme, WARNING};
 use crate::{MSAA_SAMPLES, Target};
@@ -634,7 +634,7 @@ impl BoardRenderer {
             bind_group_layouts: &[Some(&layout)],
             immediate_size: 0,
         });
-        let prints = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT);
+        let prints = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT, false);
         let printed_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("board prints"),
             bind_group_layouts: &[Some(&layout), Some(prints.layout())],
@@ -783,13 +783,7 @@ impl BoardRenderer {
                 .filter(|(_, uvs)| uvs.len() == panel.fill.len());
             match print {
                 Some((print, uvs)) => {
-                    self.prints.prepare(
-                        gpu,
-                        Printed {
-                            key: print.key,
-                            texture: &print.texture,
-                        },
-                    );
+                    self.prints.prepare(gpu, print.key, &print.texture);
                     let first = printed.len() as u32;
                     let tint = if selected {
                         let [r, g, b, _] = theme.selection;

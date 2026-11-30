@@ -37,6 +37,7 @@ pub mod progress;
 pub mod projects;
 pub mod queries;
 pub mod registry;
+pub mod reliefs;
 pub mod script;
 pub mod session;
 mod skinning;

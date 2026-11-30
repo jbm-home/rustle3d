@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use r3d_core::file::FileError;
 use r3d_core::project_dir::{self, PROJECT_FILE};
-use r3d_core::{GarmentId, PrintSource, Project};
+use r3d_core::{GarmentId, Project};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -149,7 +149,7 @@ impl PatternLibrary {
 
     /// Save `garment` of `project` (whose folder is `project_dir`) as
     /// the pattern `name`: the garment alone, with the project's body,
-    /// size range and variables, and the print image it uses. A pattern
+    /// size range and variables, and the images its print and relief use. A pattern
     /// of that name is replaced only if `replace`.
     pub fn save(
         &self,
@@ -202,7 +202,7 @@ impl PatternLibrary {
         let _ = fs::remove_dir_all(&tmp);
         let written = (|| {
             project_dir::create(&tmp, s.project())?;
-            if let Some(PrintSource::Image(file)) = g.print.as_ref().map(|p| &p.source) {
+            for file in g.image_files() {
                 let from = project_dir.join(file);
                 let to = tmp.join(file);
                 if let Some(parent) = to.parent() {
@@ -377,21 +377,28 @@ impl ActionSpec for LibraryAdd {
 
     fn run_with(&self, ws: &mut Workspace, progress: &Progress) -> Result<Value, WorkspaceError> {
         let (mut doc, dir) = ws.patterns()?.document(&self.name)?;
-        // Print images come into the project; the pattern names its copy.
+        // Print and relief images come into the project; the pattern names
+        // its copy.
         if let Some(garments) = doc
             .pointer_mut("/project/garments")
             .and_then(Value::as_object_mut)
         {
             for g in garments.values_mut() {
-                let Some(image) = g.pointer_mut("/print/source/image") else {
-                    continue;
-                };
-                let Some(file) = image.as_str().map(str::to_owned) else {
-                    continue;
-                };
-                let from = dir.join(&file);
-                if from.is_file() {
-                    *image = Value::String(ws.adopt(&from, "textures")?);
+                for at in [
+                    "/print/source/image",
+                    "/relief/source/images/normal",
+                    "/relief/source/images/roughness",
+                ] {
+                    let Some(image) = g.pointer_mut(at) else {
+                        continue;
+                    };
+                    let Some(file) = image.as_str().map(str::to_owned) else {
+                        continue;
+                    };
+                    let from = dir.join(&file);
+                    if from.is_file() {
+                        *image = Value::String(ws.adopt(&from, "textures")?);
+                    }
                 }
             }
         }

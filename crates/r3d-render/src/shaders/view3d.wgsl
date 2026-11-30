@@ -1,6 +1,8 @@
 // 3D view: backdrop gradient, ground with contact shadow, and surfaces
-// (cloth, avatar) with a soft wrapped diffuse and a sheen term. Colours
-// arrive in sRGB; lighting happens in linear space; output is sRGB-encoded.
+// (cloth, avatar) with a soft wrapped diffuse, a sheen term and a GGX
+// specular lobe from the key light. A fabric's relief bends the normal.
+// Colours arrive in sRGB; lighting happens in linear space; output is
+// sRGB-encoded.
 
 struct Globals {
     view_proj: mat4x4<f32>,
@@ -17,11 +19,21 @@ struct Material {
     // x: sheen amount; y: 1 to use the vertex colours (a fit map); z: 1
     // to draw the print (its colours times the base)
     params: vec4<f32>,
+    // x: roughness (times the relief map's alpha); y: specular strength;
+    // z: relief strength; w: 1 to draw the relief
+    surface: vec4<f32>,
 };
 @group(1) @binding(0) var<uniform> m: Material;
 // The surface's print (white without one), repeating, mip-mapped.
 @group(2) @binding(0) var print_texture: texture_2d<f32>;
 @group(2) @binding(1) var print_sampler: sampler;
+// The surface's relief (flat without one): the normal in RGB (glTF's
+// encoding, green toward the image's top), the roughness in alpha;
+// repeating, mip-mapped by averaging the vectors.
+@group(3) @binding(0) var relief_texture: texture_2d<f32>;
+@group(3) @binding(1) var relief_sampler: sampler;
+
+const PI: f32 = 3.14159265;
 
 fn lin(c: vec3<f32>) -> vec3<f32> {
     return pow(c, vec3<f32>(2.2));
@@ -81,6 +93,7 @@ struct SurfaceIn {
     @location(1) normal: vec3<f32>,
     @location(2) color: vec4<f32>,
     @location(3) uv: vec2<f32>,
+    @location(4) relief_uv: vec2<f32>,
 };
 
 struct SurfaceOut {
@@ -89,6 +102,7 @@ struct SurfaceOut {
     @location(1) normal: vec3<f32>,
     @location(2) color: vec4<f32>,
     @location(3) uv: vec2<f32>,
+    @location(4) relief_uv: vec2<f32>,
 };
 
 @vertex
@@ -99,16 +113,65 @@ fn vs_surface(v: SurfaceIn) -> SurfaceOut {
     o.normal = v.normal;
     o.color = v.color;
     o.uv = v.uv;
+    o.relief_uv = v.relief_uv;
     return o;
+}
+
+// The normal `n` bent by the relief map's vector `m` (decoded, xy scaled
+// by the strength) in the frame the screen-space derivatives of the
+// position and the relief's texture coordinates give (Schüler 2006,
+// "Normal Mapping without Precomputed Tangents"): no tangents needed,
+// and a cloth seen from behind gets its bumps turned inward with `n`.
+fn bend(n: vec3<f32>, m: vec3<f32>, dp1: vec3<f32>, dp2: vec3<f32>, duv1: vec2<f32>, duv2: vec2<f32>) -> vec3<f32> {
+    let dp2perp = cross(dp2, n);
+    let dp1perp = cross(n, dp1);
+    let t = dp2perp * duv1.x + dp1perp * duv2.x;
+    // Along +v, down the image: the map's green points the other way.
+    let b = dp2perp * duv1.y + dp1perp * duv2.y;
+    let scale = inverseSqrt(max(max(dot(t, t), dot(b, b)), 1e-30));
+    return normalize(t * (m.x * scale) - b * (m.y * scale) + n * m.z);
+}
+
+// GGX distribution (Walter et al. 2007) with alpha² `a2`.
+fn ggx_d(a2: f32, nh: f32) -> f32 {
+    let d = nh * nh * (a2 - 1.0) + 1.0;
+    return a2 / (PI * d * d);
+}
+
+// Separable Smith shadowing for GGX.
+fn smith_g1(a2: f32, nx: f32) -> f32 {
+    return 2.0 * nx / (nx + sqrt(a2 + (1.0 - a2) * nx * nx));
 }
 
 @fragment
 fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     // Sampled before any branch (derivatives need uniform control flow).
     let printed = textureSample(print_texture, print_sampler, i.uv).rgb;
+    let relief = textureSample(relief_texture, relief_sampler, i.relief_uv);
+    let dp1 = dpdx(i.world);
+    let dp2 = dpdy(i.world);
+    let duv1 = dpdx(i.relief_uv);
+    let duv2 = dpdy(i.relief_uv);
     var n = normalize(i.normal);
     if !front {
         n = -n;
+    }
+    // GGX alpha (roughness²) of the specular lobe.
+    var alpha = max(m.surface.x * m.surface.x, 0.02);
+    if m.surface.w > 0.5 {
+        let raw = relief.xyz * 2.0 - 1.0;
+        let strength = m.surface.z;
+        n = bend(n, vec3<f32>(raw.xy * strength, raw.z), dp1, dp2, duv1, duv2);
+        let rough = m.surface.x * relief.a;
+        alpha = max(rough * rough, 0.02);
+        // Where the pixel covers many threads the averaged normal is
+        // shorter: widen the lobe by Toksvig's factor (Toksvig 2005,
+        // "Mipmapping Normal Maps"), through the Blinn-Phong exponent
+        // s = 2/alpha² - 2 that matches this alpha.
+        let len = clamp(1.0 - (1.0 - length(raw)) * min(strength, 1.0), 0.05, 1.0);
+        let s = 2.0 / (alpha * alpha) - 2.0;
+        let ft = len / (len + s * (1.0 - len));
+        alpha = sqrt(2.0 / (ft * s + 2.0));
     }
     let v = normalize(g.eye.xyz - i.world);
     // Studio lights: key high on the left, soft fill low on the right.
@@ -129,6 +192,17 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
     // Sheen: fibres catch light at grazing angles.
     let sheen = pow(1.0 - nv, 5.0) * 0.45 + pow(max(dot(n, rim), 0.0), 2.0) * 0.12;
     var c = base * (kd * 1.25 + fd * 0.22 + hemi * 0.18) + lin(m.sheen.rgb) * sheen * m.params.x;
+    // Specular from the key light: GGX with Smith shadowing and Schlick's
+    // Fresnel (F0 = 0.04 times the fabric's strength), as the photo's
+    // lobe; the key's irradiance is the diffuse's 1.25 times pi.
+    let nl = dot(n, key);
+    if m.surface.y > 0.0 && nl > 0.0 && nv > 0.0 {
+        let h = normalize(key + v);
+        let a2 = alpha * alpha;
+        let f = (0.04 + 0.96 * pow(1.0 - max(dot(v, h), 0.0), 5.0)) * m.surface.y;
+        let spec = ggx_d(a2, max(dot(n, h), 0.0)) * smith_g1(a2, nv) * smith_g1(a2, nl) * f / (4.0 * nv);
+        c += vec3<f32>(spec * 1.25 * PI);
+    }
     if !front {
         c = c * 0.55;
     }

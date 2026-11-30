@@ -403,6 +403,39 @@ enum Cmd {
         #[arg(long, default_value_t = 0.0, allow_negative_numbers = true)]
         angle: f64,
     },
+    /// Give a garment's fabric a relief of its own, then save: a built-in
+    /// weave (`plain`, `twill`, `satin`, `knit`) or the user's normal
+    /// and/or roughness maps (PNG or JPEG, copied into `textures/`).
+    /// `--strength 0` makes the fabric smooth; `--fabric` goes back to
+    /// the fabric's own weave.
+    Relief {
+        project: PathBuf,
+        /// A built-in weave; omitted with `--normal` or `--roughness`.
+        weave: Option<String>,
+        /// A normal map (glTF's convention, green toward the image's top).
+        #[arg(long)]
+        normal: Option<PathBuf>,
+        /// A roughness map (the roughness in the green channel).
+        #[arg(long)]
+        roughness: Option<PathBuf>,
+        /// Back to the fabric's own weave.
+        #[arg(long, conflicts_with_all = ["weave", "normal", "roughness"])]
+        fabric: bool,
+        /// The garment (`garment:N`); default: the project's first.
+        #[arg(long)]
+        garment: Option<String>,
+        /// Width of one repeat across the grain (mm); default: the
+        /// weave's usual one. Required with images.
+        #[arg(long)]
+        width_mm: Option<f64>,
+        /// Height of one repeat along the grain (mm); default: the
+        /// image's or the weave's proportions.
+        #[arg(long)]
+        height_mm: Option<f64>,
+        /// 0 (smooth) to 2; default 1.
+        #[arg(long, default_value_t = 1.0)]
+        strength: f64,
+    },
     /// Copy a Radiance .hdr environment into the project's
     /// `environments/` folder, to light photos with it
     /// (`render --view photo --environment PATH`). Prints its path.
@@ -922,6 +955,58 @@ fn cmd_texture(
     print_json(&json!({ "garments": summary["garments"] }))
 }
 
+/// What `r3d relief` was asked for.
+struct ReliefArgs {
+    weave: Option<String>,
+    normal: Option<PathBuf>,
+    roughness: Option<PathBuf>,
+    fabric: bool,
+    garment: Option<String>,
+    width_mm: Option<f64>,
+    height_mm: Option<f64>,
+    strength: f64,
+}
+
+fn cmd_relief(project: &Path, args: ReliefArgs) -> Result<(), Failure> {
+    let mut ws = Workspace::open(project)?;
+    let mut step = if args.fabric {
+        json!({ "type": "garment.remove_relief" })
+    } else {
+        let relief = match (&args.weave, &args.normal, &args.roughness) {
+            (Some(weave), None, None) => json!({ "weave": weave }),
+            (None, normal, roughness) => {
+                let mut images = json!({});
+                for (key, file) in [("normal", normal), ("roughness", roughness)] {
+                    if let Some(file) = file {
+                        images[key] = json!(ws.adopt_texture(file)?);
+                    }
+                }
+                json!({ "images": images })
+            }
+            (Some(_), ..) => {
+                return Err(
+                    CommandError::invalid("weave", r3d_commands::error::Invalid::Format).into(),
+                );
+            }
+        };
+        let mut step = json!({ "type": "garment.set_relief", "relief": relief,
+            "strength": args.strength });
+        for (key, value) in [("width_mm", args.width_mm), ("height_mm", args.height_mm)] {
+            if let Some(v) = value {
+                step[key] = json!(v);
+            }
+        }
+        step
+    };
+    if let Some(g) = args.garment {
+        step["garment"] = json!(g);
+    }
+    ws.run_step(&Step::from_value(step)?)?;
+    ws.save()?;
+    let summary = ws.run_step(&Step::from_value(json!({ "type": "project.summary" }))?)?;
+    print_json(&json!({ "garments": summary["garments"] }))
+}
+
 fn cmd_simulate(project: &Path, frames: u32, motion: Option<String>) -> Result<(), Failure> {
     let mut ws = Workspace::open(project)?;
     let mut step = json!({ "type": "simulate", "frames": frames });
@@ -1127,6 +1212,29 @@ fn main() -> ExitCode {
             height_mm,
             angle,
         } => cmd_texture(&project, &print, garment, width_mm, height_mm, angle),
+        Cmd::Relief {
+            project,
+            weave,
+            normal,
+            roughness,
+            fabric,
+            garment,
+            width_mm,
+            height_mm,
+            strength,
+        } => cmd_relief(
+            &project,
+            ReliefArgs {
+                weave,
+                normal,
+                roughness,
+                fabric,
+                garment,
+                width_mm,
+                height_mm,
+                strength,
+            },
+        ),
         Cmd::Environment { project, file } => cmd_environment(&project, &file),
         Cmd::Marker {
             project,

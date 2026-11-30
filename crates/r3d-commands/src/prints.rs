@@ -169,3 +169,21 @@ pub fn aspect_of(
         .and_then(|p| prints.get(&p.garment))
         .map_or(1.0, |p| p.aspect)
 }
+
+/// Every garment's print and relief: what the 3D views and exports draw
+/// cloth with.
+#[derive(Debug, Default, Clone)]
+pub struct Looks {
+    pub prints: HashMap<GarmentId, Arc<PrintImage>>,
+    pub reliefs: HashMap<GarmentId, crate::reliefs::GarmentRelief>,
+}
+
+impl Looks {
+    /// Read afresh (no cache) for `project`, its images from `dir`.
+    pub fn read(project: &Project, dir: Option<&Path>) -> Self {
+        Self {
+            prints: Prints::default().all(project, dir),
+            reliefs: crate::reliefs::Reliefs::default().all(project, dir),
+        }
+    }
+}

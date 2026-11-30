@@ -23,14 +23,16 @@ struct Triangle {
     n0: vec4<f32>,
     n1: vec4<f32>,
     n2: vec4<f32>,
-    uv01: vec4<f32>, // corners 0 and 1
-    uv2: vec4<f32>,  // corner 2
+    uv0: vec4<f32>, // per corner: on the print (xy), on the relief (zw)
+    uv1: vec4<f32>,
+    uv2: vec4<f32>,
 };
 
 struct Surface {
-    base: vec4<f32>,  // linear albedo, translucency
-    sheen: vec4<f32>, // sheen colour, sheen roughness
-    spec: vec4<f32>,  // roughness, specular strength, print (index + 1; 0: none)
+    base: vec4<f32>,   // linear albedo, translucency
+    sheen: vec4<f32>,  // sheen colour, sheen roughness
+    spec: vec4<f32>,   // roughness, specular strength, print (image index + 1; 0: none)
+    relief: vec4<f32>, // relief (image index + 1; 0: none), strength, roughness factor
 };
 
 struct Light {
@@ -597,6 +599,61 @@ fn print_color(index: u32, uv: vec2<f32>) -> vec3<f32> {
     return mix(top, bottom, f.y);
 }
 
+fn raw_texel(base: u32, w: u32, h: u32, x: i32, y: i32) -> vec4<f32> {
+    let xi = u32(((x % i32(w)) + i32(w)) % i32(w));
+    let yi = u32(((y % i32(h)) + i32(h)) % i32(h));
+    return unpack4x8unorm(sheen_table[base + yi * w + xi]);
+}
+
+// Relief `index` (from 1) at `uv` (in repeats): the normal map's vector
+// (decoded) and the roughness share in w; bilinear, repeating.
+fn relief_at(index: u32, uv: vec2<f32>) -> vec4<f32> {
+    let head = SHEEN_SIZE * SHEEN_SIZE;
+    let k = head + 1u + 3u * (index - 1u);
+    let base = head + sheen_table[k];
+    let w = max(sheen_table[k + 1u], 1u);
+    let h = max(sheen_table[k + 2u], 1u);
+    let p = (uv - floor(uv)) * vec2<f32>(f32(w), f32(h)) - 0.5;
+    let f = fract(p);
+    let x = i32(floor(p.x));
+    let y = i32(floor(p.y));
+    let top = mix(raw_texel(base, w, h, x, y), raw_texel(base, w, h, x + 1, y), f.x);
+    let bottom = mix(raw_texel(base, w, h, x, y + 1), raw_texel(base, w, h, x + 1, y + 1), f.x);
+    let m = mix(top, bottom, f.y);
+    return vec4<f32>(m.xyz * 2.0 - 1.0, m.w);
+}
+
+// The shading normal `ns` bent by the relief vector `m` (xy scaled by
+// `strength`) in the triangle's tangent frame, from its relief texture
+// coordinates (Lengyel's method); `side` turns the bumps inward on a
+// cloth seen from behind. Unchanged where the frame is degenerate or the
+// bent normal would face away from `wo`.
+fn bend(tri: Triangle, ns: vec3<f32>, m: vec3<f32>, strength: f32, side: f32, wo: vec3<f32>) -> vec3<f32> {
+    let e1 = tri.p1.xyz - tri.p0.xyz;
+    let e2 = tri.p2.xyz - tri.p0.xyz;
+    let d1 = tri.uv1.zw - tri.uv0.zw;
+    let d2 = tri.uv2.zw - tri.uv0.zw;
+    let det = d1.x * d2.y - d2.x * d1.y;
+    if abs(det) < 1e-12 {
+        return ns;
+    }
+    let along_u = (e1 * d2.y - e2 * d1.y) / det;
+    let along_v = (e2 * d1.x - e1 * d2.x) / det;
+    let t = along_u - ns * dot(ns, along_u);
+    // The map's green points up the image, against +v.
+    let b = -(along_v - ns * dot(ns, along_v));
+    if dot(t, t) < 1e-20 || dot(b, b) < 1e-20 {
+        return ns;
+    }
+    let bent = normalize(
+        normalize(t) * (m.x * strength * side) + normalize(b) * (m.y * strength * side) + ns * m.z
+    );
+    if dot(bent, wo) < 0.02 {
+        return ns;
+    }
+    return bent;
+}
+
 fn lifted(tri: Triangle, b: vec3<f32>, p: vec3<f32>, side: f32) -> vec3<f32> {
     let n0 = tri.n0.xyz * side;
     let n1 = tri.n1.xyz * side;
@@ -736,18 +793,28 @@ fn trace(@builtin(global_invocation_id) id: vec3<u32>) {
             ns = ng;
         }
         var s = surfaces[u32(tri.p0.w)];
+        let uv = tri.uv0 * b.x + tri.uv1 * b.y + tri.uv2 * b.z;
         let print = u32(s.spec.z);
         if print > 0u {
-            let uv = tri.uv01.xy * b.x + tri.uv01.zw * b.y + tri.uv2.xy * b.z;
-            s.base = vec4<f32>(print_color(print, uv), s.base.a);
+            s.base = vec4<f32>(print_color(print, uv.xy), s.base.a);
         }
-        let frame = basis(ns);
+        // The normal the light sees, bent by the relief; the denoiser is
+        // guided by it too, so it does not blur the threads away (from
+        // afar the samples' normals average out and it filters as usual).
+        var shading = ns;
+        let relief = u32(s.relief.x);
+        if relief > 0u {
+            let m = relief_at(relief, uv.zw);
+            shading = bend(tri, ns, m.xyz, s.relief.y, side, wo_world);
+            s.spec.x = s.relief.z * m.w;
+        }
+        let frame = basis(shading);
         let to_local = transpose(frame);
         let wo = to_local * wo_world;
         let lb = lobes(s, wo.z);
         if bounce == 0u {
             first_albedo = s.base.rgb;
-            first_normal = ns;
+            first_normal = shading;
             first_depth = hit.t;
             first_hit = 1.0;
         }

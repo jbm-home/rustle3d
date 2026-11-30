@@ -18,6 +18,8 @@ pub(crate) struct FrameKey {
     pub edges: Vec<EdgeId>,
     /// Each garment's print, by the key that changes with its pixels.
     pub prints: Vec<(GarmentId, u64)>,
+    /// Each garment's relief, the same way.
+    pub reliefs: Vec<(GarmentId, u64)>,
     pub shown: Shown,
 }
 

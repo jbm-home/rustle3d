@@ -5,11 +5,14 @@
 //! node; the avatar, if included, as its own node. Positions, normals and
 //! texture coordinates (from the pattern along the grainline, spec 25) per
 //! vertex; 32-bit indices. A garment's print is embedded as an image
-//! (PNG or JPEG) with a repeating sampler, its base colour texture.
+//! (PNG or JPEG) with a repeating sampler, its base colour texture; its
+//! relief (spec 40) as a normal and a metallic-roughness texture on a
+//! second set of coordinates (`TEXCOORD_1`). No tangents: readers
+//! compute them (MikkTSpace).
 
 use serde_json::{Value, json};
 
-use crate::scene3d::{Mesh3d, Scene3d, linear_rgb};
+use crate::scene3d::{Image3d, Mesh3d, Scene3d, linear_rgb};
 
 const ARRAY_BUFFER: u32 = 34962;
 const ELEMENT_ARRAY_BUFFER: u32 = 34963;
@@ -120,6 +123,10 @@ impl Builder {
         });
         if m.uvs.len() == m.positions.len() && !m.uvs.is_empty() {
             attributes["TEXCOORD_0"] = json!(self.floats(&m.uvs, false));
+            // TEXCOORD_1 needs TEXCOORD_0 before it.
+            if m.relief_uvs.len() == m.positions.len() {
+                attributes["TEXCOORD_1"] = json!(self.floats(&m.relief_uvs, false));
+            }
         }
         json!({
             "name": m.name,
@@ -163,13 +170,29 @@ pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
                 },
                 "doubleSided": m.double_sided,
             });
-            if let Some(image) = &m.texture {
+            // One texture per image, all through the one sampler.
+            let mut embed = |image: &Image3d| {
                 let view = b.view(&image.bytes, None);
                 images.push(json!({ "bufferView": view, "mimeType": image.mime }));
-                // One texture per image, all through the one sampler.
+                images.len() - 1
+            };
+            if let Some(image) = &m.texture {
+                let index = embed(image);
                 let pbr = &mut material["pbrMetallicRoughness"];
                 pbr["baseColorFactor"] = json!([1.0, 1.0, 1.0, 1.0]);
-                pbr["baseColorTexture"] = json!({ "index": images.len() - 1 });
+                pbr["baseColorTexture"] = json!({ "index": index });
+            }
+            if let Some(relief) = &m.relief {
+                if let Some(image) = &relief.normal {
+                    let index = embed(image);
+                    material["normalTexture"] =
+                        json!({ "index": index, "texCoord": 1, "scale": relief.strength });
+                }
+                if let Some(image) = &relief.roughness {
+                    let index = embed(image);
+                    material["pbrMetallicRoughness"]["metallicRoughnessTexture"] =
+                        json!({ "index": index, "texCoord": 1 });
+                }
             }
             if m.sheen > 0.0 {
                 // The sheen takes the fibres' lighter tint; the app's
@@ -243,7 +266,7 @@ pub(crate) fn glb(doc: &Value, bin: &[u8]) -> Vec<u8> {
 pub(crate) mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
     use super::*;
-    use crate::scene3d::{Image3d, Material3d};
+    use crate::scene3d::{Material3d, Relief3d};
 
     pub(crate) fn sample() -> Scene3d {
         let square = |name: &str, y: f32| Mesh3d {
@@ -255,6 +278,7 @@ pub(crate) mod tests {
                 [0.0, y + 1.0, 0.0],
             ],
             uvs: vec![[0.0, 0.0], [1.0, 0.0], [1.0, -1.0], [0.0, -1.0]],
+            relief_uvs: vec![[0.0, 0.0], [500.0, 0.0], [500.0, -500.0], [0.0, -500.0]],
             indices: vec![0, 1, 2, 0, 2, 3],
             material: 0,
         };
@@ -264,6 +288,7 @@ pub(crate) mod tests {
             pieces: vec![square("Front", 0.0), square("Back", 2.0)],
             avatar: Some(Mesh3d {
                 uvs: Vec::new(),
+                relief_uvs: Vec::new(),
                 material: 1,
                 ..square("Avatar", 4.0)
             }),
@@ -282,6 +307,16 @@ pub(crate) mod tests {
                         )),
                         mime: "image/png",
                     }),
+                    relief: Some(Relief3d {
+                        normal: Some(Image3d {
+                            bytes: crate::texture::encode_png(&r3d_core::relief::weave(
+                                r3d_core::Weave::Plain,
+                            )),
+                            mime: "image/png",
+                        }),
+                        roughness: None,
+                        strength: 0.8,
+                    }),
                 },
                 Material3d {
                     name: "Avatar".into(),
@@ -291,6 +326,7 @@ pub(crate) mod tests {
                     roughness: 0.7,
                     double_sided: false,
                     texture: None,
+                    relief: None,
                 },
             ],
         }
@@ -338,6 +374,14 @@ pub(crate) mod tests {
         assert!(image_view["target"].is_null());
         let at = bin_at + 8 + image_view["byteOffset"].as_u64().unwrap() as usize;
         assert_eq!(&glb[at..at + 4], &[0x89, b'P', b'N', b'G']);
+        // The relief: its own coordinates and a normal map on them.
+        assert!(front["attributes"]["TEXCOORD_1"].is_number());
+        let normal = &doc["materials"][0]["normalTexture"];
+        assert_eq!(normal["index"], 1);
+        assert_eq!(normal["texCoord"], 1);
+        assert!((normal["scale"].as_f64().unwrap() - 0.8).abs() < 1e-6);
+        assert!(pbr["metallicRoughnessTexture"].is_null());
+        assert!(doc["materials"][1]["normalTexture"].is_null());
     }
 
     #[test]

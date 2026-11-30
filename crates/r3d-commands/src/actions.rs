@@ -355,7 +355,7 @@ fn draped(
             &latest.drape,
             &latest.positions,
             avatar,
-            &crate::prints::Prints::default().all(project, Some(ws.dir())),
+            &crate::prints::Looks::read(project, Some(ws.dir())),
         ),
         latest.state(),
     ))
@@ -375,7 +375,7 @@ pub struct ExportGltf {
 }
 
 impl Described for ExportGltf {
-    const SUMMARY: &'static str = "Export the draped garment as glTF 2.0 binary (GLB): one named node and mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline (in repeats of the garment's print, embedded as its base colour texture; 1 unit = 1 m of fabric without one), the fabric as a PBR material with KHR_materials_sheen; the avatar too if asked. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written path.";
+    const SUMMARY: &'static str = "Export the draped garment as glTF 2.0 binary (GLB): one named node and mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline (in repeats of the garment's print, embedded as its base colour texture; 1 unit = 1 m of fabric without one), the fabric as a PBR material with KHR_materials_sheen and its relief (a normal and a metallic-roughness texture on TEXCOORD_1, in repeats of the relief along the grain); the avatar too if asked. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written path.";
 }
 
 impl ActionSpec for ExportGltf {

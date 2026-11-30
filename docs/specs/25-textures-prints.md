@@ -13,8 +13,8 @@ the glTF (embedded image) and OBJ (MTL with `map_Kd`) exports.
 
 Not yet: placing pieces on the print by dragging (stripe matching
 across seams by hand), a print in the marker (the marker still nests
-pieces as on a plain fabric), normal or roughness maps, prints with
-transparency (the alpha channel is ignored).
+pieces as on a plain fabric), prints with transparency (the alpha
+channel is ignored). Normal and roughness maps came with M43 (spec 40).
 
 ## User story
 As a designer, I make a shirt in a blue-and-white stripe: the stripes

@@ -22,6 +22,7 @@ use r3d_core::{
     Detail, Elastic, Interfacing, InterfacingArea, InterfacingFabric, InterfacingWeight,
     QuiltPattern, Quilting, Thread, Topstitch,
 };
+use r3d_core::{Relief, ReliefImages, ReliefSource, Weave};
 
 fn golden_dir(version: u32) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/golden/v{version}"))
@@ -143,6 +144,16 @@ fn sample() -> Project {
                 height_mm: None,
                 angle_deg: 45.0,
             }),
+            // The user's maps (v31).
+            relief: Some(Relief {
+                source: ReliefSource::Images(ReliefImages {
+                    normal: Some("textures/tweed_normal.png".into()),
+                    roughness: Some("textures/tweed_roughness.png".into()),
+                }),
+                width_mm: 320.0,
+                height_mm: Some(300.0),
+                strength: 1.5,
+            }),
             source: None,
             // Taken out of the drape (v26).
             draped: false,
@@ -167,6 +178,13 @@ fn sample() -> Project {
                     age_years: Some(10.0),
                 }),
                 pieces: vec![SourcePiece { panel, piece: 200 }],
+            }),
+            // A weave of its own, smooth (v31).
+            relief: Some(Relief {
+                source: ReliefSource::Weave(Weave::Satin),
+                width_mm: 0.5,
+                height_mm: None,
+                strength: 0.0,
             }),
             ..first
         },

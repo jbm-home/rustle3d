@@ -43,26 +43,26 @@ pub(crate) fn views(
             mesh: body,
             material: Material::mannequin(&theme),
             print: None,
+            relief: None,
         });
     }
     draws.extend(dressed.cloth.iter().map(|(piece, material)| Draw {
         mesh: &piece.mesh,
         material: *material,
         print: piece.printed(),
+        relief: piece.relief_map(),
     }));
     draws.extend(dressed.lines.iter().map(|mesh| Draw {
         mesh,
-        material: Material {
-            base: theme.panel_line,
-            sheen: theme.panel_line,
-            sheen_amount: 0.0,
-        },
+        material: Material::matte(theme.panel_line, theme.panel_line, 0.0),
         print: None,
+        relief: None,
     }));
     draws.extend(dressed.trims.iter().map(|(mesh, material)| Draw {
         mesh,
         material: *material,
         print: None,
+        relief: None,
     }));
     let mut renderer = ViewRenderer3d::new(gpu, PNG_FORMAT);
     let (width, height) = VIEW;

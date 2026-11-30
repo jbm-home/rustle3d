@@ -69,7 +69,7 @@ fn summarize(p: &Project, id: PanelId) -> Result<PanelSummary, CommandError> {
 pub struct ProjectSummary {}
 
 impl Described for ProjectSummary {
-    const SUMMARY: &'static str = "Project name, display unit, the garments (fabric, colour, notes, print), the size range (names, base, shown; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), entity counts and a summary of every panel.";
+    const SUMMARY: &'static str = "Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), entity counts and a summary of every panel.";
 }
 
 #[derive(Serialize)]
@@ -110,6 +110,7 @@ impl QuerySpec for ProjectSummary {
                     serde_json::json!({
                         "id": id, "name": g.name, "fabric": g.fabric, "color": g.color,
                         "layer": g.layer, "notes": g.notes, "print": g.print,
+                        "relief": g.shown_relief(), "own_relief": g.relief.is_some(),
                         "source": g.source.as_ref().map(|s| &s.file),
                         "draped": g.draped,
                     })

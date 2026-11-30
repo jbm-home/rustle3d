@@ -88,10 +88,8 @@ fn view3d_renders_the_avatar_and_the_cloth() {
     let positions = fitted_positions(&model, &fitted);
     let mut avatar = Mesh {
         positions,
-        normals: Vec::new(),
         indices: model.triangles().iter().flatten().copied().collect(),
-        colors: Vec::new(),
-        uvs: Vec::new(),
+        ..Default::default()
     };
     avatar.recompute_normals();
     // The skirt template where the simulation starts it, around the body.
@@ -118,6 +116,7 @@ fn view3d_renders_the_avatar_and_the_cloth() {
             .iter()
             .flat_map(|p| r3d_commands::prints::piece_uvs(session.project(), &built, p, 1.0))
             .collect(),
+        relief_uvs: Vec::new(),
     };
     skirt.recompute_normals();
     let gingham = r3d_core::print::builtin(r3d_core::BuiltinPrint::Gingham, 0xA03030);
@@ -133,6 +132,7 @@ fn view3d_renders_the_avatar_and_the_cloth() {
                 mesh: &avatar,
                 material: Material::mannequin(&theme),
                 print: None,
+                relief: None,
             },
             Draw {
                 mesh: &skirt,
@@ -141,6 +141,7 @@ fn view3d_renders_the_avatar_and_the_cloth() {
                     key: 7,
                     texture: &gingham,
                 }),
+                relief: None,
             },
         ];
         let png = render_png(&gpu, w, h, |view_tex| {
@@ -166,4 +167,150 @@ fn board_pixels_and_points_round_trip() {
     let p = r3d_geom::DVec2::new(333.0, 81.5);
     let px = view.to_pixels(p, 800, 600);
     assert!(view.to_board(px.x, px.y, 800, 600).distance(p) < 1e-9);
+}
+
+/// Decode a PNG into its width and RGBA bytes.
+fn rgba(png_bytes: &[u8]) -> (u32, Vec<u8>) {
+    let decoder = png::Decoder::new(std::io::Cursor::new(png_bytes));
+    let mut reader = decoder.read_info().unwrap();
+    let mut buf = vec![0; reader.output_buffer_size().unwrap()];
+    let info = reader.next_frame(&mut buf).unwrap();
+    buf.truncate(info.buffer_size());
+    (info.width, buf)
+}
+
+/// Mean absolute difference of green between horizontal neighbours.
+fn busyness(w: u32, px: &[u8]) -> f64 {
+    let mut sum = 0.0;
+    let mut n = 0.0;
+    for row in px.chunks(w as usize * 4) {
+        for pair in row.chunks(4).collect::<Vec<_>>().windows(2) {
+            sum += (f64::from(pair[0][1]) - f64::from(pair[1][1])).abs();
+            n += 1.0;
+        }
+    }
+    sum / n
+}
+
+/// The skirt template where the simulation starts it, with its relief's
+/// texture coordinates, and the body it stands around.
+fn skirt_mesh(fabric: Fabric) -> (Mesh, Mesh) {
+    let model = BodyModel::builtin().unwrap();
+    let body = r3d_avatar::presets::builtin()[2].body; // Women M
+    let fitted = fit(&model, &body);
+    let mut avatar = Mesh {
+        positions: fitted_positions(&model, &fitted),
+        indices: model.triangles().iter().flatten().copied().collect(),
+        ..Default::default()
+    };
+    avatar.recompute_normals();
+    let mut session = Session::new(Project::new("t"));
+    for step in [
+        serde_json::json!({"type": "template.apply", "template": "a_line_skirt"}),
+        serde_json::json!({"type": "garment.set_fabric", "fabric": fabric}),
+    ] {
+        session
+            .run_step(&r3d_commands::Step::from_value(step).unwrap())
+            .unwrap();
+    }
+    let form = drape::Form::new(avatar.positions.clone(), model.triangles().to_vec());
+    let built = drape::build(session.project(), Some(&form), 25.0).unwrap();
+    let mut skirt = Mesh {
+        positions: built.scene.particles.iter().map(|p| p.position).collect(),
+        indices: built
+            .scene
+            .triangles
+            .iter()
+            .flat_map(|t| t.vertices)
+            .collect(),
+        relief_uvs: built
+            .pieces
+            .iter()
+            .flat_map(|p| r3d_commands::reliefs::piece_uvs(session.project(), &built, p, 1.0))
+            .collect(),
+        ..Default::default()
+    };
+    skirt.recompute_normals();
+    (skirt, avatar)
+}
+
+#[test]
+fn view3d_shows_the_weave_close_up_and_the_satin_shines() {
+    let Some(gpu) = gpu() else { return };
+    let theme = Theme::LIGHT;
+    let (w, h) = (480, 360);
+    let mut renderer = ViewRenderer3d::new(&gpu, PNG_FORMAT);
+    let mut shoot = |fabric: Fabric, camera: &OrbitCamera, relief: bool, name: &str| {
+        // A name ending in "-matte" draws no specular reflection.
+        let specular = if name.ends_with("-matte.png") {
+            0.0
+        } else {
+            fabric.look().specular
+        };
+        let (skirt, avatar) = skirt_mesh(fabric);
+        let texture = match fabric.relief().source {
+            r3d_core::ReliefSource::Weave(weave) => r3d_core::relief::weave(weave),
+            r3d_core::ReliefSource::Images(_) => unreachable!(),
+        };
+        let draws = [
+            Draw {
+                mesh: &avatar,
+                material: Material::mannequin(&theme),
+                print: None,
+                relief: None,
+            },
+            Draw {
+                mesh: &skirt,
+                material: Material {
+                    specular,
+                    ..Material::fabric(fabric, None)
+                },
+                print: None,
+                relief: relief.then_some(r3d_render::ReliefMap {
+                    key: 3,
+                    texture: &texture,
+                    strength: 1.0,
+                    roughness: fabric.look().roughness,
+                }),
+            },
+        ];
+        let png = render_png(&gpu, w, h, |view| {
+            let target = Target {
+                view,
+                width: w,
+                height: h,
+            };
+            renderer.render(&gpu, target, camera, &draws, &theme);
+        })
+        .unwrap();
+        keep(name, &png);
+        rgba(&png).1
+    };
+    // A few centimetres of the front, at the hips.
+    let close = OrbitCamera {
+        target: glam::Vec3::new(0.0, 0.85, 0.0),
+        distance: 0.3,
+        ..OrbitCamera::facing(0.0)
+    };
+    let smooth = shoot(Fabric::Denim, &close, false, "view3d-denim-smooth.png");
+    let woven = shoot(Fabric::Denim, &close, true, "view3d-denim-twill.png");
+    assert!(
+        busyness(w, &woven) > 1.5 * busyness(w, &smooth),
+        "{} vs {}",
+        busyness(w, &woven),
+        busyness(w, &smooth)
+    );
+    // From afar, silk catches highlights a matte silk does not, much
+    // more than cotton does.
+    let far = OrbitCamera::facing(0.0);
+    let gain = |shiny: &[u8], matte: &[u8]| -> f64 {
+        let sum = |px: &[u8]| px.iter().map(|&c| f64::from(c)).sum::<f64>();
+        (sum(shiny) - sum(matte)) / (shiny.len() as f64 / 4.0)
+    };
+    let silk = shoot(Fabric::Silk, &far, true, "view3d-silk.png");
+    let matte_silk = shoot(Fabric::Silk, &far, true, "view3d-silk-matte.png");
+    let cotton = shoot(Fabric::Cotton, &far, true, "view3d-cotton.png");
+    let matte_cotton = shoot(Fabric::Cotton, &far, true, "view3d-cotton-matte.png");
+    let (s, c) = (gain(&silk, &matte_silk), gain(&cotton, &matte_cotton));
+    assert!(s > 0.0 && s > 4.0 * c, "{s} vs {c}");
 }

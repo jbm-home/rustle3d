@@ -5,7 +5,7 @@ use bytemuck::{Pod, Zeroable};
 use crate::camera::OrbitCamera;
 use crate::gpu::Gpu;
 use crate::mesh::Mesh;
-use crate::print::{PrintCache, Printed};
+use crate::print::{PrintCache, Printed, ReliefMap};
 use crate::targets::{Attachments, DEPTH_FORMAT};
 use r3d_core::Fabric;
 
@@ -30,6 +30,10 @@ pub struct Material {
     pub sheen: Rgba,
     /// Strength of the sheen (0 = matte).
     pub sheen_amount: f32,
+    /// Roughness of the specular reflection (0–1).
+    pub roughness: f32,
+    /// Strength of the specular reflection (0 = none).
+    pub specular: f32,
 }
 
 impl Material {
@@ -45,6 +49,20 @@ impl Material {
             base,
             sheen: [lighter(base[0]), lighter(base[1]), lighter(base[2]), 1.0],
             sheen_amount,
+            roughness: look.roughness,
+            specular: look.specular,
+        }
+    }
+
+    /// A matte surface of `base` with a sheen of `sheen_amount` and no
+    /// specular reflection (trims, ink, the avatar).
+    pub fn matte(base: Rgba, sheen: Rgba, sheen_amount: f32) -> Self {
+        Self {
+            base,
+            sheen,
+            sheen_amount,
+            roughness: 1.0,
+            specular: 0.0,
         }
     }
 
@@ -73,21 +91,18 @@ impl Material {
 
     /// The avatar: a matte dress form.
     pub fn mannequin(theme: &Theme) -> Self {
-        Self {
-            base: theme.avatar,
-            sheen: theme.avatar,
-            sheen_amount: 0.2,
-        }
+        Self::matte(theme.avatar, theme.avatar, 0.2)
     }
 }
 
-/// One mesh to draw with its material, and its print if it has one (the
-/// mesh then carries texture coordinates).
+/// One mesh to draw with its material, and its print and relief if it
+/// has them (the mesh then carries their texture coordinates).
 #[derive(Debug, Clone, Copy)]
 pub struct Draw<'a> {
     pub mesh: &'a Mesh,
     pub material: Material,
     pub print: Option<Printed<'a>>,
+    pub relief: Option<ReliefMap<'a>>,
 }
 
 #[repr(C)]
@@ -96,6 +111,9 @@ struct MaterialUniform {
     base: [f32; 4],
     sheen: [f32; 4],
     params: [f32; 4],
+    /// Roughness (times the relief's), specular strength, relief
+    /// strength, 1 with a relief.
+    surface: [f32; 4],
 }
 
 /// Materials live in one buffer, one 256-byte slot per draw (dynamic
@@ -111,6 +129,8 @@ struct Vertex {
     color: [f32; 4],
     /// Texture coordinates on the print.
     uv: [f32; 2],
+    /// Texture coordinates on the relief.
+    relief_uv: [f32; 2],
 }
 
 /// A GPU buffer that grows when needed.
@@ -150,6 +170,7 @@ pub struct ViewRenderer3d {
     bind_group: wgpu::BindGroup,
     material_layout: wgpu::BindGroupLayout,
     prints: PrintCache,
+    reliefs: PrintCache,
     /// Material buffer and its bind group, grown to the number of draws.
     materials: Option<(Growable, wgpu::BindGroup)>,
     vertices: Option<Growable>,
@@ -228,10 +249,16 @@ impl ViewRenderer3d {
             bind_group_layouts: &[Some(&layout)],
             immediate_size: 0,
         });
-        let prints = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT);
+        let prints = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT, false);
+        let reliefs = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT, true);
         let surface_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("3d surface"),
-            bind_group_layouts: &[Some(&layout), Some(&material_layout), Some(prints.layout())],
+            bind_group_layouts: &[
+                Some(&layout),
+                Some(&material_layout),
+                Some(prints.layout()),
+                Some(reliefs.layout()),
+            ],
             immediate_size: 0,
         });
         let pipeline = |label,
@@ -274,7 +301,8 @@ impl ViewRenderer3d {
             array_stride: std::mem::size_of::<Vertex>() as u64,
             step_mode: wgpu::VertexStepMode::Vertex,
             attributes: &wgpu::vertex_attr_array![
-                0 => Float32x3, 1 => Float32x3, 2 => Float32x4, 3 => Float32x2
+                0 => Float32x3, 1 => Float32x3, 2 => Float32x4, 3 => Float32x2,
+                4 => Float32x2
             ],
         };
         Self {
@@ -310,6 +338,7 @@ impl ViewRenderer3d {
             bind_group,
             material_layout,
             prints,
+            reliefs,
             materials: None,
             vertices: None,
             indices: None,
@@ -350,6 +379,7 @@ impl ViewRenderer3d {
         let mut ranges = Vec::with_capacity(draws.len());
         let mut material_bytes = vec![0u8; draws.len() * MATERIAL_STRIDE as usize];
         let mut prints = Vec::with_capacity(draws.len());
+        let mut reliefs = Vec::with_capacity(draws.len());
         for (i, d) in draws.iter().enumerate() {
             let first_index = indices.len() as u32;
             let base_vertex = vertices.len() as i32;
@@ -358,9 +388,16 @@ impl ViewRenderer3d {
                 .print
                 .filter(|_| !painted && d.mesh.uvs.len() == d.mesh.positions.len());
             if let Some(p) = print {
-                self.prints.prepare(gpu, p);
+                self.prints.prepare(gpu, p.key, p.texture);
             }
             prints.push(print.map(|p| p.key));
+            let relief = d
+                .relief
+                .filter(|_| !painted && d.mesh.relief_uvs.len() == d.mesh.positions.len());
+            if let Some(r) = relief {
+                self.reliefs.prepare(gpu, r.key, r.texture);
+            }
+            reliefs.push(relief.map(|r| r.key));
             vertices.extend(
                 d.mesh
                     .positions
@@ -378,6 +415,7 @@ impl ViewRenderer3d {
                             .filter(|_| painted)
                             .unwrap_or_default(),
                         uv: d.mesh.uvs.get(k).copied().unwrap_or_default(),
+                        relief_uv: d.mesh.relief_uvs.get(k).copied().unwrap_or_default(),
                     }),
             );
             indices.extend_from_slice(&d.mesh.indices);
@@ -390,6 +428,12 @@ impl ViewRenderer3d {
                     if painted { 1.0 } else { 0.0 },
                     if print.is_some() { 1.0 } else { 0.0 },
                     0.0,
+                ],
+                surface: [
+                    relief.map_or(d.material.roughness, |r| r.roughness),
+                    d.material.specular,
+                    relief.map_or(0.0, |r| r.strength),
+                    if relief.is_some() { 1.0 } else { 0.0 },
                 ],
             };
             let at = i * MATERIAL_STRIDE as usize;
@@ -464,6 +508,8 @@ impl ViewRenderer3d {
                     pass.set_bind_group(1, materials, &[(n as u64 * MATERIAL_STRIDE) as u32]);
                     let print = prints.get(n).copied().flatten();
                     pass.set_bind_group(2, self.prints.get(print), &[]);
+                    let relief = reliefs.get(n).copied().flatten();
+                    pass.set_bind_group(3, self.reliefs.get(relief), &[]);
                     pass.draw_indexed(range, base_vertex, 0..1);
                 }
             }
@@ -471,6 +517,8 @@ impl ViewRenderer3d {
         gpu.queue.submit([encoder.finish()]);
         let used: Vec<u64> = prints.into_iter().flatten().collect();
         self.prints.retain(&used);
+        let used: Vec<u64> = reliefs.into_iter().flatten().collect();
+        self.reliefs.retain(&used);
     }
 
     fn write_materials(&mut self, gpu: &Gpu, bytes: &[u8]) {

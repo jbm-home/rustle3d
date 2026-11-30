@@ -5706,6 +5706,8 @@ class _GarmentCard extends StatelessWidget {
           ),
           const SizedBox(height: Space.m),
           _PrintPicker(engine: engine, garment: garment, run: run),
+          const SizedBox(height: Space.m),
+          _ReliefPicker(engine: engine, garment: garment, run: run),
           if (figures case final f?) ...[
             const SizedBox(height: Space.m),
             _FabricDetails(garment: id, figures: f, run: run),
@@ -6244,6 +6246,205 @@ class _PrintPicker extends StatelessWidget {
             unit: Quantity.degrees,
             enabled: true,
             onChanged: (v) => _set(angle: v.roundToDouble()),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The garment's relief (spec 40): its fabric's weave, another weave,
+/// smooth, or the user's normal and roughness maps; how strong, and with
+/// maps one repeat's size.
+class _ReliefPicker extends StatelessWidget {
+  const _ReliefPicker({
+    required this.engine,
+    required this.garment,
+    required this.run,
+  });
+
+  final Engine engine;
+
+  /// As `project.summary` lists it.
+  final Map<String, dynamic> garment;
+  final ValueChanged<Map<String, Object?>> run;
+
+  static const weaves = ['plain', 'twill', 'satin', 'knit'];
+
+  static String _name(L l, String id) => switch (id) {
+    'plain' => l.reliefPlain,
+    'twill' => l.reliefTwill,
+    'satin' => l.reliefSatin,
+    'knit' => l.reliefKnit,
+    _ => id,
+  };
+
+  String get _id => garment['id'] as String;
+  Map<String, dynamic> get _relief =>
+      garment['relief'] as Map<String, dynamic>? ?? const {};
+  bool get _own => garment['own_relief'] as bool? ?? false;
+
+  /// The weave the garment's fabric shows on its own.
+  static String _fabricWeave(String fabric) => switch (fabric) {
+    'denim' || 'wool' => 'twill',
+    'jersey' => 'knit',
+    'silk' => 'satin',
+    _ => 'plain',
+  };
+
+  /// Set the garment's own relief: `source` (or the current one), keeping
+  /// its repeat with images.
+  void _set({Map<String, Object?>? source, double? strength, double? width}) {
+    final now = _relief;
+    final src = source ?? now['source'] as Map<String, dynamic>?;
+    final images = src?['images'] != null;
+    run({
+      'type': 'garment.set_relief',
+      'garment': _id,
+      'relief': src,
+      if (width != null)
+        'width_mm': width
+      else if (images && now['width_mm'] != null)
+        'width_mm': now['width_mm'],
+      if (images && width == null && now['height_mm'] != null)
+        'height_mm': now['height_mm'],
+      'strength': strength ?? (now['strength'] as num?)?.toDouble() ?? 1,
+    });
+  }
+
+  Future<void> _addImages(BuildContext context) async {
+    final l = context.l;
+    final messenger = ScaffoldMessenger.of(context);
+    final types = [
+      XTypeGroup(
+        label: l.printImages,
+        extensions: const ['png', 'jpg', 'jpeg'],
+      ),
+    ];
+    final normal = await openFile(
+      acceptedTypeGroups: types,
+      confirmButtonText: l.reliefNormalPick,
+    );
+    if (normal == null || !context.mounted) return;
+    final roughness = await openFile(
+      acceptedTypeGroups: types,
+      confirmButtonText: l.reliefRoughnessPick,
+    );
+    if (!context.mounted) return;
+    try {
+      final images = <String, Object?>{
+        'normal': await engine.adoptTexture(path: normal.path),
+        if (roughness != null)
+          'roughness': await engine.adoptTexture(path: roughness.path),
+      };
+      // A scanned fabric's maps usually come with its colour: its repeat.
+      final print = garment['print'] as Map<String, dynamic>?;
+      final width = (print?['width_mm'] as num?)?.toDouble() ?? 100;
+      _set(source: {'images': images}, width: width, strength: 1);
+    } on ApiError catch (e) {
+      if (!context.mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(context.error(e)),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    final l = context.l;
+    final relief = _relief;
+    final source = relief['source'] as Map<String, dynamic>?;
+    final weave = source?['weave'] as String?;
+    final images = source?['images'] != null;
+    final strength = (relief['strength'] as num?)?.toDouble() ?? 1;
+    final smooth = strength == 0;
+    final fabricWeave = _fabricWeave(garment['fabric'] as String? ?? 'cotton');
+    final width = (relief['width_mm'] as num?)?.toDouble() ?? 100;
+    Widget chip(String key, String label, bool on, VoidCallback onTap) =>
+        ChoiceChip(
+          key: ValueKey('relief-$key'),
+          label: Text(label),
+          selected: on,
+          onSelected: (_) => onTap(),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l.reliefTitle,
+          style: ts(fontSize: 13, fontWeight: FontWeight.w600, color: p.text),
+        ),
+        const SizedBox(height: Space.xs),
+        Text(l.reliefHint, style: ts(fontSize: 12, color: p.textMuted)),
+        const SizedBox(height: Space.s),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            chip(
+              'fabric',
+              l.reliefFabric(_name(l, fabricWeave)),
+              !_own,
+              () => run({'type': 'garment.remove_relief', 'garment': _id}),
+            ),
+            for (final w in weaves)
+              chip(
+                w,
+                _name(l, w),
+                _own && !smooth && weave == w,
+                () => _set(source: {'weave': w}, strength: 1),
+              ),
+            chip(
+              'none',
+              l.reliefNone,
+              _own && smooth,
+              () => _set(source: {'weave': fabricWeave}, strength: 0),
+            ),
+            chip(
+              'images',
+              l.reliefImages,
+              _own && !smooth && images,
+              () => _addImages(context),
+            ),
+          ],
+        ),
+        if (!smooth) ...[
+          const SizedBox(height: Space.m),
+          _SliderRow(
+            label: l.reliefStrength,
+            fieldKey: const ValueKey('relief-strength'),
+            value: (strength * 100).clamp(0, 200),
+            min: 0,
+            max: 200,
+            typedMin: 0,
+            typedMax: 200,
+            unit: Quantity.percent,
+            enabled: true,
+            onChanged: (v) => _set(
+              source: _own ? null : {'weave': fabricWeave},
+              strength: v.roundToDouble() / 100,
+              width: _own ? null : (relief['width_mm'] as num?)?.toDouble(),
+            ),
+          ),
+        ],
+        if (_own && images && !smooth) ...[
+          const SizedBox(height: Space.l),
+          _SliderRow(
+            label: l.printWidth,
+            fieldKey: const ValueKey('relief-width'),
+            value: (width / 10).clamp(0.2, 50),
+            min: 0.2,
+            max: 50,
+            digits: 1,
+            typedMin: 0.01,
+            typedMax: 500,
+            unit: Quantity.cm,
+            enabled: true,
+            onChanged: (v) => _set(width: v * 10),
           ),
         ],
       ],

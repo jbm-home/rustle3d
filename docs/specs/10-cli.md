@@ -56,6 +56,13 @@ where `library.*` steps in scripts and over MCP find saved patterns
   garment (spec 25): a PNG or JPEG is checked and copied into the
   project's `textures/` folder, a built-in is drawn in the garment's
   colour; runs `garment.set_print`, saves, and prints the garments.
+- `r3d relief <project> [plain|twill|satin|knit] [--normal file]
+  [--roughness file] [--fabric] [--garment id] [--width-mm W]
+  [--height-mm H] [--strength S]`: give a garment's fabric a relief of
+  its own (spec 40): a built-in weave, or the user's maps (checked and
+  copied into `textures/`); `--fabric` goes back to the fabric's own
+  weave; runs `garment.set_relief` or `garment.remove_relief`, saves,
+  and prints the garments.
 - `r3d avatar import <project> <file> [--scale k] [--up y|z|x|-y|-z|-x]
   [--turn DEG]`: copy an OBJ, glTF, GLB, PLY or STL body into the project's
   `avatars/` folder, drape on it (the `avatar.import` action, one undo

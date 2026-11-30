@@ -48,7 +48,7 @@ use crate::camera::OrbitCamera;
 use crate::gpu::{Gpu, RenderError};
 use crate::mesh::Mesh;
 use crate::offscreen;
-use crate::print::Printed;
+use crate::print::{Printed, ReliefMap};
 use r3d_core::Fabric;
 
 pub use environment::Environment;
@@ -267,12 +267,23 @@ const CLOTH_LEVEL: u32 = 3;
 const BODY_LEVEL: u32 = 2;
 
 /// One piece of cloth in a photo: its mesh (with texture coordinates
-/// when it has a print), its surface and its print.
+/// when it has a print or a relief), its surface, its print and relief.
 #[derive(Clone, Copy, Debug)]
 pub struct Cloth<'a> {
     pub mesh: &'a Mesh,
     pub surface: Surface,
     pub print: Option<Printed<'a>>,
+    pub relief: Option<ReliefMap<'a>>,
+}
+
+/// A surface's relief in the scene: its map (index into the images) and
+/// how it applies.
+#[derive(Clone, Copy, Debug)]
+struct SurfaceRelief {
+    surface: u32,
+    image: usize,
+    strength: f32,
+    roughness: f32,
 }
 
 /// What a photo shows: surfaces as triangles, before the studio is added.
@@ -283,9 +294,10 @@ pub struct PhotoScene {
     surface_of: Vec<u32>,
     surfaces: Vec<Surface>,
     /// The print of each surface that has one (by surface index), and
-    /// the prints' pixels.
+    /// the pixels of the prints and reliefs.
     print_of: Vec<(u32, usize)>,
-    prints: Vec<(u64, r3d_core::Texture)>,
+    relief_of: Vec<SurfaceRelief>,
+    images: Vec<(u64, r3d_core::Texture)>,
     /// The light around, instead of the studio.
     environment: Option<Environment>,
 }
@@ -309,7 +321,8 @@ impl PhotoScene {
             // Slot 0 is the backdrop, set per lighting.
             surfaces: vec![Surface::backdrop(Vec3::ONE)],
             print_of: Vec::new(),
-            prints: Vec::new(),
+            relief_of: Vec::new(),
+            images: Vec::new(),
             environment: None,
         };
         if let Some(body) = body {
@@ -320,14 +333,20 @@ impl PhotoScene {
                 .print
                 .filter(|_| c.mesh.uvs.len() == c.mesh.positions.len());
             if let Some(p) = printed {
-                let at = match scene.prints.iter().position(|(k, _)| *k == p.key) {
-                    Some(at) => at,
-                    None => {
-                        scene.prints.push((p.key, p.texture.clone()));
-                        scene.prints.len() - 1
-                    }
-                };
+                let at = scene.image(p.key, p.texture);
                 scene.print_of.push((scene.surfaces.len() as u32, at));
+            }
+            let relief = c
+                .relief
+                .filter(|_| c.mesh.relief_uvs.len() == c.mesh.positions.len());
+            if let Some(r) = relief {
+                let image = scene.image(r.key, r.texture);
+                scene.relief_of.push(SurfaceRelief {
+                    surface: scene.surfaces.len() as u32,
+                    image,
+                    strength: r.strength,
+                    roughness: r.roughness,
+                });
             }
             scene.add(c.mesh, c.surface, CLOTH_LEVEL);
         }
@@ -335,6 +354,17 @@ impl PhotoScene {
             scene.add(mesh, *surface, 0);
         }
         scene
+    }
+
+    /// The index of the image `key` among the scene's, added if new.
+    fn image(&mut self, key: u64, texture: &r3d_core::Texture) -> usize {
+        match self.images.iter().position(|(k, _)| *k == key) {
+            Some(at) => at,
+            None => {
+                self.images.push((key, texture.clone()));
+                self.images.len() - 1
+            }
+        }
     }
 
     fn add(&mut self, mesh: &Mesh, surface: Surface, level: u32) {
@@ -381,22 +411,23 @@ struct GpuTriangle {
     /// Corner positions; `p[0].w` holds the surface index.
     p: [[f32; 4]; 3],
     n: [[f32; 4]; 3],
-    /// Texture coordinates of the corners: u0 v0 u1 v1, then u2 v2.
-    uv: [[f32; 4]; 2],
+    /// Texture coordinates of each corner: on the print (xy), on the
+    /// relief (zw).
+    uv: [[f32; 4]; 3],
 }
 
-/// Every print's texels in one buffer of `u32` (RGBA8, sRGB): first the
-/// number of prints, then each one's offset, width and height, then the
-/// texels.
-fn print_texels(prints: &[(u64, r3d_core::Texture)]) -> Vec<u32> {
-    let mut out = vec![prints.len() as u32];
-    let header = 1 + 3 * prints.len();
+/// Every image's texels in one buffer of `u32` (RGBA8; sRGB for prints,
+/// data for reliefs): first the number of images, then each one's
+/// offset, width and height, then the texels.
+fn image_texels(images: &[(u64, r3d_core::Texture)]) -> Vec<u32> {
+    let mut out = vec![images.len() as u32];
+    let header = 1 + 3 * images.len();
     let mut offset = header;
-    for (_, t) in prints {
+    for (_, t) in images {
         out.extend([offset as u32, t.width, t.height]);
         offset += (t.width * t.height) as usize;
     }
-    for (_, t) in prints {
+    for (_, t) in images {
         out.extend(
             t.rgba
                 .as_chunks::<4>()
@@ -415,8 +446,11 @@ struct GpuSurface {
     base: [f32; 4],
     /// Sheen colour and sheen roughness.
     sheen: [f32; 4],
-    /// Specular roughness, specular strength.
+    /// Specular roughness, specular strength, print (index + 1; 0: none).
     spec: [f32; 4],
+    /// Relief (image index + 1; 0: none), its strength, what multiplies
+    /// its map's roughness.
+    relief: [f32; 4],
 }
 
 impl From<&Surface> for GpuSurface {
@@ -432,6 +466,7 @@ impl From<&Surface> for GpuSurface {
                 0.0,
                 0.0,
             ],
+            relief: [0.0; 4],
         }
     }
 }
@@ -783,7 +818,7 @@ impl PhotoRenderer {
             studio::backdrop(radius, height_m)
         };
         surface_of.extend(std::iter::repeat_n(0, backdrop.len()));
-        triangles.extend(backdrop.into_iter().map(|(p, n)| (p, n, [[0.0; 2]; 3])));
+        triangles.extend(backdrop.into_iter().map(|(p, n)| (p, n, [[0.0; 4]; 3])));
         let mut surfaces = scene.surfaces.clone();
         if let Some(b) = surfaces.first_mut() {
             *b = Surface::backdrop(backdrop_albedo);
@@ -802,10 +837,7 @@ impl PhotoRenderer {
                 Some(GpuTriangle {
                     p,
                     n: n.map(|v| v.extend(0.0).to_array()),
-                    uv: [
-                        [uv[0][0], uv[0][1], uv[1][0], uv[1][1]],
-                        [uv[2][0], uv[2][1], 0.0, 0.0],
-                    ],
+                    uv: *uv,
                 })
             })
             .collect();
@@ -814,6 +846,11 @@ impl PhotoRenderer {
         for (surface, print) in &scene.print_of {
             if let Some(s) = gpu_surfaces.get_mut(*surface as usize) {
                 s.spec[2] = (*print + 1) as f32;
+            }
+        }
+        for r in &scene.relief_of {
+            if let Some(s) = gpu_surfaces.get_mut(r.surface as usize) {
+                s.relief = [(r.image + 1) as f32, r.strength, r.roughness, 0.0];
             }
         }
 
@@ -847,11 +884,11 @@ impl PhotoRenderer {
         let nodes = storage(gpu, "bvh", bytemuck::cast_slice(&tree.nodes), none);
         let tris = storage(gpu, "triangles", bytemuck::cast_slice(&gpu_triangles), none);
         let surfaces = storage(gpu, "surfaces", bytemuck::cast_slice(&gpu_surfaces), none);
-        // The sheen's table and the prints share a buffer (8 storage
+        // The sheen's table and the images share a buffer (8 storage
         // buffers per stage at most): the table first.
         let table = sheen::albedo_table();
         let mut lut: Vec<u32> = table.iter().map(|v| v.to_bits()).collect();
-        lut.extend(print_texels(&scene.prints));
+        lut.extend(image_texels(&scene.images));
         if let Some(env) = environment {
             let (nu, nv, tables) = env.sampling();
             params.env_at = [
@@ -864,7 +901,7 @@ impl PhotoRenderer {
             lut.extend(tables.iter().map(|v| v.to_bits()));
             params.env_grid = [nu, nv, 1, 0];
         }
-        let lut = storage(gpu, "sheen and prints", bytemuck::cast_slice(&lut), none);
+        let lut = storage(gpu, "sheen and images", bytemuck::cast_slice(&lut), none);
         let filter_buffer = gpu.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("filter params"),
             size: SLOT * u64::from(FILTER_PASSES + 2),
