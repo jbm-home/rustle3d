@@ -24,7 +24,7 @@ const CACHE_DIR: &str = ".r3d-cache";
 /// What an archive may unpack to at most: well above any project (avatar
 /// meshes are a few MB), well below filling a disk.
 pub const MAX_UNPACKED_BYTES: u64 = 2 << 30;
-const MAX_ENTRIES: usize = 10_000;
+pub(crate) const MAX_ENTRIES: usize = 10_000;
 
 /// A folder path in `parent` for a project called `name` that does not
 /// exist yet: `Name.r3d`, then `Name 2.r3d`, …
@@ -119,34 +119,68 @@ pub fn pack(dir: &Path, out: &Path) -> Result<(), WorkspaceError> {
         .unwrap_or_else(|| "Untitled.r3d".into());
     // Listed before the archive is created: saved inside the project, it
     // must not pack itself.
-    let mut files = Vec::new();
-    list(&dir, Path::new(""), &mut files)?;
+    let folder = Folder::list(&dir)?;
+    let mut zip = ZipWriter::new(File::create(out).map_err(|e| archive_write_err(out, &e))?);
+    folder.add_to(&mut zip, &root, out)?;
+    zip.finish().map_err(|e| archive_write_err(out, &e))?;
+    Ok(())
+}
 
-    let write_err = |e: &dyn std::fmt::Display| WorkspaceError::Write {
+fn archive_write_err(out: &Path, e: &dyn std::fmt::Display) -> WorkspaceError {
+    WorkspaceError::Write {
         path: out.display().to_string(),
         detail: e.to_string(),
-    };
-    let mut zip = ZipWriter::new(File::create(out).map_err(|e| write_err(&e))?);
-    let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
-    zip.add_directory(format!("{root}/"), options)
-        .map_err(|e| write_err(&e))?;
-    for (rel, is_dir) in files {
-        let name = format!("{root}/{}", archive_name(&rel));
-        if is_dir {
-            zip.add_directory(format!("{name}/"), options)
-                .map_err(|e| write_err(&e))?;
-            continue;
-        }
-        let path = dir.join(&rel);
-        let mut file = File::open(&path).map_err(|e| WorkspaceError::Read {
-            path: path.display().to_string(),
-            detail: e.to_string(),
-        })?;
-        zip.start_file(name, options).map_err(|e| write_err(&e))?;
-        io::copy(&mut file, &mut zip).map_err(|e| write_err(&e))?;
     }
-    zip.finish().map_err(|e| write_err(&e))?;
-    Ok(())
+}
+
+/// A project folder's files to pack: all but the cache, listed once.
+#[derive(Debug)]
+pub(crate) struct Folder {
+    dir: PathBuf,
+    /// Relative paths, and whether each is a folder.
+    files: Vec<(PathBuf, bool)>,
+}
+
+impl Folder {
+    /// List the project folder `dir`, before the archive is created.
+    pub(crate) fn list(dir: &Path) -> Result<Folder, WorkspaceError> {
+        let mut files = Vec::new();
+        list(dir, Path::new(""), &mut files)?;
+        Ok(Folder {
+            dir: dir.to_path_buf(),
+            files,
+        })
+    }
+
+    /// Add the files to `zip` under the folder `root` (`out` is the
+    /// archive being written, for errors).
+    pub(crate) fn add_to(
+        &self,
+        zip: &mut ZipWriter<File>,
+        root: &str,
+        out: &Path,
+    ) -> Result<(), WorkspaceError> {
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        zip.add_directory(format!("{root}/"), options)
+            .map_err(|e| archive_write_err(out, &e))?;
+        for (rel, is_dir) in &self.files {
+            let name = format!("{root}/{}", archive_name(rel));
+            if *is_dir {
+                zip.add_directory(format!("{name}/"), options)
+                    .map_err(|e| archive_write_err(out, &e))?;
+                continue;
+            }
+            let path = self.dir.join(rel);
+            let mut file = File::open(&path).map_err(|e| WorkspaceError::Read {
+                path: path.display().to_string(),
+                detail: e.to_string(),
+            })?;
+            zip.start_file(name, options)
+                .map_err(|e| archive_write_err(out, &e))?;
+            io::copy(&mut file, zip).map_err(|e| archive_write_err(out, &e))?;
+        }
+        Ok(())
+    }
 }
 
 /// Every folder and file under `dir/rel` (paths relative to `dir`), except
@@ -230,8 +264,20 @@ pub fn unpack(archive: &Path, parent: &Path) -> Result<PathBuf, WorkspaceError> 
     .map(|s| s.to_string_lossy().into_owned())
     .unwrap_or_default();
 
-    let target = free_path(parent, &stem);
-    let result = extract(&mut zip, &prefix, &target).and_then(|()| {
+    unpack_at(&mut zip, &prefix, parent, &stem)
+}
+
+/// Unpack the project under `prefix` (`""` or `"folder/"`) in `zip` into a
+/// new folder of `parent` named after `name`, and return that folder. The
+/// project must open; otherwise nothing is left behind.
+pub(crate) fn unpack_at(
+    zip: &mut ZipArchive<File>,
+    prefix: &str,
+    parent: &Path,
+    name: &str,
+) -> Result<PathBuf, WorkspaceError> {
+    let target = free_path(parent, name);
+    let result = extract(zip, prefix, &target).and_then(|()| {
         for sub in SUBDIRS {
             let p = target.join(sub);
             fs::create_dir_all(&p).map_err(|e| WorkspaceError::Write {

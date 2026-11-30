@@ -139,7 +139,7 @@ class _PatternLibraryState extends State<_PatternLibrary> {
       acceptedTypeGroups: [
         XTypeGroup(
           label: context.l.libraryPatternFiles,
-          extensions: const ['zip'],
+          extensions: const ['r3dp'],
         ),
       ],
     );
@@ -157,11 +157,11 @@ class _PatternLibraryState extends State<_PatternLibrary> {
 
   Future<void> _export(String name) async {
     final to = await getSaveLocation(
-      suggestedName: '$name.zip',
+      suggestedName: '$name.r3dp',
       acceptedTypeGroups: [
         XTypeGroup(
           label: context.l.libraryPatternFiles,
-          extensions: const ['zip'],
+          extensions: const ['r3dp'],
         ),
       ],
     );

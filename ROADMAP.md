@@ -59,9 +59,9 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M46 | Objects: projects without a body ✅ (2026-11-28) | A cushion drapes round and smooth, stuffed; a tote bag as an object hangs flat, without folds |
 | M47 | The body at creation: size, silhouette, height ✅ (2026-11-28) | A project made for a women's 38 pear shape, 1.60 m; its size range starts around its own size |
 | M48 | Sizes and units of the user's region ✅ 2026-11-28 (step 1: sizes, body measurements; step 2: every length) | A user in the US sees a 6 for the 38 and measurements in inches; every length of the app follows (step 2) |
-| M49 | Pattern files (.r3dp), spec 41 | A library pattern exports as a .r3dp a pattern shop reads (name, kind, fabric, colour, sizes, yardage, a picture of the pieces) and the app imports back |
+| M49 | Pattern files (.r3dp), spec 41 ✅ (2026-11-30) | A library pattern exports as a .r3dp a pattern shop reads (name, kind, fabric, colour, sizes, yardage, a picture of the pieces) and the app imports back |
 
-Next: M49; then M44; M16's Linux part when the work
+Next: M44; M16's Linux part when the work
 moves to Linux.
 
 ## Planned milestones (proposed 2026-11-26)

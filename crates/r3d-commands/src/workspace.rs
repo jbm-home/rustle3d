@@ -50,6 +50,12 @@ pub enum WorkspaceError {
     NotInLibrary { name: String },
     #[error("the library already has a pattern called {name}")]
     InLibrary { name: String },
+    #[error("not a Rustle3D pattern file (.r3dp): {detail}")]
+    NotAPatternFile { detail: String },
+    #[error("this pattern file was made with a newer Rustle3D (version {version}): update the app")]
+    PatternFileNewer { version: u64 },
+    #[error(transparent)]
+    Preview(#[from] r3d_io::preview::PreviewError),
 }
 
 impl Localizable for WorkspaceError {
@@ -85,6 +91,13 @@ impl Localizable for WorkspaceError {
             Self::InLibrary { name } => {
                 Message::new("library.pattern_exists", self.to_string()).arg("name", name)
             }
+            Self::NotAPatternFile { detail } => {
+                Message::new("pattern_file.invalid", self.to_string()).arg("detail", detail)
+            }
+            Self::PatternFileNewer { version } => {
+                Message::new("pattern_file.newer", self.to_string()).arg("version", version)
+            }
+            Self::Preview(e) => e.message(),
         }
     }
 }

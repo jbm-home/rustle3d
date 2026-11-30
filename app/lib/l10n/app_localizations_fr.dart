@@ -1586,6 +1586,17 @@ class LFr extends L {
       'Cette archive ne contient pas de projet Rustle3D.';
 
   @override
+  String get errPatternFileInvalid =>
+      'Ce fichier n’est pas un patron Rustle3D (.r3dp), ou il est abîmé.';
+
+  @override
+  String get errPatternFileNewer =>
+      'Ce patron a été fait avec une version plus récente de Rustle3D : mettez l’appli à jour pour l’ouvrir.';
+
+  @override
+  String get errPreviewNoPieces => 'Ce patron n’a aucune pièce à dessiner.';
+
+  @override
   String errArchiveTooLarge(String limit) {
     return 'Cette archive est trop volumineuse pour être importée (plus de $limit Mo une fois décompressée).';
   }
@@ -3862,7 +3873,7 @@ class LFr extends L {
   String get libraryExport => 'Exporter…';
 
   @override
-  String get libraryPatternFiles => 'Fichiers de patron';
+  String get libraryPatternFiles => 'Patrons Rustle3D (.r3dp)';
 
   @override
   String libraryDeleteConfirm(String name) {

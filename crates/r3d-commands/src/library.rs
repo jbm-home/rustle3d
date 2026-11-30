@@ -21,6 +21,7 @@ use serde_json::{Value, json};
 use crate::actions::ActionSpec;
 use crate::commands::{GarmentRemove, PatternAdd};
 use crate::error::{CommandError, Invalid};
+use crate::pattern_file;
 use crate::progress::Progress;
 use crate::projects;
 use crate::registry::Command;
@@ -257,18 +258,19 @@ impl PatternLibrary {
         projects::delete(&self.get(name)?.path)
     }
 
-    /// Pack the pattern `name` into the zip archive `out`, to share it.
+    /// Write the pattern `name` as the pattern file `out` (spec 41), to
+    /// share it.
     pub fn export(&self, name: &str, out: &Path) -> Result<(), WorkspaceError> {
-        projects::pack(&self.get(name)?.path, out)
+        let pattern = self.get(name)?;
+        pattern_file::write(&pattern.path, pattern.kind, out)
     }
 
-    /// Add the pattern packed in the zip archive `archive` (by
-    /// [`Self::export`], or any packed project of one garment); it takes
-    /// a numbered name when its own is taken.
+    /// Add the pattern of the pattern file `archive` (by [`Self::export`]);
+    /// it takes a numbered name when its own is taken.
     pub fn import(&self, archive: &Path) -> Result<LibraryPattern, WorkspaceError> {
         fs::create_dir_all(&self.dir).map_err(|e| write_err(&self.dir, e))?;
         let taken: Vec<String> = self.list().into_iter().map(|p| p.name).collect();
-        let dir = projects::unpack(archive, &self.dir)?;
+        let dir = pattern_file::unpack(archive, &self.dir)?;
         let refuse = |e: WorkspaceError| {
             let _ = fs::remove_dir_all(&dir);
             Err(e)
@@ -487,19 +489,20 @@ impl ActionSpec for LibraryDelete {
     }
 }
 
-/// Pack a pattern of the user's library into a zip file, to share it.
+/// Write a pattern of the user's library as a pattern file (.r3dp, spec
+/// 41), to share it.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LibraryExport {
     pub name: String,
-    /// Output path relative to the project folder. Defaults to
-    /// `exports/<name>.zip`.
+    /// Output path relative to the project folder, ending in `.r3dp`.
+    /// Defaults to `exports/<name>.r3dp`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
 }
 
 impl Described for LibraryExport {
-    const SUMMARY: &'static str = "Pack a pattern of the user's library into a zip file in the project folder (default exports/<name>.zip), to share it; library.import adds it to a library. Returns the written path, relative to the project folder.";
+    const SUMMARY: &'static str = "Write a pattern of the user's library as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it: a manifest pattern shops read (name, kind, template, fabric, colour, size chart and sizes, yardage per size, pieces), a picture of the pieces and the pattern; library.import adds it to a library. Returns the written path, relative to the project folder.";
 }
 
 impl ActionSpec for LibraryExport {
@@ -511,9 +514,19 @@ impl ActionSpec for LibraryExport {
             None => {
                 let folder = projects::free_path(Path::new(""), &pattern.name);
                 let stem = folder.file_stem().map(|s| s.to_string_lossy().into_owned());
-                format!("exports/{}.zip", stem.unwrap_or_else(|| "pattern".into()))
+                format!(
+                    "exports/{}.{}",
+                    stem.unwrap_or_else(|| "pattern".into()),
+                    pattern_file::EXTENSION
+                )
             }
         };
+        let ours = Path::new(&path)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case(pattern_file::EXTENSION));
+        if !ours {
+            return Err(CommandError::invalid("path", Invalid::Format).into());
+        }
         let out = ws.confined(&path)?;
         library.export(&pattern.name, &out)?;
         Ok(json!({ "path": path }))
@@ -524,12 +537,12 @@ impl ActionSpec for LibraryExport {
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LibraryImport {
-    /// The zip file, relative to the project folder.
+    /// The pattern file (.r3dp), relative to the project folder.
     pub path: String,
 }
 
 impl Described for LibraryImport {
-    const SUMMARY: &'static str = "Add a pattern packed with library.export (a zip file in the project folder) to the user's library; it takes a numbered name when its own is taken. Returns it as library.list lists it.";
+    const SUMMARY: &'static str = "Add the pattern of a pattern file written by library.export (a .r3dp in the project folder) to the user's library, after checking its manifest (format and version) and its entries; it takes a numbered name when its own is taken. Returns it as library.list lists it.";
 }
 
 impl ActionSpec for LibraryImport {

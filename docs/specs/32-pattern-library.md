@@ -93,8 +93,8 @@ another one, drafted for that project's body.
 - **Agents** (CLI, MCP): `library.list` lists the built-in patterns and
   the user's own; `template.apply` adds a built-in one, `library.add`
   a saved one; `library.save`, `library.rename`, `library.delete`
-  (with `confirm`), `library.export` and `library.import` (zip files
-  inside the project folder). `r3d --library <folder>` gives the
+  (with `confirm`), `library.export` and `library.import` (pattern
+  files, `.r3dp`, inside the project folder: spec 41). `r3d --library <folder>` gives the
   library folder; by default the desktop app's. Without one, library
   steps fail with `library.none`.
 

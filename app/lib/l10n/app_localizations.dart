@@ -2803,6 +2803,24 @@ abstract class L {
   /// **'This archive holds no Rustle3D project.'**
   String get errArchiveNoProject;
 
+  /// No description provided for @errPatternFileInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a Rustle3D pattern (.r3dp), or it is damaged.'**
+  String get errPatternFileInvalid;
+
+  /// No description provided for @errPatternFileNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'This pattern was made with a newer Rustle3D: update the app to open it.'**
+  String get errPatternFileNewer;
+
+  /// No description provided for @errPreviewNoPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'This pattern has no piece to draw.'**
+  String get errPreviewNoPieces;
+
   /// No description provided for @errArchiveTooLarge.
   ///
   /// In en, this message translates to:
@@ -6538,7 +6556,7 @@ abstract class L {
   /// No description provided for @libraryPatternFiles.
   ///
   /// In en, this message translates to:
-  /// **'Pattern files'**
+  /// **'Rustle3D patterns (.r3dp)'**
   String get libraryPatternFiles;
 
   /// No description provided for @libraryDeleteConfirm.

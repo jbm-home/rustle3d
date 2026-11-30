@@ -797,6 +797,9 @@
   "errAlreadyExists": "A project already exists there.",
   "errArchiveInvalid": "This file is not a readable .zip archive.",
   "errArchiveNoProject": "This archive holds no Rustle3D project.",
+  "errPatternFileInvalid": "This file is not a Rustle3D pattern (.r3dp), or it is damaged.",
+  "errPatternFileNewer": "This pattern was made with a newer Rustle3D: update the app to open it.",
+  "errPreviewNoPieces": "This pattern has no piece to draw.",
   "errArchiveTooLarge": "This archive is too large to import (more than {limit} MB once unpacked).",
   "@errArchiveTooLarge": {
     "placeholders": {
@@ -1941,7 +1944,7 @@
   "libraryMineEmpty": "None yet: save a garment from its card (the bookmark button) to add it to other projects.",
   "libraryImport": "Import…",
   "libraryExport": "Export…",
-  "libraryPatternFiles": "Pattern files",
+  "libraryPatternFiles": "Rustle3D patterns (.r3dp)",
   "libraryDeleteConfirm": "Delete “{name}” from the library? Projects it was added to keep their garments.",
   "@libraryDeleteConfirm": {
     "placeholders": {

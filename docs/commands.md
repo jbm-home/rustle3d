@@ -9492,7 +9492,7 @@ Delete a pattern of the user's library (projects it was added to keep their garm
 
 ### `library.export`
 
-Pack a pattern of the user's library into a zip file in the project folder (default exports/<name>.zip), to share it; library.import adds it to a library. Returns the written path, relative to the project folder.
+Write a pattern of the user's library as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it: a manifest pattern shops read (name, kind, template, fabric, colour, size chart and sizes, yardage per size, pieces), a picture of the pieces and the pattern; library.import adds it to a library. Returns the written path, relative to the project folder.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -9500,13 +9500,13 @@ Pack a pattern of the user's library into a zip file in the project folder (defa
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Pack a pattern of the user's library into a zip file, to share it.",
+  "description": "Write a pattern of the user's library as a pattern file (.r3dp, spec\n41), to share it.",
   "properties": {
     "name": {
       "type": "string"
     },
     "path": {
-      "description": "Output path relative to the project folder. Defaults to\n`exports/<name>.zip`.",
+      "description": "Output path relative to the project folder, ending in `.r3dp`.\nDefaults to `exports/<name>.r3dp`.",
       "type": [
         "string",
         "null"
@@ -9525,7 +9525,7 @@ Pack a pattern of the user's library into a zip file in the project folder (defa
 
 ### `library.import`
 
-Add a pattern packed with library.export (a zip file in the project folder) to the user's library; it takes a numbered name when its own is taken. Returns it as library.list lists it.
+Add the pattern of a pattern file written by library.export (a .r3dp in the project folder) to the user's library, after checking its manifest (format and version) and its entries; it takes a numbered name when its own is taken. Returns it as library.list lists it.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -9536,7 +9536,7 @@ Add a pattern packed with library.export (a zip file in the project folder) to t
   "description": "Add a pattern packed with library.export to the user's library.",
   "properties": {
     "path": {
-      "description": "The zip file, relative to the project folder.",
+      "description": "The pattern file (.r3dp), relative to the project folder.",
       "type": "string"
     }
   },

@@ -1,5 +1,5 @@
 //! The user's pattern library (docs/specs/32): a garment saved from one
-//! project is listed, added to another, renamed, shared as a zip and
+//! project is listed, added to another, renamed, shared as a pattern file and
 //! deleted, through the `library.*` actions.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test code
@@ -132,10 +132,10 @@ fn a_skirt_saved_from_one_project_is_added_to_another() {
     );
     assert_eq!(names(&mut b), ["Skirt"]);
     let out = run(&mut b, json!({"type": "library.export", "name": "Skirt"}));
-    assert_eq!(out["path"], "exports/Skirt.zip");
+    assert_eq!(out["path"], "exports/Skirt.r3dp");
     let imported = run(
         &mut b,
-        json!({"type": "library.import", "path": "exports/Skirt.zip"}),
+        json!({"type": "library.import", "path": "exports/Skirt.r3dp"}),
     );
     assert_eq!(imported["name"], "Skirt 2");
     let refused = step(&mut b, json!({"type": "library.delete", "name": "Skirt"}));

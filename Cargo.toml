@@ -46,6 +46,8 @@ pdf-writer = "0.15"
 lopdf = { version = "0.47", default-features = false }
 roxmltree = "0.21"
 svgtypes = "0.16"
+# The pieces picture of a pattern file, drawn on the processor (spec 41).
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "png-format"] }
 png = "0.18"
 zune-jpeg = "0.4"
 miniz_oxide = "0.9"

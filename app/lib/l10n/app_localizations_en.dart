@@ -1572,6 +1572,17 @@ class LEn extends L {
   String get errArchiveNoProject => 'This archive holds no Rustle3D project.';
 
   @override
+  String get errPatternFileInvalid =>
+      'This file is not a Rustle3D pattern (.r3dp), or it is damaged.';
+
+  @override
+  String get errPatternFileNewer =>
+      'This pattern was made with a newer Rustle3D: update the app to open it.';
+
+  @override
+  String get errPreviewNoPieces => 'This pattern has no piece to draw.';
+
+  @override
   String errArchiveTooLarge(String limit) {
     return 'This archive is too large to import (more than $limit MB once unpacked).';
   }
@@ -3833,7 +3844,7 @@ class LEn extends L {
   String get libraryExport => 'Export…';
 
   @override
-  String get libraryPatternFiles => 'Pattern files';
+  String get libraryPatternFiles => 'Rustle3D patterns (.r3dp)';
 
   @override
   String libraryDeleteConfirm(String name) {

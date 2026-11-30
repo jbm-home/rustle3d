@@ -12,7 +12,7 @@ APPNOTE), JSON (RFC 8259), PNG.
 
 ## Status
 
-Proposed (2026-11-30), M49.
+Done (2026-11-30, M49).
 
 ## User story
 
@@ -53,15 +53,16 @@ pattern/…            the library pattern's folder (spec 32): project.json,
 | `chart` | `women`, `men`, `girls`, `boys`, `babies`, or `null` without a size range |
 | `sizes` | the range's size names, smallest first, as stored (`["34", …, "48"]`); `[]` without a range |
 | `base_size` | the size it is drawn in, or `null` without a range |
-| `yardage` | `{ "width_mm": 1500, "by_size": { "34": 0.68, … } }`: metres of fabric to buy for one garment in each size, from its marker (spec 23) on its fabric's width (else 1500 mm); without a range, one entry, `"base"` |
+| `yardage` | `{ "width_mm": 1500, "by_size": { "34": 0.68, … } }`: metres of fabric to buy for one garment in each size, from the marker (spec 23) of the pattern as saved, on its fabric's width (else 1500 mm); without a range, one entry, `"base"`; `null` when a piece is wider than the fabric |
 | `pieces` | the number of pieces |
 
 No translated text: the name is the user's, the rest are codes.
 
-The pieces picture: every piece of the base size, its cutting line
-filled with the garment's colour lightened and drawn dark, its sewing
-line and internal lines thinner, fitted in 1200 × 1200 pixels with a
-margin. It is drawn on the processor, with no graphics card, so the
+The pieces picture: every piece of the base size, laid out in rows,
+tallest first, whatever its place on the board, the rows' width chosen
+so that they fill a square; each piece filled with the garment's colour
+lightened, its cutting line dark, its sewing line dashed, its internal
+lines, notches and grainline thinner; 1200 × 1200 pixels with a margin. It is drawn on the processor, with no graphics card, so the
 command line and servers write the same file as the app.
 
 Limits a reader checks, and the app keeps to: the manifest at most
