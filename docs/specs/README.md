@@ -50,3 +50,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 38 | [Sizes and units of the user's region](38-region.md) | M48 |
 | 39 | [Self-collision by contacts](39-self-collision.md) | M45 |
 | 40 | [Fabric relief: normal and roughness maps](40-fabric-relief.md) | M43 |
+| 41 | [Pattern files (.r3dp)](41-pattern-file.md) | M49 |
