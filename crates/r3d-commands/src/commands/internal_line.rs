@@ -1,5 +1,5 @@
 use r3d_core::{InternalLine, InternalLineId, PanelId, PathSegment, Transaction};
-use r3d_geom::DVec2;
+use r3d_geom::{DVec2, polygon};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -71,7 +71,7 @@ pub struct InternalLineAdd {
 }
 
 impl Described for InternalLineAdd {
-    const SUMMARY: &'static str = "Draw an internal line (an open path of straight and cubic segments, in mm) on a panel, e.g. a fold or placement line. Returns the line.";
+    const SUMMARY: &'static str = "Draw an internal line (an open path of straight and cubic segments, in mm) on a panel, e.g. a fold or placement line. A line that leaves the piece (or runs into a hole) by more than 0.5 mm is refused (`invalid.outside_piece`). Returns the line.";
 }
 
 impl CommandSpec for InternalLineAdd {
@@ -91,6 +91,11 @@ impl CommandSpec for InternalLineAdd {
                 segments,
             },
         );
+        // Inside the cloth: a line out of the piece was taken, and the
+        // drape refused it later (line_outside), far from its cause.
+        if !inside_piece(tx.project(), self.panel, id) {
+            return Err(CommandError::invalid("segments", Invalid::OutsidePiece));
+        }
         Ok(CommandOutput {
             created: vec![id.into()],
         })
@@ -119,4 +124,33 @@ impl CommandSpec for InternalLineRemove {
         tx.remove_internal_line(self.line);
         Ok(CommandOutput::default())
     }
+}
+
+/// How far a line may lie outside its piece's outline, or inside a hole
+/// (mm): a pleat's or a pocket's line starts on the outline.
+const ON_OUTLINE_MM: f64 = 0.5;
+/// Points checked along a line, this far apart at most (mm).
+const CHECK_STEP_MM: f64 = 2.0;
+
+/// Whether every point of internal line `line` lies on the cloth of
+/// `panel`: inside its outline and outside its holes, or on them.
+fn inside_piece(p: &r3d_core::Project, panel: PanelId, line: InternalLineId) -> bool {
+    let (Some(outline), Some(points)) = (p.panel_outline(panel), p.internal_line_polyline(line))
+    else {
+        return false;
+    };
+    let holes = p.hole_outlines(panel);
+    let near = |l: &[DVec2], q| polygon::distance_to_loop(l, q) <= ON_OUTLINE_MM;
+    let on_cloth = |q: DVec2| {
+        (polygon::contains(&outline, q) || near(&outline, q))
+            && holes.iter().all(|h| !polygon::contains(h, q) || near(h, q))
+    };
+    points.first().is_some_and(|q| on_cloth(*q))
+        && points.windows(2).all(|w| match w {
+            [a, b] => {
+                let n = (a.distance(*b) / CHECK_STEP_MM).ceil().max(1.0) as usize;
+                (1..=n).all(|k| on_cloth(a.lerp(*b, k as f64 / n as f64)))
+            }
+            _ => true,
+        })
 }

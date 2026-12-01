@@ -423,3 +423,28 @@ fn pieces_join_and_cut_each_other() {
     assert_eq!(err.message().code, "invalid.apart");
     s.project().check_integrity().unwrap();
 }
+
+#[test]
+fn an_internal_line_out_of_its_piece_is_refused_where_it_is_drawn() {
+    // It used to be taken, and the drape refused it later (line_outside).
+    let mut s = Session::new(Project::new("t"));
+    let rect = ok(
+        &mut s,
+        json!({"type": "panel.create_rect", "width": 300, "height": 400}),
+    );
+    let panel = id(&rect, 0);
+    let err = run(
+        &mut s,
+        json!({"type": "internal_line.add", "panel": panel,
+            "start": [100, 300], "segments": [{"kind": "line", "to": [350, 300]}]}),
+    )
+    .unwrap_err();
+    assert_eq!(err.message().code, "invalid.outside_piece");
+    assert!(s.project().internal_lines().is_empty());
+    // A line from the outline into the piece (a pleat's, a pocket's) is fine.
+    ok(
+        &mut s,
+        json!({"type": "internal_line.add", "panel": panel,
+            "start": [100, 400], "segments": [{"kind": "line", "to": [100, 280]}]}),
+    );
+}

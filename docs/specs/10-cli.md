@@ -81,7 +81,8 @@ where `library.*` steps in scripts and over MCP find saved patterns
   [--endpoint file]`: relay to the project open in the app (see 09).
 - `r3d export <project> --format svg|pdf|dxf|glb|obj|game [--paper a4|letter|single]
   [--avatar] [--sizes 36,44|all] [--out path]`: the pattern (in some sizes
-  of its range, nested, with `--sizes`; spec 18), or the draped garment
+  of its range, nested, with `--sizes`; spec 18; `all` without a range:
+  the pattern as drawn), or the draped garment
   (see 07, 15). `--format game` (M15, `export.game`) takes `--preset
   generic|godot|unity|unreal`, `--lods 1,0.5,0.2`, `--normal-map N`,
   `--shell [--thickness-mm T]`, `--no-skin`, `--no-animations`.

@@ -698,3 +698,31 @@ fn a_dxf_export_imports_into_another_project() {
     assert_eq!(json_of(&out)["scale"], "given");
     assert_eq!(json_of(&out)["mm_per_unit"], 25.4);
 }
+
+#[test]
+fn sizes_all_without_a_range_is_the_pattern_as_drawn() {
+    // A whole collection exported with `--sizes all`: a project without
+    // a size range (an object, say) was refused (`sizes` empty).
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("Bag.r3d");
+    r3d().arg("new").arg(&dir).assert().success();
+    r3d()
+        .arg("run")
+        .arg(&dir)
+        .arg("-")
+        .write_stdin(r#"[{"type": "panel.create_rect", "width": 400, "height": 600}]"#)
+        .assert()
+        .success();
+    r3d()
+        .args(["export"])
+        .arg(&dir)
+        .args(["--format", "pdf", "--sizes", "all"])
+        .assert()
+        .success();
+    r3d()
+        .args(["marker"])
+        .arg(&dir)
+        .args(["--sizes", "all"])
+        .assert()
+        .success();
+}

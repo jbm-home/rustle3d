@@ -1882,7 +1882,7 @@ Remove a notch.
 
 ### `internal_line.add`
 
-Draw an internal line (an open path of straight and cubic segments, in mm) on a panel, e.g. a fold or placement line. Returns the line.
+Draw an internal line (an open path of straight and cubic segments, in mm) on a panel, e.g. a fold or placement line. A line that leaves the piece (or runs into a hole) by more than 0.5 mm is refused (`invalid.outside_piece`). Returns the line.
 
 <details><summary>Parameters (JSON schema)</summary>
 

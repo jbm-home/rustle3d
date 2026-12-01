@@ -742,23 +742,24 @@ fn cmd_export(
         step["path"] = Value::from(path);
     }
     let mut ws = Workspace::open(project)?;
-    if let Some(sizes) = sizes {
-        step["sizes"] = json!(size_names(&ws, &sizes));
+    if let Some(names) = sizes.and_then(|s| size_names(&ws, &s)) {
+        step["sizes"] = json!(names);
     }
     let result = ws.run_step(&Step::from_value(step)?)?;
     print_json(&result)
 }
 
-/// The size names given as `--sizes`: comma-separated, or `all`.
-fn size_names(ws: &Workspace, sizes: &str) -> Vec<String> {
+/// The size names given as `--sizes`: comma-separated, or `all` (every
+/// size of the range; none without a range: the pattern as drawn, its
+/// only size).
+fn size_names(ws: &Workspace, sizes: &str) -> Option<Vec<String>> {
     if sizes.trim() == "all" {
         ws.session()
             .project()
             .grading()
             .map(|g| g.sizes.iter().map(|s| s.name.clone()).collect())
-            .unwrap_or_default()
     } else {
-        sizes.split(',').map(|s| s.trim().to_owned()).collect()
+        Some(sizes.split(',').map(|s| s.trim().to_owned()).collect())
     }
 }
 
@@ -774,8 +775,8 @@ struct MarkerArgs {
 fn cmd_marker(project: &Path, a: MarkerArgs) -> Result<(), Failure> {
     let mut ws = Workspace::open(project)?;
     let mut spec = json!({});
-    if let Some(sizes) = &a.sizes {
-        spec["sizes"] = json!(size_names(&ws, sizes));
+    if let Some(names) = a.sizes.as_deref().and_then(|s| size_names(&ws, s)) {
+        spec["sizes"] = json!(names);
     }
     if let Some(cm) = a.width_cm {
         spec["width_mm"] = json!(cm * 10.0);
