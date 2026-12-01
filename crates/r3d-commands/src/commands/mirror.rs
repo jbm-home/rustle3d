@@ -88,6 +88,9 @@ impl CommandSpec for PanelMirror {
                     dir,
                     offset: DVec2::ZERO,
                 }),
+                // A piece of its own (a template's mirror is ranked as it
+                // is drafted).
+                template_piece: None,
                 ..source
             },
         );

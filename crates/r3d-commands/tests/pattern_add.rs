@@ -223,3 +223,44 @@ fn an_older_file_is_migrated_and_a_bad_one_refused() {
     let err = run(&mut b, json!({"type": "pattern.add", "pattern": empty})).unwrap_err();
     assert_eq!(r3d_core::Localizable::message(&err).code, "invalid.empty");
 }
+
+#[test]
+fn a_template_garment_with_pieces_deleted_and_added_is_drafted_again() {
+    // A shirt without its cuffs and with a pocket of its own, saved and
+    // added for a man: drafted again for him, the pocket as drawn.
+    let mut a = with_body(woman());
+    ok(
+        &mut a,
+        json!({"type": "template.apply", "template": "shirt"}),
+    );
+    let named =
+        |p: &Project, name: &str| *p.panels().iter().find(|(_, pn)| pn.name == name).unwrap().0;
+    for cuff in ["Cuff left", "Cuff right"] {
+        let id = named(a.project(), cuff).to_string();
+        ok(
+            &mut a,
+            json!({"type": "panel.delete", "panel": id, "confirm": true}),
+        );
+    }
+    ok(
+        &mut a,
+        json!({"type": "panel.create_polygon", "name": "Pocket",
+            "points": [[4000, 0], [4120, 0], [4120, 140], [4000, 140]]}),
+    );
+    let width = |p: &Project, name: &str| {
+        let b = p.panel_bounding_box(named(p, name)).unwrap();
+        b.max.x - b.min.x
+    };
+    let (back, pocket) = (width(a.project(), "Back"), width(a.project(), "Pocket"));
+    let pattern = saved(&a);
+    let mut b = with_body(man());
+    ok(&mut b, json!({"type": "pattern.add", "pattern": pattern}));
+    let p = b.project();
+    assert!(
+        width(p, "Back") > back + 20.0,
+        "back {back} → {}",
+        width(p, "Back")
+    );
+    assert!((width(p, "Pocket") - pocket).abs() < 1e-9);
+    assert!(p.panels().values().all(|pn| !pn.name.starts_with("Cuff")));
+}

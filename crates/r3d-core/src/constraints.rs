@@ -1093,6 +1093,7 @@ mod tests {
                 symmetry: None,
                 holes: Vec::new(),
                 print: Default::default(),
+                template_piece: None,
             },
         );
         tx.commit();

@@ -252,6 +252,8 @@ impl CommandSpec for PanelCut {
                 contour: new_edges.iter().chain(&new_cut_edges).copied().collect(),
                 placement: new_place,
                 mirror_of: None,
+                // A piece of its own, not the template's.
+                template_piece: None,
                 ..panel
             },
         );

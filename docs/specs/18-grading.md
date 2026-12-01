@@ -66,9 +66,12 @@ the seams still match in every size, and print or send the graded nest.
   template (chest, waist, hips, as the start screen's form gives them)
   are the base size's and change with each size's body; lengths and
   ease stay as given and an unedited piece is exactly the
-  template drafted for that body. A garment with a piece added or
-  deleted is not graded; a piece whose outline gained or lost points is
-  skipped. The
+  template drafted for that body. Each piece knows its rank in the
+  template's drafting order (`template_piece`, schema v32, 2026-12-01):
+  a piece deleted is left out, a piece added is not graded, and a piece
+  whose outline gained or lost points is skipped (before v32, a garment
+  with a piece added or deleted was not graded at all, silently; files
+  written before still match their pieces in order). The
   pieces of every size share the draft's origin (a centre line on most
   pieces); added to a ranged project, each piece takes the room of its
   largest size on the board, so the sizes nest without touching the next

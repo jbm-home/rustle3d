@@ -65,8 +65,10 @@ another one, drafted for that project's body.
     body: each point and curve handle moves as the template moves it
     between the two bodies, so what was done to the pieces since is
     kept; the body measurements the template was given (chest, waist,
-    hips) change as the body does, lengths and ease stay; a piece whose
-    outline gained or lost points stays as drawn;
+    hips) change as the body does, lengths and ease stay; pieces are
+    matched to the template's by their rank (spec 18), so a garment
+    with pieces deleted or added since is drafted again too; a piece
+    added, or whose outline gained or lost points, stays as drawn;
   - pieces imported from Seamly2D/Valentina are drafted again the same
     way (`garment.redraft`, spec 28);
   - dimensions given by formulas are solved for the new body;

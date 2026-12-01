@@ -520,3 +520,52 @@ fn the_body_knows_its_size() {
     let got = ok(&mut s, json!({"type": "avatar.get"}));
     assert_eq!(got["size"]["name"], "36");
 }
+
+/// The ID of the piece called `name`.
+fn piece(p: &Project, name: &str) -> String {
+    p.panels()
+        .iter()
+        .find(|(_, pn)| pn.name == name)
+        .map(|(id, _)| id.to_string())
+        .unwrap()
+}
+
+#[test]
+fn a_template_with_pieces_deleted_and_added_is_still_graded() {
+    // A short-sleeved shirt: the cuffs deleted, a pocket of its own
+    // added, then a size range set. Every size used to be the same.
+    let mut s = Session::new(Project::new("Untitled"));
+    common::women_m(&mut s);
+    ok(
+        &mut s,
+        json!({"type": "template.apply", "template": "shirt"}),
+    );
+    for cuff in ["Cuff left", "Cuff right"] {
+        let id = piece(s.project(), cuff);
+        ok(
+            &mut s,
+            json!({"type": "panel.delete", "panel": id, "confirm": true}),
+        );
+    }
+    ok(
+        &mut s,
+        json!({"type": "panel.create_polygon", "name": "Pocket",
+            "points": [[4000, 0], [4120, 0], [4120, 140], [4000, 140]]}),
+    );
+    ok(
+        &mut s,
+        json!({"type": "grading.use_chart", "chart": "women", "from": "36", "to": "52", "base": "40"}),
+    );
+    let p = s.project();
+    let last = p.grading().unwrap().sizes.len() - 1;
+    let (small, big) = (
+        width(&p.at_size(0), "Back"),
+        width(&p.at_size(last), "Back"),
+    );
+    assert!(big > small + 50.0, "back {small} → {big} mm");
+    // The pocket, drawn by hand, stays as drawn in every size.
+    assert_eq!(
+        width(&p.at_size(0), "Pocket"),
+        width(&p.at_size(last), "Pocket")
+    );
+}

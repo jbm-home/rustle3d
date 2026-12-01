@@ -908,6 +908,13 @@ pub struct Panel {
     /// How the piece shifts and turns its garment's print (M21).
     #[serde(default, skip_serializing_if = "PrintPlacement::is_default")]
     pub print: PrintPlacement,
+    /// Which piece of its garment's template this one is: its rank in
+    /// the template's drafting order (schema v32), so the garment is
+    /// drafted again and graded with pieces deleted or added since. None
+    /// for a piece drawn or added; absent from older files, whose
+    /// template pieces are matched in order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_piece: Option<u32>,
 }
 
 /// A piece drawn as a half against an axis (a centre front on the fold).

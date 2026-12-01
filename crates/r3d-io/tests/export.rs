@@ -52,6 +52,7 @@ fn project(w: f64, h: f64, allowance: f64) -> Project {
             symmetry: None,
             holes: Vec::new(),
             print: Default::default(),
+            template_piece: None,
         },
     );
     tx.commit();

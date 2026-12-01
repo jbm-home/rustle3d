@@ -118,6 +118,7 @@ fn sample() -> Project {
                 offset_mm: DVec2::new(10.0, -5.0),
                 angle_deg: 0.0,
             },
+            template_piece: Some(2),
         },
     );
     let outer = tx.new_garment_id();

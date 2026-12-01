@@ -298,6 +298,7 @@ mod tests {
                 symmetry: None,
                 holes: Vec::new(),
                 print: Default::default(),
+                template_piece: None,
             },
         );
         let line = tx.new_internal_line_id();

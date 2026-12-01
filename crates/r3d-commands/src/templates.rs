@@ -15,7 +15,7 @@ use rayon::prelude::*;
 use r3d_core::detail::ELASTIC_RATIO;
 use r3d_core::{
     AnyId, Around, Avatar, Body, Edge, EdgeCurve, EdgeId, Fabric, Garment, GarmentId,
-    InternalLineId, Measure, PanelId, Point, Project, TemplateRef, Transaction,
+    InternalLineId, Measure, Panel, PanelId, Point, Project, TemplateRef, Transaction,
 };
 use r3d_geom::{CubicBez, DVec2};
 use schemars::JsonSchema;
@@ -1116,6 +1116,20 @@ pub fn draft(
         }
     }
     let (created, origins) = draft_in(tx, template, sizes, &room)?;
+    // Each piece remembers its rank in the drafting order, so the garment
+    // is drafted again and graded with pieces deleted or added since.
+    let ranked: Vec<(usize, PanelId)> = origins.keys().copied().enumerate().collect();
+    for (k, id) in &ranked {
+        if let Some(panel) = tx.project().panel(*id).cloned() {
+            tx.put_panel(
+                *id,
+                Panel {
+                    template_piece: u32::try_from(*k).ok(),
+                    ..panel
+                },
+            );
+        }
+    }
     // The garment remembers its template, to be drafted again in sizes
     // set later.
     let garment = origins
@@ -1135,8 +1149,7 @@ pub fn draft(
         );
     }
     if let (Some(drafts), Some(g)) = (drafts, tx.project().grading().cloned()) {
-        let panels: Vec<PanelId> = origins.keys().copied().collect();
-        grade(tx, &panels, &drafts, g.base);
+        grade(tx, &ranked, &drafts, g.base);
     }
     Ok(created)
 }
@@ -1156,9 +1169,10 @@ fn template_ref(template: Template, sizes: Sizes) -> TemplateRef {
 /// Grade the pieces of `garment`, drafted from a template and not graded
 /// yet, by drafting that template for every size of the project's range.
 /// The garment keeps the pieces' shapes as edited; each size moves them
-/// as the template moves between sizes. Left as it is when a piece was
-/// added or deleted; a piece whose outline gained or lost points is
-/// skipped. Returns whether anything was graded.
+/// as the template moves between sizes. Pieces are matched to the
+/// template's by their rank (`Panel::template_piece`): a piece deleted is
+/// left out, a piece added (or whose outline gained or lost points) is
+/// not graded. Returns whether anything was graded.
 pub fn grade_garment(
     tx: &mut Transaction<'_>,
     garment: GarmentId,
@@ -1184,11 +1198,12 @@ pub fn grade_garment(
         return Ok(false);
     }
     let drafts = every_size(p, template, sizes, progress)?;
-    // A piece added or deleted since: the pieces cannot be matched.
-    if drafts.iter().any(|d| d.origins.len() != panels.len()) {
+    let drafted = drafts.first().map_or(0, |d| d.origins.len());
+    if drafts.iter().any(|d| d.origins.len() != drafted) {
         return Ok(false);
     }
-    Ok(grade(tx, &panels, &drafts, g.base))
+    let pieces = template_pieces(p, garment, drafted);
+    Ok(grade(tx, &pieces, &drafts, g.base))
 }
 
 /// The template and sizes a garment remembers.
@@ -1197,6 +1212,33 @@ fn parse_ref(reference: &TemplateRef) -> Option<(Template, Sizes)> {
         serde_json::from_value::<Template>(serde_json::Value::String(reference.name.clone()));
     let sizes = serde_json::to_value(&reference.sizes).and_then(serde_json::from_value::<Sizes>);
     Some((template.ok()?, sizes.ok()?))
+}
+
+/// The pieces of `garment` that are its template's (of `drafted` pieces):
+/// each with its rank in the drafting order. Pieces rank themselves
+/// (`Panel::template_piece`); in a garment drafted before they did, the
+/// pieces are taken in order, and only when none was added or deleted.
+fn template_pieces(p: &Project, garment: GarmentId, drafted: usize) -> Vec<(usize, PanelId)> {
+    let panels = garment_panels(p, garment);
+    let ranked: Vec<(usize, PanelId)> = panels
+        .iter()
+        .filter_map(|id| {
+            let k = p.panel(*id)?.template_piece?;
+            let k = usize::try_from(k).ok()?;
+            (k < drafted).then_some((k, *id))
+        })
+        .collect();
+    if !ranked.is_empty() {
+        return ranked;
+    }
+    let unranked = panels
+        .iter()
+        .all(|id| p.panel(*id).is_some_and(|pn| pn.template_piece.is_none()));
+    if unranked && panels.len() == drafted {
+        panels.into_iter().enumerate().collect()
+    } else {
+        Vec::new()
+    }
 }
 
 /// The panels of `garment`, in drafting order (the order of their IDs).
@@ -1213,8 +1255,8 @@ fn garment_panels(p: &Project, garment: GarmentId) -> Vec<PanelId> {
 /// the template moves it between the two bodies, so the pieces keep what
 /// was done to them; internal lines, pins and buttons follow. The body
 /// measurements the template was given change as the body does; lengths
-/// and ease stay. Returns the panels left as they were (their outline
-/// changed since); all of them when pieces were added or removed.
+/// and ease stay. Returns the panels left as they were: added since, or
+/// whose outline changed (pieces deleted since are left out).
 pub(crate) fn redraft(
     tx: &mut Transaction<'_>,
     garment: GarmentId,
@@ -1243,12 +1285,17 @@ pub(crate) fn redraft(
     };
     let old = draft_for(from.clone(), template, sizes)?;
     let new = draft_for(to, template, new_sizes)?;
-    if old.origins.len() != panels.len() || new.origins.len() != panels.len() {
+    if old.origins.len() != new.origins.len() {
         return Ok(panels);
     }
-    let mut skipped = Vec::new();
-    for (k, panel) in panels.iter().enumerate() {
-        let moved = match (old.contour(k), new.contour(k)) {
+    let pieces = template_pieces(tx.project(), garment, old.origins.len());
+    let mut skipped: Vec<PanelId> = panels
+        .iter()
+        .filter(|id| !pieces.iter().any(|(_, p)| p == *id))
+        .copied()
+        .collect();
+    for (k, panel) in &pieces {
+        let moved = match (old.contour(*k), new.contour(*k)) {
             (Some(a), Some(b)) => crate::sources::move_piece(tx, *panel, &a, &b),
             _ => false,
         };
@@ -1398,13 +1445,18 @@ fn size_avatar(p: &Project, i: usize) -> Option<Avatar> {
 /// One drafted piece: its contour edges and its draft origin on the board.
 type DraftedPiece = (Vec<EdgeId>, DVec2);
 
-/// Grade `panels` (a template's pieces, in drafting order) from its
+/// Grade `pieces` (a template's pieces, each with its rank) from its
 /// drafts in every size: each contour point (and curve handle) moves as
 /// it does between the base size's draft and that size's, measured from
 /// the piece's draft origin (on most pieces a centre line), so the sizes
 /// nest. Pieces whose outline does not match the draft's are skipped.
 /// Returns whether any piece was graded.
-fn grade(tx: &mut Transaction<'_>, panels: &[PanelId], drafts: &[Drafted], base: usize) -> bool {
+fn grade(
+    tx: &mut Transaction<'_>,
+    pieces: &[(usize, PanelId)],
+    drafts: &[Drafted],
+    base: usize,
+) -> bool {
     let n = drafts.len();
     let piece = |d: &Drafted, k: usize| -> Option<DraftedPiece> {
         let (id, origin) = d.origins.iter().nth(k)?;
@@ -1414,13 +1466,13 @@ fn grade(tx: &mut Transaction<'_>, panels: &[PanelId], drafts: &[Drafted], base:
         ))
     };
     let mut any = false;
-    for (k, panel) in panels.iter().enumerate() {
+    for (k, panel) in pieces {
         let Some(own) = tx.project().panel(*panel).map(|p| p.contour.clone()) else {
             continue;
         };
         let Some(drafted) = drafts
             .iter()
-            .map(|d| piece(d, k))
+            .map(|d| piece(d, *k))
             .collect::<Option<Vec<DraftedPiece>>>()
         else {
             continue;
