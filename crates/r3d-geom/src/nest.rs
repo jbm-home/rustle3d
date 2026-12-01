@@ -17,6 +17,12 @@
 //! orientations, the one whose right end is leftmost wins (then the
 //! lowest). Deterministic: no randomness, ties broken by order.
 //!
+//! The order matters: one order alone (largest first) jumped from one
+//! layout to another between neighbouring sizes (a shirt's 52 took 12 cm
+//! more than its 54). The pieces are laid in a few orders, as
+//! multi-start greedy packing does (largest area, longest, widest
+//! first; Burke et al. 2006, §4), and the shortest layout is kept.
+//!
 //! Units: whatever the caller uses (millimetres in Rustle3D).
 
 use glam::DVec2;
@@ -294,15 +300,40 @@ pub fn nest(pieces: &[Piece], width: f64, cell: f64) -> Result<Layout, NestError
                 .collect()
         })
         .collect();
-    // Largest first; ties in the given order.
-    let mut order: Vec<usize> = (0..pieces.len()).collect();
+    // Largest area first, then longest along the strip, then widest
+    // across it (as first laid); ties in the given order.
     let area = |i: usize| {
         pieces
             .get(i)
             .map_or(0.0, |p| polygon::signed_area(&p.outline).abs())
     };
-    order.sort_by(|a, b| area(*b).total_cmp(&area(*a)).then(a.cmp(b)));
+    let extent = |i: usize, across: bool| {
+        rasters
+            .get(i)
+            .and_then(|r| r.iter().flatten().next())
+            .map_or(0.0, |r| if across { r.rows as f64 } else { r.cols as f64 })
+    };
+    let keys: [&dyn Fn(usize) -> f64; 3] = [&area, &|i| extent(i, false), &|i| extent(i, true)];
+    let mut best: Option<Layout> = None;
+    for key in keys {
+        let mut order: Vec<usize> = (0..pieces.len()).collect();
+        order.sort_by(|a, b| key(*b).total_cmp(&key(*a)).then(a.cmp(b)));
+        let layout = lay(pieces, &rasters, &order, rows, cell)?;
+        if best.as_ref().is_none_or(|b| layout.length < b.length) {
+            best = Some(layout);
+        }
+    }
+    best.ok_or(NestError::BadGrid)
+}
 
+/// The pieces laid in `order`, each at its bottom-left-fill place.
+fn lay(
+    pieces: &[Piece],
+    rasters: &[Vec<Option<Raster>>],
+    order: &[usize],
+    rows: usize,
+    cell: f64,
+) -> Result<Layout, NestError> {
     let words = rows.div_ceil(64);
     let mut strip = Strip {
         rows,
@@ -317,7 +348,7 @@ pub fn nest(pieces: &[Piece], width: f64, cell: f64) -> Result<Layout, NestError
         pieces.len()
     ];
     let mut length: f64 = 0.0;
-    for i in order {
+    for &i in order {
         let options = rasters.get(i).ok_or(NestError::TooWide(i))?;
         // (right end, x, y, orientation)
         let mut best: Option<(usize, usize, usize, usize)> = None;

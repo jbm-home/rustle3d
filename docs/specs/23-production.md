@@ -58,11 +58,16 @@ it to the cutting room.
   - **Algorithm**: raster bottom-left-fill. The fabric and each piece in
     each direction are rasterised on a grid (cells of `step_mm`, 5 mm
     by default; a cell is taken when the piece touches it, so pieces
-    never overlap). The pieces go down largest first; each goes to the
+    never overlap). The pieces go down one by one; each goes to the
     position, in any of its allowed directions, whose right end is the
     leftmost, then the lowest: the first free place scanning the length
-    from the start, so holes left by earlier pieces get filled. The
-    result is deterministic.
+    from the start, so holes left by earlier pieces get filled. Since
+    2026-12-01 they are laid in three orders (largest area, longest,
+    widest first) and the shortest marker is kept: one order alone
+    jumped between layouts from one size to the next (a shirt's 52 took
+    12 cm more than its 54). It shortens markers (a shirt in eight sizes
+    9.2 → 8.3 m, laid one size at a time) but does not promise that a
+    larger size never takes less. The result is deterministic.
   - **Results**: the marker's length (the rightmost point of any
     piece), the efficiency (the cloth of the pieces over length ×
     width), the yardage (the length in metres, rounded up to the
