@@ -28,6 +28,13 @@ seam, a yoke) without redrawing the pattern.
 - A sewn edge that is cut is split with its partner at the same fraction
   of the seam, and the seam becomes two (gathering kept). Cutting both
   sides of one seam at once is refused.
+- Seams on part of a cut edge (from 2026-12-01): each goes to the half
+  it lies on, its range shifted (a hood sewn to each half of a
+  neckline, cut at the centre front); one running across the cut (more
+  than 0.5 mm past it) is refused, as a side of several edges is.
+  Elastics and topstitching along a cut edge follow their half; one
+  across the cut becomes one on each half, with the same ratio, so the
+  elastic of a hem cut in two gathers both halves.
 - A placed piece's halves keep their place around the body exactly: both
   keep the whole's angle and the pattern abscissa that goes to it
   (`Placement.centre_x_mm`, schema v8; moving a piece on the board moves

@@ -385,3 +385,101 @@ fn the_pieces_of_a_placed_panel_start_where_it_was() {
         "{pn:?}"
     );
 }
+
+/// A template on the women's M body, its front cut down the middle (a
+/// zipped jacket made from a top): the front's two pieces.
+fn front_cut_open(template: &str) -> (Session, PanelId, PanelId) {
+    let mut s = Session::new(Project::new("t"));
+    common::women_m(&mut s);
+    run(
+        &mut s,
+        json!({"type": "template.apply", "template": template}),
+    );
+    let front = *s
+        .project()
+        .panels()
+        .iter()
+        .find(|(_, p)| p.name == "Front")
+        .unwrap()
+        .0;
+    let bb = s.project().panel_bounding_box(front).unwrap();
+    let x = (bb.min.x + bb.max.x) / 2.0;
+    let out = run(
+        &mut s,
+        json!({"type": "panel.cut", "panel": front.to_string(), "start": [x, bb.min.y - 50.0],
+            "segments": [{"kind": "line", "to": [x, bb.max.y + 50.0]}]}),
+    );
+    let other: PanelId = serde_json::from_value(out["created"][0].clone()).unwrap();
+    (s, front, other)
+}
+
+#[test]
+fn a_hooded_front_cut_down_the_middle_keeps_each_hood_half_sewn() {
+    // The hood's halves are sewn to each half of the neckline (two seams
+    // on part of one edge): the cut between them was refused.
+    let (s, a, b) = front_cut_open("hoodie");
+    let p = s.project();
+    let hood_to = |piece: PanelId| {
+        p.seams()
+            .values()
+            .filter(|seam| {
+                let on = |side: &r3d_core::SeamSide| {
+                    side.edges
+                        .iter()
+                        .any(|e| p.edge(*e).is_some_and(|e| e.panel == piece))
+                };
+                let hood = |side: &r3d_core::SeamSide| {
+                    side.edges.iter().any(|e| {
+                        p.edge(*e)
+                            .and_then(|e| p.panel(e.panel))
+                            .is_some_and(|pn| pn.name.starts_with("Hood"))
+                    })
+                };
+                (on(&seam.a) && hood(&seam.b)) || (on(&seam.b) && hood(&seam.a))
+            })
+            .count()
+    };
+    assert_eq!((hood_to(a), hood_to(b)), (1, 1));
+    // Every seam still pairs lengths that match.
+    for seam in p.seams().values() {
+        let len = |side: &r3d_core::SeamSide| p.side_length(side).unwrap();
+        assert!((len(&seam.a) - len(&seam.b)).abs() < 1.0 + seam.ease_mm.abs());
+    }
+}
+
+#[test]
+fn an_elastic_hem_cut_in_two_keeps_its_elastic_on_both_halves() {
+    let mut whole = Session::new(Project::new("t"));
+    common::women_m(&mut whole);
+    run(
+        &mut whole,
+        json!({"type": "template.apply", "template": "sweatshirt"}),
+    );
+    let relaxed = |p: &Project, pieces: &[PanelId]| -> f64 {
+        p.elastics()
+            .filter(|(_, e)| p.side_panel(&e.side).is_some_and(|k| pieces.contains(&k)))
+            .map(|(_, e)| e.ratio * p.side_length(&e.side).unwrap())
+            .sum()
+    };
+    let front = |p: &Project| {
+        *p.panels()
+            .iter()
+            .find(|(_, pn)| pn.name == "Front")
+            .unwrap()
+            .0
+    };
+    let before = relaxed(whole.project(), &[front(whole.project())]);
+    let (s, a, b) = front_cut_open("sweatshirt");
+    let p = s.project();
+    let on = |k: PanelId| {
+        p.elastics()
+            .filter(|(_, e)| p.side_panel(&e.side) == Some(k))
+            .count()
+    };
+    assert_eq!((on(a), on(b)), (1, 1));
+    assert!(
+        (relaxed(p, &[a, b]) - before).abs() < 1.0,
+        "{} vs {before}",
+        relaxed(p, &[a, b])
+    );
+}
