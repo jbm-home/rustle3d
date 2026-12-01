@@ -25,6 +25,14 @@ print and cut.
   - PDF at 1:1 scale, either as one large page (plotter) or **tiled** to
     A4/Letter with overlap margins, alignment marks, page grid labels and a
     100 mm test square on the first page.
+  - Laid out for print (2026-12-01): the PDF and the SVG move the pieces
+    into rows, tallest first, without turning them, the board left as it
+    is. On tiles, the row width is the one, from one to ten pages wide,
+    that touches the fewest pages; on one page, the rows fit a 36 in
+    (914 mm) plotter roll, or the widest piece. A tile that nothing is
+    drawn on and that lies outside every piece is not printed; the others
+    keep the grid's labels (A1, B3…), so the pages still assemble. (A
+    jeans in eight sizes: 155 pages before, 56 after.)
   - Optional seam allowance (constant width per panel): the cutting line is
     the sewing line offset outward, and the sewing line is drawn dashed.
   - Notches are 6 mm ticks cut inward from the cutting line.

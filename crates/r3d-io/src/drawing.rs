@@ -1,5 +1,7 @@
 //! A format-independent drawing of the pattern, in board millimetres (y up).
 
+use std::collections::BTreeMap;
+
 use r3d_core::{PanelId, Project};
 use r3d_geom::{Aabb, DVec2, polygon};
 
@@ -79,15 +81,91 @@ const LEGEND_GAP_MM: f64 = 10.0;
 /// Build the drawing of every panel plus a 100 mm test square placed above
 /// the top-left corner, so it is on the first page of a tiled print.
 pub fn pattern_drawing(project: &Project) -> Drawing {
-    draw(project, Some(project.name()), &[], None)
+    draw(project, Some(project.name()), &[], None, &BTreeMap::new())
+}
+
+/// Where each piece is moved to on a printed sheet (mm), from the boxes
+/// its cutting lines take (every size of a nest) on the board.
+pub type Arrange<'a> = &'a dyn Fn(&[(PanelId, Aabb)]) -> BTreeMap<PanelId, DVec2>;
+
+/// The pattern as [`graded_drawing`] (with `sizes`) or [`pattern_drawing`]
+/// (without) draws it, each piece moved where `arrange` puts it: a layout
+/// for print that leaves the board as it is (docs/specs/07).
+pub fn arranged_drawing(
+    project: &Project,
+    sizes: Option<&[usize]>,
+    arrange: Arrange<'_>,
+) -> Drawing {
+    match sizes {
+        Some(sizes) => nested_drawing(project, sizes, None, true, Some(arrange)),
+        None => {
+            let boxes = piece_boxes(project, &[]);
+            draw(project, Some(project.name()), &[], None, &arrange(&boxes))
+        }
+    }
+}
+
+/// Lay boxes out in rows no wider than `row_width` (mm, unless a box is
+/// wider), tallest first, `gap` apart: the move of each box's piece.
+/// Deterministic: ties go by piece ID.
+pub fn shelf_pack(boxes: &[(PanelId, Aabb)], row_width: f64, gap: f64) -> BTreeMap<PanelId, DVec2> {
+    let mut order: Vec<&(PanelId, Aabb)> = boxes.iter().collect();
+    order.sort_by(|a, b| {
+        let ha = a.1.max.y - a.1.min.y;
+        let hb = b.1.max.y - b.1.min.y;
+        hb.total_cmp(&ha).then(a.0.cmp(&b.0))
+    });
+    let mut moves = BTreeMap::new();
+    let (mut x, mut top, mut row_h) = (0.0_f64, 0.0_f64, 0.0_f64);
+    for (id, bb) in order {
+        let size = bb.max - bb.min;
+        if x > 0.0 && x + size.x > row_width {
+            x = 0.0;
+            top -= row_h + gap;
+            row_h = 0.0;
+        }
+        // The box's top-left corner goes to (x, top).
+        moves.insert(*id, DVec2::new(x - bb.min.x, top - bb.max.y));
+        x += size.x + gap;
+        row_h = row_h.max(size.y);
+    }
+    moves
+}
+
+/// The box each piece's cutting lines take on the board, in the sizes
+/// `nest` adds to the drawn one.
+fn piece_boxes(project: &Project, nest: &[Nested]) -> Vec<(PanelId, Aabb)> {
+    let mut boxes: BTreeMap<PanelId, Vec<DVec2>> = BTreeMap::new();
+    for (id, panel) in project.panels() {
+        let Some(outline) = project.panel_outline(*id) else {
+            continue;
+        };
+        let cut = if panel.seam_allowance_mm > 0.0 {
+            polygon::offset_outward(&outline, panel.seam_allowance_mm)
+        } else {
+            outline
+        };
+        boxes.entry(*id).or_default().extend(cut);
+    }
+    for size in nest {
+        for (id, outline) in &size.outlines {
+            if let Some(points) = boxes.get_mut(id) {
+                points.extend(outline.iter().copied());
+            }
+        }
+    }
+    boxes
+        .into_iter()
+        .filter_map(|(id, pts)| Some((id, polygon::bounding_box(&pts)?)))
+        .collect()
 }
 
 /// One size of a graded nest: its name, how its cutting lines are drawn,
-/// and the lines.
+/// and each piece's line.
 struct Nested {
     name: String,
     stroke: Stroke,
-    outlines: Vec<Vec<DVec2>>,
+    outlines: Vec<(PanelId, Vec<DVec2>)>,
 }
 
 /// The pattern in sizes `sizes` (indices into the project's range): one
@@ -96,7 +174,7 @@ struct Nested {
 /// name); the others add their cutting lines in colour, named in a legend
 /// beside the test square. Without a range: the pattern as it is.
 pub fn graded_drawing(project: &Project, sizes: &[usize]) -> Drawing {
-    nested_drawing(project, sizes, None, true)
+    nested_drawing(project, sizes, None, true, None)
 }
 
 /// The pieces alone, in sizes `sizes` as [`graded_drawing`] draws them
@@ -104,7 +182,7 @@ pub fn graded_drawing(project: &Project, sizes: &[usize]) -> Drawing {
 /// legend: for a drawing shown at another scale (the tech pack) or a
 /// part of the pattern (the projector).
 pub fn pieces_drawing(project: &Project, sizes: &[usize], panels: Option<&[PanelId]>) -> Drawing {
-    nested_drawing(project, sizes, panels, false)
+    nested_drawing(project, sizes, panels, false, None)
 }
 
 /// The colour of each size's cutting line in [`graded_drawing`] of
@@ -137,10 +215,14 @@ fn nested_drawing(
     sizes: &[usize],
     panels: Option<&[PanelId]>,
     decorate: bool,
+    arrange: Option<Arrange<'_>>,
 ) -> Drawing {
     let Some(g) = project.grading() else {
         let title = decorate.then_some(project.name());
-        return draw(project, title, &[], panels);
+        let offsets = arrange
+            .map(|a| a(&piece_boxes(project, &[])))
+            .unwrap_or_default();
+        return draw(project, title, &[], panels, &offsets);
     };
     let name = |k: usize| g.sizes.get(k).map(|s| s.name.clone()).unwrap_or_default();
     let reference = if sizes.contains(&g.base) {
@@ -166,11 +248,14 @@ fn nested_drawing(
             .filter(|(id, _)| panels.is_none_or(|only| only.contains(id)))
             .filter_map(|(id, panel)| {
                 let outline = sized.panel_outline(*id)?;
-                Some(if panel.seam_allowance_mm > 0.0 {
-                    polygon::offset_outward(&outline, panel.seam_allowance_mm)
-                } else {
-                    outline
-                })
+                Some((
+                    *id,
+                    if panel.seam_allowance_mm > 0.0 {
+                        polygon::offset_outward(&outline, panel.seam_allowance_mm)
+                    } else {
+                        outline
+                    },
+                ))
             })
             .collect();
         nest.push(Nested {
@@ -181,16 +266,21 @@ fn nested_drawing(
     }
     let names: Vec<String> = sizes.iter().map(|k| name(*k)).collect();
     let title = format!("{} - {}", project.name(), names.join(" "));
-    draw(&main, decorate.then_some(&title), &nest, panels)
+    let offsets = arrange
+        .map(|a| a(&piece_boxes(&main, &nest)))
+        .unwrap_or_default();
+    draw(&main, decorate.then_some(&title), &nest, panels, &offsets)
 }
 
-/// The pieces (all, or those of `panels`) and the nest's other sizes;
-/// with a `title`, the test square, the title and the nest's legend too.
+/// The pieces (all, or those of `panels`) and the nest's other sizes,
+/// each piece moved by its `offsets` entry (none: where it lies); with a
+/// `title`, the test square, the title and the nest's legend too.
 fn draw(
     project: &Project,
     title: Option<&str>,
     nest: &[Nested],
     panels: Option<&[PanelId]>,
+    offsets: &BTreeMap<PanelId, DVec2>,
 ) -> Drawing {
     let mut d = Drawing {
         lines: Vec::new(),
@@ -207,6 +297,7 @@ fn draw(
         let Some(outline) = project.panel_outline(*id) else {
             continue;
         };
+        let (first_line, first_label) = (d.lines.len(), d.labels.len());
         let sa = panel.seam_allowance_mm;
         if sa > 0.0 {
             d.lines.push(Polyline {
@@ -275,12 +366,23 @@ fn draw(
                 size_mm: LABEL_MM,
             });
         }
+        if let Some(by) = offsets.get(id) {
+            for line in &mut d.lines[first_line..] {
+                for p in &mut line.points {
+                    *p += *by;
+                }
+            }
+            for label in &mut d.labels[first_label..] {
+                label.pos += *by;
+            }
+        }
     }
 
     for size in nest {
-        for outline in &size.outlines {
+        for (id, outline) in &size.outlines {
+            let by = offsets.get(id).copied().unwrap_or(DVec2::ZERO);
             d.lines.push(Polyline {
-                points: outline.clone(),
+                points: outline.iter().map(|p| *p + by).collect(),
                 closed: true,
                 stroke: size.stroke,
             });

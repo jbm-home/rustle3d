@@ -28,4 +28,4 @@ pub mod svg;
 pub mod techpack;
 pub mod texture;
 
-pub use drawing::{Drawing, graded_drawing, pattern_drawing, pieces_drawing};
+pub use drawing::{Drawing, arranged_drawing, graded_drawing, pattern_drawing, pieces_drawing};

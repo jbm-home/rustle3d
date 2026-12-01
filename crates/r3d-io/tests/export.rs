@@ -2,8 +2,8 @@
 
 use r3d_core::{Edge, EdgeCurve, Notch, Panel, Point, Project, Transaction};
 use r3d_geom::DVec2;
-use r3d_io::drawing::{Stroke, TEST_SQUARE_MM, pattern_drawing};
-use r3d_io::pdf::{Paper, layout, to_pdf};
+use r3d_io::drawing::{Stroke, TEST_SQUARE_MM, pattern_drawing, shelf_pack};
+use r3d_io::pdf::{Paper, layout, print_drawing, printed, to_pdf};
 use r3d_io::svg::to_svg;
 
 /// One rectangular panel `w × h` with a seam allowance and a notch.
@@ -136,4 +136,106 @@ fn pdf_has_one_page_per_tile() {
         (media[2] - 595.28).abs() < 0.01 && (media[3] - 841.89).abs() < 0.01,
         "{media:?}"
     );
+}
+
+/// Two copies of `project`'s panel, the second moved `by` on the board.
+fn two_pieces(w: f64, h: f64, by: DVec2) -> Project {
+    let mut p = project(w, h, 10.0);
+    let first = *p.panels().keys().next().unwrap();
+    let mut tx = Transaction::begin(&mut p);
+    let panel = tx.new_panel_id();
+    let src = tx.project().panel(first).unwrap().clone();
+    let mut contour = Vec::new();
+    let pts: Vec<_> = src
+        .contour
+        .iter()
+        .map(|e| {
+            let start = tx.project().edge(*e).unwrap().start;
+            let pos = tx.project().point(start).unwrap().pos + by;
+            let id = tx.new_point_id();
+            tx.put_point(id, Point::new(panel, pos));
+            id
+        })
+        .collect();
+    for i in 0..pts.len() {
+        let id = tx.new_edge_id();
+        tx.put_edge(
+            id,
+            Edge::new(panel, pts[i], pts[(i + 1) % pts.len()], EdgeCurve::Line),
+        );
+        contour.push(id);
+    }
+    tx.put_panel(panel, Panel { contour, ..src });
+    tx.commit();
+    p
+}
+
+#[test]
+fn blank_tiles_around_the_pieces_are_not_printed() {
+    // Two small pieces 3 m apart: the grid between them is blank.
+    let p = two_pieces(150.0, 200.0, DVec2::new(3000.0, 0.0));
+    let d = pattern_drawing(&p);
+    let (_, _, all) = layout(&d, Paper::A4);
+    let (_, _, kept) = printed(&d, Paper::A4);
+    assert!(
+        kept.len() < all.len() / 2,
+        "{} of {} printed",
+        kept.len(),
+        all.len()
+    );
+    // The first page keeps the test square; labels stay the grid's.
+    assert_eq!(kept[0].label, "A1");
+    let bytes = to_pdf(&d, Paper::A4);
+    let text = String::from_utf8_lossy(&bytes);
+    assert_eq!(
+        text.matches("/Type /Page\n").count() + text.matches("/Type /Page ").count(),
+        kept.len()
+    );
+    // Inside a large piece, a page with no line on it is still printed.
+    let big = pattern_drawing(&project(1000.0, 1000.0, 10.0));
+    assert_eq!(
+        printed(&big, Paper::A4).2.len(),
+        layout(&big, Paper::A4).2.len()
+    );
+}
+
+#[test]
+fn print_layout_packs_the_pieces_without_overlap_and_prints_fewer_pages() {
+    let p = two_pieces(150.0, 200.0, DVec2::new(3000.0, 0.0));
+    let board = pattern_drawing(&p);
+    let packed = print_drawing(&p, None, Paper::A4);
+    assert!(printed(&packed, Paper::A4).2.len() < printed(&board, Paper::A4).2.len());
+    // The two cutting lines do not overlap.
+    let cuts: Vec<_> = packed
+        .lines
+        .iter()
+        .filter(|l| l.stroke == Stroke::Cut)
+        .map(|l| r3d_geom::polygon::bounding_box(&l.points).unwrap())
+        .collect();
+    assert_eq!(cuts.len(), 2);
+    let (a, b) = (cuts[0], cuts[1]);
+    assert!(a.max.x <= b.min.x || b.max.x <= a.min.x || a.max.y <= b.min.y || b.max.y <= a.min.y);
+    // The board is left as it is.
+    assert_eq!(pattern_drawing(&p), board);
+    // One page: the pieces fit a 36 in roll.
+    let single = print_drawing(&p, None, Paper::Single);
+    assert!(single.bounds.max.x - single.bounds.min.x <= 914.0 + 50.0);
+}
+
+#[test]
+fn shelf_pack_keeps_rows_within_the_width() {
+    let b = |w: f64, h: f64| r3d_geom::Aabb {
+        min: DVec2::ZERO,
+        max: DVec2::new(w, h),
+    };
+    let p = two_pieces(10.0, 10.0, DVec2::ZERO);
+    let ids: Vec<_> = p.panels().keys().copied().collect();
+    let moves = shelf_pack(
+        &[(ids[0], b(300.0, 100.0)), (ids[1], b(300.0, 200.0))],
+        500.0,
+        10.0,
+    );
+    // The taller first, top-left; the other in the next row, below it.
+    assert_eq!(moves[&ids[1]], DVec2::new(0.0, -200.0));
+    assert_eq!(moves[&ids[0]], DVec2::new(0.0, -210.0 - 100.0));
 }

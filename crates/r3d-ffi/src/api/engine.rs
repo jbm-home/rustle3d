@@ -1344,7 +1344,7 @@ impl Engine {
     }
 
     fn export_to(&self, format: ExportFormat, path: &str, avatar: bool) -> Result<(), ApiError> {
-        use r3d_io::pdf::{Paper, to_pdf};
+        use r3d_io::pdf::{Paper, print_drawing, to_pdf};
         let bytes = {
             let ws = self.workspace()?;
             let project = ws.session().project();
@@ -1353,11 +1353,12 @@ impl Engine {
                 .grading()
                 .map(|g| (0..g.sizes.len()).collect())
                 .unwrap_or_default();
-            let drawing = || r3d_io::graded_drawing(project, &every);
+            // Laid out for print; the board stays as it is.
+            let drawing = |paper| print_drawing(project, Some(&every), paper);
             match format {
-                ExportFormat::Svg => r3d_io::svg::to_svg(&drawing()).into_bytes(),
-                ExportFormat::PdfA4 => to_pdf(&drawing(), Paper::A4),
-                ExportFormat::PdfSingle => to_pdf(&drawing(), Paper::Single),
+                ExportFormat::Svg => r3d_io::svg::to_svg(&drawing(Paper::Single)).into_bytes(),
+                ExportFormat::PdfA4 => to_pdf(&drawing(Paper::A4), Paper::A4),
+                ExportFormat::PdfSingle => to_pdf(&drawing(Paper::Single), Paper::Single),
                 ExportFormat::Dxf => r3d_io::dxf::to_dxf_sizes(project, &every).into_bytes(),
                 ExportFormat::Glb | ExportFormat::Obj => {
                     // Locks in the engine's usual order: the simulation

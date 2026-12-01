@@ -1,10 +1,15 @@
 //! PDF export at 1:1 scale: one large page (plotter) or tiled pages
 //! (home printing) with overlap, page labels and assembly guides.
 
-use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
-use r3d_geom::DVec2;
+use std::collections::BTreeMap;
 
-use crate::drawing::{Drawing, Stroke, approx_text_width};
+use pdf_writer::{Content, Finish, Name, Pdf, Rect, Ref, Str};
+use r3d_core::{PanelId, Project};
+use r3d_geom::{Aabb, DVec2, polygon};
+
+use crate::drawing::{
+    Drawing, Stroke, TEST_SQUARE_MM, approx_text_width, arranged_drawing, shelf_pack,
+};
 
 const PT_PER_MM: f64 = 72.0 / 25.4;
 /// Unprintable border kept on every tiled page (mm).
@@ -41,11 +46,37 @@ pub struct Tile {
     pub label: String,
 }
 
-/// Page size and windows for a drawing. Tiles go left to right, top to
-/// bottom; rows are lettered and columns numbered (`A1`, `A2`, … `B1`).
+/// Gap between pieces laid out for print (mm).
+const PRINT_GAP_MM: f64 = 15.0;
+/// Room the test square, the title and a nest's legend take above the
+/// pieces (mm): the square, the legend beside it, the margins.
+const HEADER_MM: DVec2 = DVec2::new(TEST_SQUARE_MM + 80.0, TEST_SQUARE_MM + 30.0);
+/// A single page is laid out for the usual plotter roll, 36 in (914 mm)
+/// wide, or as wide as the widest piece.
+const ROLL_MM: f64 = 914.0;
+
+/// A tiled paper's printable window and the step from one tile to the next.
+fn grid(paper: Paper) -> Option<(DVec2, DVec2, DVec2)> {
+    let page = paper.size_mm()?;
+    let window = page - DVec2::splat(2.0 * PAGE_MARGIN_MM);
+    Some((page, window, window - DVec2::splat(TILE_OVERLAP_MM)))
+}
+
+/// How many tiles of `step` (each `window` wide) cover `total`.
+fn tile_count(total: f64, window: f64, step: f64) -> usize {
+    if total <= window {
+        1
+    } else {
+        ((total - window) / step).ceil() as usize + 1
+    }
+}
+
+/// Page size and windows for a drawing: every tile of the grid over its
+/// bounds, blank or not. Tiles go left to right, top to bottom; rows are
+/// lettered and columns numbered (`A1`, `A2`, … `B1`).
 pub fn layout(d: &Drawing, paper: Paper) -> (DVec2, DVec2, Vec<Tile>) {
     let size = d.bounds.max - d.bounds.min;
-    let Some(page) = paper.size_mm() else {
+    let Some((page, window, step)) = grid(paper) else {
         let page = size + DVec2::splat(2.0 * PAGE_MARGIN_MM);
         let tile = Tile {
             origin: d.bounds.min,
@@ -53,17 +84,8 @@ pub fn layout(d: &Drawing, paper: Paper) -> (DVec2, DVec2, Vec<Tile>) {
         };
         return (page, size, vec![tile]);
     };
-    let window = page - DVec2::splat(2.0 * PAGE_MARGIN_MM);
-    let step = window - DVec2::splat(TILE_OVERLAP_MM);
-    let count = |total: f64, w: f64, s: f64| -> usize {
-        if total <= w {
-            1
-        } else {
-            ((total - w) / s).ceil() as usize + 1
-        }
-    };
-    let cols = count(size.x, window.x, step.x);
-    let rows = count(size.y, window.y, step.y);
+    let cols = tile_count(size.x, window.x, step.x);
+    let rows = tile_count(size.y, window.y, step.y);
     let mut tiles = Vec::with_capacity(rows * cols);
     for r in 0..rows {
         for c in 0..cols {
@@ -75,6 +97,159 @@ pub fn layout(d: &Drawing, paper: Paper) -> (DVec2, DVec2, Vec<Tile>) {
         }
     }
     (page, window, tiles)
+}
+
+/// The tiles of [`layout`] that something is drawn on or that lie inside
+/// a piece: the blank ones around the pieces are not printed. Labels stay
+/// those of the grid, so the pages still assemble.
+pub fn printed(d: &Drawing, paper: Paper) -> (DVec2, DVec2, Vec<Tile>) {
+    let (page, window, tiles) = layout(d, paper);
+    let pieces: Vec<&[DVec2]> = d
+        .lines
+        .iter()
+        .filter(|l| l.closed && matches!(l.stroke, Stroke::Cut | Stroke::Size(_)))
+        .map(|l| l.points.as_slice())
+        .collect();
+    let tiles = tiles
+        .into_iter()
+        .filter(|t| {
+            let rect = Aabb {
+                min: t.origin,
+                max: t.origin + window,
+            };
+            let middle = t.origin + window * 0.5;
+            pieces.iter().any(|p| polygon::contains(p, middle))
+                || d.lines.iter().any(|l| {
+                    let n = l.points.len();
+                    let segments = if l.closed { n } else { n.saturating_sub(1) };
+                    (0..segments).any(|i| {
+                        let a = l.points[i];
+                        let b = l.points[(i + 1) % n];
+                        segment_meets(a, b, &rect)
+                    }) || (n == 1 && contains(&rect, l.points[0]))
+                })
+        })
+        .collect();
+    (page, window, tiles)
+}
+
+fn contains(r: &Aabb, p: DVec2) -> bool {
+    p.x >= r.min.x && p.x <= r.max.x && p.y >= r.min.y && p.y <= r.max.y
+}
+
+/// Whether segment `a`–`b` passes through rectangle `r` (Liang–Barsky clip).
+fn segment_meets(a: DVec2, b: DVec2, r: &Aabb) -> bool {
+    let d = b - a;
+    let (mut t0, mut t1) = (0.0_f64, 1.0_f64);
+    for (p, q) in [
+        (-d.x, a.x - r.min.x),
+        (d.x, r.max.x - a.x),
+        (-d.y, a.y - r.min.y),
+        (d.y, r.max.y - a.y),
+    ] {
+        if p == 0.0 {
+            if q < 0.0 {
+                return false;
+            }
+        } else {
+            let t = q / p;
+            if p < 0.0 {
+                t0 = t0.max(t);
+            } else {
+                t1 = t1.min(t);
+            }
+            if t0 > t1 {
+                return false;
+            }
+        }
+    }
+    true
+}
+
+/// The pattern laid out for `paper`, the board left as it is: pieces in
+/// rows, the row width that prints the fewest pages on tiles, or one page
+/// as wide as a 36 in plotter roll. `sizes` as `graded_drawing` takes
+/// them, or `None` for the pattern as drawn.
+pub fn print_drawing(project: &Project, sizes: Option<&[usize]>, paper: Paper) -> Drawing {
+    arranged_drawing(project, sizes, &|boxes| best_layout(boxes, paper))
+}
+
+/// The moves of the best layout of `boxes` for `paper`.
+fn best_layout(boxes: &[(PanelId, Aabb)], paper: Paper) -> BTreeMap<PanelId, DVec2> {
+    let widest = boxes
+        .iter()
+        .map(|(_, b)| b.max.x - b.min.x)
+        .fold(0.0_f64, f64::max);
+    let candidates: Vec<f64> = match grid(paper) {
+        // Rows as wide as 1 to 10 columns of pages (less the margins).
+        Some((_, window, step)) => (0..10)
+            .map(|c| window.x + c as f64 * step.x - 2.0 * PRINT_GAP_MM)
+            .collect(),
+        None => vec![ROLL_MM - 2.0 * PRINT_GAP_MM],
+    };
+    let mut best: Option<((usize, f64), BTreeMap<PanelId, DVec2>)> = None;
+    for w in candidates {
+        // A row is never narrower than the widest piece.
+        let moves = shelf_pack(boxes, w.max(widest), PRINT_GAP_MM);
+        let score = cost(boxes, &moves, paper);
+        if best.as_ref().is_none_or(|(b, _)| score < *b) {
+            best = Some((score, moves));
+        }
+    }
+    best.map(|(_, m)| m).unwrap_or_default()
+}
+
+/// A layout's cost: the tiles its pieces and header touch (then the
+/// area), or on one page the sheet's area.
+fn cost(boxes: &[(PanelId, Aabb)], moves: &BTreeMap<PanelId, DVec2>, paper: Paper) -> (usize, f64) {
+    let mut placed: Vec<Aabb> = boxes
+        .iter()
+        .map(|(id, b)| {
+            let by = moves.get(id).copied().unwrap_or(DVec2::ZERO);
+            Aabb {
+                min: b.min + by,
+                max: b.max + by,
+            }
+        })
+        .collect();
+    let Some(all) = placed.iter().copied().reduce(|a, b| Aabb {
+        min: a.min.min(b.min),
+        max: a.max.max(b.max),
+    }) else {
+        return (0, 0.0);
+    };
+    // The test square, title and legend go above the top-left corner.
+    let header = Aabb {
+        min: DVec2::new(all.min.x, all.max.y),
+        max: DVec2::new(all.min.x + HEADER_MM.x, all.max.y + HEADER_MM.y),
+    };
+    placed.push(header);
+    let bounds = Aabb {
+        min: all.min - DVec2::splat(PRINT_GAP_MM),
+        max: DVec2::new(all.max.x.max(header.max.x), header.max.y) + DVec2::splat(PRINT_GAP_MM),
+    };
+    let size = bounds.max - bounds.min;
+    let area = size.x * size.y;
+    let Some((_, window, step)) = grid(paper) else {
+        return (1, area);
+    };
+    let cols = tile_count(size.x, window.x, step.x);
+    let rows = tile_count(size.y, window.y, step.y);
+    let mut touched = 0;
+    for r in 0..rows {
+        for c in 0..cols {
+            let top = bounds.max.y - r as f64 * step.y;
+            let min = DVec2::new(bounds.min.x + c as f64 * step.x, top - window.y);
+            let max = min + window;
+            if placed
+                .iter()
+                .any(|b| b.min.x < max.x && b.max.x > min.x && b.min.y < max.y && b.max.y > min.y)
+            {
+                touched += 1;
+            }
+        }
+    }
+    (touched, area)
 }
 
 fn row_letter(r: usize) -> String {
@@ -162,7 +337,7 @@ pub(crate) fn draw(c: &mut Content, d: &Drawing, unit: f32, min_label_mm: f64) {
 
 /// Render the drawing as a PDF document.
 pub fn to_pdf(d: &Drawing, paper: Paper) -> Vec<u8> {
-    let (page_mm, window, tiles) = layout(d, paper);
+    let (page_mm, window, tiles) = printed(d, paper);
     let k = PT_PER_MM as f32;
     let m = PAGE_MARGIN_MM;
     let mut pdf = Pdf::new();

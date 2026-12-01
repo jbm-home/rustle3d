@@ -8278,7 +8278,7 @@ Operations that write files (not undoable). Paths are relative to the project fo
 
 ### `export.svg`
 
-Export all panels as an SVG at 1:1 scale (cutting and sewing lines, notches, internal lines, grainlines, labels, 100 mm test square). With `sizes`, the pattern in those sizes of the range: one alone, or a graded nest (the base size in full, the others' cutting lines in colour with a legend). Returns the written path, relative to the project folder.
+Export all panels as an SVG at 1:1 scale (cutting and sewing lines, notches, internal lines, grainlines, labels, 100 mm test square), the pieces laid out in rows on the width of a 36 in plotter roll (the board is left as it is). With `sizes`, the pattern in those sizes of the range: one alone, or a graded nest (the base size in full, the others' cutting lines in colour with a legend). Returns the written path, relative to the project folder.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -8387,7 +8387,7 @@ Drape the placed and sewn panels on the avatar for a number of frames (1/60 s ea
 
 ### `export.pdf`
 
-Export all panels as a PDF at 1:1 scale, tiled on A4/Letter pages (labelled A1, A2…, with overlap guides) or on one large page. Print at 100 % and check the 100 mm test square. With `sizes`, the pattern in those sizes of the range: one alone, or a graded nest. Returns the written path and page count.
+Export all panels as a PDF at 1:1 scale, tiled on A4/Letter pages (labelled A1, A2…, with overlap guides) or on one large page. The pieces are laid out in rows for print (the board is left as it is): on tiles the layout that prints the fewest pages, blank pages around the pieces left out; on one page, the width of a 36 in plotter roll. Print at 100 % and check the 100 mm test square. With `sizes`, the pattern in those sizes of the range: one alone, or a graded nest. Returns the written path and page count.
 
 <details><summary>Parameters (JSON schema)</summary>
 

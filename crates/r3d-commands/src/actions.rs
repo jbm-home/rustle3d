@@ -4,8 +4,8 @@
 
 use r3d_io::gltf::to_glb;
 use r3d_io::obj::to_obj;
-use r3d_io::pdf::{Paper, layout, to_pdf};
-use r3d_io::{Drawing, graded_drawing, pattern_drawing, svg::to_svg};
+use r3d_io::pdf::{Paper, print_drawing, printed, to_pdf};
+use r3d_io::{Drawing, svg::to_svg};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -77,12 +77,12 @@ pub struct ExportSvg {
 }
 
 impl Described for ExportSvg {
-    const SUMMARY: &'static str = "Export all panels as an SVG at 1:1 scale (cutting and sewing lines, notches, internal lines, grainlines, labels, 100 mm test square). With `sizes`, the pattern in those sizes of the range: one alone, or a graded nest (the base size in full, the others' cutting lines in colour with a legend). Returns the written path, relative to the project folder.";
+    const SUMMARY: &'static str = "Export all panels as an SVG at 1:1 scale (cutting and sewing lines, notches, internal lines, grainlines, labels, 100 mm test square), the pieces laid out in rows on the width of a 36 in plotter roll (the board is left as it is). With `sizes`, the pattern in those sizes of the range: one alone, or a graded nest (the base size in full, the others' cutting lines in colour with a legend). Returns the written path, relative to the project folder.";
 }
 
 impl ActionSpec for ExportSvg {
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
-        let svg = to_svg(&drawing(ws, self.sizes.as_deref())?);
+        let svg = to_svg(&drawing(ws, self.sizes.as_deref(), Paper::Single)?);
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "svg"));
         Ok(json!({ "path": ws.write(&path, svg.as_bytes())? }))
     }
@@ -102,13 +102,18 @@ fn size_indices(project: &r3d_core::Project, names: &[String]) -> Result<Vec<usi
     Ok(out)
 }
 
-/// The pattern drawing of an export: in `sizes`, or as drawn.
-fn drawing(ws: &Workspace, sizes: Option<&[String]>) -> Result<Drawing, CommandError> {
+/// The pattern drawing of an export, in `sizes` or as drawn, its pieces
+/// laid out for `paper` (the board stays as it is).
+fn drawing(
+    ws: &Workspace,
+    sizes: Option<&[String]>,
+    paper: Paper,
+) -> Result<Drawing, CommandError> {
     let project = ws.session().project();
-    Ok(match sizes {
-        Some(names) => graded_drawing(project, &size_indices(project, names)?),
-        None => pattern_drawing(project),
-    })
+    let indices = sizes
+        .map(|names| size_indices(project, names))
+        .transpose()?;
+    Ok(print_drawing(project, indices.as_deref(), paper))
 }
 
 /// Page layout of a PDF export.
@@ -153,14 +158,14 @@ pub struct ExportPdf {
 }
 
 impl Described for ExportPdf {
-    const SUMMARY: &'static str = "Export all panels as a PDF at 1:1 scale, tiled on A4/Letter pages (labelled A1, A2…, with overlap guides) or on one large page. Print at 100 % and check the 100 mm test square. With `sizes`, the pattern in those sizes of the range: one alone, or a graded nest. Returns the written path and page count.";
+    const SUMMARY: &'static str = "Export all panels as a PDF at 1:1 scale, tiled on A4/Letter pages (labelled A1, A2…, with overlap guides) or on one large page. The pieces are laid out in rows for print (the board is left as it is): on tiles the layout that prints the fewest pages, blank pages around the pieces left out; on one page, the width of a 36 in plotter roll. Print at 100 % and check the 100 mm test square. With `sizes`, the pattern in those sizes of the range: one alone, or a graded nest. Returns the written path and page count.";
 }
 
 impl ActionSpec for ExportPdf {
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
-        let drawing = drawing(ws, self.sizes.as_deref())?;
         let paper = Paper::from(self.paper);
-        let pages = layout(&drawing, paper).2.len();
+        let drawing = drawing(ws, self.sizes.as_deref(), paper)?;
+        let pages = printed(&drawing, paper).2.len();
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "pdf"));
         let written = ws.write(&path, &to_pdf(&drawing, paper))?;
         Ok(json!({ "path": written, "pages": pages }))
