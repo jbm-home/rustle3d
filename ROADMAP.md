@@ -54,7 +54,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M42 | The user's own HDRI ✅ (2026-11-26) | A photo render lit by an environment the user brings (`.hdr`) |
 | M42b | Photo scene ✅ (2026-11-26) | The light's turn and brightness and the lens are set while the 3D view shows the photo as it will be; the scene is saved with the project |
 | M43 | Fabric relief: normal and roughness maps ✅ (2026-11-30) | A denim's weave and a satin's sheen show in the 3D view and the photo |
-| M44 | Fabric presets from open measurements | Presets whose weights and thicknesses come from a published dataset, each value with its source |
+| M44 | Fabric presets from open measurements ✖ (dropped 2026-12-02: no licence for the data) | Presets whose weights and thicknesses come from a published dataset, each value with its source |
 | M45 | Self-collision by contacts ⏸ (stopped at its gate 2026-11-30, spec 39) | A folded skirt's layers lie on each other, without the puffy ~8 mm gap |
 | M46 | Objects: projects without a body ✅ (2026-11-28) | A cushion drapes round and smooth, stuffed; a tote bag as an object hangs flat, without folds |
 | M47 | The body at creation: size, silhouette, height ✅ (2026-11-28) | A project made for a women's 38 pear shape, 1.60 m; its size range starts around its own size |
@@ -64,7 +64,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M51 | A drape robustness corpus | Hundreds of varied open patterns drape headless on our bodies; the diagnostic report flags the ones that go wrong |
 | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned body: the pieces change so the drape fits as it did |
 
-Next: M44, then M51; M16's Linux part when the work
+Next: M51; M16's Linux part when the work
 moves to Linux.
 
 ## Planned milestones (proposed 2026-11-26)
@@ -95,7 +95,14 @@ moves to Linux.
   thicknesses from published fabric datasets (e.g. the MIT Fabric
   Properties Dataset, Bouman et al., ICCV 2013), each value with its
   source. First check that the data's licence allows commercial use;
-  without it, the milestone is dropped.
+  without it, the milestone is dropped. **Dropped 2026-12-02**: the MIT
+  Fabric Properties Dataset (30 fabrics, measured bending stiffness and
+  area weight) states no licence on its page, and only the paper's
+  record carries one (CC BY-NC-SA 4.0); no other open dataset of
+  measured fabrics was found (Zenodo holds a single knit's tensile
+  curves and reviews). The presets keep their usual weights from
+  general textile knowledge. To reopen if such data appears under an
+  open licence, or with calibration from measurements (Later).
 - **M45 — Self-collision by contacts** (Offset Geometric Contact, Chen
   et al., SIGGRAPH 2025): point–triangle and edge–edge contacts with a
   no-crossing guarantee, instead of the particle spheres whose layers
