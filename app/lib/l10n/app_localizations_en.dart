@@ -142,14 +142,14 @@ class LEn extends L {
   String get projectsFolder => 'Projects folder';
 
   @override
-  String get importProjectZip => 'Import .zip…';
+  String get importProject => 'Import project…';
 
   @override
-  String get importProjectZipTip =>
-      'Add a project someone sent you as a .zip archive';
+  String get importProjectTip =>
+      'Add a project someone sent you as a Rustle3D project file (.r3dz)';
 
   @override
-  String get projectZipFiles => 'Project archives';
+  String get projectFiles => 'Rustle3D projects (.r3dz)';
 
   @override
   String get projectOptions => 'Project options';
@@ -158,7 +158,7 @@ class LEn extends L {
   String get renameProject => 'Rename…';
 
   @override
-  String get exportProjectZip => 'Export as .zip…';
+  String get exportProject => 'Export as .r3dz…';
 
   @override
   String get deleteProject => 'Delete…';
@@ -1569,7 +1569,8 @@ class LEn extends L {
   String get errAlreadyExists => 'A project already exists there.';
 
   @override
-  String get errArchiveInvalid => 'This file is not a readable .zip archive.';
+  String get errArchiveInvalid =>
+      'This file is damaged or is not a Rustle3D file.';
 
   @override
   String get errArchiveNoProject => 'This archive holds no Rustle3D project.';

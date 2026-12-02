@@ -1,5 +1,5 @@
 // Whole projects from the start screen: rename one, delete one (only once
-// the box is ticked), and a project packed into a .zip comes back from it.
+// the box is ticked), and a project packed into a .r3dz comes back from it.
 
 import 'dart:io';
 
@@ -69,17 +69,17 @@ void main() {
     expect(store.all().map((p) => p.name), ['Summer skirt']);
   });
 
-  testWidgets('a project exported as .zip imports back', (tester) async {
+  testWidgets('a project exported as .r3dz imports back', (tester) async {
     final store = newStore();
     final path = await store.create(
       name: 'Tote',
       body: store.standardBody(),
       template: 'tote_bag',
     );
-    final zip = '${store.libraryDir}/Tote.zip';
-    await store.exportZip(path, zip);
+    final file = '${store.libraryDir}/Tote.r3dz';
+    await store.exportArchive(path, file);
 
-    final copy = await store.importZip(zip);
+    final copy = await store.importArchive(file);
     expect(copy, endsWith('Tote 2.r3d'));
     final engine = Engine.open(path: copy);
     expect(
@@ -89,7 +89,7 @@ void main() {
     engine.dispose();
 
     await expectLater(
-      store.importZip('${store.libraryDir}/tour-seen'),
+      store.importArchive('${store.libraryDir}/tour-seen'),
       throwsA(isA<ApiError>().having((e) => e.code, 'code', 'archive.invalid')),
     );
   });

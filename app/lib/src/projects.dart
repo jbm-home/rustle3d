@@ -94,13 +94,14 @@ class ProjectStore {
     _writeOpened(_openedPaths().where((p) => p != key).toList());
   }
 
-  /// Pack the project at [path] into the zip archive [archive].
-  Future<void> exportZip(String path, String archive) =>
+  /// Pack the project at [path] into the project file [archive] (`.r3dz`,
+  /// a zip archive).
+  Future<void> exportArchive(String path, String archive) =>
       exportProjectZip(path: path, archive: archive);
 
-  /// Unpack the project in the zip archive [archive] into the projects
-  /// folder; returns its folder.
-  Future<String> importZip(String archive) =>
+  /// Unpack the project in the project file [archive] (`.r3dz`, or a
+  /// `.zip` from before 26.12) into the projects folder; returns its folder.
+  Future<String> importArchive(String archive) =>
       importProjectZip(archive: archive, parent: projectsDir);
 
   /// The project in the folder at [path], if it reads as one.

@@ -343,23 +343,23 @@ abstract class L {
   /// **'Projects folder'**
   String get projectsFolder;
 
-  /// No description provided for @importProjectZip.
+  /// No description provided for @importProject.
   ///
   /// In en, this message translates to:
-  /// **'Import .zip…'**
-  String get importProjectZip;
+  /// **'Import project…'**
+  String get importProject;
 
-  /// No description provided for @importProjectZipTip.
+  /// No description provided for @importProjectTip.
   ///
   /// In en, this message translates to:
-  /// **'Add a project someone sent you as a .zip archive'**
-  String get importProjectZipTip;
+  /// **'Add a project someone sent you as a Rustle3D project file (.r3dz)'**
+  String get importProjectTip;
 
-  /// No description provided for @projectZipFiles.
+  /// No description provided for @projectFiles.
   ///
   /// In en, this message translates to:
-  /// **'Project archives'**
-  String get projectZipFiles;
+  /// **'Rustle3D projects (.r3dz)'**
+  String get projectFiles;
 
   /// No description provided for @projectOptions.
   ///
@@ -373,11 +373,11 @@ abstract class L {
   /// **'Rename…'**
   String get renameProject;
 
-  /// No description provided for @exportProjectZip.
+  /// No description provided for @exportProject.
   ///
   /// In en, this message translates to:
-  /// **'Export as .zip…'**
-  String get exportProjectZip;
+  /// **'Export as .r3dz…'**
+  String get exportProject;
 
   /// No description provided for @deleteProject.
   ///
@@ -2800,7 +2800,7 @@ abstract class L {
   /// No description provided for @errArchiveInvalid.
   ///
   /// In en, this message translates to:
-  /// **'This file is not a readable .zip archive.'**
+  /// **'This file is damaged or is not a Rustle3D file.'**
   String get errArchiveInvalid;
 
   /// No description provided for @errArchiveNoProject.

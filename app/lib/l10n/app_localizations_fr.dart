@@ -144,14 +144,14 @@ class LFr extends L {
   String get projectsFolder => 'Dossier des projets';
 
   @override
-  String get importProjectZip => 'Importer un .zip…';
+  String get importProject => 'Importer un projet…';
 
   @override
-  String get importProjectZipTip =>
-      'Ajouter un projet reçu sous forme d’archive .zip';
+  String get importProjectTip =>
+      'Ajouter un projet reçu sous forme de fichier projet Rustle3D (.r3dz)';
 
   @override
-  String get projectZipFiles => 'Archives de projet';
+  String get projectFiles => 'Projets Rustle3D (.r3dz)';
 
   @override
   String get projectOptions => 'Options du projet';
@@ -160,7 +160,7 @@ class LFr extends L {
   String get renameProject => 'Renommer…';
 
   @override
-  String get exportProjectZip => 'Exporter en .zip…';
+  String get exportProject => 'Exporter en .r3dz…';
 
   @override
   String get deleteProject => 'Supprimer…';
@@ -1583,7 +1583,7 @@ class LFr extends L {
 
   @override
   String get errArchiveInvalid =>
-      'Ce fichier n’est pas une archive .zip lisible.';
+      'Ce fichier est abîmé ou n’est pas un fichier Rustle3D.';
 
   @override
   String get errArchiveNoProject =>

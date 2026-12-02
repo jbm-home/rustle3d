@@ -177,17 +177,20 @@ Future<void> _launch(BuildContext context, Uri target) async {
 Future<String?> _pickProject(BuildContext context) =>
     getDirectoryPath(confirmButtonText: context.l.open);
 
-/// Ask for a project archive (`.zip`) and unpack it into the projects
-/// folder; returns the new project's folder.
-Future<String?> _importZip(BuildContext context, ProjectStore store) async {
+/// Ask for a project file (`.r3dz`; a `.zip` exported before 26.12 too)
+/// and unpack it into the projects folder; returns the new project's folder.
+Future<String?> _importProject(BuildContext context, ProjectStore store) async {
   final file = await openFile(
     acceptedTypeGroups: [
-      XTypeGroup(label: context.l.projectZipFiles, extensions: const ['zip']),
+      XTypeGroup(
+        label: context.l.projectFiles,
+        extensions: const ['r3dz', 'zip'],
+      ),
     ],
   );
   if (file == null || !context.mounted) return null;
   try {
-    final path = await store.importZip(file.path);
+    final path = await store.importArchive(file.path);
     store.remember(path);
     return path;
   } on ApiError catch (e) {
@@ -196,9 +199,9 @@ Future<String?> _importZip(BuildContext context, ProjectStore store) async {
   }
 }
 
-/// The "Import .zip…" button: the imported project opens.
-class _ImportZipButton extends StatelessWidget {
-  const _ImportZipButton({required this.store, required this.onOpen});
+/// The "Import project…" button: the imported project opens.
+class _ImportProjectButton extends StatelessWidget {
+  const _ImportProjectButton({required this.store, required this.onOpen});
 
   final ProjectStore store;
   final ValueChanged<String> onOpen;
@@ -206,14 +209,14 @@ class _ImportZipButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: context.l.importProjectZipTip,
+      message: context.l.importProjectTip,
       child: TextButton.icon(
         onPressed: () async {
-          final path = await _importZip(context, store);
+          final path = await _importProject(context, store);
           if (path != null) onOpen(path);
         },
         icon: const Icon(Icons.unarchive_outlined, size: 18),
-        label: Text(context.l.importProjectZip),
+        label: Text(context.l.importProject),
       ),
     );
   }
@@ -376,7 +379,7 @@ class _StartScreenState extends State<StartScreen> {
                             ),
                             label: Text(l.openFromDisk),
                           ),
-                          _ImportZipButton(
+                          _ImportProjectButton(
                             store: widget.store,
                             onOpen: widget.onOpen,
                           ),
@@ -586,7 +589,7 @@ class _ProjectGrid extends StatelessWidget {
 
 enum _ProjectAction { rename, export, delete }
 
-/// A project card's menu: rename, export as .zip, delete.
+/// A project card's menu: rename, export as .r3dz, delete.
 class _ProjectMenu extends StatelessWidget {
   const _ProjectMenu({
     required this.project,
@@ -609,17 +612,17 @@ class _ProjectMenu extends StatelessWidget {
   Future<void> _export(BuildContext context) async {
     final l = context.l;
     final location = await getSaveLocation(
-      suggestedName: '${project.name}.zip',
+      suggestedName: '${project.name}.r3dz',
       acceptedTypeGroups: [
-        XTypeGroup(label: l.projectZipFiles, extensions: const ['zip']),
+        XTypeGroup(label: l.projectFiles, extensions: const ['r3dz']),
       ],
     );
     if (location == null || !context.mounted) return;
-    final path = location.path.toLowerCase().endsWith('.zip')
+    final path = location.path.toLowerCase().endsWith('.r3dz')
         ? location.path
-        : '${location.path}.zip';
+        : '${location.path}.r3dz';
     try {
-      await store.exportZip(project.path, path);
+      await store.exportArchive(project.path, path);
       if (context.mounted) {
         _toast(context, l.projectExported(project.name, path));
       }
@@ -668,7 +671,7 @@ class _ProjectMenu extends StatelessWidget {
           (
             _ProjectAction.export,
             Icons.archive_outlined,
-            l.exportProjectZip,
+            l.exportProject,
             p.text,
           ),
           (
@@ -919,7 +922,7 @@ class _AllProjectsPageState extends State<_AllProjectsPage> {
                     icon: const Icon(Icons.folder_open_outlined, size: 18),
                     label: Text(l.openFromDisk),
                   ),
-                  _ImportZipButton(store: store, onOpen: onOpen),
+                  _ImportProjectButton(store: store, onOpen: onOpen),
                   TextButton.icon(
                     onPressed: () =>
                         _launch(context, Uri.directory(store.projectsDir)),

@@ -1,7 +1,7 @@
 # 06 — Project files
 
 Provenance: maintainer's functional brief (2026-11-14, project options
-2026-11-17); JSON (RFC 8259); zip (PKWARE APPNOTE).
+2026-11-17, a project file of its own, `.r3dz`, 2026-12-02); JSON (RFC 8259); zip (PKWARE APPNOTE).
 
 ## User story
 As a user, I save my work and reopen it later, even with a newer version of
@@ -55,10 +55,13 @@ the app, and I can read or version the file with ordinary tools.
   - **Delete**: removes the folder for good, after a confirmation whose
     Delete button stays disabled until an unticked "I understand" box is
     ticked. A folder without `project.json` is never deleted.
-  - **Export as .zip**: the folder as `Name.r3d/…` in a zip archive,
-    without `.r3d-cache/` nor temporary files.
-- **Import .zip** unpacks an archive into the projects folder (a free
-  `Name.r3d`) and opens it. The archive holds one `project.json`, at the
+  - **Export as .r3dz**: the folder as `Name.r3d/…` in a project file,
+    a zip archive with the extension `.r3dz` (so it is told from any
+    other archive, as a pattern's `.r3dp`, spec 41), without
+    `.r3d-cache/` nor temporary files.
+- **Import project** unpacks a `.r3dz` into the projects folder (a free
+  `Name.r3d`) and opens it; a `.zip` exported before 26.12 is read the
+  same way. The archive holds one `project.json`, at the
   top or in one folder. Entries that would land outside the folder,
   links, and more than 2 GiB unpacked are refused; a project that does
   not open is removed again, so nothing half-imported is left.
