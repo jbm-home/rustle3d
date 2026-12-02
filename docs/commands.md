@@ -5968,13 +5968,99 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, jeans, short
 
 ### `pattern.import`
 
-Add pattern pieces in one step: for each, its sewing line (as in panel.create_path), seam allowance, grainline angle, notches (points near the outline) and internal lines. Placed to the right of the existing pieces unless keep_position. `import.pattern` reads them from a DXF, SVG or PDF file. Returns, for each piece, its panel, points and edges, then its notches and lines.
+Add pattern pieces in one step: for each, its sewing line (as in panel.create_path), seam allowance, grainline angle, notches (points near the outline), internal lines and, optionally, its placement around the body (as panel.place); and seams between runs of the pieces' edges, by piece index and segment index as given (a piece stored the other way round is accounted for). Placed to the right of the existing pieces unless keep_position. `import.pattern` reads them from a DXF, SVG, PDF or GarmentCode file. Returns, for each piece, its panel, points and edges, then its notches and lines, then the seams.
 
 <details><summary>Parameters (JSON schema)</summary>
 
 ```json
 {
   "$defs": {
+    "Around": {
+      "description": "What a panel is wrapped around when the simulation starts.",
+      "oneOf": [
+        {
+          "const": "body",
+          "description": "The torso and legs: a vertical cylinder around the body's axis.",
+          "type": "string"
+        },
+        {
+          "const": "left_arm",
+          "description": "The left arm (the body's left, +x): wrapped around the upper arm,\nthen the forearm past the elbow.",
+          "type": "string"
+        },
+        {
+          "const": "right_arm",
+          "description": "The right arm (−x).",
+          "type": "string"
+        },
+        {
+          "const": "left_leg",
+          "description": "The left leg (+x), like a trouser leg: wrapped around the leg's\naxis, and above the crotch around the body's left half.",
+          "type": "string"
+        },
+        {
+          "const": "right_leg",
+          "description": "The right leg (−x).",
+          "type": "string"
+        },
+        {
+          "const": "flat",
+          "description": "Not wrapped: a flat sheet facing outward at the placement angle,\n`offset_mm` from the body's vertical axis (a bag hanging in front\nof the body).",
+          "type": "string"
+        }
+      ]
+    },
+    "ImportSeam": {
+      "additionalProperties": false,
+      "description": "A seam between two imported pieces' edges.",
+      "properties": {
+        "a": {
+          "$ref": "#/$defs/ImportSeamSide"
+        },
+        "b": {
+          "$ref": "#/$defs/ImportSeamSide"
+        },
+        "reversed": {
+          "description": "Side b is walked from its end: its end meets a's start.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "a",
+        "b"
+      ],
+      "type": "object"
+    },
+    "ImportSeamSide": {
+      "additionalProperties": false,
+      "description": "Edges of an imported piece: its segments `first` to `first + count -\n1`, in the order given.",
+      "properties": {
+        "count": {
+          "default": 1,
+          "description": "How many consecutive segments (default 1).",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "first": {
+          "description": "Index of its first segment, as given.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "piece": {
+          "description": "Index of the piece in `pieces`.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "piece",
+        "first"
+      ],
+      "type": "object"
+    },
     "LineSpec": {
       "additionalProperties": false,
       "description": "An open path (mm).",
@@ -6038,6 +6124,17 @@ Add pattern pieces in one step: for each, its sewing line (as in panel.create_pa
           },
           "type": "array"
         },
+        "placement": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Placement"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where the piece starts around the body, as `panel.place` takes\nit. Omitted: not placed."
+        },
         "seam_allowance_mm": {
           "description": "Seam allowance in mm (default 0).",
           "format": "double",
@@ -6064,6 +6161,45 @@ Add pattern pieces in one step: for each, its sewing line (as in panel.create_pa
       "required": [
         "start",
         "segments"
+      ],
+      "type": "object"
+    },
+    "Placement": {
+      "additionalProperties": false,
+      "description": "Where a panel sits around the body for the simulation: wrapped on a\ncylinder around the body's axis or around an arm.",
+      "properties": {
+        "angle_deg": {
+          "description": "Angle around the body (degrees): 0 = front, 90 = the body's left\nside, 180 = back, 270 = right side. Around an arm: 0 = the outside\nof the arm, 180 = the side facing the body. Around a leg, as around\nthe body, with the leg's axis as the centre. The panel's centre goes\nthere.",
+          "format": "double",
+          "type": "number"
+        },
+        "around": {
+          "$ref": "#/$defs/Around"
+        },
+        "centre_x_mm": {
+          "description": "The pattern abscissa (mm) that goes to `angle_deg`; `None`: the\npanel's horizontal centre. The pieces of a cut panel keep the\nwhole's, so each starts where it was.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "offset_mm": {
+          "description": "Distance between the body and the panel when it starts (mm).",
+          "format": "double",
+          "type": "number"
+        },
+        "top_cm": {
+          "description": "Height of the panel's top above the floor (cm). Around an arm, the\ntop goes to the arm's axis at that height and the panel runs down\nthe arm.",
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "around",
+        "angle_deg",
+        "top_cm",
+        "offset_mm"
       ],
       "type": "object"
     },
@@ -6151,6 +6287,13 @@ Add pattern pieces in one step: for each, its sewing line (as in panel.create_pa
       "description": "At least one piece.",
       "items": {
         "$ref": "#/$defs/PieceSpec"
+      },
+      "type": "array"
+    },
+    "seams": {
+      "description": "Seams between the pieces' edges.",
+      "items": {
+        "$ref": "#/$defs/ImportSeam"
       },
       "type": "array"
     }
@@ -8716,7 +8859,7 @@ Import the pieces of a pattern drawn elsewhere, from a DXF-AAMA (or plain DXF), 
       ]
     },
     "path": {
-      "description": "The file, relative to the project folder (`r3d import` and the app\ncopy files into `imports/`). Its extension gives the format:\n`.dxf`, `.svg`, `.pdf`, or a parametric pattern `.sm2d` (Seamly2D)\nor `.val` (Valentina).",
+      "description": "The file, relative to the project folder (`r3d import` and the app\ncopy files into `imports/`). Its extension gives the format:\n`.dxf`, `.svg`, `.pdf`, a GarmentCode pattern specification\n`.json` (pieces placed and sewn), or a parametric pattern `.sm2d`\n(Seamly2D) or `.val` (Valentina).",
       "type": "string"
     },
     "scale": {

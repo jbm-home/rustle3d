@@ -1,11 +1,12 @@
-use r3d_core::{AnyId, PanelId, PathSegment, Transaction};
+use r3d_core::{AnyId, EdgeId, PanelId, PathSegment, Placement, Transaction};
 use r3d_geom::DVec2;
-use r3d_io::import::{ImportedPiece, grain_angle_deg};
+use r3d_io::import::{ImportedPiece, ImportedSeam, SeamRun, grain_angle_deg};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    InternalLineAdd, NotchAdd, PanelCreatePath, PanelSetSeamAllowance, SegmentSpec, Vec2, v,
+    InternalLineAdd, NotchAdd, PanelCreatePath, PanelPlace, PanelSetSeamAllowance, SeamAdd,
+    SeamSideSpec, SegmentSpec, Vec2, v,
 };
 use crate::error::{CommandError, Invalid, finite};
 use crate::spec::{CommandOutput, CommandSpec, Described};
@@ -47,6 +48,55 @@ pub struct PieceSpec {
     pub notches: Vec<Vec2>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub internal_lines: Vec<LineSpec>,
+    /// Where the piece starts around the body, as `panel.place` takes
+    /// it. Omitted: not placed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placement: Option<Placement>,
+}
+
+/// Edges of an imported piece: its segments `first` to `first + count -
+/// 1`, in the order given.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ImportSeamSide {
+    /// Index of the piece in `pieces`.
+    pub piece: usize,
+    /// Index of its first segment, as given.
+    pub first: usize,
+    /// How many consecutive segments (default 1).
+    #[serde(default = "one")]
+    pub count: usize,
+}
+
+fn one() -> usize {
+    1
+}
+
+/// A seam between two imported pieces' edges.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ImportSeam {
+    pub a: ImportSeamSide,
+    pub b: ImportSeamSide,
+    /// Side b is walked from its end: its end meets a's start.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub reversed: bool,
+}
+
+impl ImportSeam {
+    /// A seam as an import reader found it.
+    pub fn from_imported(s: &ImportedSeam) -> ImportSeam {
+        let side = |r: &SeamRun| ImportSeamSide {
+            piece: r.piece,
+            first: r.first,
+            count: r.count,
+        };
+        ImportSeam {
+            a: side(&s.a),
+            b: side(&s.b),
+            reversed: s.reversed,
+        }
+    }
 }
 
 impl PieceSpec {
@@ -68,6 +118,7 @@ impl PieceSpec {
                     segments: segments(&l.segments),
                 })
                 .collect(),
+            placement: p.placement,
         }
     }
 }
@@ -107,10 +158,13 @@ pub struct PatternImport {
     /// together, to the right of the pieces already on the board.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keep_position: bool,
+    /// Seams between the pieces' edges.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub seams: Vec<ImportSeam>,
 }
 
 impl Described for PatternImport {
-    const SUMMARY: &'static str = "Add pattern pieces in one step: for each, its sewing line (as in panel.create_path), seam allowance, grainline angle, notches (points near the outline) and internal lines. Placed to the right of the existing pieces unless keep_position. `import.pattern` reads them from a DXF, SVG or PDF file. Returns, for each piece, its panel, points and edges, then its notches and lines.";
+    const SUMMARY: &'static str = "Add pattern pieces in one step: for each, its sewing line (as in panel.create_path), seam allowance, grainline angle, notches (points near the outline), internal lines and, optionally, its placement around the body (as panel.place); and seams between runs of the pieces' edges, by piece index and segment index as given (a piece stored the other way round is accounted for). Placed to the right of the existing pieces unless keep_position. `import.pattern` reads them from a DXF, SVG, PDF or GarmentCode file. Returns, for each piece, its panel, points and edges, then its notches and lines, then the seams.";
 }
 
 impl CommandSpec for PatternImport {
@@ -141,6 +195,9 @@ impl CommandSpec for PatternImport {
         };
 
         let mut created: Vec<AnyId> = Vec::new();
+        // Per piece: its edge for each segment as given, and whether it
+        // was stored the other way round.
+        let mut edges_of: Vec<Vec<(EdgeId, bool)>> = Vec::with_capacity(self.pieces.len());
         for piece in &self.pieces {
             let out = PanelCreatePath {
                 name: piece.name.clone(),
@@ -156,6 +213,18 @@ impl CommandSpec for PatternImport {
                 });
             };
             created.extend(out.created);
+            edges_of.push(given_edges(tx, panel, piece, shift));
+            if let Some(pl) = piece.placement {
+                PanelPlace {
+                    panel,
+                    around: pl.around,
+                    angle_deg: pl.angle_deg,
+                    top_cm: pl.top_cm,
+                    offset_mm: pl.offset_mm,
+                    centre_x_mm: pl.centre_x_mm.map(|x| x + shift.x),
+                }
+                .apply(tx)?;
+            }
             if piece.seam_allowance_mm != 0.0 {
                 PanelSetSeamAllowance {
                     panel,
@@ -181,8 +250,99 @@ impl CommandSpec for PatternImport {
                 );
             }
         }
+        for seam in &self.seams {
+            let (a, flip_a) = seam_side("seams.a", &edges_of, seam.a)?;
+            let (b, flip_b) = seam_side("seams.b", &edges_of, seam.b)?;
+            let side = |edges: Vec<EdgeId>, reversed: bool| SeamSideSpec {
+                edge: None,
+                edges,
+                line: None,
+                from_mm: None,
+                to_mm: None,
+                reversed: Some(reversed),
+            };
+            created.extend(
+                SeamAdd {
+                    a: side(a, false),
+                    b: side(b, seam.reversed ^ flip_a ^ flip_b),
+                    ease_mm: None,
+                }
+                .apply(tx)?
+                .created,
+            );
+        }
         Ok(CommandOutput { created })
     }
+}
+
+/// Two points closer than this are the same (mm).
+const SAME_MM: f64 = 1e-6;
+
+/// The panel's edge for each segment of `piece` as given (moved by
+/// `shift`), and whether it runs the other way: the panel is stored
+/// counter-clockwise, so a clockwise outline is walked backwards.
+fn given_edges(
+    tx: &Transaction<'_>,
+    panel: PanelId,
+    piece: &PieceSpec,
+    shift: DVec2,
+) -> Vec<(EdgeId, bool)> {
+    let project = tx.project();
+    let stored: Vec<(EdgeId, DVec2, DVec2)> = project
+        .panel(panel)
+        .map(|p| p.contour.clone())
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|e| {
+            let line = project.edge_polyline(e)?;
+            Some((e, *line.first()?, *line.last()?))
+        })
+        .collect();
+    let mut from = v(piece.start) + shift;
+    piece
+        .segments
+        .iter()
+        .filter_map(|s| {
+            let to = match s {
+                SegmentSpec::Line { to } | SegmentSpec::Cubic { to, .. } => v(*to) + shift,
+            };
+            let found = stored.iter().find_map(|(e, a, b)| {
+                if a.distance(from) < SAME_MM && b.distance(to) < SAME_MM {
+                    Some((*e, false))
+                } else if a.distance(to) < SAME_MM && b.distance(from) < SAME_MM {
+                    Some((*e, true))
+                } else {
+                    None
+                }
+            });
+            from = to;
+            found
+        })
+        .collect()
+}
+
+/// The edges of a seam side, in their order around the piece, and
+/// whether they run against the order given.
+fn seam_side(
+    field: &'static str,
+    edges_of: &[Vec<(EdgeId, bool)>],
+    side: ImportSeamSide,
+) -> Result<(Vec<EdgeId>, bool), CommandError> {
+    let piece = edges_of
+        .get(side.piece)
+        .ok_or_else(|| CommandError::invalid(field, Invalid::Range(0.0, edges_of.len() as f64)))?;
+    let run = side
+        .first
+        .checked_add(side.count)
+        .and_then(|end| piece.get(side.first..end))
+        .filter(|r| !r.is_empty())
+        .ok_or_else(|| CommandError::invalid(field, Invalid::Range(0.0, piece.len() as f64)))?;
+    let flipped = run.first().is_some_and(|(_, f)| *f);
+    let mut edges: Vec<EdgeId> = run.iter().map(|(e, _)| *e).collect();
+    if flipped {
+        edges.reverse();
+    }
+    Ok((edges, flipped))
 }
 
 /// The shift that puts the imported pieces to the right of the existing

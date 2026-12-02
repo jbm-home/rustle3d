@@ -1096,7 +1096,7 @@ abstract class L {
   /// No description provided for @importTip.
   ///
   /// In en, this message translates to:
-  /// **'Import a pattern drawn elsewhere (DXF-AAMA, DXF, SVG, PDF, Seamly2D or Valentina), or a Seamly2D or Valentina measurement file'**
+  /// **'Import a pattern drawn elsewhere (DXF-AAMA, DXF, SVG, PDF, Seamly2D, Valentina or GarmentCode), or a Seamly2D or Valentina measurement file'**
   String get importTip;
 
   /// No description provided for @importUnsupported.

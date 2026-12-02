@@ -504,8 +504,9 @@ impl UnitSpec {
 pub struct ImportPattern {
     /// The file, relative to the project folder (`r3d import` and the app
     /// copy files into `imports/`). Its extension gives the format:
-    /// `.dxf`, `.svg`, `.pdf`, or a parametric pattern `.sm2d` (Seamly2D)
-    /// or `.val` (Valentina).
+    /// `.dxf`, `.svg`, `.pdf`, a GarmentCode pattern specification
+    /// `.json` (pieces placed and sewn), or a parametric pattern `.sm2d`
+    /// (Seamly2D) or `.val` (Valentina).
     pub path: String,
     /// A parametric pattern's measurement file, relative to the project
     /// folder. By default the one the pattern names, looked for next to
@@ -555,6 +556,7 @@ impl ActionSpec for ImportPattern {
             "dxf" => r3d_io::dxf::read(&bytes, &options)?,
             "svg" => r3d_io::import::svg::read(&bytes, &options)?,
             "pdf" => r3d_io::import::pdf::read(&bytes, &options)?,
+            "json" => r3d_io::import::garmentcode::read(&bytes)?,
             _ => return Err(CommandError::invalid("path", Invalid::Format).into()),
         };
         let pieces = pattern
@@ -565,6 +567,11 @@ impl ActionSpec for ImportPattern {
         let cmd = Command::PatternImport(PatternImport {
             pieces,
             keep_position: false,
+            seams: pattern
+                .seams
+                .iter()
+                .map(crate::commands::ImportSeam::from_imported)
+                .collect(),
         });
         let out = ws.session_mut().execute(&cmd)?;
         let panels: Vec<String> = out
@@ -573,8 +580,14 @@ impl ActionSpec for ImportPattern {
             .filter(|id| matches!(id, AnyId::Panel(_)))
             .map(ToString::to_string)
             .collect();
+        let seams = out
+            .created
+            .iter()
+            .filter(|id| matches!(id, AnyId::Seam(_)))
+            .count();
         Ok(json!({
             "panels": panels,
+            "seams": seams,
             "ignored": pattern.ignored,
             "mm_per_unit": pattern.mm_per_unit,
             "scale": pattern.scale.as_str(),

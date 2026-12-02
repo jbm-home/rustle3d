@@ -61,10 +61,10 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M48 | Sizes and units of the user's region ✅ 2026-11-28 (step 1: sizes, body measurements; step 2: every length) | A user in the US sees a 6 for the 38 and measurements in inches; every length of the app follows (step 2) |
 | M49 | Pattern files (.r3dp), spec 41 ✅ (2026-11-30) | A library pattern exports as a .r3dp a pattern shop reads (name, kind, fabric, colour, sizes, yardage, a picture of the pieces) and the app imports back |
 | M50 | Untangling the drape, spec 42 ✅ (2026-12-02) | A hoodie drapes without its hood and sleeves crumpled through themselves; Untangle frees cloth pulled through itself |
-| M51 | A drape robustness corpus | Hundreds of varied open patterns drape headless on our bodies; the diagnostic report flags the ones that go wrong |
+| M51 | A drape robustness corpus, spec 43 ✅ (2026-12-02) | Hundreds of varied open patterns drape headless on our bodies; the diagnostic report flags the ones that go wrong |
 | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned body: the pieces change so the drape fits as it did |
 
-Next: M51; M16's Linux part when the work
+Next: the corpus's findings (M51, below), then M52; M16's Linux part when the work
 moves to Linux.
 
 ## Planned milestones (proposed 2026-11-26)
@@ -182,6 +182,24 @@ back through the CPU every frame.
 ## Open points of closed milestones
 
 As noted when each milestone closed; recheck before taking one up.
+
+- **Drape robustness corpus (M51)**: first run, 2026-12-02, 100
+  GarmentCodeData patterns (one batch, `garments_5000_15`), 5 s each on
+  the dataset's mean measurements: 35 clean; no import error, no NaN,
+  no body pierced; 41 with a seam open over 10 mm at the end (median
+  widest gap 7.7 mm, 90th percentile 26 mm), mostly around sleeves:
+  under the arm, at the armhole and the cuffs (flared and puffed
+  sleeves start as a wing beside the arm); 19 slid down the body
+  (skirts and trousers without a fitted waist: the known weak hold at
+  the waist, Templates below); 2 thrown up by the solver (long dresses
+  of stacked ruffles whose seams start 20–40 cm apart: strain 3000 %
+  after one frame, the top 70 m up); 38 not settled after 5 s. To take
+  up in that order: seams far apart at the start, sleeves, the waist.
+  The patterns come from the AIpparel repository on Hugging Face
+  (`garment_specifications_archive.tar.gz`, 132 000 patterns of
+  GarmentCodeData, data CC BY 4.0), unpacked outside the repo. Not yet:
+  self-crossings in the report (M50's measure), several batches, a run
+  in CI.
 
 - **Fabric relief (M43)**: the Relief row not yet clicked by hand in
   the app; anisotropic highlights for satin; the relief in the OBJ and

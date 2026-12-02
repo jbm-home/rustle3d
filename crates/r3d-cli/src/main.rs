@@ -342,13 +342,13 @@ enum Cmd {
         query: String,
     },
     /// Import the pieces of a pattern drawn elsewhere (DXF-AAMA or plain
-    /// DXF, SVG, PDF, or a Seamly2D .sm2d or Valentina .val pattern), then
-    /// save. The file is copied into the project's `imports/` folder
+    /// DXF, SVG, PDF, a GarmentCode .json pattern, placed and sewn, or a
+    /// Seamly2D .sm2d or Valentina .val pattern), then save. The file is copied into the project's `imports/` folder
     /// first, with the measurement file a Seamly2D/Valentina pattern
     /// names. One undo step.
     Import {
         project: PathBuf,
-        /// The .dxf, .svg, .pdf, .sm2d or .val file.
+        /// The .dxf, .svg, .pdf, .json, .sm2d or .val file.
         file: PathBuf,
         /// Seamly2D/Valentina: the measurement file to draft with, in
         /// place of the one the pattern names.

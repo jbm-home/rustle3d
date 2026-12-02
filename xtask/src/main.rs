@@ -10,7 +10,11 @@
 //! - `version [YY.M.D]`: set the version to a release date (today's by
 //!   default) in `Cargo.toml` and `app/pubspec.yaml`.
 //! - `make-help`: print the `Makefile`'s header and its targets (`make`).
+//! - `corpus <patterns folder> [--count N] [--frames F] [--out DIR]`: drape
+//!   a sample of GarmentCode patterns headless and report what goes wrong
+//!   (spec 43).
 
+mod corpus;
 mod dev;
 mod makehuman;
 mod version;
@@ -44,8 +48,9 @@ fn main() -> ExitCode {
         Some("build") => dev::run(&root(), dev::Task::Build, rest),
         Some("make-help") => dev::make_help(&root()),
         Some("version") => version::run(&root(), rest),
+        Some("corpus") => corpus::run_corpus(&root(), rest),
         _ => Err(
-            "usage: cargo xtask <gen-docs|fetch-makehuman|run|build|version|make-help> [--release] [-- <flutter args>]"
+            "usage: cargo xtask <gen-docs|fetch-makehuman|run|build|version|make-help|corpus> [--release] [-- <flutter args>]"
                 .to_owned(),
         ),
     };

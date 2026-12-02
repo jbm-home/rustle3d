@@ -224,6 +224,7 @@ pub fn pieces(d: &Drawing) -> (Vec<(ImportedPiece, Path)>, usize) {
             grain: grain.map(|(_, line)| line),
             notches,
             internal_lines,
+            placement: None,
         };
         out.push((piece, outline_raw));
     }

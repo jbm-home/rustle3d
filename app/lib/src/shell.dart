@@ -2380,6 +2380,7 @@ class _ShellState extends State<Shell> {
             'dxf',
             'svg',
             'pdf',
+            'json',
             'sm2d',
             'val',
             'smis',

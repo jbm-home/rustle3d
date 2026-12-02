@@ -323,7 +323,7 @@
   "allProjects": "All projects",
   "export": "Export",
   "importPattern": "Import",
-  "importTip": "Import a pattern drawn elsewhere (DXF-AAMA, DXF, SVG, PDF, Seamly2D or Valentina), or a Seamly2D or Valentina measurement file",
+  "importTip": "Import a pattern drawn elsewhere (DXF-AAMA, DXF, SVG, PDF, Seamly2D, Valentina or GarmentCode), or a Seamly2D or Valentina measurement file",
   "importUnsupported": "{count, plural, =1{1 kind of drafting step is not supported yet: the pieces using it were left out.} other{{count} kinds of drafting step are not supported yet: the pieces using them were left out.}}",
   "@importUnsupported": {
     "placeholders": {

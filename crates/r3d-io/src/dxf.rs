@@ -858,6 +858,7 @@ fn aama_piece(cut: &[DVec2], entities: &[&Entity]) -> (ImportedPiece, Path) {
             grain,
             notches,
             internal_lines,
+            placement: None,
         },
         raw,
     )

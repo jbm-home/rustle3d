@@ -279,6 +279,16 @@ fn every_command_round_trips() {
     }]}));
     // Panel, 4 points, 4 edges, 2 notches, 1 line.
     assert_eq!(imported.created.len(), 1 + 4 + 4 + 2 + 1);
+    // Placed and sewn, as a GarmentCode pattern comes in (spec 43).
+    let sewn = h.round_trip(json!({"type": "pattern.import", "pieces": [
+        {"start": [0, 0], "segments": [{"kind": "line", "to": [100, 0]},
+            {"kind": "line", "to": [100, 100]}, {"kind": "line", "to": [0, 100]}],
+         "placement": {"around": "body", "angle_deg": 0, "top_cm": 100, "offset_mm": 30}},
+        {"start": [100, 0], "segments": [{"kind": "line", "to": [100, 100]},
+            {"kind": "line", "to": [200, 100]}, {"kind": "line", "to": [200, 0]}],
+         "placement": {"around": "body", "angle_deg": 180, "top_cm": 100, "offset_mm": 30}}],
+        "seams": [{"a": {"piece": 0, "first": 1}, "b": {"piece": 1, "first": 0}}]}));
+    assert_eq!(sewn.created.len(), 2 * (1 + 4 + 4) + 1);
 
     h.round_trip(json!({"type": "grading.use_chart", "chart": "women",
         "from": "36", "to": "44", "base": "40"}));

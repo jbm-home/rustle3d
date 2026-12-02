@@ -576,7 +576,7 @@ class LFr extends L {
 
   @override
   String get importTip =>
-      'Importer un patron dessiné ailleurs (DXF-AAMA, DXF, SVG, PDF, Seamly2D ou Valentina), ou un fichier de mensurations Seamly2D ou Valentina';
+      'Importer un patron dessiné ailleurs (DXF-AAMA, DXF, SVG, PDF, Seamly2D, Valentina ou GarmentCode), ou un fichier de mensurations Seamly2D ou Valentina';
 
   @override
   String importUnsupported(int count) {

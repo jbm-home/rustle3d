@@ -208,6 +208,7 @@ impl Pieces<'_, '_> {
             grain: self.grain(d),
             notches: notches.into_iter().map(|(_, p)| p).collect(),
             internal_lines,
+            placement: None,
         })
     }
 

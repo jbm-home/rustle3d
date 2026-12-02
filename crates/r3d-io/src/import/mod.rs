@@ -6,12 +6,13 @@
 //! curves ([`r3d_geom::fit`]), so imported pieces are as easy to edit as
 //! drawn ones.
 
+pub mod garmentcode;
 pub mod pdf;
 pub mod svg;
 pub mod val;
 pub(crate) mod vector;
 
-use r3d_core::{Localizable, Message, PathSegment};
+use r3d_core::{Localizable, Message, PathSegment, Placement};
 use r3d_geom::fit::{Fitted, fit_polyline};
 use r3d_geom::{Aabb, CubicBez, DVec2, polygon};
 
@@ -100,6 +101,27 @@ pub struct ImportedPiece {
     /// Notch positions, on or near the outline.
     pub notches: Vec<DVec2>,
     pub internal_lines: Vec<Path>,
+    /// Where the piece starts around the body, when the file says where
+    /// it sits (a GarmentCode pattern); none from a flat drawing.
+    pub placement: Option<Placement>,
+}
+
+/// A run of consecutive segments of a piece's outline.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SeamRun {
+    /// Index of the piece among the pattern's.
+    pub piece: usize,
+    /// Its first segment, and how many.
+    pub first: usize,
+    pub count: usize,
+}
+
+/// Two runs sewn together, start to start unless `reversed`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ImportedSeam {
+    pub a: SeamRun,
+    pub b: SeamRun,
+    pub reversed: bool,
 }
 
 impl ImportedPiece {
@@ -145,6 +167,8 @@ impl ScaleSource {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ImportedPattern {
     pub pieces: Vec<ImportedPiece>,
+    /// Seams the file states (a GarmentCode pattern's stitches).
+    pub seams: Vec<ImportedSeam>,
     /// Shapes that are not part of any piece, or that could not be read
     /// as one (open outlines, crossing outlines, unsupported entities).
     pub ignored: usize,
@@ -341,6 +365,7 @@ pub(crate) fn finish(
     lay_out(&mut pieces);
     Ok(ImportedPattern {
         pieces,
+        seams: Vec::new(),
         ignored,
         mm_per_unit,
         scale,
@@ -479,6 +504,7 @@ mod tests {
                 grain: None,
                 notches: vec![],
                 internal_lines: vec![],
+                placement: None,
             },
             outline,
         )

@@ -166,7 +166,7 @@
   "allProjects": "Tous les projets",
   "export": "Exporter",
   "importPattern": "Importer",
-  "importTip": "Importer un patron dessiné ailleurs (DXF-AAMA, DXF, SVG, PDF, Seamly2D ou Valentina), ou un fichier de mensurations Seamly2D ou Valentina",
+  "importTip": "Importer un patron dessiné ailleurs (DXF-AAMA, DXF, SVG, PDF, Seamly2D, Valentina ou GarmentCode), ou un fichier de mensurations Seamly2D ou Valentina",
   "importUnsupported": "{count, plural, =1{1 type d’étape de tracé n’est pas encore pris en charge : les pièces qui l’utilisent ont été laissées de côté.} other{{count} types d’étapes de tracé ne sont pas encore pris en charge : les pièces qui les utilisent ont été laissées de côté.}}",
   "measurementsImported": "L’avatar prend les mensurations du fichier.",
   "garmentSource": "Tracé depuis {file}",
