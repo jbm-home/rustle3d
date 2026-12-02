@@ -472,7 +472,65 @@ fn crossings(lines: &[Vec<DVec2>]) -> std::collections::HashMap<(usize, usize), 
 /// refinement's points clear of the lines (inserted after it, a point
 /// a fraction of a millimetre from a line made slivers that shook the
 /// cloth). Along each of `fine`'s lines the triangles are finer.
+///
+/// The mesh does not depend on where the piece lies: it is made in the
+/// piece's own frame (its bounding box's corner at the origin, positions
+/// rounded to a micrometre's thousandth so a moved piece gives the same
+/// numbers), then put back. Moving a piece on the board leaves its mesh,
+/// and so its drape, as they were.
 pub fn mesh_panel(
+    boundary: &[DVec2],
+    holes: &[Vec<DVec2>],
+    lines: &[Vec<DVec2>],
+    fine: &[FineZone],
+    spacing: f64,
+) -> Result<PanelMesh, MeshError> {
+    let Some(origin) = crate::polygon::bounding_box(boundary)
+        .map(|b| b.min)
+        .filter(|o| o.is_finite())
+    else {
+        return mesh_in_frame(boundary, holes, lines, fine, spacing);
+    };
+    let local = |p: &DVec2| ((*p - origin) / FRAME_SNAP).round() * FRAME_SNAP;
+    let loops = |ls: &[Vec<DVec2>]| -> Vec<Vec<DVec2>> {
+        ls.iter().map(|l| l.iter().map(local).collect()).collect()
+    };
+    let given = boundary;
+    let boundary: Vec<DVec2> = boundary.iter().map(local).collect();
+    let fine: Vec<FineZone> = fine
+        .iter()
+        .map(|z| FineZone {
+            line: z.line.iter().map(local).collect(),
+            ..z.clone()
+        })
+        .collect();
+    let mut mesh = mesh_in_frame(&boundary, &loops(holes), &loops(lines), &fine, spacing)?;
+    for v in &mut mesh.vertices {
+        *v += origin;
+    }
+    // The outline's and holes' points come back exactly as given (a
+    // line's points stay where the mesher put them: it moves one off the
+    // outline or onto a crossing).
+    let given_loops = holes
+        .iter()
+        .zip(&mesh.holes)
+        .flat_map(|(pts, ids)| pts.iter().zip(ids))
+        .chain(given.iter().zip(&mesh.boundary));
+    for (p, id) in given_loops {
+        if let Some(v) = mesh.vertices.get_mut(*id as usize) {
+            *v = *p;
+        }
+    }
+    Ok(mesh)
+}
+
+/// The step positions are rounded to in a piece's own frame (mm): far
+/// below any length that matters, far above the rounding error of moving
+/// a piece across the board.
+const FRAME_SNAP: f64 = 1e-6;
+
+/// [`mesh_panel`], in the frame the points are given in.
+fn mesh_in_frame(
     boundary: &[DVec2],
     holes: &[Vec<DVec2>],
     lines: &[Vec<DVec2>],
@@ -889,5 +947,50 @@ mod tests {
             mesh_panel(&square(10.0), &[], &[], &[], 0.0),
             Err(MeshError::InvalidBoundary)
         );
+    }
+
+    #[test]
+    fn a_moved_piece_gets_the_same_mesh() {
+        // An irregular piece with a line inside and a fine zone, meshed
+        // where it is and moved by an awkward amount across the board.
+        let piece: Vec<DVec2> = (0..40)
+            .map(|k| {
+                let t = std::f64::consts::TAU * k as f64 / 40.0;
+                DVec2::new(173.3 * t.cos() + 17.0 * (3.0 * t).sin(), 241.7 * t.sin())
+            })
+            .collect();
+        let line = vec![
+            DVec2::new(-60.1, 10.3),
+            DVec2::new(0.0, 33.3),
+            DVec2::new(70.7, 12.9),
+        ];
+        let zone = FineZone {
+            line: (0..20)
+                .map(|k| DVec2::new(-90.0 + 9.0 * k as f64, -150.0))
+                .collect(),
+            spacing: 4.0,
+            rows: 2,
+        };
+        let mesh = |by: DVec2| {
+            let moved = |pts: &[DVec2]| pts.iter().map(|p| *p + by).collect::<Vec<_>>();
+            let fine = FineZone {
+                line: moved(&zone.line),
+                ..zone.clone()
+            };
+            mesh_panel(&moved(&piece), &[], &[moved(&line)], &[fine], 12.0).unwrap()
+        };
+        let here = mesh(DVec2::ZERO);
+        for by in [
+            DVec2::new(3517.1234, -1234.9876),
+            DVec2::new(-0.1, 1e4 / 3.0),
+        ] {
+            let there = mesh(by);
+            assert_eq!(there.triangles, here.triangles);
+            assert_eq!(there.boundary, here.boundary);
+            assert_eq!(there.lines, here.lines);
+            for (a, b) in here.vertices.iter().zip(&there.vertices) {
+                assert!((*b - by - *a).length() < 1e-6, "{a} moved to {b}");
+            }
+        }
     }
 }

@@ -63,6 +63,11 @@ returns an error only when a GPU loses its device.
 - Each panel is triangulated in 2D (constrained Delaunay, `r3d-geom`) with a
   target **particle spacing** (default 10 mm, so ~10k particles for a
   T-shirt). Spacing can be set per panel.
+- The triangulation is made in the piece's own frame (its bounding box's
+  corner at the origin, positions rounded to 1e-6 mm), then put back:
+  moving a piece on the board gives the same triangles and particles, so
+  the same drape. Before 2026-12-01 the board position changed the mesh
+  (a jeans moved on the board: 3014 → 3008 particles, its drape 6 cm lower).
 - Seam edges are resampled so that both sides of a seam get the **same
   number of vertices**, distributed proportionally to arc length. This makes
   seam pairing exact.
