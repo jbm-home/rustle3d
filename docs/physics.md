@@ -769,11 +769,80 @@ one and the inseam swept through the gap.
 - **Crossings after sewing** (found 2026-11-30, M45): the drape places
   pieces overlapping where they will be sewn (an A-line skirt starts
   with 418 edge–triangle crossings within a garment, all within 8 cm of
-  a seam along the cloth). Some are not undone by the sewing. After 2 s
-  the T-shirt still has 56 crossings, the joggers 269 and the hoodie 407
-  (up to 49 cm from a seam), with today's particle repulsion. They are
-  mostly small and hidden, but any contact model that keeps cloth from
-  crossing (spec 39) needs a start without them.
+  a seam along the cloth). Some are not undone by the sewing, and the
+  drape makes more (a fold slipping between particles): the repulsion
+  knows no side and holds them. Undone since M50, below.
+
+### Untangling (M50)
+
+Cloth caught through itself looked crumpled and stuck, and had to be
+torn loose with the grab (spec 42). Counted on a 26-garment test
+collection (edges crossing a triangle of their own garment, away from
+seams and from the pairs the repulsion leaves out), after 3 s: 20
+garments with crossings, up to 270 (a hoodie), their number fixed from
+the end of the sewing on. `r3d_sim::untangle` undoes them, after
+Baraff, Witkin and Kass, "Untangling Cloth" (SIGGRAPH 2003):
+
+- **When**: from the drape's start for up to 3 s (`UNTANGLE_TIME`), and
+  again for as long on `Solver::untangle` (the app's Untangle button)
+  and on a drape continued after an edit. Once the sewing is done
+  (0.6 s) it stops when no crossing was found for 10 frames, or when 30
+  frames went by without fewer crossings than ever before
+  (`STALL_FRAMES`): pushing on what does not come undone held a jeans'
+  seam open and kept a sleeve's elastic hem from gathering.
+- **Finding the crossings**: at the start of each frame, every mesh edge
+  against the triangles of its own garment near it (a grid of cells
+  twice the median edge, sorted cell hashes, in parallel). Not counted:
+  an edge and a triangle sharing a particle or a seam group, or near
+  each other on the cloth or lying on each other on purpose (the
+  repulsion's excluded pairs: a buttoned band, a zipper's tapes).
+- **Only crossings that last**: an edge is untangled once found crossing
+  3 frames in a row (`MIN_AGE`). While the seams close (up to 20 m/s)
+  pieces pass through each other and mostly come out by themselves
+  within a few frames; pushed at once, joggers went down another way
+  (their waist 3 cm lower, the cuffs on the feet).
+- **Which end went through**: the crossing edges are cut out of the
+  cloth's graph (mesh edges and seams). Where they cut a part of the
+  cloth off (a closed line, or one from a free edge to a free edge of
+  the same cloth), the end in the smaller part went through. Where the
+  line ends at the other cloth's free edge nothing is cut off; the end
+  with less cloth within four rings of mesh edges around it went
+  through, if it has less than 70 % of the other's; otherwise neither
+  moves.
+- **Going back**: that end is pushed back through the triangle it
+  crosses, to 2 mm past it on the side of the edge's other end
+  (`UNTANGLE_GAP`), at most `RECOVERY_SPEED` (0.5 m/s) per substep, the
+  mean of at most two pushes per particle, after self-collision. It
+  moves alone with its welded seam partners, as on the GPU, where a
+  push is gathered per particle. At the next frame the cut line has
+  moved a ring in. The gap is not the cloth's thickness: a quilting's
+  loft counts in it, and pushed 4–8 cm a puffer's cloth went through
+  the next channel.
+- **Repulsion off across a crossing**: an edge's two ends and the
+  corners of the triangle it crosses do not repel each other while it
+  is undone (Baraff et al.): the spheres would hold them crossed.
+- **GPU**: analysed on the CPU from the positions read back at the end
+  of each frame; per particle, rows of the pairs not repelled (12 at
+  most) and of the pushes (two, with the triangle's corners) are
+  uploaded with the frame; `overlaps` skips the pairs, and the kernel
+  `untangle` then `self_apply` push, after self-collision.
+- **Measured** (the 25 draped garments of the collection, each three
+  times with its start moved by 10 µm, crossings after 3 s): 3 741
+  without, 653 with. Two hoodies 205–262 → 2–29 and 158–240 → 1–9,
+  trousers with pleats 125–167 → 4–20; a T-shirt, cargo trousers, wide
+  trousers, a long dress → 0. Left: quilted and heavy cloth (a puffer
+  27–57 → 43–49, a work overshirt 21–41 → 8–92 once in three). The
+  drape is chaotic: 10 µm at the start moves these counts by tens.
+  Tried and dropped: no `MIN_AGE` (889, and a smocked dress once at
+  103 against 6–9 without untangling), 6 frames (790); untangling only
+  after the sewing (1 649: the knots made while sewing set), or only
+  the crossings that cut a part off while sewing (1 151–1 341); pushing
+  a particle and the triangle together; letting no particle be pushed
+  and crossed at once (1 484).
+- **Cost**: only while untangling. The analysis takes about 5 ms per
+  frame on a hoodie (3 900 particles) and 20–30 ms on a smocked top
+  (16 000), on the CPU, while the GPU waits (measured with other drapes
+  running on the same machine: an upper bound).
 
 ### Objects: weightless, stuffed (M46)
 

@@ -19,6 +19,7 @@ pub mod motion;
 pub mod scene;
 pub mod selfcollide;
 pub mod solver;
+pub mod untangle;
 
 pub use cpu::CpuSolver;
 pub use fabric::{FabricParams, FabricPreset, InterfacingMake, InterfacingWeight};

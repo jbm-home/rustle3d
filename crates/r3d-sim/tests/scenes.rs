@@ -53,6 +53,11 @@ fn stacked_sheets_do_not_pass_through_each_other() {
 }
 
 #[test]
+fn a_sheet_caught_through_another_comes_apart() {
+    reference::a_sheet_caught_through_another_comes_apart(&cpu);
+}
+
+#[test]
 fn grabbed_cloth_follows_the_hand_and_falls_when_released() {
     reference::grabbed_cloth_follows_the_hand_and_falls_when_released(&cpu);
 }

@@ -794,6 +794,16 @@ class _ShellState extends State<Shell> {
     },
   );
 
+  /// Untangle the draped cloth again; the drape runs, and the 3D view
+  /// comes back if needed.
+  void _untangle() {
+    if (_maximized == ViewKind.board) {
+      _resumeDrape = false;
+      setState(() => _maximized = null);
+    }
+    _drape(widget.engine.untangleSimulation);
+  }
+
   /// Rebuild the simulation from the pattern, keeping it running if it was.
   Future<void> _restart() async {
     final wasRunning = _sim?.running ?? false;
@@ -2923,6 +2933,7 @@ class _ShellState extends State<Shell> {
                                             status: _sim,
                                             onRun: _setRunning,
                                             onRestart: _restart,
+                                            onUntangle: _untangle,
                                             onMotion: _setMotion,
                                             captured: () {
                                               try {
@@ -5335,6 +5346,7 @@ class _SimControls extends StatelessWidget {
     required this.status,
     required this.onRun,
     required this.onRestart,
+    required this.onUntangle,
     required this.onMotion,
     required this.captured,
     required this.library,
@@ -5346,6 +5358,10 @@ class _SimControls extends StatelessWidget {
   final SimStatus? status;
   final ValueChanged<bool> onRun;
   final VoidCallback onRestart;
+
+  /// Untangle the cloth again (greyed out while it is untangled, or with
+  /// nothing draped).
+  final VoidCallback onUntangle;
 
   /// A motion's name, or `null` to stand still.
   final ValueChanged<String?> onMotion;
@@ -5416,6 +5432,14 @@ class _SimControls extends StatelessWidget {
             icon: Icons.restart_alt_rounded,
             tip: context.l.restartTip,
             onTap: onRestart,
+          ),
+          _IconAction(
+            key: const ValueKey('untangleButton'),
+            icon: Icons.auto_fix_high_rounded,
+            tip: context.l.untangleTip,
+            onTap: (status?.loaded ?? false) && !(status?.untangling ?? false)
+                ? onUntangle
+                : null,
           ),
           _motionMenu(context),
         ],

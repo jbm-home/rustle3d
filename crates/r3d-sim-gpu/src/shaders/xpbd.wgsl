@@ -161,6 +161,13 @@ struct Press {
 // Per particle: the particle it is sewn to, or UNSEWN (r3d-sim
 // `Model::partner`).
 @group(1) @binding(31) var<storage, read> partner: array<u32>;
+// Untangling (r3d-sim's `untangle.rs`), written at each frame while the
+// cloth is untangled, without rows otherwise. Compressed rows: per
+// particle, the particles across a crossing it does not repel (sorted);
+// and the triangles it goes back through, four words each: three corners
+// and the side (+1 or -1, f32 bits).
+@group(1) @binding(32) var<storage, read> loose: array<u32>;
+@group(1) @binding(33) var<storage, read> fixes: array<u32>;
 const UNSEWN: u32 = 0xffffffffu;
 
 const WG: u32 = 64u;
@@ -981,11 +988,32 @@ fn welded_w(i: u32, r2: f32) -> f32 {
     return 1.0 / mass;
 }
 
+// Whether j is in i's row of `loose` (on the other side of a crossing
+// being undone).
+fn is_loose(i: u32, j: u32) -> bool {
+    var lo = loose[i];
+    var hi = loose[i + 1u];
+    while lo < hi {
+        let mid = (lo + hi) / 2u;
+        let v = loose[mid];
+        if v == j {
+            return true;
+        }
+        if v < j {
+            lo = mid + 1u;
+        } else {
+            hi = mid;
+        }
+    }
+    return false;
+}
+
 // Whether i and j overlap and can be pushed apart.
 fn overlaps(i: u32, j: u32) -> bool {
     let d = x[i].xyz - x[j].xyz;
     let len = length(d);
-    return len < 2.0 * scene.contact.x && len >= 1e-9 && pdata[i].x + pdata[j].x > 0.0;
+    return len < 2.0 * scene.contact.x && len >= 1e-9 && pdata[i].x + pdata[j].x > 0.0
+        && !is_loose(i, j);
 }
 
 @compute @workgroup_size(WG)
@@ -1065,6 +1093,54 @@ fn self_apply(@builtin(global_invocation_id) id: vec3u) {
         }
     }
     x[i] = vec4f(x[i].xyz + total, 0.0);
+}
+
+// Untangling: each particle's push back through the triangles it crossed
+// (its row of `fixes`), to UNTANGLE_GAP on its side, at most
+// RECOVERY_SPEED × h per substep; the mean of its pushes, applied with its
+// welded seam partners by `self_apply`.
+@compute @workgroup_size(WG)
+fn untangle(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    if i >= scene.counts.x {
+        return;
+    }
+    let r = scene.contact.x;
+    let r2 = r * r;
+    let p = x[i].xyz;
+    var mask = 0u;
+    let first = sewn_csr[i];
+    for (var k = first; k < sewn_csr[i + 1u] && k - first < 24u; k++) {
+        let d = x[sewn_csr[k]].xyz - p;
+        if dot(d, d) <= r2 {
+            mask |= 1u << (k - first);
+        }
+    }
+    var sum = vec3f(0.0);
+    var count = 0u;
+    if pdata[i].x > 0.0 {
+        for (var k = fixes[i]; k + 3u < fixes[i + 1u]; k += 4u) {
+            let a = x[fixes[k]].xyz;
+            let b = x[fixes[k + 1u]].xyz;
+            let c = x[fixes[k + 2u]].xyz;
+            let side = bitcast<f32>(fixes[k + 3u]);
+            let normal = cross(b - a, c - a);
+            let area = length(normal);
+            count += 1u;
+            if area < 1e-12 {
+                continue;
+            }
+            let nrm = normal / area;
+            let depth = min(UNTANGLE_GAP - side * dot(p - a, nrm), RECOVERY_SPEED * step.gravity_h.w);
+            if depth > 0.0 {
+                sum += nrm * (side * depth);
+            }
+        }
+    }
+    if count > 0u {
+        sum /= f32(count);
+    }
+    delta[i] = vec4f(sum, f32(mask));
 }
 
 // ---------------------------------------------------------------------------

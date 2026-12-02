@@ -1009,6 +1009,9 @@ class LEn extends L {
   String get restartTip => 'Start again from the pattern';
 
   @override
+  String get untangleTip => 'Untangle: free cloth caught through itself';
+
+  @override
   String get motionTip => 'Make the avatar move';
 
   @override

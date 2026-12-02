@@ -544,6 +544,11 @@ abstract class Engine implements RustOpaqueInterface {
   /// Remove a pin (`pin.remove`); the cloth there moves again.
   void unpin({required String pin});
 
+  /// Free cloth caught through itself: untangle it again for a few
+  /// seconds of drape (as when the drape starts), and run. Nothing
+  /// happens while no garment is loaded.
+  Future<SimStatus> untangleSimulation();
+
   /// Copy the motion `name` of the user's library (in `library_dir`)
   /// into the project, as [`Engine::import_motion`] does; returns its
   /// path in the project.
@@ -1173,6 +1178,10 @@ class SimStatus {
   /// Where the solver runs: `cpu` or `gpu`.
   final String backend;
 
+  /// The cloth is being untangled: after the drape starts, or
+  /// [`Engine::untangle_simulation`].
+  final bool untangling;
+
   /// The avatar's motion chosen last (`walk`, `turn`, `raise_arms`,
   /// `idle`), if
   /// any: playing, or next once the body is back at rest.
@@ -1186,6 +1195,7 @@ class SimStatus {
     required this.particles,
     required this.maxSeamGapMm,
     required this.backend,
+    required this.untangling,
     this.motion,
   });
 
@@ -1198,6 +1208,7 @@ class SimStatus {
       particles.hashCode ^
       maxSeamGapMm.hashCode ^
       backend.hashCode ^
+      untangling.hashCode ^
       motion.hashCode;
 
   @override
@@ -1212,6 +1223,7 @@ class SimStatus {
           particles == other.particles &&
           maxSeamGapMm == other.maxSeamGapMm &&
           backend == other.backend &&
+          untangling == other.untangling &&
           motion == other.motion;
 }
 

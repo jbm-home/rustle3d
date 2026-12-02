@@ -288,6 +288,7 @@
   "simulateTip": "Faire tomber le vêtement  Espace",
   "pauseTip": "Pause  Espace",
   "restartTip": "Recommencer depuis le patron",
+  "untangleTip": "Démêler : libérer le tissu passé à travers lui-même",
   "motionTip": "Faire bouger l'avatar",
   "motionStill": "Immobile",
   "motionWalk": "Marcher",

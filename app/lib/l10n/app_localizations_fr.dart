@@ -1016,6 +1016,10 @@ class LFr extends L {
   String get restartTip => 'Recommencer depuis le patron';
 
   @override
+  String get untangleTip =>
+      'Démêler : libérer le tissu passé à travers lui-même';
+
+  @override
   String get motionTip => 'Faire bouger l\'avatar';
 
   @override

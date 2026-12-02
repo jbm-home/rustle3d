@@ -204,7 +204,7 @@ impl SelfContact {
     }
 
     /// Move `i` and what is welded to it by `delta`.
-    fn shift(&self, x: &mut [Vec3], i: usize, delta: Vec3) {
+    pub(crate) fn shift(&self, x: &mut [Vec3], i: usize, delta: Vec3) {
         let partners = self.sewn.get(i).map(Vec::as_slice).unwrap_or_default();
         let r2 = self.radius * self.radius;
         let at = x[i];
@@ -216,8 +216,10 @@ impl SelfContact {
         x[i] += delta;
     }
 
-    /// Gather into `pairs` those that may touch during the next frame.
-    pub fn candidates(&self, x: &[Vec3], w: &[f32], pairs: &mut Vec<[u32; 2]>) {
+    /// Gather into `pairs` those that may touch during the next frame,
+    /// but the `loose` ones (sorted: either side of a crossing being undone,
+    /// [`crate::untangle`]).
+    pub fn candidates(&self, x: &[Vec3], w: &[f32], loose: &[[u32; 2]], pairs: &mut Vec<[u32; 2]>) {
         pairs.clear();
         if self.radius <= 0.0 {
             return;
@@ -243,6 +245,7 @@ impl SelfContact {
                                 || self.garment.get(i) != self.garment.get(j as usize)
                                 || x[j as usize].distance_squared(*p) > reach * reach
                                 || self.excluded[i].binary_search(&ju).is_ok()
+                                || loose.binary_search(&[iu, ju]).is_ok()
                             {
                                 continue;
                             }
@@ -385,7 +388,7 @@ mod tests {
         x[20] = Vec3::new(0.001, 0.0, 0.0);
         let w = vec![1.0; 84];
         let mut pairs = Vec::new();
-        s.candidates(&x, &w, &mut pairs);
+        s.candidates(&x, &w, &[], &mut pairs);
         s.solve(&pairs, &mut x, &w);
         // Pushed apart, and the seam stayed as it was: both sides moved
         // together, as one particle of twice the mass.

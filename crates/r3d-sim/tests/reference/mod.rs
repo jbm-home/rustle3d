@@ -376,6 +376,48 @@ pub fn stacked_sheets_do_not_pass_through_each_other(make: Make) {
     );
 }
 
+/// A small sheet stands through a larger one lying flat, a third of it
+/// below: particle repulsion alone holds the two crossed for good (it
+/// knows no side). Untangled, the part below goes back up through the
+/// large sheet, and the small one ends on it or slid off it onto the
+/// floor, never under it.
+pub fn a_sheet_caught_through_another_comes_apart(make: Make) {
+    let lower = sheet(0.3, 0.3, 15, Vec2::Y, |r| Vec3::new(r.x, 0.03, r.y));
+    let upper = sheet(0.1, 0.1, 6, Vec2::Y, |r| Vec3::new(r.x + 0.1, r.y, 0.15));
+    let offset = lower.particles.len() as u32;
+    let mut scene = lower;
+    scene.particles.extend(upper.particles);
+    scene
+        .triangles
+        .extend(upper.triangles.into_iter().map(|t| Triangle {
+            vertices: t.vertices.map(|v| v + offset),
+            ..t
+        }));
+    scene.ground = true;
+    let mut s = make(scene);
+    for _ in 0..150 {
+        s.step(1.0 / 60.0).unwrap();
+    }
+    assert_eq!(s.crossings(), 0, "still crossed");
+    for _ in 0..90 {
+        s.step(1.0 / 60.0).unwrap();
+    }
+    assert!(!s.untangling(), "untangling did not stop");
+    let (low, high) = s.positions().split_at(offset as usize);
+    let top_of_lower = low.iter().map(|p| p.y).fold(f32::MIN, f32::max);
+    let (lo, hi) = low
+        .iter()
+        .fold((Vec3::MAX, Vec3::MIN), |(a, b), p| (a.min(*p), b.max(*p)));
+    let under = high
+        .iter()
+        .filter(|p| {
+            p.x > lo.x + 0.02 && p.x < hi.x - 0.02 && p.z > lo.z + 0.02 && p.z < hi.z - 0.02
+        })
+        .filter(|p| p.y < top_of_lower)
+        .count();
+    assert_eq!(under, 0, "small sheet under the large one");
+}
+
 pub fn grabbed_cloth_follows_the_hand_and_falls_when_released(make: Make) {
     let n = 15;
     let mut scene = sheet(0.3, 0.3, n, Vec2::Y, |r| Vec3::new(r.x, 0.0, r.y));

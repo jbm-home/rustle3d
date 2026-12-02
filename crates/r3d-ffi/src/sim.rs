@@ -23,6 +23,8 @@ enum Control {
     /// Move the held cloth's target.
     GrabTo(Vec3),
     Release,
+    /// Untangle the cloth again (and run).
+    Untangle,
     Clear,
     Stop,
 }
@@ -39,6 +41,8 @@ pub(crate) struct Published {
     pub step_ms: f64,
     /// Largest distance between sewn points (m).
     pub max_seam_gap: f32,
+    /// The cloth is being untangled (r3d_sim::untangle).
+    pub untangling: bool,
     /// Where the solver runs (`"cpu"` or `"gpu"`).
     pub backend: &'static str,
     /// Why the solver stopped stepping (its device failed); the positions
@@ -125,6 +129,15 @@ impl SimThread {
         let _ = self.tx.send(Control::Release);
     }
 
+    /// Untangle the cloth again for a few seconds of drape, running it.
+    pub fn untangle(&self) {
+        self.publish_now(|p| {
+            p.running = p.loaded;
+            p.untangling = p.loaded;
+        });
+        let _ = self.tx.send(Control::Untangle);
+    }
+
     pub fn clear(&self) {
         self.publish_now(|p| *p = Published::default());
         let _ = self.tx.send(Control::Clear);
@@ -177,6 +190,7 @@ fn publish(
             p.backend = s.backend();
             p.time = s.time();
             p.max_seam_gap = s.stats().max_seam_gap;
+            p.untangling = s.untangling();
         }
         None => *p = Published::default(),
     }
@@ -235,6 +249,15 @@ fn run(rx: &Receiver<Control>, out: &Mutex<Published>) {
             Some(Control::Release) => {
                 if let Some(s) = solver.as_mut() {
                     s.release();
+                }
+            }
+            Some(Control::Untangle) => {
+                if let Some(s) = solver.as_mut() {
+                    s.untangle();
+                    if !running {
+                        running = true;
+                        next = Instant::now();
+                    }
                 }
             }
             Some(Control::Clear) => {

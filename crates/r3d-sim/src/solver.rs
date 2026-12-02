@@ -262,6 +262,17 @@ pub trait Solver: Send + std::fmt::Debug {
     fn move_grab(&mut self, target: Vec3);
 
     fn release(&mut self);
+
+    /// Untangle the cloth again for up to [`crate::untangle::UNTANGLE_TIME`]
+    /// (it is untangled that long after it starts, too).
+    fn untangle(&mut self);
+
+    /// Edge–triangle crossings within a garment found at the start of the
+    /// last frame, while untangling (0 otherwise).
+    fn crossings(&self) -> usize;
+
+    /// Whether the cloth is being untangled.
+    fn untangling(&self) -> bool;
 }
 
 /// The particles held by a grab of particle `index`: those free to move

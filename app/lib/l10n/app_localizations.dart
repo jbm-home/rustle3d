@@ -1825,6 +1825,12 @@ abstract class L {
   /// **'Start again from the pattern'**
   String get restartTip;
 
+  /// No description provided for @untangleTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Untangle: free cloth caught through itself'**
+  String get untangleTip;
+
   /// No description provided for @motionTip.
   ///
   /// In en, this message translates to:

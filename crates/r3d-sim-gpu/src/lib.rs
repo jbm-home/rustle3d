@@ -38,6 +38,7 @@ use r3d_sim::solver::{
     CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SEWING_TIME, SKIN, SUBSTEPS,
     StepError, StepStats, grabbed, inflation, sewing, sewing_ramp,
 };
+use r3d_sim::untangle::{Tangles, UNTANGLE_GAP, Untangling};
 use r3d_sim::{SimScene, Solver};
 
 /// Self-collision candidates kept per particle; past this the highest
@@ -61,6 +62,11 @@ const NONE: u32 = u32::MAX;
 /// is six dispatches, and checked every substep they made the frame of a
 /// shirt and trousers 6 ms longer (RTX 2080).
 const REGATHER_EVERY: u32 = 5;
+/// Room per particle, while untangling, for the particles it must not
+/// repel and the triangles it goes back through (past it, the highest
+/// indices are dropped).
+const LOOSE_PER_PARTICLE: usize = 12;
+const FIXES_PER_PARTICLE: usize = 2;
 const WORKGROUP: u32 = 64;
 /// Uniform slots are this far apart (the largest dynamic offset alignment
 /// wgpu allows a device to require).
@@ -183,10 +189,12 @@ mod bind {
     pub const ELASTICS: u32 = 29;
     pub const PRESS: u32 = 30;
     pub const PARTNER: u32 = 31;
+    pub const LOOSE: u32 = 32;
+    pub const FIXES: u32 = 33;
     /// Bindings the kernels only read.
-    pub const READ_ONLY: [u32; 17] = [
+    pub const READ_ONLY: [u32; 19] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
-        BODY, CLOSURES, GARMENT, INCIDENT, TRIANGLES, ELASTICS, PARTNER,
+        BODY, CLOSURES, GARMENT, INCIDENT, TRIANGLES, ELASTICS, PARTNER, LOOSE, FIXES,
     ];
 }
 
@@ -223,8 +231,9 @@ mod kernel {
     pub const ELASTIC: usize = 25;
     pub const SHARE: usize = 26;
     pub const INFLATE: usize = 27;
+    pub const UNTANGLE: usize = 28;
 
-    pub const ALL: [(&str, &[u32]); 28] = [
+    pub const ALL: [(&str, &[u32]); 29] = [
         ("predict", &[X, PREV, VEL, PDATA]),
         ("membrane", &[X, PDATA, MEMBRANES]),
         ("hinge", &[X, PDATA, HINGES]),
@@ -261,11 +270,20 @@ mod kernel {
         ),
         (
             "self_count",
-            &[X, PDATA, NEIGHBOURS, NEIGHBOUR_COUNT, CONTACTS],
+            &[X, PDATA, NEIGHBOURS, NEIGHBOUR_COUNT, CONTACTS, LOOSE],
         ),
         (
             "self_gather",
-            &[X, PDATA, DELTA, SEWN, NEIGHBOURS, NEIGHBOUR_COUNT, CONTACTS],
+            &[
+                X,
+                PDATA,
+                DELTA,
+                SEWN,
+                NEIGHBOURS,
+                NEIGHBOUR_COUNT,
+                CONTACTS,
+                LOOSE,
+            ],
         ),
         ("self_apply", &[X, DELTA, SEWN]),
         ("closure", &[X, PREV, PDATA, CLOSURES]),
@@ -299,6 +317,7 @@ mod kernel {
         ("elastic", &[X, PDATA, ELASTICS, PRESS]),
         ("share", &[X, PREV, PRESS, PARTNER]),
         ("inflate", &[X, VEL, PDATA, INCIDENT, TRIANGLES]),
+        ("untangle", &[X, PDATA, DELTA, SEWN, FIXES]),
     ];
 }
 
@@ -367,7 +386,7 @@ impl GpuContext {
              const OPEN_SEAM: f32 = {OPEN_SEAM:?};\nconst BORDER: u32 = {BORDER}u;\n\
              const MARGIN: f32 = {MARGIN:?};\nconst FIXED: f32 = {FIXED:?};\n\
              const LAYER_RELAXATION: f32 = {LAYER_RELAXATION:?};\n\
-             const TURNED: f32 = {TURNED:?};\n{}",
+             const TURNED: f32 = {TURNED:?};\nconst UNTANGLE_GAP: f32 = {UNTANGLE_GAP:?};\n{}",
             include_str!("shaders/xpbd.wgsl")
         );
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -527,6 +546,15 @@ pub struct GpuSolver {
     pull: Dispatch,
     /// Where `pull` goes in `substep_passes`.
     pull_at: usize,
+    /// Where untangling's pushes go in `substep_passes`, while the cloth
+    /// is untangled (`untangle` then `self_apply`).
+    untangle_at: usize,
+    untangling: Untangling,
+    /// The rows of the pairs not repelled and of the pushes, and whether
+    /// the last ones written have rows.
+    loose_buffer: wgpu::Buffer,
+    fixes_buffer: wgpu::Buffer,
+    rows_written: bool,
     scene: SceneUniform,
     inv_mass: Vec<f32>,
     seams: Vec<[u32; 2]>,
@@ -858,6 +886,9 @@ impl GpuSolver {
                 mapped_at_creation: false,
             })
         };
+        let tangle_rows = |label: &str, words: usize| {
+            storage(label, bytemuck::cast_slice(&no_rows(n, words)), U::COPY_DST)
+        };
         let start = vec4s(&model.positions);
         let x_buffer = storage("cloth x", bytemuck::cast_slice(&start), U::COPY_SRC);
         let prev_buffer = storage("cloth prev", bytemuck::cast_slice(&start), U::empty());
@@ -984,6 +1015,16 @@ impl GpuSolver {
                 storage("layer touches", bytemuck::cast_slice(&words), U::empty())
             }),
             (bind::LAYER_DELTA, zeroed("layer pushes", 16 * n as u64)),
+            // Rows written at each frame while untangling (no rows: n + 1
+            // offsets all pointing past themselves).
+            (
+                bind::LOOSE,
+                tangle_rows("untangle loose", (n + 1) * (1 + LOOSE_PER_PARTICLE)),
+            ),
+            (
+                bind::FIXES,
+                tangle_rows("untangle fixes", (n + 1) * (1 + 4 * FIXES_PER_PARTICLE)),
+            ),
             (
                 bind::GATHERED,
                 storage("layer gathered", bytemuck::cast_slice(&start), U::empty()),
@@ -1074,6 +1115,12 @@ impl GpuSolver {
             bind::GRAB => Some(&grab_buffer),
             bind::BODY => Some(&body_buffer),
             other => buffers.get(&other),
+        };
+        let (Some(loose_buffer), Some(fixes_buffer)) = (
+            buffers.get(&bind::LOOSE).cloned(),
+            buffers.get(&bind::FIXES).cloned(),
+        ) else {
+            return Err(GpuSimError::Setup("no untangling buffers".into()));
         };
         let mut bind_groups = Vec::with_capacity(kernel::ALL.len());
         for ((entry, bindings), (layout, _)) in kernel::ALL.iter().zip(&context.kernels) {
@@ -1174,6 +1221,7 @@ impl GpuSolver {
         if self_collision || layered {
             frame_passes.push(one(LAYER_RESET));
         }
+        let untangle_at = substep_passes.len();
         let pull_at = substep_passes.len();
         substep_passes.push(all(SHARE));
         substep_passes.push(all(COLLIDE));
@@ -1183,6 +1231,7 @@ impl GpuSolver {
         }
         substep_passes.push(all(VELOCITY));
 
+        let untangling = Untangling::new(&model);
         Ok(Self {
             context: context.clone(),
             groups: bind_groups,
@@ -1203,6 +1252,11 @@ impl GpuSolver {
                 groups: 0,
             },
             pull_at,
+            untangle_at,
+            untangling,
+            loose_buffer,
+            fixes_buffer,
+            rows_written: false,
             scene,
             inv_mass: model.inv_mass,
             seams: model.seams,
@@ -1247,6 +1301,26 @@ impl GpuSolver {
             run(d, 0);
         }
         let held = self.grab.is_some() && self.pull.groups > 0;
+        let untangle = [
+            Dispatch {
+                kernel: kernel::UNTANGLE,
+                range: 0,
+                groups: if self.rows_written {
+                    groups(self.x.len() as u32)
+                } else {
+                    0
+                },
+            },
+            Dispatch {
+                kernel: kernel::SELF_APPLY,
+                range: 0,
+                groups: if self.rows_written {
+                    groups(self.x.len() as u32)
+                } else {
+                    0
+                },
+            },
+        ];
         let every = if self.time < SEWING_TIME {
             1
         } else {
@@ -1259,6 +1333,11 @@ impl GpuSolver {
                 }
             }
             for (k, d) in self.substep_passes.iter().enumerate() {
+                if k == self.untangle_at {
+                    for d in &untangle {
+                        run(d, s);
+                    }
+                }
                 if k == self.pull_at && held {
                     run(&self.pull, s);
                 }
@@ -1304,6 +1383,64 @@ impl GpuSolver {
             return Err(StepError::Diverged);
         }
         Ok(())
+    }
+}
+
+/// Rows of a buffer of `words` words that has none: `n + 1` offsets, all
+/// past themselves.
+fn no_rows(n: usize, words: usize) -> Vec<u32> {
+    let mut out = vec![(n + 1) as u32; n + 1];
+    out.resize(words.max(n + 1), 0);
+    out
+}
+
+impl GpuSolver {
+    /// Upload what untangling found this frame: the pairs not repelled
+    /// and the pushes, per particle (none when `tangles` is `None`).
+    fn write_rows(&mut self, tangles: Option<&Tangles>) {
+        let n = self.x.len();
+        let Some(t) = tangles else {
+            if self.rows_written {
+                let empty = no_rows(n, n + 1);
+                let queue = &self.context.queue;
+                queue.write_buffer(&self.loose_buffer, 0, bytemuck::cast_slice(&empty));
+                queue.write_buffer(&self.fixes_buffer, 0, bytemuck::cast_slice(&empty));
+                self.rows_written = false;
+            }
+            return;
+        };
+        let mut loose: Vec<Vec<u32>> = vec![Vec::new(); n];
+        for [a, b] in &t.loose {
+            for (i, j) in [(*a, *b), (*b, *a)] {
+                if let Some(row) = loose.get_mut(i as usize)
+                    && row.len() < LOOSE_PER_PARTICLE
+                {
+                    row.push(j);
+                }
+            }
+        }
+        for row in &mut loose {
+            row.sort_unstable();
+        }
+        let mut fixes: Vec<Vec<u32>> = vec![Vec::new(); n];
+        for f in &t.fixes {
+            let (Some(row), Some(tri)) = (
+                fixes.get_mut(f.particle as usize),
+                self.untangling.triangle(f.triangle),
+            ) else {
+                continue;
+            };
+            if row.len() < 4 * FIXES_PER_PARTICLE {
+                row.extend(tri);
+                row.push(f.side.to_bits());
+            }
+        }
+        let queue = &self.context.queue;
+        let loose = csr(loose.iter().map(Vec::as_slice));
+        queue.write_buffer(&self.loose_buffer, 0, bytemuck::cast_slice(&loose));
+        let fixes = csr(fixes.iter().map(Vec::as_slice));
+        queue.write_buffer(&self.fixes_buffer, 0, bytemuck::cast_slice(&fixes));
+        self.rows_written = true;
     }
 }
 
@@ -1361,6 +1498,8 @@ impl Solver for GpuSolver {
         self.context
             .queue
             .write_buffer(&self.step_buffer, 0, &bytes);
+        let tangles = self.untangling.frame(&self.x, self.time);
+        self.write_rows(tangles.as_ref());
         if let Some(motion) = &self.motion {
             let parts = self.scene.body[1] as usize;
             let body = body_rows(motion, self.time, h, parts);
@@ -1407,6 +1546,7 @@ impl Solver for GpuSolver {
 
     fn continue_at(&mut self, t: f32) {
         self.time = t.max(0.0);
+        self.untangling.restart(self.time);
     }
 
     fn grab(&mut self, index: usize) {
@@ -1441,6 +1581,18 @@ impl Solver for GpuSolver {
 
     fn release(&mut self) {
         self.grab = None;
+    }
+
+    fn untangle(&mut self) {
+        self.untangling.restart(self.time);
+    }
+
+    fn crossings(&self) -> usize {
+        self.untangling.crossings()
+    }
+
+    fn untangling(&self) -> bool {
+        self.untangling.active(self.time)
     }
 }
 

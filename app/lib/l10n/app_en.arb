@@ -523,6 +523,7 @@
   "simulateTip": "Drape the garment  Space",
   "pauseTip": "Pause  Space",
   "restartTip": "Start again from the pattern",
+  "untangleTip": "Untangle: free cloth caught through itself",
   "motionTip": "Make the avatar move",
   "motionStill": "Stand still",
   "motionWalk": "Walk",

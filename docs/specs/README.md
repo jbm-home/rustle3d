@@ -51,3 +51,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 39 | [Self-collision by contacts](39-self-collision.md) | M45 |
 | 40 | [Fabric relief: normal and roughness maps](40-fabric-relief.md) | M43 |
 | 41 | [Pattern files (.r3dp)](41-pattern-file.md) | M49 |
+| 42 | [Untangling the drape](42-untangling.md) | M50 |

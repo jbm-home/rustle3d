@@ -55,6 +55,11 @@ fn jersey_stretches_more_along_the_weft() {
 }
 
 #[test]
+fn a_sheet_caught_through_another_comes_apart() {
+    on_gpu(reference::a_sheet_caught_through_another_comes_apart);
+}
+
+#[test]
 fn stacked_sheets_do_not_pass_through_each_other() {
     on_gpu(reference::stacked_sheets_do_not_pass_through_each_other);
 }

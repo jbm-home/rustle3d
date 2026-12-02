@@ -453,6 +453,9 @@ pub struct SimStatus {
     pub max_seam_gap_mm: f64,
     /// Where the solver runs: `cpu` or `gpu`.
     pub backend: String,
+    /// The cloth is being untangled: after the drape starts, or
+    /// [`Engine::untangle_simulation`].
+    pub untangling: bool,
     /// The avatar's motion chosen last (`walk`, `turn`, `raise_arms`,
     /// `idle`), if
     /// any: playing, or next once the body is back at rest.
@@ -1068,6 +1071,16 @@ impl Engine {
         self.simulation_status()
     }
 
+    /// Free cloth caught through itself: untangle it again for a few
+    /// seconds of drape (as when the drape starts), and run. Nothing
+    /// happens while no garment is loaded.
+    pub fn untangle_simulation(&self) -> Result<SimStatus, ApiError> {
+        if let Some(thread) = self.sim()?.as_ref() {
+            thread.untangle();
+        }
+        self.simulation_status()
+    }
+
     /// Make the avatar move (`walk`, `turn`, `raise_arms`, `idle`, or a
     /// captured
     /// motion: a BVH file in the project folder, see
@@ -1126,6 +1139,7 @@ impl Engine {
             particles: p.positions.len() as u32,
             max_seam_gap_mm: f64::from(p.max_seam_gap) * 1000.0,
             backend: p.backend.into(),
+            untangling: p.untangling,
             motion,
         })
     }

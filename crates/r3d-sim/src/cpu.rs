@@ -33,6 +33,7 @@ use crate::solver::{
     CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, SUBSTEPS, Solver, StepError, StepStats,
     closure_target, dihedral, elastic_target, grabbed, inflation, sewing, stuffing,
 };
+use crate::untangle::{self, Tangles, Untangling};
 
 /// A patch of cloth held by the user.
 #[derive(Debug, Clone)]
@@ -75,6 +76,9 @@ pub struct CpuSolver {
     /// Where the particles were at the start of the last frame.
     start: Vec<Vec3>,
     grab: Option<Grab>,
+    /// Untangling, and the tangles found at the start of the frame.
+    untangling: Untangling,
+    tangles: Tangles,
     time: f32,
     stats: StepStats,
 }
@@ -113,6 +117,8 @@ impl CpuSolver {
             stuffed: vec![Vec3::ZERO; n],
             start: model.positions.clone(),
             grab: None,
+            untangling: Untangling::new(&model),
+            tangles: Tangles::default(),
             time: 0.0,
             stats: StepStats::default(),
             model,
@@ -187,6 +193,14 @@ impl CpuSolver {
             close(&mut self.x, &self.prev, w, [*a as usize, *b as usize], h);
         }
         self.model.self_contact.solve(&self.pairs, &mut self.x, w);
+        untangle::solve(
+            &self.tangles.fixes,
+            self.untangling.triangles(),
+            &self.model.self_contact,
+            &mut self.x,
+            w,
+            h,
+        );
         let m = &self.model;
         m.layers.solve(
             &self.touches,
@@ -393,9 +407,16 @@ impl Solver for CpuSolver {
             }
         }
         self.start.clone_from(&self.x);
-        self.model
-            .self_contact
-            .candidates(&self.x, &self.model.inv_mass, &mut self.pairs);
+        self.tangles = self
+            .untangling
+            .frame(&self.x, self.time)
+            .unwrap_or_default();
+        self.model.self_contact.candidates(
+            &self.x,
+            &self.model.inv_mass,
+            &self.tangles.loose,
+            &mut self.pairs,
+        );
         for s in 0..SUBSTEPS {
             if s == 0 || self.model.layers.moved_on(&self.x, &self.gathered) {
                 let m = &self.model;
@@ -455,6 +476,19 @@ impl Solver for CpuSolver {
 
     fn continue_at(&mut self, t: f32) {
         self.time = t.max(0.0);
+        self.untangling.restart(self.time);
+    }
+
+    fn untangle(&mut self) {
+        self.untangling.restart(self.time);
+    }
+
+    fn crossings(&self) -> usize {
+        self.untangling.crossings()
+    }
+
+    fn untangling(&self) -> bool {
+        self.untangling.active(self.time)
     }
 
     fn grab(&mut self, index: usize) {
