@@ -128,6 +128,14 @@ dragging the particles through each other's spheres.
 - Untangle in the app: a garment pulled through itself in the 3D view
   comes apart after a click.
 
+## Follow-up (2026-12-03)
+
+The maintainer's hoodie, draped in the app, still had a crumpled hood and
+a hem folded flat on itself. The crossings came from the sewing itself:
+every seam shut in the first frame (up to 35 cm in 16 ms), dragging the
+cloth into crumples. Seams now close at most at 1 m/s while sewing
+(docs/physics.md §4).
+
 ## Not in M50
 
 - Keeping cloth from crossing in the first place (spec 39, M45): needs

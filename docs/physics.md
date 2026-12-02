@@ -346,6 +346,29 @@ after 4 s; the skirt still holds at the waist.
   simulated time, and in a scene with seams gravity ramps from zero to
   full over the same time, so that panels do not fall before they are
   sewn (a skirt that closed below the waist would slide down the hips).
+  Meanwhile a seam closes at most at `SEWING_SPEED` (1 m/s: the widest
+  start gap, a hoodie's 35 cm, closes in a third of the phase): it
+  pulls its two points to their distance at the substep's start less
+  `SEWING_SPEED × h`, and only pulls (held both ways, the four seams meeting
+  at an armpit fought each other and the cloth blew up). Even its
+  softest compliance (10⁻³ m/N) is stiff for particles of tens of
+  milligrams: unbounded, every seam shut in the first frame, the cloth
+  dragged up to 35 cm in 16 ms (seen at 16 m/s), a hoodie's hem folded
+  flat on itself and its hood thrown over the head and back down,
+  crumpled. After the phase seams are bounded no more: closing a few
+  tenths of a millimetre a substep, one stayed 7 mm open where a hood's
+  halves meet the neckline. Tried and dropped: 0.6 m/s (a pyjama top's
+  triangles cut 3 mm into the body); capping the cloth's speed (1 m/s,
+  3 m/s) while sewing, against the start pose's stretch (a hood wrapped
+  around the head and neck starts up to four times its length where the
+  body's radius changes fast, and springs back at 15 m/s): a shirt's
+  interfaced cuff then caught halfway up the forearm, flared; a stiffer
+  jersey (8–12 µN·m instead of 4: its bending length, 1.3 cm, is half
+  an edge, so its folds are single sharp creases): the hood fell
+  smoother, but elastics gathered less against it, a sleeve's hem stood
+  off the forearm and joggers slid 5 cm down. A cantilever strip showed
+  the bending model is not too soft (at 25 mm spacing it droops less
+  than beam theory says).
 - Simulated time is decoupled from wall time. If a frame is late, we drop
   simulated time rather than take larger steps.
 

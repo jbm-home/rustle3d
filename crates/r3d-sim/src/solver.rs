@@ -45,6 +45,27 @@ pub fn closure_target(before: f32, h: f32) -> f32 {
     (before - CLOSING_SPEED * h).max(0.0)
 }
 
+/// Seams close at most this fast (m/s), as closures do: a hoodie's
+/// pieces start up to 35 cm from where they are sewn and close in a third
+/// of the sewing phase. Even at its softest a seam's compliance is stiff
+/// for particles of a few tens of milligrams: seams snapped shut in the
+/// first frame, dragging the cloth into crumples (docs/physics.md §4).
+pub const SEWING_SPEED: f32 = 1.0;
+
+/// The distance a seam pulls its two points to by the end of a substep
+/// of `h` starting at `time`, when they were `before` apart at its start
+/// (it only pulls: held both ways, the seams meeting at an armpit fought
+/// each other). Bounded only while sewing: a sewn seam closing a few
+/// tenths of a millimetre a substep stayed 7 mm open where a hood's two
+/// halves meet the neckline.
+pub fn seam_target(before: f32, h: f32, time: f32) -> f32 {
+    if sewing_ramp(time) < 1.0 {
+        (before - SEWING_SPEED * h).max(0.0)
+    } else {
+        0.0
+    }
+}
+
 /// How far the sewing phase has gone at `time` (0 → 1).
 pub fn sewing_ramp(time: f32) -> f32 {
     (time / SEWING_TIME).clamp(0.0, 1.0)
