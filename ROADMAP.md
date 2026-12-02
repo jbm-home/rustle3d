@@ -61,8 +61,10 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M48 | Sizes and units of the user's region ✅ 2026-11-28 (step 1: sizes, body measurements; step 2: every length) | A user in the US sees a 6 for the 38 and measurements in inches; every length of the app follows (step 2) |
 | M49 | Pattern files (.r3dp), spec 41 ✅ (2026-11-30) | A library pattern exports as a .r3dp a pattern shop reads (name, kind, fabric, colour, sizes, yardage, a picture of the pieces) and the app imports back |
 | M50 | Untangling the drape, spec 42 ✅ (2026-12-02) | A hoodie drapes without its hood and sleeves crumpled through themselves; Untangle frees cloth pulled through itself |
+| M51 | A drape robustness corpus | Hundreds of varied open patterns drape headless on our bodies; the diagnostic report flags the ones that go wrong |
+| M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned body: the pieces change so the drape fits as it did |
 
-Next: M44; M16's Linux part when the work
+Next: M44, then M51; M16's Linux part when the work
 moves to Linux.
 
 ## Planned milestones (proposed 2026-11-26)
@@ -103,6 +105,29 @@ moves to Linux.
   gate** (spec 39, Status): fine on sheets, but our drapes start with
   pieces overlapping where they are sewn, and the cost on garments was
   too high for mid-range PCs. Needs a drape that starts untangled first.
+
+Proposed 2026-12-02 by the maintainer, from a reading list of public
+papers (ETH Zurich IGL):
+
+- **M51 — A drape robustness corpus**: a local test bench that drapes
+  a few hundred varied sewing patterns from GarmentCodeData
+  (Korosteleva et al., ECCV 2024; data CC BY 4.0, GarmentCode code MIT)
+  on our MakeHuman bodies, headless, and runs the diagnostic report
+  (M41) on each: crossings, open seams, stretch, NaN. Only the patterns
+  are used: the dataset's bodies come from a CAESAR-based model whose
+  terms are unchecked, so they are neither used nor shipped. The
+  patterns stay out of the repo unless their attribution is handled
+  (`THIRD_PARTY_NOTICES.md`). Reading GarmentCode's JSON pattern format
+  (open, documented, MIT) is the first step; an import of it in the app
+  can follow if it proves useful.
+- **M52 — Pattern refitting to a body**: a pattern drafted for one body
+  is altered for another (a scan, M31): the pieces' outlines change so
+  the drape keeps its fit and ease, giving a real altered pattern, not
+  only a stretched drape. From the papers "Dress Anyone: Automatic
+  Physically-Based Garment Pattern Refitting" (Chen et al., SCA 2025)
+  and "Digital Garment Alteration" (Eggler et al., Pacific Graphics
+  2024); neither publishes code, we reimplement from the papers. A spec
+  first, with a go/no-go gate on cost.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
