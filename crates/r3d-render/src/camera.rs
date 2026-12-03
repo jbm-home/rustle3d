@@ -13,6 +13,10 @@ pub struct OrbitCamera {
     pub distance: f32,
     /// Field of view along the shorter side of the view (radians).
     pub fov_y: f32,
+    /// How far the view is slid along its own right and up directions
+    /// (m): the camera turns about `target` all the same, off the view's
+    /// centre ([`Self::pan`]).
+    pub shift: Vec2,
 }
 
 impl Default for OrbitCamera {
@@ -24,6 +28,7 @@ impl Default for OrbitCamera {
             pitch: 0.08,
             distance: 3.6,
             fov_y: 35f32.to_radians(),
+            shift: Vec2::ZERO,
         }
     }
 }
@@ -49,6 +54,7 @@ impl OrbitCamera {
         Self {
             target: self.target * k,
             distance: (self.distance * k).clamp(0.3, 20.0),
+            shift: self.shift * k,
             ..self
         }
     }
@@ -77,6 +83,16 @@ impl OrbitCamera {
     }
 
     pub fn eye(&self) -> Vec3 {
+        self.orbit_eye() + self.slide()
+    }
+
+    /// The point in the middle of the view: `target`, slid with the view.
+    pub fn centre(&self) -> Vec3 {
+        self.target + self.slide()
+    }
+
+    /// The eye before the view is slid.
+    fn orbit_eye(&self) -> Vec3 {
         let pitch = self.pitch.clamp(-1.4, 1.4);
         self.target
             + self.distance
@@ -87,9 +103,19 @@ impl OrbitCamera {
                 )
     }
 
+    /// `shift` in the world: along the view's right and up.
+    fn slide(&self) -> Vec3 {
+        let forward = (self.target - self.orbit_eye())
+            .try_normalize()
+            .unwrap_or(Vec3::NEG_Z);
+        let right = forward.cross(Vec3::Y).try_normalize().unwrap_or(Vec3::X);
+        let up = right.cross(forward);
+        right * self.shift.x + up * self.shift.y
+    }
+
     pub fn view_proj(&self, aspect: f32) -> Mat4 {
         // wgpu uses the DirectX clip-space convention (z in 0..1, y up).
-        let view = view::look_at_mat4(self.eye(), self.target, Vec3::Y);
+        let view = view::look_at_mat4(self.eye(), self.centre(), Vec3::Y);
         let aspect = aspect.max(1e-3);
         let proj = directx::perspective(self.vertical_fov(aspect), aspect, 0.05, 50.0);
         proj * view
@@ -114,6 +140,7 @@ impl OrbitCamera {
             pitch: (c.pitch_deg.to_radians()) as f32,
             distance: (c.distance_mm / 1000.0) as f32,
             fov_y: c.field_of_view() as f32,
+            shift: Vec2::ZERO,
         }
     }
 
@@ -123,7 +150,8 @@ impl OrbitCamera {
         let clamp = |v: f64, r: std::ops::RangeInclusive<f64>| v.clamp(*r.start(), *r.end());
         let yaw = f64::from(self.yaw).to_degrees().rem_euclid(360.0);
         r3d_core::PhotoCamera {
-            target_mm: self.target.to_array().map(|v| f64::from(v) * 1000.0),
+            // A slid view is the same photo turned about its middle.
+            target_mm: self.centre().to_array().map(|v| f64::from(v) * 1000.0),
             yaw_deg: if yaw > 180.0 { yaw - 360.0 } else { yaw },
             pitch_deg: clamp(f64::from(self.pitch).to_degrees(), PITCH_DEG),
             distance_mm: clamp(f64::from(self.distance) * 1000.0, DISTANCE_MM),
@@ -168,9 +196,19 @@ impl OrbitCamera {
 
     /// Unit viewing direction.
     pub fn forward(&self) -> Vec3 {
-        (self.target - self.eye())
+        (self.target - self.orbit_eye())
             .try_normalize()
             .unwrap_or(Vec3::NEG_Z)
+    }
+
+    /// Slide the view by a pointer drag of (`dx`, `dy`) pixels in a
+    /// `width × height` view: what lies at the depth of `target` follows
+    /// the pointer, and zooming goes towards the view's new middle. The
+    /// camera still turns about `target`.
+    pub fn pan(&mut self, dx: f32, dy: f32, width: u32, height: u32) {
+        let (w, h) = (width.max(1) as f32, height.max(1) as f32);
+        let per_px = 2.0 * self.distance * (self.vertical_fov(w / h) * 0.5).tan() / h;
+        self.shift += Vec2::new(-dx, dy) * per_px;
     }
 
     /// Zoom by a scroll amount (positive = closer).
@@ -182,6 +220,31 @@ impl OrbitCamera {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_pan_keeps_the_point_under_the_pointer() {
+        let mut c = OrbitCamera::default();
+        let (pixel, _) = c.project(c.target, 800, 600).unwrap();
+        let held = c.target;
+        c.pan(120.0, -45.0, 800, 600);
+        let (moved, _) = c.project(held, 800, 600).unwrap();
+        assert!(
+            (moved - pixel - Vec2::new(120.0, -45.0)).length() < 0.5,
+            "{moved}"
+        );
+        // It slides: the point turned about, the angles and the distance
+        // stay.
+        let d = OrbitCamera::default();
+        assert_eq!(
+            (c.target, c.yaw, c.pitch, c.distance),
+            (d.target, d.yaw, d.pitch, d.distance)
+        );
+        // Zooming in keeps the new middle in the middle.
+        let middle = c.centre();
+        c.zoom(5.0);
+        let (at, _) = c.project(middle, 800, 600).unwrap();
+        assert!((at - Vec2::new(400.0, 300.0)).length() < 0.5, "{at}");
+    }
 
     #[test]
     fn facing_looks_from_that_side() {

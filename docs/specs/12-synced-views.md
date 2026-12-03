@@ -1,6 +1,6 @@
 # 12 — Synchronized 2D/3D views
 
-Provenance: maintainer's functional brief (2026-11-14; maximized views 2026-11-18).
+Provenance: maintainer's functional brief (2026-11-14; maximized views 2026-11-18; 3D panning 2026-12-03, M54).
 
 ## User story
 As a designer, I see the pattern and the garment side by side, and I always
@@ -14,6 +14,17 @@ know which piece of cloth corresponds to which panel or seam.
 - Seams use the same color in both views.
 - Camera: orbit, pan and zoom with presets (front, back, left, right, ¾) and
   "frame selection" (`F`).
+- 3D panning (M54): dragging with the right or the middle button slides
+  the view in the screen's plane, so the cloth at the body's depth stays
+  under the pointer; zooming then goes towards the view's new middle (a
+  hem by the feet, a cuff). The point the view turns about stays where
+  it was (the maintainer's choice: turning after a slide still goes
+  round the body). On a trackpad, two fingers with ⇧
+  slide the view (without ⇧ they zoom, as before). **Frame the body
+  again**, a button at the bottom left of the 3D view, puts back the
+  default framing from the side looked at; the keys 1–4 keep their
+  views. Neither is offered in the photo scene, whose camera is the
+  photo's.
 - The layout can be split side by side, or either view maximized: a
   button on each view (or `M` over it) lets it take the space of both
   views (the inspector stays); the same button brings the default layout

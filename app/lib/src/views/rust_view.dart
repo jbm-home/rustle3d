@@ -171,6 +171,9 @@ class _RustViewState extends State<RustView>
   /// orbiting.
   bool _holding = false;
 
+  /// The right or middle button slides the 3D view.
+  bool _panning = false;
+
   /// While lengthening a hem in 3D: the change so far (mm) and where to
   /// show it.
   PatternChange? _change;
@@ -488,6 +491,11 @@ class _RustViewState extends State<RustView>
           onPointerDown: (e) {
             _downAt = e.localPosition;
             _dragged = false;
+            if (widget.kind == ViewKind.garment &&
+                e.buttons & (kSecondaryMouseButton | kMiddleMouseButton) != 0) {
+              _panning = true;
+              return;
+            }
             if (_pointNear(e.localPosition) case final name?) {
               setState(() {
                 _pointHeld = name;
@@ -551,6 +559,14 @@ class _RustViewState extends State<RustView>
               return;
             }
             if ((e.localPosition - _downAt).distance > 3) _dragged = true;
+            if (_panning) {
+              widget.engine.pan(
+                view: view,
+                dx: e.delta.dx * _ratio,
+                dy: e.delta.dy * _ratio,
+              );
+              return;
+            }
             if (_patternHeld) {
               if (_toPattern(e.localPosition) case final mm?) {
                 widget.pattern?.onDrag?.call(mm);
@@ -588,6 +604,10 @@ class _RustViewState extends State<RustView>
             );
           },
           onPointerUp: (e) {
+            if (_panning) {
+              _panning = false;
+              return;
+            }
             if (_pointHeld case final name?) {
               setState(() => _pointHeld = null);
               final view = _viewId;
@@ -687,9 +707,22 @@ class _RustViewState extends State<RustView>
             }
           },
           // Trackpads send gestures, not scrolls: a pinch zooms by its
-          // scale, two fingers moving up or down zoom like a wheel.
+          // scale, two fingers moving up or down zoom like a wheel; with
+          // ⇧ they slide the 3D view.
           onPointerPanZoomStart: (_) => _pinch = 1,
           onPointerPanZoomUpdate: (e) {
+            final view = _viewId;
+            if (widget.kind == ViewKind.garment &&
+                view != null &&
+                HardwareKeyboard.instance.isShiftPressed) {
+              widget.engine.pan(
+                view: view,
+                dx: e.localPanDelta.dx * _ratio,
+                dy: e.localPanDelta.dy * _ratio,
+              );
+              _pinch = e.scale;
+              return;
+            }
             final ratio = e.scale / _pinch;
             _pinch = e.scale;
             // The engine scales by (1 − amount / 10).

@@ -1036,6 +1036,9 @@ class LEn extends L {
   String get restoreViewsTip => 'Show both views again  M';
 
   @override
+  String get frameBodyTip => 'Frame the body again';
+
+  @override
   String get fitBoardTip => 'Show every piece';
 
   @override

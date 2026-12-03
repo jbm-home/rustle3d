@@ -4404,11 +4404,38 @@ impl Engine {
             CameraSide::Right => -FRAC_PI_2,
         };
         if let Some(g) = self.graphics()?.as_mut() {
-            let height = g.avatar.as_ref().map_or(0.0, |(_, m)| top(m));
-            g.camera = OrbitCamera::facing(yaw).for_height(height);
-            // An object is framed on its cloth at the next frame.
-            g.framed_object = false;
+            frame_from(g, yaw);
         }
+        Ok(())
+    }
+
+    /// The default framing again, from the side looked at: undoes pans
+    /// and zooms.
+    #[frb(sync)]
+    pub fn frame_body(&self) -> Result<(), ApiError> {
+        if let Some(g) = self.graphics()?.as_mut() {
+            frame_from(g, g.camera.yaw);
+        }
+        Ok(())
+    }
+
+    /// Slide a 3D view by a pointer drag (pixels): the point it turns
+    /// about moves with the pointer.
+    #[frb(sync)]
+    pub fn pan(&self, view: u32, dx: f64, dy: f64) -> Result<(), ApiError> {
+        let mut slot = self.graphics()?;
+        let Some(g) = slot.as_mut() else {
+            return Ok(());
+        };
+        let Some((w, h)) = g
+            .views
+            .get(&view)
+            .filter(|v| v.kind == ViewKind::Garment)
+            .map(|v| (v.width, v.height))
+        else {
+            return Ok(());
+        };
+        g.camera.pan(dx as f32, dy as f32, w, h);
         Ok(())
     }
 
@@ -4450,6 +4477,14 @@ fn garment_view_size(g: &Graphics) -> Result<(u32, u32), ApiError> {
         .map(|v| (v.width, v.height))
         .max_by_key(|(w, h)| u64::from(*w) * u64::from(*h))
         .ok_or_else(|| ApiError::new("no_view", "no 3D view attached"))
+}
+
+/// The default framing of the body, looked at from `yaw` (radians).
+fn frame_from(g: &mut Graphics, yaw: f32) {
+    let height = g.avatar.as_ref().map_or(0.0, |(_, m)| top(m));
+    g.camera = OrbitCamera::facing(yaw).for_height(height);
+    // An object is framed on its cloth at the next frame.
+    g.framed_object = false;
 }
 
 fn top(mesh: &Mesh) -> f32 {

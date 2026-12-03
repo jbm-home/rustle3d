@@ -3066,12 +3066,35 @@ class _ShellState extends State<Shell> {
                                         bottom: 64,
                                         child: _FitLegendCard(legend: legend),
                                       ),
-                                    if (_fitting)
-                                      const Positioned(
-                                        left: Space.m,
-                                        bottom: Space.m,
-                                        child: _FittingChip(),
+                                    // Bottom left: the size switch is
+                                    // bottom right.
+                                    Positioned(
+                                      left: Space.m,
+                                      bottom: Space.m,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (_photo == null && _scene == null)
+                                            _Pill(
+                                              child: _IconAction(
+                                                key: const ValueKey(
+                                                  'frameBody',
+                                                ),
+                                                icon: Icons
+                                                    .center_focus_strong_rounded,
+                                                tip: l.frameBodyTip,
+                                                onTap: () => _guard(
+                                                  widget.engine.frameBody,
+                                                ),
+                                              ),
+                                            ),
+                                          if (_fitting) ...[
+                                            const SizedBox(width: Space.s),
+                                            const _FittingChip(),
+                                          ],
+                                        ],
                                       ),
+                                    ),
                                   ],
                                 ),
                               ),

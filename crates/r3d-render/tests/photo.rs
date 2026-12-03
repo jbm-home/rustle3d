@@ -401,6 +401,7 @@ fn the_floor_catches_shadows_and_shows_the_environment() {
         pitch: 0.0,
         distance: 3.0,
         fov_y: 35f32.to_radians(),
+        ..OrbitCamera::default()
     };
     let settings = Settings {
         samples: 64,

@@ -1044,6 +1044,9 @@ class LFr extends L {
   String get restoreViewsTip => 'Revenir aux deux vues  M';
 
   @override
+  String get frameBodyTip => 'Recadrer sur le corps';
+
+  @override
   String get fitBoardTip => 'Voir toutes les pièces';
 
   @override

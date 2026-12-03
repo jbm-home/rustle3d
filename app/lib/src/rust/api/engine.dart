@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_to`, `extend_stroke`, `fall_back_if_failed`, `field_of_view`, `forget_missing`, `form_now`, `form_soon`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `import_from`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `moving_avatar`, `new`, `new`, `offset_along`, `parse_track`, `pick_cloth`, `piece_meshes`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `sim`, `solver`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `workspace`
+// These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_to`, `extend_stroke`, `fall_back_if_failed`, `field_of_view`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `import_from`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `moving_avatar`, `new`, `new`, `offset_along`, `parse_track`, `pick_cloth`, `piece_meshes`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `sim`, `solver`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `workspace`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Graphics`, `View`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
@@ -214,6 +214,10 @@ abstract class Engine implements RustOpaqueInterface {
   /// tightest value on the cloth now, with its piece.
   FitLegend? fitLegend();
 
+  /// The default framing again, from the side looked at: undoes pans
+  /// and zooms.
+  void frameBody();
+
   /// Drape on a body the user chose (anywhere; OBJ, glTF, GLB, PLY or STL): copied
   /// into the project's `avatars/` folder, read, its units, up axis and
   /// facing detected, its arrangement points guessed (`avatar.import`,
@@ -281,6 +285,10 @@ abstract class Engine implements RustOpaqueInterface {
   /// refining again at each change of `settings`, of the camera or of
   /// the view's size.
   void openScene({required SceneSettings settings});
+
+  /// Slide a 3D view by a pointer drag (pixels): the point it turns
+  /// about moves with the pointer.
+  void pan({required int view, required double dx, required double dy});
 
   /// The project's photo scene (spec 35), for the scene panel; without
   /// one, a studio seen through the 3D view's lens.

@@ -1879,6 +1879,12 @@ abstract class L {
   /// **'Show both views again  M'**
   String get restoreViewsTip;
 
+  /// No description provided for @frameBodyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame the body again'**
+  String get frameBodyTip;
+
   /// No description provided for @fitBoardTip.
   ///
   /// In en, this message translates to:

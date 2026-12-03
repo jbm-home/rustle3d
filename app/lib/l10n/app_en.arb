@@ -532,6 +532,7 @@
   "motionRaiseArms": "Raise arms",
   "maximizeViewTip": "Use the space of both views  M",
   "restoreViewsTip": "Show both views again  M",
+  "frameBodyTip": "Frame the body again",
   "fitBoardTip": "Show every piece",
   "arrangeBoardTip": "Arrange the pieces",
   "arrangeSquare": "In a square",

@@ -64,7 +64,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M51 | A drape robustness corpus, spec 43 ✅ (2026-12-02) | Hundreds of varied open patterns drape headless on our bodies; the diagnostic report flags the ones that go wrong |
 | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned body: the pieces change so the drape fits as it did |
 | M53 | Project versions | Before trying a new collar, the user saves a version "before the collar"; the list shows it with its date, and one click brings the project back to it |
-| M54 | Panning the 3D view | Right-drag slides the view down to a trouser hem by the feet, zoomed in; a button puts back the default framing |
+| M54 | Panning the 3D view ✅ (2026-12-03) | Right-drag slides the view down to a trouser hem by the feet, zoomed in; a button puts back the default framing |
 | M55 | Fitting and arranging the board ✅ (2026-12-03) | One button shows every piece on the board; another lays them out neatly in a square, the window's shape or an A4 page |
 
 Next: the corpus's findings (M51, below), then M52; M16's Linux part when the work
@@ -158,7 +158,9 @@ Proposed 2026-12-03 by the maintainer:
   proposed at the bottom of the view, puts back the default framing
   (the keys 1–4 keep their views). The right button is unused in the
   3D view today; a trackpad needs its own gesture (two-finger drag with
-  a modifier, to choose in the spec).
+  a modifier, to choose in the spec). Done 2026-12-03 (spec 12: right or
+  middle drag, ⇧ + two fingers, Frame the body again; the view still
+  turns about the body after a slide, at the maintainer's request).
 - **M55 — Fitting and arranging the board**: two buttons, proposed at
   the bottom of the pattern board. **Fit** zooms and pans the board so
   every piece shows, with a margin. **Arrange** lays the pieces out

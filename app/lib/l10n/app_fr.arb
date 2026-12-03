@@ -297,6 +297,7 @@
   "motionRaiseArms": "Lever les bras",
   "maximizeViewTip": "Agrandir à la place des deux vues  M",
   "restoreViewsTip": "Revenir aux deux vues  M",
+  "frameBodyTip": "Recadrer sur le corps",
   "fitBoardTip": "Voir toutes les pièces",
   "arrangeBoardTip": "Ranger les pièces",
   "arrangeSquare": "En carré",
