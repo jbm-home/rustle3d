@@ -96,8 +96,13 @@ corpus …`):
 - For each: a new project in `DIR/projects/<name>.r3d` (default
   `target/corpus`), a body with the dataset's mean measurements (172
   cm; bust 99.8, waist 84.3, hips 103.5; masculinity 0.5), the pattern
-  imported, one frame simulated (the start), then F frames (default
-  240, 4 s), then `drape.diagnose`.
+  imported, its start simulated, then F frames (default 240, 4 s),
+  then `drape.diagnose`. The start is the garment sewn: the first
+  frame if its seams are closed then (none over 10 mm), else the end of
+  the sewing phase (36 frames) if they are closed then, else the first
+  frame. Unsewn pieces lie flat, their top a few centimetres above the
+  sewn garment's: measured from them, a garment that only settled on
+  the shoulders counted as slid.
 - Each pattern's row: pieces, seams, left out, particles, seconds,
   widest seam gap, how far its top slid down, particles inside the
   body, particles that are not numbers, the most strained face, settled

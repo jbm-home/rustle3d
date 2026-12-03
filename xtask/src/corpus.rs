@@ -21,8 +21,14 @@ const USAGE: &str =
 /// A seam open wider than this after the drape is a failure (mm).
 const OPEN_SEAM_MM: f64 = 10.0;
 /// A garment whose top ends this far below where it started slid down
-/// the body (m).
+/// the body (m). It starts sewn: after the first frame if its seams are
+/// closed then, else at the end of the sewing phase if they are closed
+/// then, else (still open) after the first frame. Unsewn pieces lie
+/// flat, their top a few centimetres higher than the sewn garment's.
 const SLID_M: f64 = 0.1;
+/// The frames of the sewing phase (`r3d_sim::solver::SEWING_TIME`, 0.6 s
+/// at 60 frames a second).
+const SEWN_FRAMES: u32 = 36;
 /// A garment whose top rose this far above where it started was thrown
 /// up by the solver (m).
 const BLEW_UP_M: f64 = 0.3;
@@ -124,18 +130,25 @@ fn drape(spec: &Path, dir: &Path, frames: u32) -> Result<Value, String> {
     let (path, _) = ws.adopt_pattern(spec).map_err(|e| e.to_string())?;
     let imported = run(&mut ws, json!({"type": "import.pattern", "path": path}))?;
     ws.save().map_err(|e| e.to_string())?;
-    let start = run(&mut ws, json!({"type": "simulate", "frames": 1}))?;
-    let clock = Instant::now();
-    let draped = run(&mut ws, json!({"type": "simulate", "frames": frames}))?;
-    let seconds = clock.elapsed().as_secs_f64();
-    let report = run(&mut ws, json!({"type": "drape.diagnose", "limit": 1}))?;
-
     let num = |v: &Value, path: &[&str]| -> f64 {
         path.iter()
             .try_fold(v, |v, k| v.get(*k))
             .and_then(Value::as_f64)
             .unwrap_or(f64::NAN)
     };
+    let closed = |v: &Value| num(v, &["max_seam_gap_mm"]) <= OPEN_SEAM_MM;
+    let first = run(&mut ws, json!({"type": "simulate", "frames": 1}))?;
+    let start = if closed(&first) {
+        first
+    } else {
+        let sewn = run(&mut ws, json!({"type": "simulate", "frames": SEWN_FRAMES}))?;
+        if closed(&sewn) { sewn } else { first }
+    };
+    let clock = Instant::now();
+    let draped = run(&mut ws, json!({"type": "simulate", "frames": frames}))?;
+    let seconds = clock.elapsed().as_secs_f64();
+    let report = run(&mut ws, json!({"type": "drape.diagnose", "limit": 1}))?;
+
     let particles = num(&draped, &["particles"]);
     let non_finite = num(&report, &["counts", "non_finite"]);
     let inside = num(&report, &["counts", "inside_body"]);
