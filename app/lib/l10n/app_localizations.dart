@@ -7146,6 +7146,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Lengths in centimetres or inches. Remembered for next time.'**
   String get unitsTip;
+
+  /// No description provided for @versions.
+  ///
+  /// In en, this message translates to:
+  /// **'Versions'**
+  String get versions;
+
+  /// No description provided for @versionsTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the project as it is now, or go back to a saved version'**
+  String get versionsTip;
+
+  /// No description provided for @versionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a version before trying something new: one click brings the project back to it. Going back keeps the project as it is now as a version too.'**
+  String get versionsHint;
+
+  /// No description provided for @versionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get versionName;
+
+  /// No description provided for @versionSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a version'**
+  String get versionSave;
+
+  /// No description provided for @versionsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No version yet.'**
+  String get versionsNone;
+
+  /// No description provided for @versionBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before going back to “{name}”'**
+  String versionBefore(String name);
+
+  /// No description provided for @versionRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get versionRestore;
+
+  /// No description provided for @versionRestoreConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to “{name}”? The project as it is now is kept as a version, so nothing is lost.'**
+  String versionRestoreConfirm(String name);
+
+  /// No description provided for @versionRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to “{name}”. The state you left is kept in Versions.'**
+  String versionRestored(String name);
+
+  /// No description provided for @errVersionMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This project has no version {id}.'**
+  String errVersionMissing(String id);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

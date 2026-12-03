@@ -63,7 +63,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M50 | Untangling the drape, spec 42 ✅ (2026-12-02) | A hoodie drapes without its hood and sleeves crumpled through themselves; Untangle frees cloth pulled through itself |
 | M51 | A drape robustness corpus, spec 43 ✅ (2026-12-02) | Hundreds of varied open patterns drape headless on our bodies; the diagnostic report flags the ones that go wrong |
 | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned body: the pieces change so the drape fits as it did |
-| M53 | Project versions | Before trying a new collar, the user saves a version "before the collar"; the list shows it with its date, and one click brings the project back to it |
+| M53 | Project versions ✅ (2026-12-03) | Before trying a new collar, the user saves a version "before the collar"; the list shows it with its date, and one click brings the project back to it |
 | M54 | Panning the 3D view ✅ (2026-12-03) | Right-drag slides the view down to a trouser hem by the feet, zoomed in; a button puts back the default framing |
 | M55 | Fitting and arranging the board ✅ (2026-12-03) | One button shows every piece on the board; another lays them out neatly in a square, the window's shape or an A4 page |
 
@@ -150,7 +150,9 @@ Proposed 2026-12-03 by the maintainer:
   the body, not the drape cache), where it lives in the project folder
   (plain JSON, so it works with version control), a command for agents
   (save, list, restore), and how a version older than the schema is
-  migrated.
+  migrated. Done 2026-12-03 (spec 44: `versions/<id>/` with the
+  project file as saved and `version.json`; `version.save`, `.list`,
+  `.restore`; Versions beside the project's name).
 - **M54 — Panning the 3D view**: holding the right button and dragging
   slides the view (the point it turns around moves with it), so the
   user can zoom in on a hem by the feet or a cuff; today the view only

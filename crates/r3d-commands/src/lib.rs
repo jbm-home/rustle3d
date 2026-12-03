@@ -47,6 +47,7 @@ pub mod spec;
 pub mod step;
 pub mod techpack;
 pub mod templates;
+pub mod versions;
 pub mod workspace;
 
 pub use error::{CommandError, Invalid};

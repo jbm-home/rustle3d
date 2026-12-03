@@ -56,6 +56,8 @@ pub enum WorkspaceError {
     PatternFileNewer { version: u64 },
     #[error(transparent)]
     Preview(#[from] r3d_io::preview::PreviewError),
+    #[error("the project has no version {id}")]
+    NoVersion { id: String },
 }
 
 impl Localizable for WorkspaceError {
@@ -98,6 +100,9 @@ impl Localizable for WorkspaceError {
                 Message::new("pattern_file.newer", self.to_string()).arg("version", version)
             }
             Self::Preview(e) => e.message(),
+            Self::NoVersion { id } => {
+                Message::new("version.missing", self.to_string()).arg("id", id)
+            }
         }
     }
 }

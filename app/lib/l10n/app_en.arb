@@ -2136,5 +2136,44 @@
   "sizeSystemUk": "UK",
   "sizeSystemLetters": "S·M·L",
   "sizeSystemTip": "How sizes are written: European (38), American (6), British (10) or letters (M). Remembered for next time.",
-  "unitsTip": "Lengths in centimetres or inches. Remembered for next time."
+  "unitsTip": "Lengths in centimetres or inches. Remembered for next time.",
+  "versions": "Versions",
+  "versionsTip": "Save the project as it is now, or go back to a saved version",
+  "versionsHint": "Save a version before trying something new: one click brings the project back to it. Going back keeps the project as it is now as a version too.",
+  "versionName": "Name (optional)",
+  "versionSave": "Save a version",
+  "versionsNone": "No version yet.",
+  "versionBefore": "Before going back to “{name}”",
+  "@versionBefore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "versionRestore": "Go back",
+  "versionRestoreConfirm": "Go back to “{name}”? The project as it is now is kept as a version, so nothing is lost.",
+  "@versionRestoreConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "versionRestored": "Back to “{name}”. The state you left is kept in Versions.",
+  "@versionRestored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errVersionMissing": "This project has no version {id}.",
+  "@errVersionMissing": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  }
 }

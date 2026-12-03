@@ -25,6 +25,7 @@ import 'projector.dart';
 import 'region.dart';
 import 'techpack.dart';
 import 'tour.dart';
+import 'versions.dart';
 import 'rust/api/engine.dart';
 import 'rust/api/library.dart';
 import 'start_screen.dart' show Logo;
@@ -2547,6 +2548,15 @@ class _ShellState extends State<Shell> {
     _toast(l.pasted(panels.length));
   }
 
+  /// The project's versions; after going back to one, the views show it.
+  Future<void> _showVersions() async {
+    final back = await showVersions(context, widget.engine);
+    if (back == null || !mounted) return;
+    _refresh();
+    _fitBoard.value++;
+    _toast(context.l.versionRestored(back));
+  }
+
   void _goToStep(int at) {
     _run({'type': 'history.go_to', 'at': at});
     _refresh();
@@ -2710,6 +2720,7 @@ class _ShellState extends State<Shell> {
                 bodyKey: _spotBody,
                 onLearn: () => _scaffold.currentState?.openEndDrawer(),
                 onHome: widget.onHome,
+                onVersions: _showVersions,
               ),
               _ActionBar(picked: _pickedText(l), groups: _barActions(l)),
               Expanded(
@@ -3228,6 +3239,7 @@ class _TopBar extends StatelessWidget {
     required this.bodyKey,
     required this.onLearn,
     required this.onHome,
+    required this.onVersions,
   });
 
   final String projectName;
@@ -3281,6 +3293,9 @@ class _TopBar extends StatelessWidget {
   final VoidCallback onLearn;
   final VoidCallback onHome;
 
+  /// The project's versions: save one, go back to one.
+  final VoidCallback onVersions;
+
   @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
@@ -3319,6 +3334,16 @@ class _TopBar extends StatelessWidget {
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
                 color: p.text,
+              ),
+            ),
+            const SizedBox(width: Space.s),
+            Tooltip(
+              message: l.versionsTip,
+              child: TextButton.icon(
+                key: const ValueKey('versionsButton'),
+                onPressed: onVersions,
+                icon: const Icon(Icons.history_rounded, size: 18),
+                label: Text(l.versions),
               ),
             ),
             const Spacer(),

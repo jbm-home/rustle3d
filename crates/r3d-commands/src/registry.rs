@@ -21,6 +21,7 @@ use crate::progress::Progress;
 use crate::queries::*;
 use crate::spec::{CommandOutput, CommandSpec, Info, Named, QuerySpec, schema_value};
 use crate::techpack::ExportTechPack;
+use crate::versions::{VersionList, VersionRestore, VersionSave};
 use crate::workspace::{Workspace, WorkspaceError};
 
 macro_rules! command_registry {
@@ -297,4 +298,7 @@ action_registry! {
     "library.delete" => LibraryDelete,
     "library.export" => LibraryExport,
     "library.import" => LibraryImport,
+    "version.save" => VersionSave,
+    "version.list" => VersionList,
+    "version.restore" => VersionRestore,
 }

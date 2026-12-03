@@ -9756,3 +9756,75 @@ Add the pattern of a pattern file written by library.export (a .r3dp in the proj
 
 </details>
 
+### `version.save`
+
+Save the project as it is now as a version, to come back to later with version.restore (the pattern, the body and every setting; not the drape, which is computed again). Versions live in the project folder's versions/ as plain JSON. Returns the version: its id, name and date (UTC).
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Save the project as it is now as a version.",
+  "properties": {
+    "name": {
+      "description": "The version's name (\"before the collar\"). Omitted or blank: none,\nand the version is shown by its date.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "title": "VersionSave",
+  "type": "object"
+}
+```
+
+</details>
+
+### `version.list`
+
+The project's saved versions, the newest first: each its id, name (absent: none given), date saved (UTC, RFC 3339) and, for a version kept on going back to another, `before`: that other version's id.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "List the project's versions.",
+  "title": "VersionList",
+  "type": "object"
+}
+```
+
+</details>
+
+### `version.restore`
+
+Bring the project back to a saved version (see version.list). The project as it is now is kept as a version first (unless one already holds it), so nothing is lost; a version saved by an older Rustle3D is migrated. Not undoable: the undo history starts again, and the state left is brought back by restoring the version kept. Returns `restored` and `kept`, the id of the version holding the state left.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Go back to a saved version.",
+  "properties": {
+    "id": {
+      "description": "The version's id (see version.list).",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "title": "VersionRestore",
+  "type": "object"
+}
+```
+
+</details>
+

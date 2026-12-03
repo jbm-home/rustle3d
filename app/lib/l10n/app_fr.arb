@@ -1174,5 +1174,16 @@
   "sizeSystemUk": "UK",
   "sizeSystemLetters": "S·M·L",
   "sizeSystemTip": "Comment les tailles sont écrites : européennes (38), américaines (6), britanniques (10) ou en lettres (M). Retenu pour la prochaine fois.",
-  "unitsTip": "Longueurs en centimètres ou en pouces. Retenu pour la prochaine fois."
+  "unitsTip": "Longueurs en centimètres ou en pouces. Retenu pour la prochaine fois.",
+  "versions": "Versions",
+  "versionsTip": "Enregistrer le projet tel qu'il est, ou revenir à une version enregistrée",
+  "versionsHint": "Enregistrez une version avant d'essayer autre chose : un clic ramène le projet à cette version. Revenir garde aussi le projet tel qu'il est maintenant comme version.",
+  "versionName": "Nom (facultatif)",
+  "versionSave": "Enregistrer une version",
+  "versionsNone": "Aucune version pour l'instant.",
+  "versionBefore": "Avant le retour à « {name} »",
+  "versionRestore": "Revenir",
+  "versionRestoreConfirm": "Revenir à « {name} » ? Le projet tel qu'il est maintenant est gardé comme version : rien n'est perdu.",
+  "versionRestored": "Retour à « {name} ». L'état quitté est gardé dans Versions.",
+  "errVersionMissing": "Ce projet n'a pas de version {id}."
 }

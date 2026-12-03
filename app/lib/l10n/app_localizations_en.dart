@@ -4178,4 +4178,47 @@ class LEn extends L {
   @override
   String get unitsTip =>
       'Lengths in centimetres or inches. Remembered for next time.';
+
+  @override
+  String get versions => 'Versions';
+
+  @override
+  String get versionsTip =>
+      'Save the project as it is now, or go back to a saved version';
+
+  @override
+  String get versionsHint =>
+      'Save a version before trying something new: one click brings the project back to it. Going back keeps the project as it is now as a version too.';
+
+  @override
+  String get versionName => 'Name (optional)';
+
+  @override
+  String get versionSave => 'Save a version';
+
+  @override
+  String get versionsNone => 'No version yet.';
+
+  @override
+  String versionBefore(String name) {
+    return 'Before going back to “$name”';
+  }
+
+  @override
+  String get versionRestore => 'Go back';
+
+  @override
+  String versionRestoreConfirm(String name) {
+    return 'Go back to “$name”? The project as it is now is kept as a version, so nothing is lost.';
+  }
+
+  @override
+  String versionRestored(String name) {
+    return 'Back to “$name”. The state you left is kept in Versions.';
+  }
+
+  @override
+  String errVersionMissing(String id) {
+    return 'This project has no version $id.';
+  }
 }

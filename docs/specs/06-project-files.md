@@ -12,7 +12,8 @@ the app, and I can read or version the file with ordinary tools.
   `exports/` and a disposable `.r3d-cache/` (see `docs/architecture.md` §3);
   `imports/` holds the pattern files imported (M13), `textures/` the
   print images the user added (M21, spec 25) and `avatars/` the bodies
-  imported (M31, spec 27).
+  imported (M31, spec 27); `versions/` the versions the user saved
+  (M53, spec 44).
 - Prints (schema v16): a garment's `print` is `{"source": {"builtin":
   "stripes"} | {"image": "textures/name.jpg"}, "width_mm", "height_mm"?,
   "angle_deg"?}`; a piece's `print` is its shift and turn of it

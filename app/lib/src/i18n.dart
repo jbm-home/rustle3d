@@ -123,6 +123,7 @@ extension Messages on BuildContext {
       'library.none' => l.errLibraryNone,
       'library.pattern_exists' => l.errPatternExists(arg('name')),
       'library.pattern_missing' => l.errPatternMissing(arg('name')),
+      'version.missing' => l.errVersionMissing(arg('id')),
       'export.no_skeleton' => l.errNoSkeleton,
       'invalid.lods' => l.errLods,
       'invalid.texture_size' => l.errTextureSize,

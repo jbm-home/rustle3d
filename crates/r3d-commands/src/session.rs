@@ -67,6 +67,14 @@ impl Session {
         self.revision
     }
 
+    /// Put `project` in place of the document (a version brought back):
+    /// the undo history starts again, as when a project is opened.
+    pub(crate) fn replace(&mut self, project: Project) {
+        self.project = project;
+        self.history = History::default();
+        self.changed();
+    }
+
     fn changed(&mut self) {
         self.dirty = true;
         self.revision += 1;

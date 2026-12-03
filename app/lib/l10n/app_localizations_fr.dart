@@ -4210,4 +4210,47 @@ class LFr extends L {
   @override
   String get unitsTip =>
       'Longueurs en centimètres ou en pouces. Retenu pour la prochaine fois.';
+
+  @override
+  String get versions => 'Versions';
+
+  @override
+  String get versionsTip =>
+      'Enregistrer le projet tel qu\'il est, ou revenir à une version enregistrée';
+
+  @override
+  String get versionsHint =>
+      'Enregistrez une version avant d\'essayer autre chose : un clic ramène le projet à cette version. Revenir garde aussi le projet tel qu\'il est maintenant comme version.';
+
+  @override
+  String get versionName => 'Nom (facultatif)';
+
+  @override
+  String get versionSave => 'Enregistrer une version';
+
+  @override
+  String get versionsNone => 'Aucune version pour l\'instant.';
+
+  @override
+  String versionBefore(String name) {
+    return 'Avant le retour à « $name »';
+  }
+
+  @override
+  String get versionRestore => 'Revenir';
+
+  @override
+  String versionRestoreConfirm(String name) {
+    return 'Revenir à « $name » ? Le projet tel qu\'il est maintenant est gardé comme version : rien n\'est perdu.';
+  }
+
+  @override
+  String versionRestored(String name) {
+    return 'Retour à « $name ». L\'état quitté est gardé dans Versions.';
+  }
+
+  @override
+  String errVersionMissing(String id) {
+    return 'Ce projet n\'a pas de version $id.';
+  }
 }
