@@ -99,7 +99,7 @@ pub fn arranged_drawing(
     match sizes {
         Some(sizes) => nested_drawing(project, sizes, None, true, Some(arrange)),
         None => {
-            let boxes = piece_boxes(project, &[]);
+            let boxes = cut_boxes(project);
             draw(project, Some(project.name()), &[], None, &arrange(&boxes))
         }
     }
@@ -130,6 +130,12 @@ pub fn shelf_pack(boxes: &[(PanelId, Aabb)], row_width: f64, gap: f64) -> BTreeM
         row_h = row_h.max(size.y);
     }
     moves
+}
+
+/// The box each piece's cutting lines take on the board: what
+/// [`shelf_pack`] lays out.
+pub fn cut_boxes(project: &Project) -> Vec<(PanelId, Aabb)> {
+    piece_boxes(project, &[])
 }
 
 /// The box each piece's cutting lines take on the board, in the sizes
@@ -219,9 +225,7 @@ fn nested_drawing(
 ) -> Drawing {
     let Some(g) = project.grading() else {
         let title = decorate.then_some(project.name());
-        let offsets = arrange
-            .map(|a| a(&piece_boxes(project, &[])))
-            .unwrap_or_default();
+        let offsets = arrange.map(|a| a(&cut_boxes(project))).unwrap_or_default();
         return draw(project, title, &[], panels, &offsets);
     };
     let name = |k: usize| g.sizes.get(k).map(|s| s.name.clone()).unwrap_or_default();

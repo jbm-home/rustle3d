@@ -393,6 +393,9 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "object.set", "stuffing": 0.8}));
     h.round_trip(json!({"type": "object.clear"}));
 
+    // Last: the pieces leave the places the steps above point at.
+    h.round_trip(json!({"type": "pattern.arrange", "shape": "a4_landscape"}));
+
     let registered: BTreeSet<_> = Command::registry().iter().map(|i| i.name).collect();
     let missing: Vec<_> = registered.difference(&h.covered).collect();
     assert!(

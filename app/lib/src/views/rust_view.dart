@@ -83,6 +83,7 @@ class RustView extends StatefulWidget {
     this.overlay,
     this.bodyPoints = false,
     this.onBodyPoint,
+    this.fitRequests,
   });
 
   final Engine engine;
@@ -125,6 +126,9 @@ class RustView extends StatefulWidget {
 
   /// Called after an arrangement point was moved.
   final VoidCallback? onBodyPoint;
+
+  /// A board fits its pattern again each time this notifies.
+  final Listenable? fitRequests;
 
   @override
   State<RustView> createState() => _RustViewState();
@@ -253,14 +257,30 @@ class _RustViewState extends State<RustView>
     );
   }
 
+  void _fit() {
+    final view = _viewId;
+    if (view != null) widget.engine.fitBoard(view: view);
+  }
+
   @override
   void initState() {
     super.initState();
     _ticker.start();
+    widget.fitRequests?.addListener(_fit);
+  }
+
+  @override
+  void didUpdateWidget(RustView old) {
+    super.didUpdateWidget(old);
+    if (old.fitRequests != widget.fitRequests) {
+      old.fitRequests?.removeListener(_fit);
+      widget.fitRequests?.addListener(_fit);
+    }
   }
 
   @override
   void dispose() {
+    widget.fitRequests?.removeListener(_fit);
     _ticker.dispose();
     _frames.dispose();
     _release();

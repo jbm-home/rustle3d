@@ -54,6 +54,18 @@ that they can later be sewn and draped.
   the opposite corner and whose round handle turns it about its middle
   (⇧: uniform scale, 15° steps), each drag one undo step; the inspector's
   Rotate and Scale take typed values.
+- **Fit and arrange the board** (M55, 2026-12-03): two buttons at the
+  bottom left of the board. *Show every piece* zooms and pans so every
+  piece shows, with a margin (a view change, not a command). *Arrange*
+  (`pattern.arrange`, one undo step) lays every piece out without
+  overlap in a shape the user picks: a square, the window's shape or an
+  A4 page's shape (portrait or landscape), then shows them all. Pieces
+  keep their orientation; their boxes (cutting lines) go in rows,
+  tallest first, 20 mm apart (the PDF export's row layout); every row
+  width that changes the rows is tried, and the one whose layout fits
+  the smallest rectangle of the shape wins. The layout's top-left
+  corner stays where the pieces' was. Only the board changes: a piece's
+  place on it does not change the drape.
 - **Symmetry**: a linked mirror copy of a panel (`panel.mirror`) follows
   every change of its source, including notches, internal lines, grainline
   and seam allowance. It cannot be edited directly, but it can be moved

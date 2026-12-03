@@ -227,6 +227,7 @@ command_registry! {
     "pattern.import_parametric" => PatternImportParametric,
     "garment.redraft" => GarmentRedraft,
     "pattern.add" => PatternAdd,
+    "pattern.arrange" => PatternArrange,
     "avatar.use_measurements" => AvatarUseMeasurements,
     "constraint.add" => ConstraintAdd,
     "constraint.remove" => ConstraintRemove,

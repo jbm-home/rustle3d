@@ -6460,6 +6460,69 @@ Add the garments of a saved pattern (a project document, as library patterns are
 
 </details>
 
+### `pattern.arrange`
+
+Lay every piece out on the board without overlap, in rows (tallest first), as tight as possible within a shape: "square", "a4_portrait", "a4_landscape" or {"aspect": width/height} (0.1 to 10, e.g. a window's shape). Pieces keep their orientation, gap_mm apart (default 20, measured on their cutting lines); the layout's top-left corner stays where the pieces' was. Only their place on the board changes, not the drape.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "BoardShape": {
+      "description": "The shape the pieces are laid out in.",
+      "oneOf": [
+        {
+          "enum": [
+            "square",
+            "a4_portrait",
+            "a4_landscape"
+          ],
+          "type": "string"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A rectangle this many times wider than tall (a window's shape).",
+          "properties": {
+            "aspect": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "aspect"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Lay every piece out on the board in rows, in a shape.",
+  "properties": {
+    "gap_mm": {
+      "description": "Space between two pieces (mm). Default 20.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "shape": {
+      "$ref": "#/$defs/BoardShape"
+    }
+  },
+  "required": [
+    "shape"
+  ],
+  "title": "PatternArrange",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `avatar.use_measurements`
 
 Take the avatar's measurements from a Seamly2D or Valentina measurement file (its text): height, bust, waist and hips (height, bust_circ, waist_circ, hip_circ) become the body, the file's gender its masculinity; its other measurements become variables for formulas (in mm; a custom @name without the @). A multisize file also sets the size range: its sizes along the chest (or its first) dimension, its base size as the base. `import.measurements` reads the file.

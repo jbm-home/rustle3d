@@ -1044,6 +1044,24 @@ class LFr extends L {
   String get restoreViewsTip => 'Revenir aux deux vues  M';
 
   @override
+  String get fitBoardTip => 'Voir toutes les pièces';
+
+  @override
+  String get arrangeBoardTip => 'Ranger les pièces';
+
+  @override
+  String get arrangeSquare => 'En carré';
+
+  @override
+  String get arrangeWindow => 'À la forme de la fenêtre';
+
+  @override
+  String get arrangeA4Portrait => 'À la forme d\'une page A4, en portrait';
+
+  @override
+  String get arrangeA4Landscape => 'À la forme d\'une page A4, en paysage';
+
+  @override
   String get inspector => 'Inspecteur';
 
   @override

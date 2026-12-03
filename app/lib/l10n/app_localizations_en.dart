@@ -1036,6 +1036,24 @@ class LEn extends L {
   String get restoreViewsTip => 'Show both views again  M';
 
   @override
+  String get fitBoardTip => 'Show every piece';
+
+  @override
+  String get arrangeBoardTip => 'Arrange the pieces';
+
+  @override
+  String get arrangeSquare => 'In a square';
+
+  @override
+  String get arrangeWindow => 'In the window\'s shape';
+
+  @override
+  String get arrangeA4Portrait => 'In an A4 page\'s shape, portrait';
+
+  @override
+  String get arrangeA4Landscape => 'In an A4 page\'s shape, landscape';
+
+  @override
   String get inspector => 'Inspector';
 
   @override

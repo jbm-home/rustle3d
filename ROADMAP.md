@@ -65,7 +65,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned body: the pieces change so the drape fits as it did |
 | M53 | Project versions | Before trying a new collar, the user saves a version "before the collar"; the list shows it with its date, and one click brings the project back to it |
 | M54 | Panning the 3D view | Right-drag slides the view down to a trouser hem by the feet, zoomed in; a button puts back the default framing |
-| M55 | Fitting and arranging the board | One button shows every piece on the board; another lays them out neatly in a square, the window's shape or an A4 page |
+| M55 | Fitting and arranging the board ✅ (2026-12-03) | One button shows every piece on the board; another lays them out neatly in a square, the window's shape or an A4 page |
 
 Next: the corpus's findings (M51, below), then M52; M16's Linux part when the work
 moves to Linux.
@@ -167,7 +167,7 @@ Proposed 2026-12-03 by the maintainer:
   landscape); it moves pieces on the board only (since 2026-12-02 their
   place on the board no longer changes the drape) and is one undoable
   command. The PDF export's row layout (pieces laid out for print)
-  may serve as a start.
+  may serve as a start. Done 2026-12-03 (`pattern.arrange`, spec 01).
 
 ## Test report 2026-11-24 (open points: to take up next)
 

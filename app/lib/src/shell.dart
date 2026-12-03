@@ -166,6 +166,9 @@ class _ShellState extends State<Shell> {
   /// The view under the pointer, which the shortcut maximizes.
   ViewKind _hovered = ViewKind.board;
 
+  /// Bumped to fit the board to its pattern again.
+  final _fitBoard = ValueNotifier(0);
+
   /// Where the window's one-key shortcuts listen: a press on a view gives
   /// the keys back to them (after typing in a field, say).
   final _keys = FocusNode(debugLabel: 'shortcuts');
@@ -229,6 +232,7 @@ class _ShellState extends State<Shell> {
   void dispose() {
     FocusManager.instance.removeListener(_keepKeys);
     _keys.dispose();
+    _fitBoard.dispose();
     _agentPoll?.cancel();
     _statusPoll?.cancel();
     _fitPoll?.cancel();
@@ -504,6 +508,14 @@ class _ShellState extends State<Shell> {
       if (mounted) _toast(context.error(e));
       return null;
     }
+  }
+
+  /// Lay the pieces out on the board in `shape` (`pattern.arrange`) and
+  /// show them all.
+  void _arrangeBoard(Object shape) {
+    if (_run({'type': 'pattern.arrange', 'shape': shape}) == null) return;
+    _refresh();
+    _fitBoard.value++;
   }
 
   /// Run `step`; `dragging`: one move of a drag, saved on release.
@@ -2843,6 +2855,28 @@ class _ShellState extends State<Shell> {
                                           onSelection: (_) => _refresh(),
                                           onFrameTime: (ms) =>
                                               _onFrame(true, ms),
+                                          fitRequests: _fitBoard,
+                                        ),
+                                      ),
+                                    ),
+                                    // Bottom left: the size switch is
+                                    // bottom right.
+                                    Positioned.fill(
+                                      child: LayoutBuilder(
+                                        builder: (context, box) => Align(
+                                          alignment: Alignment.bottomLeft,
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(
+                                              Space.m,
+                                            ),
+                                            child: _BoardLayoutBar(
+                                              onFit: () => _fitBoard.value++,
+                                              onArrange: _arrangeBoard,
+                                              aspect: box.maxHeight > 0
+                                                  ? box.maxWidth / box.maxHeight
+                                                  : 1,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -5286,6 +5320,63 @@ class _Pill extends StatelessWidget {
         border: Border.all(color: p.border),
       ),
       child: child,
+    );
+  }
+}
+
+/// Show every piece of the board, or lay them out in a shape.
+class _BoardLayoutBar extends StatelessWidget {
+  const _BoardLayoutBar({
+    required this.onFit,
+    required this.onArrange,
+    required this.aspect,
+  });
+
+  final VoidCallback onFit;
+
+  /// Called with a `pattern.arrange` shape.
+  final ValueChanged<Object> onArrange;
+
+  /// The board's width over its height.
+  final double aspect;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    final l = context.l;
+    return _Pill(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _IconAction(
+            key: const ValueKey('fitBoard'),
+            icon: Icons.fit_screen_rounded,
+            tip: l.fitBoardTip,
+            onTap: onFit,
+          ),
+          PopupMenuButton<Object>(
+            key: const ValueKey('arrangeBoard'),
+            tooltip: l.arrangeBoardTip,
+            onSelected: onArrange,
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'square', child: Text(l.arrangeSquare)),
+              PopupMenuItem(
+                value: {'aspect': aspect.clamp(0.1, 10.0)},
+                child: Text(l.arrangeWindow),
+              ),
+              PopupMenuItem(
+                value: 'a4_portrait',
+                child: Text(l.arrangeA4Portrait),
+              ),
+              PopupMenuItem(
+                value: 'a4_landscape',
+                child: Text(l.arrangeA4Landscape),
+              ),
+            ],
+            icon: Icon(Icons.dashboard_rounded, size: 19, color: p.textMuted),
+          ),
+        ],
+      ),
     );
   }
 }

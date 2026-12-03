@@ -1879,6 +1879,42 @@ abstract class L {
   /// **'Show both views again  M'**
   String get restoreViewsTip;
 
+  /// No description provided for @fitBoardTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show every piece'**
+  String get fitBoardTip;
+
+  /// No description provided for @arrangeBoardTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange the pieces'**
+  String get arrangeBoardTip;
+
+  /// No description provided for @arrangeSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'In a square'**
+  String get arrangeSquare;
+
+  /// No description provided for @arrangeWindow.
+  ///
+  /// In en, this message translates to:
+  /// **'In the window\'s shape'**
+  String get arrangeWindow;
+
+  /// No description provided for @arrangeA4Portrait.
+  ///
+  /// In en, this message translates to:
+  /// **'In an A4 page\'s shape, portrait'**
+  String get arrangeA4Portrait;
+
+  /// No description provided for @arrangeA4Landscape.
+  ///
+  /// In en, this message translates to:
+  /// **'In an A4 page\'s shape, landscape'**
+  String get arrangeA4Landscape;
+
   /// No description provided for @inspector.
   ///
   /// In en, this message translates to:
