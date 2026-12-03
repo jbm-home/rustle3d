@@ -71,9 +71,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M58 | A waist that holds | Skirts and trousers without a fitted waist stay on the hips |
 | M59 | Self-crossings in the corpus report | Each corpus row says how much cloth went through itself |
 
-Next: why the corpus fell from 35 clean patterns to 19 between 2026-12-02
-and 2026-12-03 (open points of M51), then M57 to M59 (the corpus's
-findings), then M52; M16's Linux part
+Next: M57 to M59 (the corpus's findings), then M52; M16's Linux part
 when the work moves to Linux.
 
 ## Planned milestones (proposed 2026-11-26)
@@ -273,8 +271,12 @@ As noted when each milestone closed; recheck before taking one up.
   gave 19 clean (not 35), 42 slid, 50 open seams, 46 not settled, 2
   thrown up: the drape changed between the two runs (commits of
   2026-12-02 and 2026-12-03, seams closing at `SEWING_SPEED` among
-  them). To find before M57: a corpus run per commit. With M56: 21
-  clean, 41 slid, 50 open, 41 not settled, none thrown up. A circle
+  them). With M56: 21 clean, 41 slid, 50 open, 41 not settled, none
+  thrown up. Found the same day: the whole fall came from seams closing
+  at 1 m/s (5003558; pieces closing slowly got caught on the body), now
+  dropped (docs/physics.md §4), and `slid` is measured from the garment
+  sewn, not from its flat pieces (spec 43). Main with both: 39 clean, 14
+  slid, 37 open seams, 37 not settled, none thrown up. A circle
   skirt of two half circles without a waistband slides off the hips:
   its waist on the bias stretches 67 % at the sides (M58).
 

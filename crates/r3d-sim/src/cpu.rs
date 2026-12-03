@@ -9,8 +9,8 @@
 //! - bending: dihedral angle on each interior edge (rest: flat), gradients
 //!   from Bridson et al. 2003, stiffness from the bending rigidity as in
 //!   discrete shells (Grinspun et al. 2003);
-//! - seams: zero-length distances that close at a bounded speed while the
-//!   garment is sewn, their compliance ramping down meanwhile;
+//! - seams: zero-length distances whose compliance ramps down while the
+//!   garment closes;
 //! - closures (buttons, zippers): stiff zero-length distances that close
 //!   at a bounded speed, so they can be fastened at any time;
 //! - contacts with the body and the ground, with friction; mesh edges
@@ -31,7 +31,7 @@ use crate::motion::{Posed, touch};
 use crate::scene::SimScene;
 use crate::solver::{
     CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, SUBSTEPS, Solver, StepError, StepStats,
-    closure_target, dihedral, elastic_target, grabbed, inflation, seam_target, sewing, stuffing,
+    closure_target, dihedral, elastic_target, grabbed, inflation, sewing, stuffing,
 };
 use crate::untangle::{self, Tangles, Untangling};
 
@@ -186,18 +186,7 @@ impl CpuSolver {
             let len = d.length();
             if len > 1e-9 {
                 let n = d / len;
-                let target = seam_target(self.prev[b].distance(self.prev[a]), h, self.time);
-                if len <= target {
-                    continue;
-                }
-                project(
-                    &mut self.x,
-                    w,
-                    &[a, b],
-                    &[-n, n],
-                    len - target,
-                    seam_alpha / h2,
-                );
+                project(&mut self.x, w, &[a, b], &[-n, n], len, seam_alpha / h2);
             }
         }
         for [a, b] in &self.model.closures {

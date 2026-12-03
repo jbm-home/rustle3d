@@ -35,8 +35,8 @@ use r3d_sim::model::Model;
 use r3d_sim::motion::{BodyMotion, ITERATIONS, ON_SKIN};
 use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
-    CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SEWING_SPEED, SEWING_TIME,
-    SKIN, SUBSTEPS, StepError, StepStats, grabbed, inflation, sewing, sewing_ramp,
+    CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SEWING_TIME, SKIN, SUBSTEPS,
+    StepError, StepStats, grabbed, inflation, sewing, sewing_ramp,
 };
 use r3d_sim::untangle::{Tangles, UNTANGLE_GAP, Untangling};
 use r3d_sim::{SimScene, Solver};
@@ -237,7 +237,7 @@ mod kernel {
         ("predict", &[X, PREV, VEL, PDATA]),
         ("membrane", &[X, PDATA, MEMBRANES]),
         ("hinge", &[X, PDATA, HINGES]),
-        ("seam", &[X, PREV, PDATA, SEAMS]),
+        ("seam", &[X, PDATA, SEAMS]),
         ("pull", &[X, PDATA, GRAB]),
         (
             "collide",
@@ -386,8 +386,7 @@ impl GpuContext {
              const OPEN_SEAM: f32 = {OPEN_SEAM:?};\nconst BORDER: u32 = {BORDER}u;\n\
              const MARGIN: f32 = {MARGIN:?};\nconst FIXED: f32 = {FIXED:?};\n\
              const LAYER_RELAXATION: f32 = {LAYER_RELAXATION:?};\n\
-             const TURNED: f32 = {TURNED:?};\nconst UNTANGLE_GAP: f32 = {UNTANGLE_GAP:?};\n\
-             const SEWING_SPEED: f32 = {SEWING_SPEED:?};\n{}",
+             const TURNED: f32 = {TURNED:?};\nconst UNTANGLE_GAP: f32 = {UNTANGLE_GAP:?};\n{}",
             include_str!("shaders/xpbd.wgsl")
         );
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {

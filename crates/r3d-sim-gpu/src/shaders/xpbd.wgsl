@@ -338,9 +338,7 @@ fn hinge(@builtin(global_invocation_id) id: vec3u) {
 }
 
 // ---------------------------------------------------------------------------
-// Seams: zero-length distances that only pull, closing at most at
-// SEWING_SPEED from the gap at the substep's start while sewing (r3d-sim
-// `solver::seam_target`)
+// Seams: zero-length distances
 
 @compute @workgroup_size(WG)
 fn seam(@builtin(global_invocation_id) id: vec3u) {
@@ -358,17 +356,10 @@ fn seam(@builtin(global_invocation_id) id: vec3u) {
     if len <= 1e-9 || denom <= 1e-12 {
         return;
     }
-    var goal = 0.0;
-    if step.sewing.x < 1.0 {
-        goal = max(distance(prev[s.x].xyz, prev[s.y].xyz) - SEWING_SPEED * step.gravity_h.w, 0.0);
-    }
-    if len <= goal {
-        return;
-    }
     let n = d / len;
-    let dl = (len - goal) / denom;
-    x[s.x] = vec4f(pa + n * (dl * wa), 0.0);
-    x[s.y] = vec4f(pb - n * (dl * wb), 0.0);
+    let dl = -len / denom;
+    x[s.x] = vec4f(pa - n * (dl * wa), 0.0);
+    x[s.y] = vec4f(pb + n * (dl * wb), 0.0);
 }
 
 // ---------------------------------------------------------------------------

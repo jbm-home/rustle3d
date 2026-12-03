@@ -346,19 +346,22 @@ after 4 s; the skirt still holds at the waist.
   simulated time, and in a scene with seams gravity ramps from zero to
   full over the same time, so that panels do not fall before they are
   sewn (a skirt that closed below the waist would slide down the hips).
-  Meanwhile a seam closes at most at `SEWING_SPEED` (1 m/s: the widest
-  start gap, a hoodie's 35 cm, closes in a third of the phase): it
-  pulls its two points to their distance at the substep's start less
-  `SEWING_SPEED × h`, and only pulls (held both ways, the four seams meeting
-  at an armpit fought each other and the cloth blew up). Even its
-  softest compliance (10⁻³ m/N) is stiff for particles of tens of
-  milligrams: unbounded, every seam shut in the first frame, the cloth
-  dragged up to 35 cm in 16 ms (seen at 16 m/s), a hoodie's hem folded
-  flat on itself and its hood thrown over the head and back down,
-  crumpled. After the phase seams are bounded no more: closing a few
-  tenths of a millimetre a substep, one stayed 7 mm open where a hood's
-  halves meet the neckline. Tried and dropped: 0.6 m/s (a pyjama top's
-  triangles cut 3 mm into the body); capping the cloth's speed (1 m/s,
+  Seams close in the first frame: even their softest compliance
+  (10⁻³ m/N) is stiff for particles of tens of milligrams, so a seam's
+  two points meet within a substep or two (up to 35 cm in 16 ms, a
+  hoodie's, seen at 16 m/s). Tried and dropped (2026-12-03): closing at
+  most at `SEWING_SPEED` (1 m/s) while sewing, against a hoodie's hood
+  and hem that start crumpled. The visible gain was small and the
+  GarmentCode corpus (spec 43) fell from 35 clean patterns of 100 to
+  19: pieces placed with the body or other cloth between their seam's
+  points close slowly into it and stay caught (a skirt 13 cm open at
+  0.3 s with its seam's target already zero, then off the hips; sleeves
+  and cuffs left open). Faster caps did not save it (3 m/s: 6 clean of
+  the 52 patterns it changed, 10 m/s: 9, unbounded: 16), nor did holding
+  gravity until the seams closed, nor a target shrinking on a fixed
+  schedule from the start gap instead of a step from the substep's
+  start. Snapped shut in a substep, the seam crosses the obstacle before
+  contacts push back. Also dropped: capping the cloth's speed (1 m/s,
   3 m/s) while sewing, against the start pose's stretch (a hood wrapped
   around the head and neck starts up to four times its length where the
   body's radius changes fast, and springs back at 15 m/s): a shirt's

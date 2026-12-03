@@ -133,8 +133,10 @@ dragging the particles through each other's spheres.
 The maintainer's hoodie, draped in the app, still had a crumpled hood and
 a hem folded flat on itself. The crossings came from the sewing itself:
 every seam shut in the first frame (up to 35 cm in 16 ms), dragging the
-cloth into crumples. Seams now close at most at 1 m/s while sewing
-(docs/physics.md §4).
+cloth into crumples. Seams then closed at most at 1 m/s while sewing;
+dropped the same day (the corpus of spec 43 fell from 35 clean patterns
+to 19, pieces caught on the body while closing; docs/physics.md §4):
+seams shut in the first frame again.
 
 ## Not in M50
 
