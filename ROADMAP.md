@@ -66,9 +66,13 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M53 | Project versions ✅ (2026-12-03) | Before trying a new collar, the user saves a version "before the collar"; the list shows it with its date, and one click brings the project back to it |
 | M54 | Panning the 3D view ✅ (2026-12-03) | Right-drag slides the view down to a trouser hem by the feet, zoomed in; a button puts back the default framing |
 | M55 | Fitting and arranging the board ✅ (2026-12-03) | One button shows every piece on the board; another lays them out neatly in a square, the window's shape or an A4 page |
+| M56 | Seams far apart at the start | The corpus's ruffled dresses, their seams 20–40 cm apart, sew and drape instead of being thrown up |
+| M57 | Sleeves that close | Flared and puffed sleeves of the corpus drape on the arm, their seams closed within 10 mm |
+| M58 | A waist that holds | Skirts and trousers without a fitted waist stay on the hips |
+| M59 | Self-crossings in the corpus report | Each corpus row says how much cloth went through itself |
 
-Next: the corpus's findings (M51, below), then M52; M16's Linux part when the work
-moves to Linux.
+Next: M56 to M59 (the corpus's findings, M51), then M52; M16's Linux part
+when the work moves to Linux.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -173,6 +177,25 @@ Proposed 2026-12-03 by the maintainer:
   command. The PDF export's row layout (pieces laid out for print)
   may serve as a start. Done 2026-12-03 (`pattern.arrange`, spec 01).
 
+Proposed 2026-12-03 by the maintainer, from the corpus's first run
+(M51, open points below); each is checked by running the corpus again
+on the same 100 patterns (35 clean today):
+
+- **M56 — Seams far apart at the start**: two long dresses of stacked
+  ruffles start with seams 20–40 cm apart; the solver throws them up
+  (strain 3000 % after one frame). They must sew and drape without
+  blowing up. A drape that starts untangled is also what M45 waits for.
+- **M57 — Sleeves that close**: the most frequent problem (41 of 100
+  with a seam open over 10 mm), under the arm, at the armhole and the
+  cuffs; flared and puffed sleeves start as a wing beside the arm.
+- **M58 — A waist that holds**: 19 of 100 slid down the body (skirts
+  and trousers without a fitted waist), the weak hold also seen on our
+  templates (open points of M12, M18, M22).
+- **M59 — Self-crossings in the corpus report**: M50's measure of
+  cloth pulled through itself in each row, which the diagnostic report
+  cannot give today (it does not build the drape's model). It measures
+  what M50 untangles and whether M45 is worth taking up again.
+
 ## Test report 2026-11-24 (open points: to take up next)
 
 The maintainer had an agent build a hoodie and joggers over MCP, then
@@ -231,12 +254,12 @@ As noted when each milestone closed; recheck before taking one up.
   the waist, Templates below); 2 thrown up by the solver (long dresses
   of stacked ruffles whose seams start 20–40 cm apart: strain 3000 %
   after one frame, the top 70 m up); 38 not settled after 5 s. To take
-  up in that order: seams far apart at the start, sleeves, the waist.
+  up in that order (M56, M57, M58): seams far apart at the start,
+  sleeves, the waist.
   The patterns come from the AIpparel repository on Hugging Face
   (`garment_specifications_archive.tar.gz`, 132 000 patterns of
   GarmentCodeData, data CC BY 4.0), unpacked outside the repo. Not yet:
-  self-crossings in the report (M50's measure), several batches, a run
-  in CI.
+  self-crossings in the report (M59), several batches, a run in CI.
 
 - **Fabric relief (M43)**: the Relief row not yet clicked by hand in
   the app; anisotropic highlights for satin; the relief in the OBJ and
