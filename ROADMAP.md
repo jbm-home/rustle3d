@@ -63,6 +63,9 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M50 | Untangling the drape, spec 42 ✅ (2026-12-02) | A hoodie drapes without its hood and sleeves crumpled through themselves; Untangle frees cloth pulled through itself |
 | M51 | A drape robustness corpus, spec 43 ✅ (2026-12-02) | Hundreds of varied open patterns drape headless on our bodies; the diagnostic report flags the ones that go wrong |
 | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned body: the pieces change so the drape fits as it did |
+| M53 | Project versions | Before trying a new collar, the user saves a version "before the collar"; the list shows it with its date, and one click brings the project back to it |
+| M54 | Panning the 3D view | Right-drag slides the view down to a trouser hem by the feet, zoomed in; a button puts back the default framing |
+| M55 | Fitting and arranging the board | One button shows every piece on the board; another lays them out neatly in a square, the window's shape or an A4 page |
 
 Next: the corpus's findings (M51, below), then M52; M16's Linux part when the work
 moves to Linux.
@@ -135,6 +138,36 @@ papers (ETH Zurich IGL):
   and "Digital Garment Alteration" (Eggler et al., Pacific Graphics
   2024); neither publishes code, we reimplement from the papers. A spec
   first, with a go/no-go gate on cost.
+
+Proposed 2026-12-03 by the maintainer:
+
+- **M53 — Project versions**: the project is saved as you work and
+  that stays; on top of it the user saves a version when they choose,
+  named (a date by default), lists the versions and goes back to one.
+  Going back first keeps the current state as a version too, so
+  nothing is lost. The undo history (M26) is per session and stays as
+  it is. To decide in the spec: what a version holds (the pattern and
+  the body, not the drape cache), where it lives in the project folder
+  (plain JSON, so it works with version control), a command for agents
+  (save, list, restore), and how a version older than the schema is
+  migrated.
+- **M54 — Panning the 3D view**: holding the right button and dragging
+  slides the view (the point it turns around moves with it), so the
+  user can zoom in on a hem by the feet or a cuff; today the view only
+  turns about the body and zooms towards its middle. A button,
+  proposed at the bottom of the view, puts back the default framing
+  (the keys 1–4 keep their views). The right button is unused in the
+  3D view today; a trackpad needs its own gesture (two-finger drag with
+  a modifier, to choose in the spec).
+- **M55 — Fitting and arranging the board**: two buttons, proposed at
+  the bottom of the pattern board. **Fit** zooms and pans the board so
+  every piece shows, with a margin. **Arrange** lays the pieces out
+  without overlap, in rows, as tight as possible within a shape chosen
+  by the user: a square, the window's shape or an A4 page (portrait or
+  landscape); it moves pieces on the board only (since 2026-12-02 their
+  place on the board no longer changes the drape) and is one undoable
+  command. The PDF export's row layout (pieces laid out for print)
+  may serve as a start.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
