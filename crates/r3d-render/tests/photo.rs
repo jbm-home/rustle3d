@@ -11,8 +11,11 @@ use r3d_render::photo::{
 };
 use r3d_render::{Gpu, Mesh, OrbitCamera, Printed, ReliefMap, RenderError};
 
+/// One device for every test, as the app shares one: thirteen devices
+/// created at once sometimes hung the whole run on a Windows driver.
 fn gpu() -> Option<Gpu> {
-    Gpu::headless().ok()
+    static GPU: std::sync::OnceLock<Option<Gpu>> = std::sync::OnceLock::new();
+    GPU.get_or_init(|| Gpu::headless().ok()).clone()
 }
 
 fn keep(name: &str, bytes: &[u8]) {
