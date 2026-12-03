@@ -358,6 +358,40 @@ pub fn distance_to_segment(p: DVec2, a: DVec2, b: DVec2) -> f64 {
     p.distance(a + ab * t)
 }
 
+/// The circle that best fits `points` (centre, radius), by the algebraic
+/// least squares of I. Kåsa, "A circle fitting procedure and its error
+/// analysis", IEEE Trans. Instrum. Meas. 25(1), 1976: `x² + y² + Dx + Ey +
+/// F` as near 0 as possible, solved about the points' mean. `None` for
+/// fewer than three points or points on a line.
+pub fn circle(points: &[DVec2]) -> Option<(DVec2, f64)> {
+    if points.len() < 3 {
+        return None;
+    }
+    let n = points.len() as f64;
+    let mean = points.iter().copied().sum::<DVec2>() / n;
+    let (mut uu, mut uv, mut vv, mut uz, mut vz, mut zz) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    for p in points {
+        let d = *p - mean;
+        let z = d.length_squared();
+        uu += d.x * d.x;
+        uv += d.x * d.y;
+        vv += d.y * d.y;
+        uz += d.x * z;
+        vz += d.y * z;
+        zz += z;
+    }
+    let det = uu * vv - uv * uv;
+    if det.abs() <= 1e-12 * (uu + vv) * (uu + vv) {
+        return None;
+    }
+    // Centred, the sums of u and v vanish: F alone takes the mean of z.
+    let d = -(uz * vv - vz * uv) / det;
+    let e = -(vz * uu - uz * uv) / det;
+    let f = -zz / n;
+    let r2 = (d * d + e * e) / 4.0 - f;
+    (r2 > 0.0).then(|| (mean + DVec2::new(-d / 2.0, -e / 2.0), r2.sqrt()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -476,7 +510,34 @@ mod tests {
         assert!(fit_polyline(&coarse, true, 2.0).len() <= 4);
     }
 
+    #[test]
+    fn a_circle_needs_three_points_off_a_line() {
+        assert!(circle(&[DVec2::ZERO, DVec2::X]).is_none());
+        let line: Vec<DVec2> = (0..10).map(|i| DVec2::new(f64::from(i), 2.0)).collect();
+        assert!(circle(&line).is_none());
+    }
+
     proptest! {
+        #[test]
+        fn an_arc_fits_its_own_circle(
+            cx in -500.0f64..500.0,
+            cy in -500.0f64..500.0,
+            r in 10.0f64..3000.0,
+            from in -3.0f64..3.0,
+            sweep in 0.2f64..6.2,
+            samples in 3usize..60,
+        ) {
+            let pts: Vec<DVec2> = (0..samples)
+                .map(|i| {
+                    let a = from + sweep * i as f64 / (samples - 1) as f64;
+                    DVec2::new(cx, cy) + DVec2::from_angle(a) * r
+                })
+                .collect();
+            let (c, fitted) = circle(&pts).ok_or_else(|| TestCaseError::fail("no circle"))?;
+            prop_assert!((fitted - r).abs() <= 1e-6 * r);
+            prop_assert!(c.distance(DVec2::new(cx, cy)) <= 1e-6 * r);
+        }
+
         #[test]
         fn fitted_paths_follow_the_points(
             amp in 1.0f64..80.0,

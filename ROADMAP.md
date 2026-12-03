@@ -66,12 +66,14 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M53 | Project versions ✅ (2026-12-03) | Before trying a new collar, the user saves a version "before the collar"; the list shows it with its date, and one click brings the project back to it |
 | M54 | Panning the 3D view ✅ (2026-12-03) | Right-drag slides the view down to a trouser hem by the feet, zoomed in; a button puts back the default framing |
 | M55 | Fitting and arranging the board ✅ (2026-12-03) | One button shows every piece on the board; another lays them out neatly in a square, the window's shape or an A4 page |
-| M56 | Seams far apart at the start | The corpus's ruffled dresses, their seams 20–40 cm apart, sew and drape instead of being thrown up |
+| M56 | Flared pieces start as cones, spec 45 ✅ (2026-12-03) | A circle skirt starts around the waist in folds, clear of the hands; the corpus's dresses of flounces drape instead of being thrown up |
 | M57 | Sleeves that close | Flared and puffed sleeves of the corpus drape on the arm, their seams closed within 10 mm |
 | M58 | A waist that holds | Skirts and trousers without a fitted waist stay on the hips |
 | M59 | Self-crossings in the corpus report | Each corpus row says how much cloth went through itself |
 
-Next: M56 to M59 (the corpus's findings, M51), then M52; M16's Linux part
+Next: why the corpus fell from 35 clean patterns to 19 between 2026-12-02
+and 2026-12-03 (open points of M51), then M57 to M59 (the corpus's
+findings), then M52; M16's Linux part
 when the work moves to Linux.
 
 ## Planned milestones (proposed 2026-11-26)
@@ -185,6 +187,13 @@ on the same 100 patterns (35 clean today):
   ruffles start with seams 20–40 cm apart; the solver throws them up
   (strain 3000 % after one frame). They must sew and drape without
   blowing up. A drape that starts untangled is also what M45 waits for.
+  Done 2026-12-03 as **Flared pieces start as cones** (spec 45): the
+  flounces are ring sectors, started on the cylinder with their ends
+  57 cm under the floor and their seams 4 m apart, and the floor threw
+  the cloth up at 170 m/s. The floor no longer gives cloth the speed of
+  its push, and a piece whose top is an arc (a circle skirt, a flounce)
+  starts on its cone, fluted past 30°. Our own circle skirt (Shapes)
+  started the same way.
 - **M57 — Sleeves that close**: the most frequent problem (41 of 100
   with a seam open over 10 mm), under the arm, at the armhole and the
   cuffs; flared and puffed sleeves start as a wing beside the arm.
@@ -260,6 +269,14 @@ As noted when each milestone closed; recheck before taking one up.
   (`garment_specifications_archive.tar.gz`, 132 000 patterns of
   GarmentCodeData, data CC BY 4.0), unpacked outside the repo. Not yet:
   self-crossings in the report (M59), several batches, a run in CI.
+  Run again on 2026-12-03 on the same 100 patterns: main before M56
+  gave 19 clean (not 35), 42 slid, 50 open seams, 46 not settled, 2
+  thrown up: the drape changed between the two runs (commits of
+  2026-12-02 and 2026-12-03, seams closing at `SEWING_SPEED` among
+  them). To find before M57: a corpus run per commit. With M56: 21
+  clean, 41 slid, 50 open, 41 not settled, none thrown up. A circle
+  skirt of two half circles without a waistband slides off the hips:
+  its waist on the bias stretches 67 % at the sides (M58).
 
 - **Fabric relief (M43)**: the Relief row not yet clicked by hand in
   the app; anisotropic highlights for satin; the relief in the OBJ and

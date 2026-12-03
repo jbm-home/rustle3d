@@ -30,6 +30,11 @@ fn cloth_lands_on_the_ground() {
 }
 
 #[test]
+fn cloth_under_the_floor_comes_up_without_flying() {
+    on_gpu(reference::cloth_under_the_floor_comes_up_without_flying);
+}
+
+#[test]
 fn cloth_drapes_over_a_sphere_without_going_through() {
     on_gpu(reference::cloth_drapes_over_a_sphere_without_going_through);
 }

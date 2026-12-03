@@ -1207,7 +1207,144 @@ struct Laid {
     puff: Vec<f32>,
     /// Pattern height of the panel's top (mm).
     top: f64,
+    /// Around the body, a top that is an arc: the panel starts as a cone.
+    flare: Option<Flare>,
 }
+
+/// A panel whose top is an arc, centre above it (a circle skirt's sector,
+/// a flounce): a piece of a cone, laid flat. Wrapped as a cylinder, rows of
+/// the same pattern height, its arc's ends hung as far below its middle as
+/// the arc sags (57 cm on a flounce three metres long, under the floor),
+/// and its width across the arc's hollow went around the body (a ring
+/// 2.4 m wide, seams 4 m apart). It starts as the cone it comes from
+/// instead (docs/physics.md, Starting positions).
+#[derive(Debug, Clone, Copy)]
+struct Flare {
+    /// The arc's centre on the pattern (mm).
+    centre: DVec2,
+    /// The arc's radius (mm).
+    radius: f64,
+    /// The angle the panel spans about the centre (rad).
+    sweep: f64,
+    /// The direction about the centre that goes to the placement angle
+    /// (rad, from straight down, towards +x).
+    middle: f64,
+}
+
+/// Least angle a flared panel spans about its arc's centre: every
+/// template is far from it (an A-line skirt's waist curves a few degrees).
+const FLARE_MIN_SWEEP: f64 = std::f64::consts::FRAC_PI_4;
+/// How far an edge may stray from its circle (share of its radius).
+const FLARE_FIT: f64 = 0.01;
+
+/// Share of a flared panel's sweep its top arc covers: a neckline is an
+/// arc bulging down with the whole bodice outside its circle, but the
+/// bodice reaches far past it on either side.
+const FLARE_COVER: f64 = 0.9;
+
+/// How far a flared panel's middle may be from straight below its arc's
+/// centre (rad). A half bodice is a quarter of a cape about its round
+/// neckline (from the centre front straight down to the shoulder across),
+/// but it hangs from its shoulder, not from its neckline.
+const FLARE_TILT: f64 = 15.0 * std::f64::consts::PI / 180.0;
+
+/// The flare of a panel whose outline is `boundary` (mm), its edges
+/// starting at `starts`: edges on one arc bulging down, across the whole
+/// panel (`FLARE_COVER` of its sweep about the arc's centre), the panel
+/// outside the circle and hanging below its centre (a sector's waist, a
+/// flounce's sewn side), spanning at least `FLARE_MIN_SWEEP`. `centre_x`
+/// (mm) goes to the placement angle.
+fn flare(boundary: &[DVec2], starts: &[usize], centre_x: Option<f64>) -> Option<Flare> {
+    let n = boundary.len().max(1);
+    let edges: Vec<Vec<DVec2>> = starts
+        .iter()
+        .enumerate()
+        .map(|(k, &from)| {
+            let to = starts.get(k + 1).copied().unwrap_or(n);
+            (from..=to)
+                .filter_map(|i| boundary.get(i % n))
+                .copied()
+                .collect()
+        })
+        .collect();
+    edges.iter().find_map(|edge| {
+        let (centre, radius) = r3d_geom::fit::circle(edge)?;
+        let on = |e: &Vec<DVec2>| {
+            e.iter()
+                .all(|p| (p.distance(centre) - radius).abs() <= FLARE_FIT * radius)
+        };
+        let mid = edge.get(edge.len() / 2)?;
+        if mid.y >= centre.y
+            || !on(edge)
+            || boundary
+                .iter()
+                .any(|p| p.distance(centre) < radius * (1.0 - FLARE_FIT))
+        {
+            return None;
+        }
+        // Angles about the centre, from straight down, towards +x, within
+        // half a turn of the arc's middle: seen from a neckline's centre,
+        // the shoulders above it would wrap round.
+        let down = |p: &DVec2| (p.x - centre.x).atan2(centre.y - p.y);
+        let mid = down(mid);
+        let angle = |p: &DVec2| mid + wrapped(down(p) - mid);
+        let span = |pts: &mut dyn Iterator<Item = &DVec2>| {
+            pts.map(angle)
+                .fold((f64::MAX, f64::MIN), |(lo, hi), a| (lo.min(a), hi.max(a)))
+        };
+        let (from, to) = span(&mut boundary.iter());
+        let sweep = to - from;
+        // The edges on the arc: a sector's waist is a few of them.
+        let covered: f64 = edges
+            .iter()
+            .filter(|e| e.len() > 2 && on(e))
+            .map(|e| {
+                let (lo, hi) = span(&mut e.iter());
+                hi - lo
+            })
+            .sum();
+        let hangs = ((from + to) / 2.0).abs() <= FLARE_TILT;
+        (hangs && sweep >= FLARE_MIN_SWEEP && covered >= FLARE_COVER * sweep).then(|| Flare {
+            centre,
+            radius,
+            sweep,
+            middle: centre_x.map_or((from + to) / 2.0, |x| {
+                ((x - centre.x) / radius).clamp(-1.0, 1.0).asin()
+            }),
+        })
+    })
+}
+
+/// An angle brought within half a turn of 0 (rad).
+fn wrapped(a: f64) -> f64 {
+    let t = std::f64::consts::TAU;
+    a - t * ((a + std::f64::consts::PI) / t).floor()
+}
+
+/// The sine of the half-angle of the cone each flared panel of `laid`
+/// starts on: the panels of its garment flared about the same height
+/// (within `FLARE_RING_M`) share one turn of the body, so their sweeps
+/// add up to the turn times the sine; past a whole turn, a flat ring.
+fn cones(laid: &[Laid]) -> Vec<Option<f64>> {
+    laid.iter()
+        .map(|l| {
+            l.flare?;
+            let sweeps: f64 = laid
+                .iter()
+                .filter(|o| {
+                    o.layer == l.layer
+                        && (o.place.top_cm - l.place.top_cm).abs() <= FLARE_RING_M * 100.0
+                })
+                .filter_map(|o| o.flare.map(|f| f.sweep))
+                .sum();
+            Some((sweeps / std::f64::consts::TAU).min(1.0))
+        })
+        .collect()
+}
+
+/// Flared panels of a garment whose tops are this close (m) start on one
+/// cone.
+const FLARE_RING_M: f64 = 0.05;
 
 impl Laid {
     /// Width of the panel `below` its top (m).
@@ -1308,8 +1445,10 @@ fn largest(holds: impl Fn(f32) -> bool, lo: f32, hi: f32) -> f32 {
 /// radius is the larger of the body's (plus the gap) and the garment's own
 /// (`around`: circumference at a height / 2π), so the panels start just
 /// touching. Alone, below the crotch, the panel goes over to a section
-/// around the legs ([`hanging_section`]), within `CROTCH_BLEND_M`.
-fn wrap_body(l: &Laid, under: &Under, around: &dyn Fn(f32) -> f32) -> Vec<Vec3> {
+/// around the legs ([`hanging_section`]), within `CROTCH_BLEND_M`. A
+/// flared panel starts on its `cone` instead (the sine of its half-angle),
+/// fluted past `FLARE_MAX_SIN` ([`fluted_section`]).
+fn wrap_body(l: &Laid, under: &Under, around: &dyn Fn(f32) -> f32, cone: Option<f64>) -> Vec<Vec3> {
     let centre = centre_x(l);
     let gap = if under.several {
         LIMB_CLEARANCE_M
@@ -1325,13 +1464,42 @@ fn wrap_body(l: &Laid, under: &Under, around: &dyn Fn(f32) -> f32) -> Vec<Vec3> 
         .vertices
         .iter()
         .map(|v| {
-            let below = ((l.top - v.y) / 1000.0) as f32;
+            // Down the pattern and along it (m), the radius the garment's
+            // own width gives there and, on a cone opening wider than
+            // `FLARE_MAX_SIN`, its fluted section's mean radius and length.
+            let (below, arc, own, fluted) = match (l.flare, cone) {
+                // On a cone: down its slant from the top arc, along the
+                // circles about its centre, `sin` of the radius out.
+                (Some(f), Some(sin)) => {
+                    let d = *v - f.centre;
+                    let (rho, top) = (d.length() / 1000.0, f.radius / 1000.0);
+                    let slope = sin.min(FLARE_MAX_SIN);
+                    let below = (rho - top).max(0.0) * (1.0 - slope * slope).sqrt();
+                    let arc = wrapped(d.x.atan2(-d.y) - f.middle) * rho;
+                    let mean = top * sin + (rho - top).max(0.0) * slope;
+                    let length = std::f64::consts::TAU * rho * sin;
+                    (
+                        below as f32,
+                        arc as f32,
+                        (rho * sin) as f32,
+                        (sin > FLARE_MAX_SIN).then_some((mean as f32, length as f32)),
+                    )
+                }
+                _ => {
+                    let below = ((l.top - v.y) / 1000.0) as f32;
+                    (
+                        below,
+                        ((v.x - centre) / 1000.0) as f32,
+                        around(top_y - below) / std::f32::consts::TAU,
+                        None,
+                    )
+                }
+            };
             let y = top_y - below;
             // Arc lengths are kept (no stretch in the start pose), so the
             // angle depends on the radius and the radius on the body's
             // reach at that angle: a couple of fixed-point steps settle it.
-            let own = (around(y) / std::f32::consts::TAU).max(1e-3);
-            let arc = ((v.x - centre) / 1000.0) as f32;
+            let own = own.max(1e-3);
             let mut r = own;
             // Alone, a garment starts outside everything above it (a skirt
             // over the hips); among others, outside the body near its own
@@ -1342,6 +1510,18 @@ fn wrap_body(l: &Laid, under: &Under, around: &dyn Fn(f32) -> f32) -> Vec<Vec3> 
             } else {
                 (top_y, below)
             };
+            if let Some((mean, length)) = fluted {
+                let section = sections
+                    .entry(f64::from(length).to_bits())
+                    .or_insert_with(|| {
+                        fluted_section(mean, length, &|theta| {
+                            let alone = under.radius(from, span, theta) + gap;
+                            under.outside(alone, from, span, theta)
+                        })
+                    });
+                let p = section.point(angle0, arc);
+                return Vec3::new(p.x, y, p.y);
+            }
             for _ in 0..2 {
                 let theta = angle0 + arc / r;
                 let alone = (under.radius(from, span, theta) + gap).max(own);
@@ -1349,7 +1529,8 @@ fn wrap_body(l: &Laid, under: &Under, around: &dyn Fn(f32) -> f32) -> Vec<Vec3> 
             }
             let theta = angle0 + arc / r;
             let around_body = Vec3::new(r * theta.sin(), y, r * theta.cos());
-            let blend = if under.several {
+            // A cone hangs out from its top: no section around the legs.
+            let blend = if under.several || cone.is_some() {
                 0.0
             } else {
                 ((crotch - y) / CROTCH_BLEND_M).clamp(0.0, 1.0)
@@ -1364,6 +1545,31 @@ fn wrap_body(l: &Laid, under: &Under, around: &dyn Fn(f32) -> f32) -> Vec<Vec3> 
             around_body.lerp(Vec3::new(p.x, y, p.y), blend)
         })
         .collect()
+}
+
+/// Widest half-angle of a cone a flared garment starts on (its sine): a
+/// full circle skirt laid out flat at the waist cut through the hands,
+/// and its hem caught on one. Wider, the cone is fluted instead.
+const FLARE_MAX_SIN: f64 = 0.5;
+/// Flutes around a fluted cone (even: a section is the same about the
+/// front and the back, so pieces placed there meet).
+const FLUTES: f32 = 8.0;
+
+/// A section of a fluted cone, `length` around (m): `FLUTES` waves about
+/// a circle of radius `mean`, as deep as the length needs, pushed out
+/// where `body` (the least radius at an angle) is farther. A garment
+/// fuller than its cone (a circle skirt, two half circles) starts in the
+/// folds it falls into, its lengths along the pattern kept.
+fn fluted_section(mean: f32, length: f32, body: &dyn Fn(f32) -> f32) -> Section {
+    let body: [f32; SECTION_SAMPLES] = std::array::from_fn(|i| body(i as f32 * SECTION_STEP));
+    let at = |depth: f32| {
+        Section::new(std::array::from_fn(|i| {
+            let wave = (FLUTES * i as f32 * SECTION_STEP).cos();
+            (mean + depth * wave).max(body[i])
+        }))
+    };
+    let depth = largest(|d| at(d).perimeter() <= length, 0.0, mean);
+    at(depth)
 }
 
 /// The section of a garment's start surface around the legs, alone, at
@@ -2222,6 +2428,11 @@ pub fn build(
             }
         }
         let top = mesh.vertices.iter().fold(f64::MIN, |m, v| m.max(v.y));
+        let flare = if place.around == Around::Body {
+            flare(&boundary, &starts, place.centre_x_mm)
+        } else {
+            None
+        };
         laid.push(Laid {
             panel: *panel_id,
             layer: worn.iter().position(|g| *g == panel.garment).unwrap_or(0),
@@ -2233,13 +2444,15 @@ pub fn build(
             quilted,
             puff,
             top,
+            flare,
         });
     }
+    let cones = cones(&laid);
     // A garment's circumference at a height around the body or a leg: all
     // its panels wrapped around it side by side.
     let around = |layer: usize, kind: Around, y: f32| {
         laid.iter()
-            .filter(|l| l.layer == layer && l.place.around == kind)
+            .filter(|l| l.layer == layer && l.place.around == kind && l.flare.is_none())
             .map(|l| l.width_below(l.place.top_cm as f32 / 100.0 - y))
             .sum::<f32>()
     };
@@ -2291,12 +2504,12 @@ pub fn build(
                 .map(|l| l.place.top_cm as f32 / 100.0)
                 .fold(f32::MAX, f32::min)
         };
-        for (l, start) in laid.iter().zip(&mut starts) {
+        for ((l, start), cone) in laid.iter().zip(&mut starts).zip(&cones) {
             if l.layer != layer {
                 continue;
             }
             *start = match l.place.around {
-                Around::Body => wrap_body(l, &under, &|y| around(layer, Around::Body, y)),
+                Around::Body => wrap_body(l, &under, &|y| around(layer, Around::Body, y), *cone),
                 Around::LeftArm => wrap_arm(l, &under, 1.0),
                 Around::RightArm => wrap_arm(l, &under, -1.0),
                 Around::LeftLeg => wrap_leg(

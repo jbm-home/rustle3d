@@ -446,6 +446,13 @@ after 4 s; the skirt still holds at the waist.
   ends it pushed out, and a particle's pushes from its ~6 edges are
   averaged (constraint averaging [7] §4.2), not summed. Settled cloth now
   moves ≈ 1 mm/s; a template test checks the T-shirt comes to rest.
+- **The floor** (`y = 0`) keeps particles their thickness above it.
+  Cloth under it when a substep begins comes up onto it without the
+  speed of the push (pre-stabilisation [7], as for a moving body below):
+  a flounce laid out 0.5 m under the floor was put back in one substep,
+  about 1000 m/s, and threw its dress up at 170 m/s, seams closed, 70 to
+  167 m in 4 s (M56). Falling onto the floor is unchanged. CPU and GPU
+  (`cloth_under_the_floor_comes_up_without_flying`).
 - **Friction** against the body is Coulomb friction in positions [7]: the
   sliding of a contact in a substep is cancelled up to μ_b × the depth the
   particle was pushed out (its normal force), so cloth holds where it
@@ -638,6 +645,42 @@ shook it partly loose.
   starts looser than the templates' and a slight inward dip remains at
   the centre-back hem. Placing each piece by its seamed edges in general
   is left for later.
+
+Flared pieces (M56, spec 45). A circle skirt's sector and a circular
+flounce are cones laid flat. On the cylinder above, a ring sector hung
+its arc's ends as far below its middle as the arc sags (57 cm on a
+GarmentCode flounce 3 m long, under the floor) and its width across the
+arc's hollow went around the body (a ring 2.4 m in radius, seams 4 m
+apart); a half circle skirt, whose sides are horizontal, started its
+waist as a smile, side seams 15 cm open. Now a piece around the body
+whose edge is an arc bulging down (its samples within 1 % of the circle
+fitted to them [28]), the whole piece outside the circle, the edges on
+it covering 90 % of the piece's angle about its centre (`FLARE_COVER`),
+that angle's middle within 15° of straight down (`FLARE_TILT`) and
+spanning at least 45° (`FLARE_MIN_SWEEP`; no template comes near),
+starts on its cone. Without the last two, the half bodices of 70 of the
+corpus's 100 patterns passed: a round neckline is such an arc, the
+bodice outside it from straight down to the shoulder across, a quarter
+of a cape, but it hangs from its shoulders: it stays on the cylinder.
+There the arc is at the placement height, a point at
+distance `ρ` from the centre `(ρ − R)·cos α` lower and `ρ·sin α` out,
+its angle about the centre kept as arc length `ρ·φ`. The flared pieces
+of a garment whose tops are within 5 cm share a turn: `sin α` is their
+summed sweep over 2π, at most 1. Laid flat (`sin α = 1`, two half
+circles) at the waist the ring cut through the hands of the standing
+body and its hem caught on one; the cone opens 30° at most
+(`FLARE_MAX_SIN` = 0.5) and past it each row is a section of 8 waves
+(`FLUTES`) about the 30° cone, as deep as its length needs, pushed out
+where the body is wider (`fluted_section`): the skirt starts in the
+folds it falls into, lengths along the pattern kept. Flared pieces leave
+the garment's circumference to the others and do not go over to the
+section around the legs. On the corpus (M51, 100 patterns, 5 s each),
+22 patterns have flared pieces (flared skirts, flounces, a curved
+waistband, flat collars); against the same code without M56, no dress
+is thrown up any more (2 before), 21 patterns are clean (19), 41 slide
+(42), 41 are not settled (46), 50 keep a seam open over 10 mm (50); 65
+of the 78 others drape bit for bit as before, the rest (mostly garments
+that slid to the floor) change by the floor's pre-stabilisation.
 
 Sleeves and trouser legs (M18). Around an arm a panel starts as a closed
 tube at its own width / 2π, and the collisions push it out where the arm
@@ -1129,5 +1172,6 @@ positions alone, so the CPU and GPU results read alike:
 25. K.-J. Choi, H.-S. Ko. *Stable but Responsive Cloth.* SIGGRAPH 2002 (post-buckling response: cloth under compression buckles at a small force).
 26. L. Kavan, S. Collins, J. Žára, C. O'Sullivan. *Geometric Skinning with Approximate Dual Quaternion Blending.* ACM Transactions on Graphics 27(4), 2008.
 27. Y. Mori, T. Igarashi. *Plushie: An Interactive Design System for Plush Toys.* SIGGRAPH 2007 (a sewn cloth surface inflated by an inner pressure).
+28. I. Kåsa. *A Circle Fitting Procedure and its Error Analysis.* IEEE Transactions on Instrumentation and Measurement 25(1), 1976.
 
 Reading order for contributors: [1] → [2] → [3] → [4] → [5] → [7] → [8] → [6].

@@ -752,6 +752,11 @@ fn collide(@builtin(global_invocation_id) id: vec3u) {
     if scene.contact.z > 0.5 && p.y < d.y {
         depth = d.y - p.y;
         p.y = d.y;
+        // Pre-stabilisation, as on the CPU: cloth under the floor when the
+        // substep began comes up without the speed of the push.
+        if p.y > prev[i].y {
+            prev[i] = vec4f(prev[i].x, p.y, prev[i].z, 0.0);
+        }
         normal = vec3f(0.0, 1.0, 0.0);
         carried = vec3f(0.0);
         touching = true;

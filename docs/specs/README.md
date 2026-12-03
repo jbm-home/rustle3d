@@ -54,3 +54,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 42 | [Untangling the drape](42-untangling.md) | M50 |
 | 43 | [GarmentCode patterns and the drape robustness corpus](43-garmentcode-corpus.md) | M51 |
 | 44 | [Project versions](44-project-versions.md) | M53 |
+| 45 | [Flared pieces start as cones](45-flared-starts.md) | M56 |

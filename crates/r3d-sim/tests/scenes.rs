@@ -23,6 +23,11 @@ fn cloth_lands_on_the_ground() {
 }
 
 #[test]
+fn cloth_under_the_floor_comes_up_without_flying() {
+    reference::cloth_under_the_floor_comes_up_without_flying(&cpu);
+}
+
+#[test]
 fn cloth_drapes_over_a_sphere_without_going_through() {
     reference::cloth_drapes_over_a_sphere_without_going_through(&cpu);
 }

@@ -141,6 +141,25 @@ pub fn cloth_lands_on_the_ground(make: Make) {
     assert!(s.stats().max_speed < 0.2, "{:?}", s.stats());
 }
 
+/// A piece laid out under the floor (a flounce longer than the body is
+/// tall) comes up onto it without the speed of the push: pushed up 0.3 m
+/// in a substep, it left at hundreds of metres a second.
+pub fn cloth_under_the_floor_comes_up_without_flying(make: Make) {
+    let mut scene = sheet(0.4, 0.4, 15, Vec2::Y, |r| Vec3::new(r.x, -0.3, r.y));
+    scene.ground = true;
+    // The first frame moves it 0.3 m; the second shows its speed.
+    let s = run(make, scene, 2.0 / 60.0);
+    let thickness = FabricPreset::Cotton.params().thickness;
+    assert!(
+        min_y(&*s) >= thickness * 0.99,
+        "under the floor: {}",
+        min_y(&*s)
+    );
+    let top = s.positions().iter().map(|p| p.y).fold(f32::MIN, f32::max);
+    assert!(top < 0.02, "thrown up to {top}");
+    assert!(s.stats().max_speed < 1.0, "{:?}", s.stats());
+}
+
 pub fn cloth_drapes_over_a_sphere_without_going_through(make: Make) {
     let center = Vec3::new(0.25, 0.4, 0.25);
     let radius = 0.15;

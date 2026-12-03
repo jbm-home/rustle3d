@@ -325,6 +325,15 @@ impl CpuSolver {
                 if ground && x.y < *thickness {
                     let depth = *thickness - x.y;
                     x.y = *thickness;
+                    // Pre-stabilisation, as for the body: cloth that was
+                    // under the floor when the substep began (a long piece
+                    // laid out below it) comes up without the speed of
+                    // the push; pushed up 0.5 m in a substep, a dress
+                    // flew off at 170 m/s. Falling onto the floor is
+                    // unchanged.
+                    if x.y > prev.y {
+                        prev.y = x.y;
+                    }
                     contact = Some((Vec3::Y, depth, Vec3::ZERO));
                 }
                 if let Some((n, depth, carried)) = contact {
