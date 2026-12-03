@@ -369,6 +369,21 @@ after 4 s; the skirt still holds at the waist.
   off the forearm and joggers slid 5 cm down. A cantilever strip showed
   the bending model is not too soft (at 25 mm spacing it droops less
   than beam theory says).
+  Also tried and dropped (2026-12-03): a start pose closer to isometric.
+  `wrap_body` takes the body's reach per 10° bin (`ANGLE_BINS`, piecewise
+  constant around) and each row's own radius independently, so where
+  either jumps, edges start stretched: on the hoodie, hood p90 +93 %,
+  max ×3.1; back max ×4.2 under the buttocks; sleeves ×2.5 at the elbow
+  (`wrap_arm`, untouched). The prototype smoothed both: around, the reach
+  became the max over bins of `r_j − k·r_j·(angular distance − bin/2)`
+  (k = 0.5 per radian); downwards, a row's reach and its own radius
+  became the max over the rows below it within the panel of their value
+  minus 0.3 per metre of drop (only for a single garment, not over
+  several). Hood p90 fell to +5 %, back max to ×0.9, the crossings at the
+  first frame from 712 to 378 (CPU). But the drapes at 300 frames looked
+  no better (back views, three backends, five other garments), and every
+  start pose changes, which flips the bit-sensitive drape tests. Worth
+  reopening if garments start tangled at the first frame.
 - Simulated time is decoupled from wall time. If a frame is late, we drop
   simulated time rather than take larger steps.
 
