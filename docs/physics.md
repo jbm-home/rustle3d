@@ -123,6 +123,29 @@ correction let the momentum build: a 3 cm gap shut in one frame at
   never repel (self-collision would keep a front band 2 cm off the one
   under it). Closures join the cloth graph for self-collision as seams
   do (neighbours excluded, closed pairs pushed as one).
+- Known defect (2026-12-04): on a shirt the lower front can show
+  through the upper one below the last button, in a point (the default
+  shirt since at least 26.12.1; the collection's tartan shirt, blouse
+  and shirt dress flip between clean and not as the mesh changes). The
+  fronts start lapped, buttons on their holes; in the first frame the
+  seams snap shut (§4), the shirt rises about 15 cm and the fronts tear
+  several centimetres apart between the buttons; they close again
+  through each other inside the 8 cm patches, and the lowest button
+  sits 10 % of the length above the hem, so the hem's corners are in
+  them and end in either order. The fronts' start offsets (30 and
+  38 mm) differ by less than the 2 cm contact distance.
+  Tried and dropped: patches of 4.5 cm (the bands gape between the
+  buttons); excluding only pairs whose distance through the button is
+  under 12 cm (the default shirt clean, the tartan shirt still crossed
+  on the GPU); the upper front started 55 mm out (mixed); the bands
+  kept in order as layers (the contacts between garments, §5, between
+  the cloth around a buttonhole and around its button, with and
+  without `LAYER_SKIN`; a local stash): right where the bands stay
+  lapped, but cloth already through at a free edge cannot be brought
+  back, and held there it ruffled a boxy shirt's placket; no net gain
+  over six buttoned garments on CPU, DX12 and Vulkan. The cause is the
+  first frame's tear: M61 starts the pieces apart and sews them in
+  stages, and takes this shirt into its gate.
 - On the GPU, closures are coloured like seams, one dispatch per colour
   after the seams.
 - Checked on both backends (`buttons_hold_two_bands_together`): two

@@ -227,7 +227,9 @@ Proposed 2026-12-04 by the maintainer, after a look at FashionCraft
   seam are ignored near that seam, so contacts no longer hold seams
   open. A spec first, with spec 39's go/no-go gate again: no crossing
   after sewing on the T-shirt and the hoodie (M59's measure, and on the
-  corpus), seams closed, and the cost measured on the GPU against
+  corpus), the default shirt's fronts lapped in order down to the hem
+  (today the lower one shows through below the last button), seams
+  closed, and the cost measured on the GPU against
   today's drape. FashionCraft starts its drapes this way; we
   reimplement from the paper, no code taken. Its own notes say its
   drapes stay slow and restless on dense garments, with exact contacts
@@ -301,8 +303,13 @@ back through the CPU every frame.
   the daisy blouse and the long shirt dress (open, off the shoulders),
   the tartan shirt (a sleeve thrown up, particles ejected) and the
   cropped hoodie (twisted) drape badly, while their photos of
-  2026-12-01 were clean: likely a regression of the drape's start
-  (M56, M57, seams shut at once), to bisect first. The wide pleated
+  2026-12-01 were clean. Bisected 2026-12-04: no single commit; the
+  buttoned tops flip between clean and not from a0cd694 on (a new
+  mesh), and the default shirt's lower front already showed through
+  the upper one below the last button at 26.12.1. Cause: the first
+  frame's seams tear the fronts apart between the buttons, and they
+  close again through each other (docs/physics.md, "Closures"); fixes
+  tried there gave no net gain, M61 takes it up. The wide pleated
   trousers fall (M58). The 8 patterns whose pieces were deleted or
   added before ranks (schema v32) are still not drafted again for
   another body. Seven good ones are in the online library (M60).
