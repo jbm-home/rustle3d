@@ -12,10 +12,11 @@ pattern files of spec 41.
 
 ## Status
 
-Built (M60, 2026-12-04): `library.online`, `library.download`,
-`cargo xtask online-library`, the Online tab. Not yet published: the
-catalogue (the Robe Asym first) goes on the site with the maintainer's
-go-ahead.
+Done (M60, 2026-12-04, released in v26.12.4): `library.online`,
+`library.download`, `cargo xtask online-library`, the Online tab. The
+catalogue is on the site (the website repo's `site/public/library/v1/`,
+checked before every site build): the Robe Asym and seven patterns of the
+night collection.
 
 ## User story
 
