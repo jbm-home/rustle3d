@@ -255,6 +255,18 @@ back through the CPU every frame.
 
 ## Open points of closed milestones
 
+- **The night collection on today's drape (2026-12-04)**: of the 26
+  patterns made with 26.12.1 (`Documents/Rustle3D-Collection`), drapes
+  of 5 s with the current app: the striped Bermuda (a leg rolled up),
+  the daisy blouse and the long shirt dress (open, off the shoulders),
+  the tartan shirt (a sleeve thrown up, particles ejected) and the
+  cropped hoodie (twisted) drape badly, while their photos of
+  2026-12-01 were clean: likely a regression of the drape's start
+  (M56, M57, seams shut at once), to bisect first. The wide pleated
+  trousers fall (M58). The 8 patterns whose pieces were deleted or
+  added before ranks (schema v32) are still not drafted again for
+  another body. Seven good ones are in the online library (M60).
+
 As noted when each milestone closed; recheck before taking one up.
 
 - **Drape robustness corpus (M51)**: first run, 2026-12-02, 100
