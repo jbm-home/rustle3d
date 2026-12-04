@@ -729,25 +729,46 @@ class LEn extends L {
   String get disconnectAgent => 'Disconnect the agent';
 
   @override
-  String get exportSvg => 'Pattern, SVG at 1:1';
+  String get exportSvg => 'SVG at 1:1';
 
   @override
-  String get exportPdfA4 => 'Pattern, PDF on A4 pages';
+  String get exportSectionShare => 'SHARE THE PATTERN';
 
   @override
-  String get exportPdfSingle => 'Pattern, PDF on one page';
+  String get exportSectionPattern => 'PRINT OR CUT';
 
   @override
-  String get exportGlb => 'Garment in 3D, glTF (.glb)';
+  String get exportSection3d => 'GARMENT IN 3D';
 
   @override
-  String get exportGlbAvatar => 'Garment and body in 3D, glTF (.glb)';
+  String get exportSectionProduction => 'PRODUCTION';
 
   @override
-  String get exportObj => 'Garment in 3D, OBJ';
+  String get exportPatternFile => 'Rustle3D pattern (.r3dp)…';
 
   @override
-  String get exportDxf => 'Pattern, DXF-AAMA (pattern software)';
+  String get exportPatternFileTitle => 'Export as a Rustle3D pattern';
+
+  @override
+  String get exportPatternFileGarment => 'Garment';
+
+  @override
+  String get exportPdfA4 => 'PDF on A4 pages';
+
+  @override
+  String get exportPdfSingle => 'PDF on one page';
+
+  @override
+  String get exportGlb => 'glTF (.glb)';
+
+  @override
+  String get exportGlbAvatar => 'glTF with the body (.glb)';
+
+  @override
+  String get exportObj => 'OBJ';
+
+  @override
+  String get exportDxf => 'DXF-AAMA (pattern software)';
 
   @override
   String exported(String file) {
@@ -3443,7 +3464,7 @@ class LEn extends L {
   String get errNoImportedBody => 'The avatar has no imported body.';
 
   @override
-  String get exportGame => 'Garment for a game engine (glTF)…';
+  String get exportGame => 'For a game engine (glTF)…';
 
   @override
   String get gameTitle => 'Export for a game engine';

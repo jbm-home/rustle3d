@@ -198,67 +198,18 @@ impl PatternLibrary {
         replace: bool,
     ) -> Result<LibraryPattern, WorkspaceError> {
         let name = name.trim();
-        if name.is_empty() {
-            return Err(CommandError::invalid("name", Invalid::Empty).into());
-        }
-        let g = project
-            .garments()
-            .get(&garment)
-            .ok_or_else(|| CommandError::not_found(garment))?;
-        if !project.panels().values().any(|p| p.garment == garment) {
-            return Err(CommandError::invalid("garment", Invalid::Empty).into());
-        }
         let existing = self.get(name).ok();
         if existing.is_some() && !replace {
             return Err(WorkspaceError::InLibrary {
                 name: name.to_owned(),
             });
         }
-        // The garment alone.
-        let mut s = Session::new(project.clone());
-        let others: Vec<GarmentId> = project
-            .garments()
-            .keys()
-            .copied()
-            .filter(|id| *id != garment)
-            .collect();
-        for other in others {
-            s.execute(&Command::GarmentRemove(GarmentRemove {
-                garment: other,
-                confirm: true,
-            }))?;
-        }
-        s.run_step(&Step::from_value(
-            json!({"type": "project.rename", "name": name}),
-        )?)?;
-
         fs::create_dir_all(&self.dir).map_err(|e| write_err(&self.dir, e))?;
         // Written aside, then put in place: a failed save leaves the
         // library as it was.
         let tmp = self.dir.join(format!(".saving-{}.tmp", std::process::id()));
         let _ = fs::remove_dir_all(&tmp);
-        let written = (|| {
-            project_dir::create(&tmp, s.project())?;
-            for file in g.image_files() {
-                let from = project_dir.join(file);
-                let to = tmp.join(file);
-                if let Some(parent) = to.parent() {
-                    fs::create_dir_all(parent).map_err(|e| write_err(parent, e))?;
-                }
-                fs::copy(&from, &to).map_err(|e| WorkspaceError::Read {
-                    path: from.display().to_string(),
-                    detail: e.to_string(),
-                })?;
-            }
-            let meta = serde_json::to_vec_pretty(&Meta { kind, online: None }).map_err(|e| {
-                FileError::Json {
-                    detail: e.to_string(),
-                }
-            })?;
-            fs::write(tmp.join(META_FILE), meta).map_err(|e| write_err(&tmp, e))?;
-            Ok::<(), WorkspaceError>(())
-        })();
-        if let Err(e) = written {
+        if let Err(e) = write_pattern(&tmp, project_dir, project, garment, name, kind) {
             let _ = fs::remove_dir_all(&tmp);
             return Err(e);
         }
@@ -367,6 +318,65 @@ impl PatternLibrary {
         let dir = projects::rename(&dir, &free)?;
         Self::read(&dir).ok_or(WorkspaceError::NotInLibrary { name: free })
     }
+}
+
+/// Write `garment` of `project` (whose folder is `project_dir`) as a
+/// library pattern folder `dest` named `name`, of kind `kind`: the garment
+/// alone, with the project's body, size range and variables, and the
+/// images its print and relief use.
+pub fn write_pattern(
+    dest: &Path,
+    project_dir: &Path,
+    project: &Project,
+    garment: GarmentId,
+    name: &str,
+    kind: PatternKind,
+) -> Result<(), WorkspaceError> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(CommandError::invalid("name", Invalid::Empty).into());
+    }
+    let g = project
+        .garments()
+        .get(&garment)
+        .ok_or_else(|| CommandError::not_found(garment))?;
+    if !project.panels().values().any(|p| p.garment == garment) {
+        return Err(CommandError::invalid("garment", Invalid::Empty).into());
+    }
+    // The garment alone.
+    let mut s = Session::new(project.clone());
+    let others: Vec<GarmentId> = project
+        .garments()
+        .keys()
+        .copied()
+        .filter(|id| *id != garment)
+        .collect();
+    for other in others {
+        s.execute(&Command::GarmentRemove(GarmentRemove {
+            garment: other,
+            confirm: true,
+        }))?;
+    }
+    s.run_step(&Step::from_value(
+        json!({"type": "project.rename", "name": name}),
+    )?)?;
+    project_dir::create(dest, s.project())?;
+    for file in g.image_files() {
+        let from = project_dir.join(file);
+        let to = dest.join(file);
+        if let Some(parent) = to.parent() {
+            fs::create_dir_all(parent).map_err(|e| write_err(parent, e))?;
+        }
+        fs::copy(&from, &to).map_err(|e| WorkspaceError::Read {
+            path: from.display().to_string(),
+            detail: e.to_string(),
+        })?;
+    }
+    let meta =
+        serde_json::to_vec_pretty(&Meta { kind, online: None }).map_err(|e| FileError::Json {
+            detail: e.to_string(),
+        })?;
+    fs::write(dest.join(META_FILE), meta).map_err(|e| write_err(dest, e))
 }
 
 /// The user's library folder when none is given: the desktop app's
@@ -580,26 +590,80 @@ impl ActionSpec for LibraryExport {
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let library = ws.patterns()?;
         let pattern = library.get(&self.name)?;
-        let path = match &self.path {
-            Some(p) => p.clone(),
-            None => {
-                let folder = projects::free_path(Path::new(""), &pattern.name);
-                let stem = folder.file_stem().map(|s| s.to_string_lossy().into_owned());
-                format!(
-                    "exports/{}.{}",
-                    stem.unwrap_or_else(|| "pattern".into()),
-                    pattern_file::EXTENSION
-                )
-            }
-        };
-        let ours = Path::new(&path)
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case(pattern_file::EXTENSION));
-        if !ours {
-            return Err(CommandError::invalid("path", Invalid::Format).into());
-        }
+        let path = pattern_file_path(self.path.as_deref(), &pattern.name)?;
         let out = ws.confined(&path)?;
         library.export(&pattern.name, &out)?;
+        Ok(json!({ "path": path }))
+    }
+}
+
+/// `path`, or `exports/<name>.r3dp`; refused unless it ends in `.r3dp`.
+fn pattern_file_path(path: Option<&str>, name: &str) -> Result<String, WorkspaceError> {
+    let path = match path {
+        Some(p) => p.to_owned(),
+        None => {
+            let folder = projects::free_path(Path::new(""), name);
+            let stem = folder.file_stem().map(|s| s.to_string_lossy().into_owned());
+            format!(
+                "exports/{}.{}",
+                stem.unwrap_or_else(|| "pattern".into()),
+                pattern_file::EXTENSION
+            )
+        }
+    };
+    let ours = Path::new(&path)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case(pattern_file::EXTENSION));
+    if !ours {
+        return Err(CommandError::invalid("path", Invalid::Format).into());
+    }
+    Ok(path)
+}
+
+/// Write a garment of the project as a pattern file (.r3dp, spec 41),
+/// without going through the library.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExportPatternFile {
+    pub garment: GarmentId,
+    /// The pattern's name; defaults to the garment's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// What it is, for those who list it.
+    #[serde(default)]
+    pub kind: PatternKind,
+    /// Output path relative to the project folder, ending in `.r3dp`.
+    /// Defaults to `exports/<name>.r3dp`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
+impl Described for ExportPatternFile {
+    const SUMMARY: &'static str = "Write a garment of the project as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it or sell it: the same file library.export writes once the garment is saved to the library (a manifest with name, kind, fabric, colour, sizes and yardage per size, a picture of the pieces, and the pattern), without adding it to the library. Kinds: tops, bottoms, dresses_and_skirts, accessories, children (default tops). Returns the written path, relative to the project folder.";
+}
+
+impl ActionSpec for ExportPatternFile {
+    fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
+        let project = ws.session().project();
+        let name = match &self.name {
+            Some(n) => n.clone(),
+            None => project
+                .garments()
+                .get(&self.garment)
+                .ok_or_else(|| CommandError::not_found(self.garment))?
+                .name
+                .clone(),
+        };
+        let path = pattern_file_path(self.path.as_deref(), &name)?;
+        let out = ws.confined(&path)?;
+        pattern_file::write_garment(
+            ws.dir(),
+            ws.session().project(),
+            self.garment,
+            &name,
+            self.kind,
+            &out,
+        )?;
         Ok(json!({ "path": path }))
     }
 }

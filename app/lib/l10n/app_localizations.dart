@@ -1330,43 +1330,85 @@ abstract class L {
   /// No description provided for @exportSvg.
   ///
   /// In en, this message translates to:
-  /// **'Pattern, SVG at 1:1'**
+  /// **'SVG at 1:1'**
   String get exportSvg;
+
+  /// No description provided for @exportSectionShare.
+  ///
+  /// In en, this message translates to:
+  /// **'SHARE THE PATTERN'**
+  String get exportSectionShare;
+
+  /// No description provided for @exportSectionPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'PRINT OR CUT'**
+  String get exportSectionPattern;
+
+  /// No description provided for @exportSection3d.
+  ///
+  /// In en, this message translates to:
+  /// **'GARMENT IN 3D'**
+  String get exportSection3d;
+
+  /// No description provided for @exportSectionProduction.
+  ///
+  /// In en, this message translates to:
+  /// **'PRODUCTION'**
+  String get exportSectionProduction;
+
+  /// No description provided for @exportPatternFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Rustle3D pattern (.r3dp)…'**
+  String get exportPatternFile;
+
+  /// No description provided for @exportPatternFileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as a Rustle3D pattern'**
+  String get exportPatternFileTitle;
+
+  /// No description provided for @exportPatternFileGarment.
+  ///
+  /// In en, this message translates to:
+  /// **'Garment'**
+  String get exportPatternFileGarment;
 
   /// No description provided for @exportPdfA4.
   ///
   /// In en, this message translates to:
-  /// **'Pattern, PDF on A4 pages'**
+  /// **'PDF on A4 pages'**
   String get exportPdfA4;
 
   /// No description provided for @exportPdfSingle.
   ///
   /// In en, this message translates to:
-  /// **'Pattern, PDF on one page'**
+  /// **'PDF on one page'**
   String get exportPdfSingle;
 
   /// No description provided for @exportGlb.
   ///
   /// In en, this message translates to:
-  /// **'Garment in 3D, glTF (.glb)'**
+  /// **'glTF (.glb)'**
   String get exportGlb;
 
   /// No description provided for @exportGlbAvatar.
   ///
   /// In en, this message translates to:
-  /// **'Garment and body in 3D, glTF (.glb)'**
+  /// **'glTF with the body (.glb)'**
   String get exportGlbAvatar;
 
   /// No description provided for @exportObj.
   ///
   /// In en, this message translates to:
-  /// **'Garment in 3D, OBJ'**
+  /// **'OBJ'**
   String get exportObj;
 
   /// No description provided for @exportDxf.
   ///
   /// In en, this message translates to:
-  /// **'Pattern, DXF-AAMA (pattern software)'**
+  /// **'DXF-AAMA (pattern software)'**
   String get exportDxf;
 
   /// No description provided for @exported.
@@ -5848,7 +5890,7 @@ abstract class L {
   /// No description provided for @exportGame.
   ///
   /// In en, this message translates to:
-  /// **'Garment for a game engine (glTF)…'**
+  /// **'For a game engine (glTF)…'**
   String get exportGame;
 
   /// No description provided for @gameTitle.

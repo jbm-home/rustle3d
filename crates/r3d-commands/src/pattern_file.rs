@@ -11,16 +11,17 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use r3d_core::project_dir::{self, PROJECT_FILE};
-use r3d_core::{Fabric, Project};
+use r3d_core::{Fabric, GarmentId, Project};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::commands::SizeChart;
-use crate::library::PatternKind;
+use crate::library::{self, PatternKind};
 use crate::production::{self, MarkerSpec};
 use crate::projects;
 use crate::workspace::WorkspaceError;
@@ -175,6 +176,30 @@ pub fn write(dir: &Path, kind: PatternKind, out: &Path) -> Result<(), WorkspaceE
     folder.add_to(&mut zip, PATTERN.trim_end_matches('/'), out)?;
     zip.finish().map_err(|e| write_err(&e))?;
     Ok(())
+}
+
+/// Write `garment` of `project` (whose folder is `project_dir`) as the
+/// pattern file `out`, named `name`, of kind `kind`: what saving it to the
+/// library and exporting it from there writes, without the library.
+pub fn write_garment(
+    project_dir: &Path,
+    project: &Project,
+    garment: GarmentId,
+    name: &str,
+    kind: PatternKind,
+    out: &Path,
+) -> Result<(), WorkspaceError> {
+    static MADE: AtomicU64 = AtomicU64::new(0);
+    let tmp = std::env::temp_dir().join(format!(
+        "r3d-pattern-{}-{}",
+        std::process::id(),
+        MADE.fetch_add(1, Ordering::Relaxed)
+    ));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let written = library::write_pattern(&tmp, project_dir, project, garment, name, kind)
+        .and_then(|()| write(&tmp, kind, out));
+    let _ = std::fs::remove_dir_all(&tmp);
+    written
 }
 
 /// Check the pattern file `archive` and unpack its pattern into a new

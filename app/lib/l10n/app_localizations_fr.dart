@@ -732,25 +732,46 @@ class LFr extends L {
   String get disconnectAgent => 'Déconnecter l’agent';
 
   @override
-  String get exportSvg => 'Patron, SVG à l’échelle 1';
+  String get exportSvg => 'SVG à l’échelle 1';
 
   @override
-  String get exportPdfA4 => 'Patron, PDF en pages A4';
+  String get exportSectionShare => 'PARTAGER LE PATRON';
 
   @override
-  String get exportPdfSingle => 'Patron, PDF sur une seule page';
+  String get exportSectionPattern => 'IMPRIMER OU DÉCOUPER';
 
   @override
-  String get exportGlb => 'Vêtement en 3D, glTF (.glb)';
+  String get exportSection3d => 'VÊTEMENT EN 3D';
 
   @override
-  String get exportGlbAvatar => 'Vêtement et corps en 3D, glTF (.glb)';
+  String get exportSectionProduction => 'PRODUCTION';
 
   @override
-  String get exportObj => 'Vêtement en 3D, OBJ';
+  String get exportPatternFile => 'Patron Rustle3D (.r3dp)…';
 
   @override
-  String get exportDxf => 'Patron, DXF-AAMA (logiciels de patronage)';
+  String get exportPatternFileTitle => 'Exporter en patron Rustle3D';
+
+  @override
+  String get exportPatternFileGarment => 'Vêtement';
+
+  @override
+  String get exportPdfA4 => 'PDF en pages A4';
+
+  @override
+  String get exportPdfSingle => 'PDF sur une seule page';
+
+  @override
+  String get exportGlb => 'glTF (.glb)';
+
+  @override
+  String get exportGlbAvatar => 'glTF avec le corps (.glb)';
+
+  @override
+  String get exportObj => 'OBJ';
+
+  @override
+  String get exportDxf => 'DXF-AAMA (logiciels de patronage)';
 
   @override
   String exported(String file) {
@@ -3472,7 +3493,7 @@ class LFr extends L {
   String get errNoImportedBody => 'L\'avatar n\'a pas de corps importé.';
 
   @override
-  String get exportGame => 'Vêtement pour moteur de jeu (glTF)…';
+  String get exportGame => 'Pour un moteur de jeu (glTF)…';
 
   @override
   String get gameTitle => 'Exporter pour un moteur de jeu';

@@ -2301,6 +2301,14 @@ class _ShellState extends State<Shell> {
     }
   }
 
+  /// A garment as a pattern file (`.r3dp`), to share or sell it.
+  Future<void> _exportPatternFile() async {
+    final garments = ((_summary['garments'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>();
+    final said = await exportPatternFile(context, widget.engine, garments);
+    if (said != null && mounted) _toast(said);
+  }
+
   /// The marker dialog: the pieces laid out on the fabric.
   Future<void> _openMarker() async {
     final indicators = _run({'type': 'production.indicators'});
@@ -2706,6 +2714,7 @@ class _ShellState extends State<Shell> {
                   'marker' => _openMarker(),
                   'techpack' => _exportTechpack(),
                   'game' => _openGameExport(),
+                  'pattern_file' => _exportPatternFile(),
                   _ => _openProjector(),
                 },
                 onImport: _importPattern,
@@ -3213,6 +3222,21 @@ class _ShellState extends State<Shell> {
   }
 }
 
+/// A section's title in a menu: not a choice.
+PopupMenuItem<T> _menuHeader<T>(BuildContext context, String title) =>
+    PopupMenuItem<T>(
+      enabled: false,
+      height: 28,
+      child: Text(
+        title,
+        style: ts(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: Tokens.of(context).textMuted,
+        ),
+      ),
+    );
+
 class _TopBar extends StatelessWidget {
   const _TopBar({
     super.key,
@@ -3391,31 +3415,53 @@ class _TopBar extends StatelessWidget {
                 }
               },
               itemBuilder: (_) => [
+                _menuHeader(context, l.exportSectionShare),
+                PopupMenuItem(
+                  height: 36,
+                  key: const Key('export-pattern_file'),
+                  value: (null, false, 'pattern_file'),
+                  child: Text(l.exportPatternFile),
+                ),
+                const PopupMenuDivider(),
+                _menuHeader(context, l.exportSectionPattern),
+                for (final (format, label) in [
+                  (ExportFormat.pdfA4, l.exportPdfA4),
+                  (ExportFormat.pdfSingle, l.exportPdfSingle),
+                  (ExportFormat.svg, l.exportSvg),
+                  (ExportFormat.dxf, l.exportDxf),
+                ])
+                  PopupMenuItem(
+                    height: 36,
+                    value: (format, false, ''),
+                    child: Text(label),
+                  ),
+                const PopupMenuDivider(),
+                _menuHeader(context, l.exportSection3d),
                 for (final (format, avatar, label) in [
-                  (ExportFormat.svg, false, l.exportSvg),
-                  (ExportFormat.pdfA4, false, l.exportPdfA4),
-                  (ExportFormat.pdfSingle, false, l.exportPdfSingle),
-                  (ExportFormat.dxf, false, l.exportDxf),
                   (ExportFormat.glb, false, l.exportGlb),
                   (ExportFormat.glb, true, l.exportGlbAvatar),
                   (ExportFormat.obj, false, l.exportObj),
                 ])
                   PopupMenuItem(
+                    height: 36,
                     value: (format, avatar, ''),
                     child: Text(label),
                   ),
                 PopupMenuItem(
+                  height: 36,
                   key: const Key('export-game'),
                   value: (null, false, 'game'),
                   child: Text(l.exportGame),
                 ),
                 const PopupMenuDivider(),
+                _menuHeader(context, l.exportSectionProduction),
                 for (final (what, label) in [
                   ('marker', l.exportMarker),
                   ('techpack', l.exportTechpack),
                   ('projector', l.exportProjector),
                 ])
                   PopupMenuItem(
+                    height: 36,
                     key: Key('export-$what'),
                     value: (null, false, what),
                     child: Text(label),

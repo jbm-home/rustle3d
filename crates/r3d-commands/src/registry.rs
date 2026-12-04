@@ -13,8 +13,8 @@ use crate::error::CommandError;
 use crate::fit::{FitLength, FitReport, FitTape};
 use crate::game::ExportGame;
 use crate::library::{
-    LibraryAdd, LibraryDelete, LibraryExport, LibraryImport, LibraryList, LibraryRename,
-    LibrarySave,
+    ExportPatternFile, LibraryAdd, LibraryDelete, LibraryExport, LibraryImport, LibraryList,
+    LibraryRename, LibrarySave,
 };
 use crate::online::{LibraryDownload, LibraryOnline};
 use crate::production::*;
@@ -283,6 +283,7 @@ action_registry! {
     "export.obj" => ExportObj,
     "export.game" => ExportGame,
     "export.dxf" => ExportDxf,
+    "export.pattern_file" => ExportPatternFile,
     "import.pattern" => ImportPattern,
     "import.measurements" => ImportMeasurements,
     "avatar.import" => AvatarImport,

@@ -1357,6 +1357,41 @@ impl Engine {
         self.long("export", |_| self.export_to(format, &path, avatar))
     }
 
+    /// Write `garment` as the pattern file (`.r3dp`, spec 41) at `path`,
+    /// named `name`, of kind `kind` (`tops`, `bottoms`,
+    /// `dresses_and_skirts`, `accessories`, `children`), without the
+    /// library.
+    pub fn export_pattern_file(
+        &self,
+        garment: String,
+        name: String,
+        kind: String,
+        path: String,
+    ) -> Result<(), ApiError> {
+        let id = garment
+            .parse::<r3d_core::GarmentId>()
+            .map_err(|_| ApiError::new("malformed", format!("not a garment: {garment}")))?;
+        let kind: r3d_commands::library::PatternKind =
+            serde_json::from_value(serde_json::json!(kind))
+                .map_err(|_| ApiError::new("malformed", format!("not a kind: {kind}")))?;
+        self.long("export", |_| {
+            // A copy: the marker of every size is laid out without the lock.
+            let (dir, project) = {
+                let ws = self.workspace()?;
+                (ws.dir().to_path_buf(), ws.session().project().clone())
+            };
+            r3d_commands::pattern_file::write_garment(
+                &dir,
+                &project,
+                id,
+                &name,
+                kind,
+                std::path::Path::new(&path),
+            )
+            .map_err(err)
+        })
+    }
+
     fn export_to(&self, format: ExportFormat, path: &str, avatar: bool) -> Result<(), ApiError> {
         use r3d_io::pdf::{Paper, print_drawing, to_pdf};
         let bytes = {

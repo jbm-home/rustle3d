@@ -8863,6 +8863,77 @@ Export all panels as DXF-AAMA (ASTM D6673, ASCII DXF in mm), for pattern and cut
 
 </details>
 
+### `export.pattern_file`
+
+Write a garment of the project as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it or sell it: the same file library.export writes once the garment is saved to the library (a manifest with name, kind, fabric, colour, sizes and yardage per size, a picture of the pieces, and the pattern), without adding it to the library. Kinds: tops, bottoms, dresses_and_skirts, accessories, children (default tops). Returns the written path, relative to the project folder.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "PatternKind": {
+      "description": "What a pattern is, to sort the library.",
+      "oneOf": [
+        {
+          "enum": [
+            "tops",
+            "bottoms",
+            "dresses_and_skirts",
+            "accessories"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "children",
+          "description": "Babies' and children's clothes.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Write a garment of the project as a pattern file (.r3dp, spec 41),\nwithout going through the library.",
+  "properties": {
+    "garment": {
+      "$ref": "#/$defs/GarmentId"
+    },
+    "kind": {
+      "$ref": "#/$defs/PatternKind",
+      "default": "tops",
+      "description": "What it is, for those who list it."
+    },
+    "name": {
+      "description": "The pattern's name; defaults to the garment's.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "path": {
+      "description": "Output path relative to the project folder, ending in `.r3dp`.\nDefaults to `exports/<name>.r3dp`.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "garment"
+  ],
+  "title": "ExportPatternFile",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `import.pattern`
 
 Import the pieces of a pattern drawn elsewhere, from a DXF-AAMA (or plain DXF), SVG or PDF file inside the project folder: outlines (curves fitted back to editable edges), seam allowances, notches, grainlines, internal lines and names. A tiled PDF's pages are put back together. One undo step (`pattern.import`). Returns the new panels, what was left out, and the scale: `file`, `given` or `assumed` (check the size when assumed). A Seamly2D (.sm2d) or Valentina (.val) pattern is drafted with its measurement file (the one it names, next to it, or `measurements`) and becomes a garment that can be drafted again for other bodies and sizes (`pattern.import_parametric`); it returns the garment and panels, the pieces left out and the drafting steps not supported.

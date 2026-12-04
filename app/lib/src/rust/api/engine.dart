@@ -189,6 +189,17 @@ abstract class Engine implements RustOpaqueInterface {
     required bool pdf,
   });
 
+  /// Write `garment` as the pattern file (`.r3dp`, spec 41) at `path`,
+  /// named `name`, of kind `kind` (`tops`, `bottoms`,
+  /// `dresses_and_skirts`, `accessories`, `children`), without the
+  /// library.
+  Future<void> exportPatternFile({
+    required String garment,
+    required String name,
+    required String kind,
+    required String path,
+  });
+
   /// Write the tech pack (PDF, spec 23) to `path`, a file the user chose
   /// (anywhere): the garment's front and back as the 3D view shows it
   /// now (the running drape, or where it starts), then colourways, bill

@@ -73,8 +73,13 @@ absolute path, no `..`, no link; spec 06's limits once unpacked.
 ### Writing one
 
 The library's **⋯ › Export** on a pattern writes it (`library.export`;
-default `exports/<name>.r3dp`). A garment of a project goes through the
-library: **Save to library**, then export. Its marker takes a few
+default `exports/<name>.r3dp`). A garment of the open project writes it
+directly (2026-12-04, maintainer's request: the export was hard to
+find): **Export › Rustle3D pattern (.r3dp)…**, first in the Export
+menu, asks for the garment, a name and a kind (`export.pattern_file`),
+the same file as saving it to the library and exporting it from there,
+the library untouched. The Export menu is sorted into four groups:
+share the pattern, print or cut, garment in 3D, production. Its marker takes a few
 milliseconds a size (0.06 s for the jeans in eight sizes).
 
 The pattern's PDF, DXF-AAMA and photos stay the exports they are

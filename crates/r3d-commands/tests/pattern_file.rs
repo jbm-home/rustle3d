@@ -282,3 +282,37 @@ fn anything_else_is_refused_and_nothing_added() {
     assert_eq!(folders, 1);
     assert!(!dir.path().join("evil.txt").exists());
 }
+
+#[test]
+fn a_garment_exports_as_a_pattern_file_without_the_library() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut ws = Workspace::create(&dir.path().join("P.r3d"), "P").unwrap();
+    ws.set_library(Some(dir.path().join("library")));
+    run(
+        &mut ws,
+        json!({"type": "template.apply", "template": "a_line_skirt"}),
+    );
+    let id = *ws.session().project().garments().keys().next().unwrap();
+    let garment = serde_json::to_value(id).unwrap();
+    let out = run(
+        &mut ws,
+        json!({"type": "export.pattern_file", "garment": garment, "kind": "dresses_and_skirts"}),
+    );
+    let path = out["path"].as_str().unwrap().to_owned();
+    assert!(path.starts_with("exports/") && path.ends_with(".r3dp"));
+    let file = ws.dir().join(&path);
+    let manifest: Value = serde_json::from_slice(&entry(&file, "manifest.json")).unwrap();
+    assert_eq!(manifest["kind"], "dresses_and_skirts");
+    assert_eq!(manifest["template"], "a_line_skirt");
+    // The library is not touched, and reads the file back.
+    assert!(!dir.path().join("library/patterns").exists());
+    let added = run(&mut ws, json!({"type": "library.import", "path": path}));
+    assert_eq!(added["name"], manifest["name"]);
+    // Only .r3dp.
+    let e = step(
+        &mut ws,
+        json!({"type": "export.pattern_file", "garment": garment, "path": "exports/x.zip"}),
+    )
+    .unwrap_err();
+    assert_eq!(code(e), "invalid.format");
+}

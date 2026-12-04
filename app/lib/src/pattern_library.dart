@@ -685,12 +685,16 @@ Future<String?> saveToLibrary(
   Engine engine,
   Map<String, dynamic> garment,
 ) async {
-  final picked = await showDialog<(String, String)>(
+  final picked = await showDialog<(String, String, String)>(
     context: context,
-    builder: (_) => _SaveDialog(initial: garment['name'] as String? ?? ''),
+    builder: (_) => _SaveDialog(
+      title: context.l.librarySaveTitle,
+      action: context.l.save,
+      garments: [garment],
+    ),
   );
   if (picked == null || !context.mounted) return null;
-  final (name, kind) = picked;
+  final (_, name, kind) = picked;
   Map<String, Object?> step(bool replace) => {
     'type': 'library.save',
     'garment': garment['id'],
@@ -729,18 +733,73 @@ Future<String?> saveToLibrary(
   return context.mounted ? context.l.librarySaved(name) : null;
 }
 
-/// A name and a kind for a garment saved to the library.
-class _SaveDialog extends StatefulWidget {
-  const _SaveDialog({required this.initial});
+/// Write a garment of the project as a pattern file (`.r3dp`), to share
+/// or sell it: which garment (among [garments], as `project.summary`
+/// lists them), its name and kind, then where. Returns a message to show,
+/// if any.
+Future<String?> exportPatternFile(
+  BuildContext context,
+  Engine engine,
+  List<Map<String, dynamic>> garments,
+) async {
+  final l = context.l;
+  if (garments.isEmpty) return l.errPreviewNoPieces;
+  final picked = await showDialog<(String, String, String)>(
+    context: context,
+    builder: (_) => _SaveDialog(
+      title: l.exportPatternFileTitle,
+      action: l.export,
+      garments: garments,
+    ),
+  );
+  if (picked == null || !context.mounted) return null;
+  final (garment, name, kind) = picked;
+  final to = await getSaveLocation(
+    suggestedName: '$name.r3dp',
+    acceptedTypeGroups: [
+      XTypeGroup(label: l.libraryPatternFiles, extensions: const ['r3dp']),
+    ],
+  );
+  if (to == null || !context.mounted) return null;
+  try {
+    await engine.exportPatternFile(
+      garment: garment,
+      name: name,
+      kind: kind,
+      path: to.path,
+    );
+  } on ApiError catch (e) {
+    return context.mounted ? context.error(e) : null;
+  }
+  return context.mounted
+      ? context.l.exported(to.path.split(RegExp(r'[/\\]')).last)
+      : null;
+}
 
-  final String initial;
+/// A garment (when there are several), a name and a kind: to save it to
+/// the library or export it as a pattern file.
+class _SaveDialog extends StatefulWidget {
+  const _SaveDialog({
+    required this.title,
+    required this.action,
+    required this.garments,
+  });
+
+  final String title;
+  final String action;
+
+  /// The garments to choose from, as `project.summary` lists them.
+  final List<Map<String, dynamic>> garments;
 
   @override
   State<_SaveDialog> createState() => _SaveDialogState();
 }
 
 class _SaveDialogState extends State<_SaveDialog> {
-  late final _name = TextEditingController(text: widget.initial);
+  late String _garment = widget.garments.first['id'] as String;
+  late final _name = TextEditingController(
+    text: widget.garments.first['name'] as String? ?? '',
+  );
   String _kind = _kinds.first;
 
   @override
@@ -749,19 +808,44 @@ class _SaveDialogState extends State<_SaveDialog> {
     super.dispose();
   }
 
-  void _done() => Navigator.pop(context, (_name.text.trim(), _kind));
+  void _done() => Navigator.pop(context, (_garment, _name.text.trim(), _kind));
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     return AlertDialog(
-      title: Text(l.librarySaveTitle),
+      title: Text(widget.title),
       content: SizedBox(
         width: 360,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.garments.length > 1) ...[
+              DropdownButtonFormField<String>(
+                key: const ValueKey('librarySaveGarment'),
+                initialValue: _garment,
+                decoration: InputDecoration(
+                  labelText: l.exportPatternFileGarment,
+                ),
+                items: [
+                  for (final g in widget.garments)
+                    DropdownMenuItem(
+                      value: g['id'] as String,
+                      child: Text(g['name'] as String? ?? ''),
+                    ),
+                ],
+                onChanged: (id) => setState(() {
+                  if (id == null) return;
+                  _garment = id;
+                  _name.text =
+                      widget.garments.firstWhere((g) => g['id'] == id)['name']
+                          as String? ??
+                      '';
+                }),
+              ),
+              const SizedBox(height: Space.m),
+            ],
             TextField(
               key: const ValueKey('librarySaveName'),
               controller: _name,
@@ -791,7 +875,7 @@ class _SaveDialogState extends State<_SaveDialog> {
         FilledButton(
           key: const ValueKey('librarySaveDone'),
           onPressed: _done,
-          child: Text(l.save),
+          child: Text(widget.action),
         ),
       ],
     );
