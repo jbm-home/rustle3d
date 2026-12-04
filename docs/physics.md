@@ -694,7 +694,38 @@ arm in a few frames and caught a fold on one arm. The reach (the
 farthest arm point from an axis not quite centred) overstates the arm.
 The forearm's axis now aims from the elbow at the middle of the wrist,
 the thinnest part of the forearm: the principal axis of the short band
-below the elbow was off by tens of degrees. Around a leg (`left_leg`, `right_leg`) a trouser piece
+below the elbow was off by tens of degrees.
+
+Sleeves of several pieces (M57, spec 46). Our templates cut a sleeve in
+one piece; GarmentCode cuts it in a front and a back, and as a tube of
+its own width each half was a whole turn of half the radius, partly
+inside the arm, its seams with the other half across the arm: snapped
+shut in the first frame they threw the sleeve out as a flap beside it.
+An arm's pieces now form tiers from the shoulder down (`stacked`: a
+piece joins the tier above when it overlaps it along the arm by more
+than half the shorter of the two). At each height the tier's pieces
+that reach it lie side by side in the order of their placement angles,
+the radius their widths together / 2π, the whole turned so their
+middles sit, on average, at their angles (`shared_turn`); a single
+piece is its own tube as before. A tier more than 1 cm (`ARM_GAP_M`)
+below the end of the one above moves up to it, with the tiers below:
+GarmentCode lays cuffs out up to 15 cm down the arm from their sleeve,
+and the seam pulled them up across the gap. Tiers matter: a cuff moved
+onto the hem and sharing the turn there with the sleeve put its corners
+15 cm from the hem's. A row at a piece's end meets the other pieces of
+its tier within 0.5 mm (`ROW_SLACK_MM`): rounding dropped a partner
+there and that corner started on a tube of its own. On the corpus (100
+patterns, against main the same day): 47 clean (39), widest seam open on
+a sleeve or a cuff on 13 (21), 28 with a seam open (37); 48 patterns
+unchanged bit for bit. Tried and dropped: a sleeve piece's top measured
+on the arm's axis level with its corner nearest the shoulder (GarmentCode
+corners lie around the slanted arm, so a front and a back came 8 mm
+apart in height): it started sleeves about 6 cm farther down the arm,
+away from the armhole, and the corpus fell to 34 clean; levelled from
+the arm's highest corner instead, it changed nothing (46). The shoulder
+tip, where four corners meet, stays 10–23 mm open on 3 patterns.
+
+Around a leg (`left_leg`, `right_leg`) a trouser piece
 starts:
 - below the crotch, as a sleeve around the leg's axis: the line through
   the middles of the thigh (0.34 of stature) and the shin (0.10), slices'

@@ -67,11 +67,11 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M54 | Panning the 3D view ✅ (2026-12-03) | Right-drag slides the view down to a trouser hem by the feet, zoomed in; a button puts back the default framing |
 | M55 | Fitting and arranging the board ✅ (2026-12-03) | One button shows every piece on the board; another lays them out neatly in a square, the window's shape or an A4 page |
 | M56 | Flared pieces start as cones, spec 45 ✅ (2026-12-03) | A circle skirt starts around the waist in folds, clear of the hands; the corpus's dresses of flounces drape instead of being thrown up |
-| M57 | Sleeves that close | Flared and puffed sleeves of the corpus drape on the arm, their seams closed within 10 mm |
+| M57 | Sleeves of several pieces start as one tube, spec 46 ✅ (2026-12-04) | A sleeve cut in a front and a back starts round the arm as one tube, its cuff under its hem; on the corpus, seams open at a sleeve or a cuff on 13 patterns instead of 21 |
 | M58 | A waist that holds | Skirts and trousers without a fitted waist stay on the hips |
 | M59 | Self-crossings in the corpus report | Each corpus row says how much cloth went through itself |
 
-Next: M57 to M59 (the corpus's findings), then M52; M16's Linux part
+Next: M58 and M59 (the corpus's findings), then M52; M16's Linux part
 when the work moves to Linux.
 
 ## Planned milestones (proposed 2026-11-26)
@@ -195,6 +195,11 @@ on the same 100 patterns (35 clean today):
 - **M57 — Sleeves that close**: the most frequent problem (41 of 100
   with a seam open over 10 mm), under the arm, at the armhole and the
   cuffs; flared and puffed sleeves start as a wing beside the arm.
+  Done 2026-12-04 (spec 46): the wing was each half of a sleeve wrapped
+  as a whole turn of its own; the pieces of a sleeve now share the turn
+  and its cuff starts under its hem. 47 clean of 100 (39). Open points:
+  tops with one bare shoulder (that sleeve pulled into a rope, 4
+  patterns), the shoulder tip 10–23 mm open on 3.
 - **M58 — A waist that holds**: 19 of 100 slid down the body (skirts
   and trousers without a fitted waist), the weak hold also seen on our
   templates (open points of M12, M18, M22).

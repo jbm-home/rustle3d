@@ -1621,7 +1621,20 @@ fn hanging_section(under: &Under, y: f32, top: f32, gap: f32, length: f32) -> Se
 /// The pattern is seen from outside, as on the body: on the left arm its
 /// right (+x) goes towards the back, on the right arm towards the front,
 /// so a sleeve and its mirror copy dress both arms alike.
-fn wrap_arm(l: &Laid, under: &Under, side: f32) -> Vec<Vec3> {
+///
+/// A sleeve of several pieces (a front and a back) shares the turn: where
+/// the pieces of its tier (see [`stacked`]; `sharing` holds the arm's
+/// pieces, this one among them) overlap along the arm, the radius is
+/// their widths together over 2π and they lie side by side in the order
+/// of their placement angles, about those angles. Each piece a closed
+/// tube of its own, two halves started as two thin tubes partly inside
+/// the arm, and their seams snapped shut across it.
+///
+/// The arm's pieces also start stacked along it: a tier that would start
+/// more than `ARM_GAP_M` below the lowest end of the tier above it (a
+/// cuff laid out apart from its sleeve) moves up to it, and the pieces
+/// below with it.
+fn wrap_arm(l: &Laid, under: &Under, side: f32, sharing: &[&Laid]) -> Vec<Vec3> {
     let arm = match under.form.and_then(|f| f.arms.get(usize::from(side < 0.0))) {
         Some(a) => a.clone(),
         None => Arm::default(side, DEFAULT_HEIGHT_M),
@@ -1633,28 +1646,156 @@ fn wrap_arm(l: &Laid, under: &Under, side: f32) -> Vec<Vec3> {
         let front = (Vec3::Z - d * d.z - out * out.z).normalize_or(Vec3::Z);
         (out, -side * front)
     };
-    let top_y = l.place.top_cm as f32 / 100.0;
-    let t_top = if arm.down.y.abs() > 1e-3 {
-        (top_y - arm.point.y) / arm.down.y
-    } else {
-        0.0
+    // Where a piece's top lies along the axis.
+    let t_top = |p: &Laid| {
+        if arm.down.y.abs() > 1e-3 {
+            (p.place.top_cm as f32 / 100.0 - arm.point.y) / arm.down.y
+        } else {
+            0.0
+        }
     };
+    let gap = LAYER_GAP_M * under.sleeves_under as f32;
     let angle0 = (l.place.angle_deg as f32).to_radians();
     let centre = centre_x(l);
+    let tops = stacked(sharing, &t_top);
+    let place_of = |p: &Laid| tops.iter().find(|(panel, _, _)| *panel == p.panel);
+    let (own_top, own_tier) = place_of(l).map_or((t_top(l), 0), |(_, t, tier)| (*t, *tier));
+    // The pieces of its tier with their tops along the axis, in angle
+    // order.
+    let mut others: Vec<(&Laid, f32, f32, f64)> = sharing
+        .iter()
+        .filter_map(|o| {
+            let (_, top, tier) = place_of(o)?;
+            let bottom = o.boundary.iter().fold(o.top, |m, v| m.min(v.y));
+            (*tier == own_tier).then_some((
+                *o,
+                *top,
+                (o.place.angle_deg as f32).to_radians(),
+                bottom,
+            ))
+        })
+        .collect();
+    others.sort_by(|a, b| a.2.total_cmp(&b.2));
     l.mesh
         .vertices
         .iter()
         .map(|v| {
             let below = ((l.top - v.y) / 1000.0) as f32;
-            let t = t_top + below;
-            let r = (l.width_below(below) / std::f32::consts::TAU).max(1e-3)
-                + LAYER_GAP_M * under.sleeves_under as f32;
-            let theta = angle0 + ((v.x - centre) / 1000.0) as f32 / r;
+            let t = own_top + below;
+            let rows: Vec<(PanelId, f32, f32, f32)> = others
+                .iter()
+                .filter_map(|(o, top, angle, bottom)| {
+                    // The row's height on the piece (mm); at its top or
+                    // bottom, within rounding of it.
+                    let y = if o.panel == l.panel {
+                        v.y
+                    } else {
+                        let y = o.top - f64::from(t - top) * 1000.0;
+                        if y > o.top + ROW_SLACK_MM || y < bottom - ROW_SLACK_MM {
+                            return None;
+                        }
+                        y.clamp(*bottom, o.top)
+                    };
+                    let (lo, hi) = span_ends(&o.boundary, y)?;
+                    (hi > lo).then_some((
+                        o.panel,
+                        (lo / 1000.0) as f32,
+                        (hi / 1000.0) as f32,
+                        *angle,
+                    ))
+                })
+                .collect();
+            let theta_r = if rows.len() > 1 {
+                shared_turn(&rows, l.panel, (v.x / 1000.0) as f32, gap)
+            } else {
+                None
+            };
+            let (theta, r) = theta_r.unwrap_or_else(|| {
+                let r = (l.width_below(below) / std::f32::consts::TAU).max(1e-3) + gap;
+                (angle0 + ((v.x - centre) / 1000.0) as f32 / r, r)
+            });
             let (on_axis, d) = arm.axis(t);
             let (out, across) = frame(d);
             on_axis + (out * theta.cos() + across * theta.sin()) * r
         })
         .collect()
+}
+
+/// How far below the pieces above it an arm's piece may start (m).
+const ARM_GAP_M: f32 = 0.01;
+
+/// How far past a piece's top or bottom a row still meets it (mm): the
+/// pieces of a tier end level, within rounding.
+const ROW_SLACK_MM: f64 = 0.5;
+
+/// An arm's pieces in tiers down the arm (a sleeve's pieces, then its
+/// cuff's), stacked without gaps (see [`wrap_arm`]): each piece's top
+/// along the arm (m, from `t_top`) and its tier. A piece belongs to the
+/// tier above when it overlaps it along the arm by more than half the
+/// shorter of the two; a cuff only meets its sleeve's hem, and sharing
+/// the turn there with it, its corners started 15 cm from the hem's.
+fn stacked(pieces: &[&Laid], t_top: &dyn Fn(&Laid) -> f32) -> Vec<(PanelId, f32, usize)> {
+    let mut tops: Vec<(PanelId, f32, f32)> = pieces
+        .iter()
+        .map(|p| {
+            let bottom = p.boundary.iter().fold(p.top, |m, v| m.min(v.y));
+            (p.panel, t_top(p), ((p.top - bottom) / 1000.0) as f32)
+        })
+        .collect();
+    tops.sort_by(|a, b| a.1.total_cmp(&b.1));
+    let mut stacked = Vec::with_capacity(tops.len());
+    // The current tier's ends along the arm and number, and how far the
+    // pieces below have moved up.
+    let mut tier: Option<(f32, f32, usize)> = None;
+    let mut shift = 0.0f32;
+    for (panel, top, length) in tops {
+        let mut top = top - shift;
+        tier = Some(match tier {
+            None => (top, top + length, 0),
+            Some((start, end, n)) => {
+                let overlap = end.min(top + length) - top;
+                if overlap > 0.5 * length.min(end - start) {
+                    (start, end.max(top + length), n)
+                } else {
+                    if top > end + ARM_GAP_M {
+                        shift += top - end;
+                        top = end;
+                    }
+                    (top, top + length, n + 1)
+                }
+            }
+        });
+        stacked.push((panel, top, tier.map_or(0, |t| t.2)));
+    }
+    stacked
+}
+
+/// The angle and radius around the arm of a point at abscissa `x` (m) of
+/// piece `own`, where the arm's pieces' rows (`rows`: piece, row ends in
+/// m, placement angle; in angle order) share the turn: side by side, the
+/// whole turned so that, on average, each piece's middle is at its angle.
+fn shared_turn(
+    rows: &[(PanelId, f32, f32, f32)],
+    own: PanelId,
+    x: f32,
+    gap: f32,
+) -> Option<(f32, f32)> {
+    let total: f32 = rows.iter().map(|(_, lo, hi, _)| hi - lo).sum();
+    let r = (total / std::f32::consts::TAU).max(1e-3);
+    let (mut start, mut sin, mut cos) = (0.0f32, 0.0f32, 0.0f32);
+    let mut own_start = None;
+    for (panel, lo, hi, angle) in rows {
+        let w = (hi - lo) / r;
+        if *panel == own {
+            own_start = Some((start, *lo));
+        }
+        let off = angle - (start + w / 2.0);
+        sin += off.sin() * w;
+        cos += off.cos() * w;
+        start += w;
+    }
+    let (s, lo) = own_start?;
+    Some((sin.atan2(cos) + s + (x - lo) / r, r + gap))
 }
 
 /// Start positions of a panel wrapped around the leg on `side` (+1 left,
@@ -2504,14 +2645,20 @@ pub fn build(
                 .map(|l| l.place.top_cm as f32 / 100.0)
                 .fold(f32::MAX, f32::min)
         };
+        // The pieces around an arm, which share its turn.
+        let arm = |kind: Around| -> Vec<&Laid> {
+            laid.iter()
+                .filter(|l| l.layer == layer && l.place.around == kind)
+                .collect()
+        };
         for ((l, start), cone) in laid.iter().zip(&mut starts).zip(&cones) {
             if l.layer != layer {
                 continue;
             }
             *start = match l.place.around {
                 Around::Body => wrap_body(l, &under, &|y| around(layer, Around::Body, y), *cone),
-                Around::LeftArm => wrap_arm(l, &under, 1.0),
-                Around::RightArm => wrap_arm(l, &under, -1.0),
+                Around::LeftArm => wrap_arm(l, &under, 1.0, &arm(Around::LeftArm)),
+                Around::RightArm => wrap_arm(l, &under, -1.0, &arm(Around::RightArm)),
                 Around::LeftLeg => wrap_leg(
                     l,
                     &under,
