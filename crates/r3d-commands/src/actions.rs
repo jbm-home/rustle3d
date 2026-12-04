@@ -284,6 +284,10 @@ impl ActionSpec for Simulate {
             "max_seam_gap_mm": r3(f64::from(out.stats.max_seam_gap) * 1000.0),
             "closures": out.drape.scene.closures.len(),
             "max_closure_gap_mm": r3(f64::from(out.stats.max_closure_gap) * 1000.0),
+            "crossings": r3d_sim::untangle::crossings(
+                &r3d_sim::Model::new(out.drape.scene.clone()),
+                &out.positions,
+            ),
             "elastics": elastics,
             "max_speed_m_s": r3(out.stats.max_speed.into()),
             "settled": out.stats.max_speed < SETTLED_SPEED,

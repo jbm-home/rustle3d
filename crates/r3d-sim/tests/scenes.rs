@@ -120,3 +120,28 @@ fn a_stuffed_cushion_swells_smooth_and_stays_put() {
 fn an_open_bag_is_not_stuffed() {
     reference::an_open_bag_is_not_stuffed(&cpu);
 }
+
+/// Cloth through itself is counted (M59): a sheet standing through a
+/// lying one of the same garment crosses it, the same sheet lifted above
+/// it does not.
+#[test]
+fn crossings_count_cloth_through_itself() {
+    let count = |lift: f32| {
+        let mut scene = sheet(0.3, 0.3, 13, Vec2::X, |r| Vec3::new(r.x, 0.0, r.y));
+        let standing = sheet(0.1, 0.1, 5, Vec2::X, |r| {
+            Vec3::new(0.1 + r.x, r.y - 0.03 + lift, 0.15)
+        });
+        let first = scene.particles.len() as u32;
+        scene.particles.extend(standing.particles);
+        scene
+            .triangles
+            .extend(standing.triangles.into_iter().map(|mut t| {
+                t.vertices = t.vertices.map(|v| v + first);
+                t
+            }));
+        let x: Vec<Vec3> = scene.particles.iter().map(|p| p.position).collect();
+        r3d_sim::untangle::crossings(&r3d_sim::Model::new(scene), &x)
+    };
+    assert!(count(0.0) > 0);
+    assert_eq!(count(0.1), 0);
+}

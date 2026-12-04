@@ -981,6 +981,10 @@ Baraff, Witkin and Kass, "Untangling Cloth" (SIGGRAPH 2003):
   frame on a hoodie (3 900 particles) and 20–30 ms on a smocked top
   (16 000), on the CPU, while the GPU waits (measured with other drapes
   running on the same machine: an upper bound).
+- **Counted at the end** (M59): `untangle::crossings` counts the same
+  crossings on any positions, however long they have lasted; the
+  `simulate` step reports it as `crossings` and the corpus report sums
+  it (spec 43).
 
 ### Objects: weightless, stuffed (M46)
 

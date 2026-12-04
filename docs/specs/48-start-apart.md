@@ -1,0 +1,125 @@
+# 48 — Self-collision 2: pieces that start apart
+
+Provenance: the maintainer's brief (ROADMAP M61, 2026-12-04: M45 taken
+up again where it stopped; the pieces start clear of the body, about
+8 mm, and of each other, about 6 mm, with no crossing; the seams pull
+them together with a stiffness raised in a few stages; contacts
+between points joined by the same seam are ignored near that seam; a
+spec first, with spec 39's go/no-go gate; the cost decides); A. H.
+Chen, J. Hsu, Z. Liu, M. Macklin, Y. Yang, C. Yuksel, "Offset Geometric
+Contact", ACM TOG 44(4), SIGGRAPH 2025 (§3.7: the guarantee assumes a
+start without crossings; §5.1.3: stitched primitives); L. Wu, B. Wu,
+Y. Yang, H. Wang, "A Safe and Fast Repulsion Method for GPU-based
+Cloth Self Collisions", ACM TOG 40(1), 2020; spec 39 (M45: its
+decisions and lessons); our own measurements (below).
+
+## Status
+
+In progress (2026-12-04): step 1 (Plan).
+
+## User story
+
+As a designer, I press Simulate and my garment drapes without cloth
+going through itself: a hoodie's hood and cuffs hang free, a shirt's
+fronts stay lapped the right way round down to the hem, a skirt's
+pleat lies folded with its layers on each other, and the seams are
+closed, on a mid-range PC.
+
+## What goes wrong today
+
+- **The start is tangled and the first frame tears it.** Pieces start
+  where they will be sewn, often through each other (spec 39: an
+  A-line skirt starts with 418 crossings). Seams close in the first
+  frame (physics.md §4): measured after one frame, with the count of
+  M59 (Women M, CPU), the T-shirt has 852 crossings, the hoodie 1 327,
+  the shirt 383, the A-line skirt 55, the dress 17, the joggers 16.
+- **Some stay.** At the end of the sewing (0.6 s) and at 5 s: the
+  hoodie 56 and 46, the joggers 69 and 73, the shirt 1 and 1; the
+  T-shirt, the skirt and the dress 0. Untangling (M50) undoes what it
+  can.
+- **What the count does not see.** A shirt's fronts tear apart between
+  the buttons in that first frame, close again through each other
+  inside the patches around the buttons where they do not repel, and
+  below the last button the lower front ends over the upper one
+  (physics.md, "Closures": fixes tried and dropped). Those patches are
+  left out of the count on purpose.
+- **Self-collision cannot be exact on such a start.** M45's contacts
+  with per-vertex bounds guarantee no crossing only from a start
+  without any (spec 39, Status): held from the start, seams stayed 3 to
+  15 cm open; held after the sewing, the crossings made while sewing
+  stayed.
+
+## Decisions
+
+1. **Three changes, in order, each measured before the next.** A start
+   without crossings (step 1), sewing in stages (step 2), then exact
+   contacts (step 3, spec 39 taken up again). Steps 1 and 2 are worth
+   keeping alone if they help today's particle model: fewer crossings
+   after sewing, the shirt's fronts in order. Each step that gives no
+   net gain is dropped and written down, as for M45.
+2. **A start without crossings.** At the drape's start (frame 0, the
+   start pose of physics.md §5 "Starting positions"), no edge of the
+   cloth crosses a triangle of its garment, apart from where two
+   pieces meet along a seam (within the reach the count leaves out
+   already), every particle is at least 8 mm outside the body, and the
+   pieces that are not sewn to each other there are at least 6 mm
+   apart. First measured per template and per pair of pieces (which
+   pieces cross, where, by how much), then fixed where the start pose
+   is built, cause by cause, as M56 and M57 did; no generic push
+   applied after the fact unless the causes cannot be fixed.
+3. **Sewing in stages.** The seams' pull is raised in a few stages
+   instead of the ramp that snaps them shut in a substep (§4). Closing
+   slower was tried twice and dropped (a speed cap, 2026-12-03: pieces
+   with the body or cloth between their seam's two sides closed into
+   it and stayed caught, the corpus fell from 35 clean patterns to 19).
+   A start without crossings and with the pieces clear of the body is
+   what that attempt lacked; step 2 is judged on the same corpus.
+4. **Near a seam, the two sides do not collide.** Points joined by
+   the same seam, and the cloth within a short distance of them along
+   the cloth on both sides, are left out of each other's contacts
+   while the seam closes. Today's repulsion already leaves out pairs
+   within 4 radii through the seams; exact contacts (step 3) need it
+   too (spec 39, decision 7).
+5. **Exact contacts are spec 39's.** Step 3 takes the stashed M45
+   prototype (point–triangle and edge–edge contacts at the fabric's
+   thickness plus 2 mm, per-vertex displacement bounds) onto the start
+   of steps 1–2, with spec 39's decisions and lessons.
+6. **The cost decides.** As agreed for M45: the CPU frame after sewing
+   at most 1.3 × today's on the T-shirt, and on the GPU within the
+   targets of physics.md §7 (T-shirt and dress ≤ 8 ms a frame on the
+   RTX 2080, the app at 60 fps while the T-shirt drapes). Over it, M61
+   stops at that step.
+
+## Plan
+
+1. **A start without crossings.** A measure of the start pose
+   (crossings per pair of pieces, clearance from the body and between
+   pieces) on every template, then the fixes. Gate: 0 crossings at
+   frame 0 on the templates; the corpus (spec 43) not worse in clean
+   patterns, seams and crossings at the end; no template drape worse on
+   its renders (front and back).
+2. **Sewing in stages.** Gate: on the templates, crossings after the
+   sewing at most today's, the hoodie and the joggers fewer; the
+   default shirt's fronts in order down to the hem (seen on renders on
+   the CPU, DX12 and Vulkan, and a check in a test: below the last
+   button, the upper front lies outside the lower one); the corpus not
+   worse.
+3. **Exact contacts on the CPU.** Spec 39's go/no-go gate: its scenes
+   A and B, no crossing during the T-shirt's and the hoodie's drapes,
+   seams closed, the cost (decision 6).
+4. **The GPU**, then the documentation and the user guide.
+
+## Acceptance criteria
+
+- A folded skirt's layers lie about 3 mm apart (spec 39, A), not 8.
+- The hoodie drapes with no cloth through itself (0 crossings at the
+  end, M59's count), its seams closed within the usual tolerance.
+- The default shirt's fronts stay lapped in order down to the hem.
+- The whole suite green; the corpus not worse; the cost within
+  decision 6.
+
+## Not in M61
+
+- Changing solver (VBD): spec 39, decision 1.
+- Contacts between garments: M19's stay.
+- Global untangling (Baraff et al. 2003 stays the way M50 uses it).

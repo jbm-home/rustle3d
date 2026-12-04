@@ -187,12 +187,27 @@ fn drape(spec: &Path, dir: &Path, frames: u32) -> Result<Value, String> {
         "slid_m": (slid * 1000.0).round() / 1000.0,
         "inside_body": inside,
         "non_finite": non_finite,
+        // Edges of the cloth through a triangle of their own garment.
+        "crossings": num(&draped, &["crossings"]),
         "max_strain_pct": strain,
         // The widest seam: its pieces and gap.
         "widest_seam": report.pointer("/seams/0"),
         "settled": settled,
         "problems": problems,
     }))
+}
+
+/// The crossings over the rows: their total, how many garments have
+/// any, the median and the most.
+fn crossing_summary(all: &[f64]) -> Value {
+    let mut sorted = all.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    json!({
+        "total": sorted.iter().sum::<f64>(),
+        "garments_with": sorted.iter().filter(|c| **c > 0.0).count(),
+        "median": sorted.get(sorted.len() / 2),
+        "most": sorted.last(),
+    })
 }
 
 pub fn run_corpus(root: &Path, args: &[String]) -> Result<(), String> {
@@ -210,6 +225,7 @@ pub fn run_corpus(root: &Path, args: &[String]) -> Result<(), String> {
     let path = o.out.join("report.json");
     let mut rows = Vec::new();
     let mut tally: std::collections::BTreeMap<String, usize> = Default::default();
+    let mut crossings = Vec::new();
     for (i, spec) in chosen.iter().enumerate() {
         let stem = spec
             .file_stem()
@@ -247,6 +263,9 @@ pub fn run_corpus(root: &Path, args: &[String]) -> Result<(), String> {
                 problems.join(", ")
             }
         );
+        if let Some(c) = row.get("crossings").and_then(Value::as_f64) {
+            crossings.push(c);
+        }
         if let Some(obj) = row.as_object_mut() {
             obj.insert("pattern".into(), json!(name));
             obj.insert("file".into(), json!(spec.display().to_string()));
@@ -258,6 +277,7 @@ pub fn run_corpus(root: &Path, args: &[String]) -> Result<(), String> {
             "of": all.len(),
             "frames": o.frames,
             "tally": tally,
+            "crossings": crossing_summary(&crossings),
             "rows": rows,
         });
         let text = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;

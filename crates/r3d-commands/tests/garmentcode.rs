@@ -112,6 +112,9 @@ fn a_garmentcode_skirt_comes_in_placed_sewn_and_drapes() {
         draped["max_seam_gap_mm"].as_f64().unwrap() < 10.0,
         "{draped}"
     );
+    // How much of the cloth went through itself (M59): none on a plain
+    // skirt.
+    assert_eq!(draped["crossings"], 0, "{draped}");
     let report = ws
         .run_step(&step(json!({"type": "drape.diagnose", "limit": 1})))
         .unwrap();

@@ -69,13 +69,12 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M56 | Flared pieces start as cones, spec 45 ✅ (2026-12-03) | A circle skirt starts around the waist in folds, clear of the hands; the corpus's dresses of flounces drape instead of being thrown up |
 | M57 | Sleeves of several pieces start as one tube, spec 46 ✅ (2026-12-04) | A sleeve cut in a front and a back starts round the arm as one tube, its cuff under its hem; on the corpus, seams open at a sleeve or a cuff on 13 patterns instead of 21 |
 | M58 | A waist that holds | Skirts and trousers without a fitted waist stay on the hips |
-| M59 | Self-crossings in the corpus report | Each corpus row says how much cloth went through itself |
+| M59 | Self-crossings in the corpus report, spec 43 (done 2026-12-04) | Each corpus row says how much cloth went through itself |
 | M60 | The online pattern library, spec 47 (done 2026-12-04, released in v26.12.4; catalogue of 8 patterns on the site) | The library's Online tab lists the site's patterns; one click adds the Robe Asym to the project, and it stays in My patterns offline |
-| M61 | Self-collision 2: pieces that start apart | A folded skirt's layers lie 3 mm apart and a hoodie drapes with no cloth through itself, its seams closed, at a cost mid-range PCs can take |
+| M61 | Self-collision 2: pieces that start apart, spec 48 | A folded skirt's layers lie 3 mm apart and a hoodie drapes with no cloth through itself, its seams closed, at a cost mid-range PCs can take |
 | M62 | The user's own fabric, measured | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
 
-Next: M58 and M59 (the corpus's findings), then M52; M61 once M59
-measures the crossings, and M62; M16's Linux part when the work moves
+Next: M61 (M59 measures its crossings), M58, then M52 and M62; M16's Linux part when the work moves
 to Linux.
 
 ## Planned milestones (proposed 2026-11-26)

@@ -535,6 +535,14 @@ impl Untangling {
     }
 }
 
+/// Edge–triangle crossings within a garment in the cloth of `model` at
+/// `x`, counted as an untangling frame finds them, however long they
+/// have lasted: how much cloth went through itself (the corpus report,
+/// spec 43, M59).
+pub fn crossings(model: &Model, x: &[Vec3]) -> usize {
+    Untangling::new(model).untangler.crossings(x).len()
+}
+
 /// Whether segment `p`–`q` goes through triangle `[a, b, c]`.
 pub fn crosses(p: Vec3, q: Vec3, [a, b, c]: [Vec3; 3]) -> bool {
     let n = (b - a).cross(c - a);

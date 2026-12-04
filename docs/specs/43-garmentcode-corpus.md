@@ -5,7 +5,8 @@ test bench that drapes a few hundred varied sewing patterns of
 GarmentCodeData on our bodies, headless, and runs the diagnostic report
 on each; only the patterns are used, never the dataset's bodies; reading
 GarmentCode's JSON pattern format first, an import in the app if it
-proves useful); M. Korosteleva, O. Sorkine-Hornung, "GarmentCode:
+proves useful; ROADMAP M59, 2026-12-03: each row says how much cloth
+went through itself); M. Korosteleva, O. Sorkine-Hornung, "GarmentCode:
 Programming Parametric Sewing Patterns", ACM TOG 42(6), SIGGRAPH Asia
 2023 (the pattern format, written by its MIT-licensed code, which we
 read to learn the format; no code copied); M. Korosteleva et al.,
@@ -111,7 +112,15 @@ corpus …`):
   particles deeper than 2 mm), `slid` (its top 10 cm or more below
   where it started), `blew_up` (its top 30 cm or more above where it
   started: thrown up by the solver), `not_settled`.
-- `DIR/report.json`: every row and the tally per problem. The projects
+- Each row also says how much cloth went through itself (M59):
+  `crossings`, the edges of the cloth through a triangle of their own
+  garment at the end, counted as untangling counts them
+  (docs/physics.md, "Untangling") however long they have lasted. The
+  `simulate` step reports it. It is a measure, not a problem: the
+  report sums it (`crossings`: the total, the garments with any, the
+  median and the most).
+- `DIR/report.json`: every row, the tally per problem and the
+  crossings' summary. The projects
   stay, to be opened in the app or draped again.
 
 The dataset itself stays outside the repository; the test file in
@@ -132,7 +141,5 @@ The dataset itself stays outside the repository; the test file in
 
 - The dataset's bodies (a CAESAR-based model whose terms we have not
   checked): never used.
-- Self-crossings in the report (M50's measure needs the drape's model;
-  the diagnostic report does not build it).
 - GarmentCode's parametric design (its Python program): only the
   patterns it writes are read.
