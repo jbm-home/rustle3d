@@ -71,9 +71,12 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M58 | A waist that holds | Skirts and trousers without a fitted waist stay on the hips |
 | M59 | Self-crossings in the corpus report | Each corpus row says how much cloth went through itself |
 | M60 | The online pattern library, spec 47 (done 2026-12-04, released in v26.12.4; catalogue of 8 patterns on the site) | The library's Online tab lists the site's patterns; one click adds the Robe Asym to the project, and it stays in My patterns offline |
+| M61 | Self-collision 2: pieces that start apart | A folded skirt's layers lie 3 mm apart and a hoodie drapes with no cloth through itself, its seams closed, at a cost mid-range PCs can take |
+| M62 | The user's own fabric, measured | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
 
-Next: M58 and M59 (the corpus's findings), then M52; M16's Linux part
-when the work moves to Linux.
+Next: M58 and M59 (the corpus's findings), then M52; M61 once M59
+measures the crossings, and M62; M16's Linux part when the work moves
+to Linux.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -110,7 +113,7 @@ when the work moves to Linux.
   measured fabrics was found (Zenodo holds a single knit's tensile
   curves and reviews). The presets keep their usual weights from
   general textile knowledge. To reopen if such data appears under an
-  open licence, or with calibration from measurements (Later).
+  open licence; calibration from the user's own measurements is M62.
 - **M45 — Self-collision by contacts** (Offset Geometric Contact, Chen
   et al., SIGGRAPH 2025): point–triangle and edge–edge contacts with a
   no-crossing guarantee, instead of the particle spheres whose layers
@@ -208,6 +211,44 @@ on the same 100 patterns (35 clean today):
   cloth pulled through itself in each row, which the diagnostic report
   cannot give today (it does not build the drape's model). It measures
   what M50 untangles and whether M45 is worth taking up again.
+
+Proposed 2026-12-04 by the maintainer, after a look at FashionCraft
+(an open-source garment app, MIT) for ideas:
+
+- **M61 — Self-collision 2: pieces that start apart**: M45 (spec 39)
+  taken up again where it stopped. Its prototype failed because our
+  pieces start overlapping where they are sewn (418 crossings on an
+  A-line skirt), so OGC's bounds either held the seams 3–15 cm open or
+  came too late. Three changes, all within OGC's own assumption that
+  the cloth starts separated (Chen et al. 2025, §3.7): the pieces
+  start clear of the body (about 8 mm) and of each other (about 6 mm),
+  with no crossing; the seams pull them together with a stiffness
+  raised in a few stages; contacts between points joined by the same
+  seam are ignored near that seam, so contacts no longer hold seams
+  open. A spec first, with spec 39's go/no-go gate again: no crossing
+  after sewing on the T-shirt and the hoodie (M59's measure, and on the
+  corpus), seams closed, and the cost measured on the GPU against
+  today's drape. FashionCraft starts its drapes this way; we
+  reimplement from the paper, no code taken. Its own notes say its
+  drapes stay slow and restless on dense garments, with exact contacts
+  on the CPU: the cost is what decides.
+- **M62 — The user's own fabric, measured**: what M44 could not do
+  with published data, the user does with their own sample. Workshop
+  tests with a scale, a ruler or caliper, weights and a table edge:
+  area weight (a weighed square), thickness, stretch of strips cut on
+  the warp, the weft and the bias under a few loads, bending by
+  Peirce's cantilever (a strip pushed over an edge until it bends to a
+  set angle), friction on a tilted board (optional). The readings are
+  typed in the fabric panel (and given by a command for agents); the
+  fabric's parameters are then fitted by running the same tests in our
+  solver, at the app's mesh size, so the result does not depend on how
+  our model is written. Sources: F. T. Peirce, "The 'handle' of cloth
+  as a measurable quantity", J. Textile Inst. 21, 1930; S. Kawabata,
+  The Standardization and Analysis of Hand Evaluation, 1980 (KES);
+  CSIRO's FAST (Fabric Assurance by Simple Testing) papers; general
+  textile knowledge. Clean room: FashionCraft's fabric kit says it
+  follows the kits commercial garment tools describe, so it is not
+  read; the spec comes from these sources only.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
@@ -437,10 +478,8 @@ As noted when each milestone closed; recheck before taking one up.
 
 ## Later (architecture kept ready, not scheduled)
 
-Material calibration from measurements (a home protocol: a strip
-hanging over an edge for bending, a weight and a ruler for stretch; a
-community fabric library under CC0; only data whose licence allows
-commercial use) · turntable video of the photo render (a runway walk) ·
+A community fabric library under CC0, from fabrics measured with M62
+(only data whose licence allows commercial use) · turntable video of the photo render (a runway walk) ·
 step-by-step sewing instructions generated from the seams (needs a
 sewing order) · OpenUSD export, and bodies imported from OpenUSD
 (`.usda`; `.usdc`/`.usdz` need a binary reader) · finer cloth mesh with a strain limit
