@@ -181,6 +181,31 @@ pub fn write(dir: &Path, kind: PatternKind, out: &Path) -> Result<(), WorkspaceE
 /// folder of `parent`, named after it; returns that folder. Nothing is
 /// left behind when it is refused.
 pub fn unpack(archive: &Path, parent: &Path) -> Result<PathBuf, WorkspaceError> {
+    let (mut zip, manifest) = open(archive)?;
+    let name = manifest
+        .get("name")
+        .and_then(Value::as_str)
+        .unwrap_or("Pattern")
+        .to_owned();
+    projects::unpack_at(&mut zip, PATTERN, parent, &name)
+}
+
+/// The manifest and the pieces picture of the pattern file `archive`,
+/// once checked as [`unpack`] checks it.
+pub fn summary(archive: &Path) -> Result<(Manifest, Vec<u8>), WorkspaceError> {
+    let (mut zip, manifest) = open(archive)?;
+    let manifest: Manifest =
+        serde_json::from_value(manifest).map_err(|e| invalid(format!("{MANIFEST}: {e}")))?;
+    let mut picture = Vec::new();
+    zip.by_name(PREVIEW)
+        .map_err(|_| invalid(format!("no {PREVIEW}")))?
+        .read_to_end(&mut picture)
+        .map_err(|e| invalid(e.to_string()))?;
+    Ok((manifest, picture))
+}
+
+/// The pattern file `archive`, checked, and its manifest.
+fn open(archive: &Path) -> Result<(ZipArchive<File>, Value), WorkspaceError> {
     let is_ours = archive
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case(EXTENSION));
@@ -219,12 +244,7 @@ pub fn unpack(archive: &Path, parent: &Path) -> Result<PathBuf, WorkspaceError> 
     if names.iter().any(|n| n == PREVIEW) {
         check_preview(&mut zip)?;
     }
-    let name = manifest
-        .get("name")
-        .and_then(Value::as_str)
-        .unwrap_or("Pattern")
-        .to_owned();
-    projects::unpack_at(&mut zip, PATTERN, parent, &name)
+    Ok((zip, manifest))
 }
 
 /// The manifest, as JSON, once its `format` and `version` are known.

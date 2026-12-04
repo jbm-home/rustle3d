@@ -16,6 +16,7 @@ use crate::library::{
     LibraryAdd, LibraryDelete, LibraryExport, LibraryImport, LibraryList, LibraryRename,
     LibrarySave,
 };
+use crate::online::{LibraryDownload, LibraryOnline};
 use crate::production::*;
 use crate::progress::Progress;
 use crate::queries::*;
@@ -298,6 +299,8 @@ action_registry! {
     "library.delete" => LibraryDelete,
     "library.export" => LibraryExport,
     "library.import" => LibraryImport,
+    "library.online" => LibraryOnline,
+    "library.download" => LibraryDownload,
     "version.save" => VersionSave,
     "version.list" => VersionList,
     "version.restore" => VersionRestore,

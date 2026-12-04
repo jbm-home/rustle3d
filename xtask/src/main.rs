@@ -13,10 +13,13 @@
 //! - `corpus <patterns folder> [--count N] [--frames F] [--out DIR]`: drape
 //!   a sample of GarmentCode patterns headless and report what goes wrong
 //!   (spec 43).
+//! - `online-library <folder> [--out DIR]`: build the online pattern
+//!   catalogue from a folder of `.r3dp` files (spec 47).
 
 mod corpus;
 mod dev;
 mod makehuman;
+mod online;
 mod version;
 
 use std::path::PathBuf;
@@ -49,8 +52,9 @@ fn main() -> ExitCode {
         Some("make-help") => dev::make_help(&root()),
         Some("version") => version::run(&root(), rest),
         Some("corpus") => corpus::run_corpus(&root(), rest),
+        Some("online-library") => online::run(&root(), rest),
         _ => Err(
-            "usage: cargo xtask <gen-docs|fetch-makehuman|run|build|version|make-help|corpus> [--release] [-- <flutter args>]"
+            "usage: cargo xtask <gen-docs|fetch-makehuman|run|build|version|make-help|corpus|online-library> [--release] [-- <flutter args>]"
                 .to_owned(),
         ),
     };

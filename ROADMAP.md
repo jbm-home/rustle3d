@@ -70,9 +70,11 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M57 | Sleeves of several pieces start as one tube, spec 46 ✅ (2026-12-04) | A sleeve cut in a front and a back starts round the arm as one tube, its cuff under its hem; on the corpus, seams open at a sleeve or a cuff on 13 patterns instead of 21 |
 | M58 | A waist that holds | Skirts and trousers without a fitted waist stay on the hips |
 | M59 | Self-crossings in the corpus report | Each corpus row says how much cloth went through itself |
+| M60 | The online pattern library, spec 47 (built 2026-12-04, catalogue not yet on the site) | The library's Online tab lists the site's patterns; one click adds the Robe Asym to the project, and it stays in My patterns offline |
 
 Next: M58 and M59 (the corpus's findings), then M52; M16's Linux part
-when the work moves to Linux.
+when the work moves to Linux. M60 waits for its catalogue to be put on
+the site (`cargo xtask online-library`, uploaded under `library/v1/`).
 
 ## Planned milestones (proposed 2026-11-26)
 

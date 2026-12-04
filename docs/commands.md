@@ -9756,6 +9756,51 @@ Add the pattern of a pattern file written by library.export (a .r3dp in the proj
 
 </details>
 
+### `library.online`
+
+The patterns of the online catalogue (the Rustle3D site's, or `r3d --online-library <url or folder>`): each with its id, name, kind, template, sizes, size chart, fabric, colour, pieces, picture file, size in bytes, the app version that wrote it, `newer_app` (it needs a newer Rustle3D), `added` (the name of the library pattern downloaded from it, if any) and `update` (the catalogue's file changed since). Add one with library.download.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The patterns of the online catalogue.",
+  "title": "LibraryOnline",
+  "type": "object"
+}
+```
+
+</details>
+
+### `library.download`
+
+Download a pattern of the online catalogue (see library.online) into the user's library, after checking its size and SHA-256 against the catalogue and its pattern file's manifest; it takes a numbered name when its own is taken, and replaces the pattern downloaded from it before (an update) under the name the user gave it. Then library.add adds it to the project. Returns it as library.list lists it.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Download a pattern of the online catalogue into the user's library.",
+  "properties": {
+    "id": {
+      "description": "Its id in the catalogue (see library.online).",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "title": "LibraryDownload",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `version.save`
 
 Save the project as it is now as a version, to come back to later with version.restore (the pattern, the body and every setting; not the drape, which is computed again). Versions live in the project folder's versions/ as plain JSON. Returns the version: its id, name and date (UTC).

@@ -8,6 +8,7 @@ use flutter_rust_bridge::frb;
 use r3d_avatar::motion_library::MotionLibrary;
 use r3d_avatar::presets::{BodyPreset, PresetLibrary};
 use r3d_commands::library::PatternLibrary;
+use r3d_commands::online::OnlineLibrary;
 use r3d_core::Body;
 
 use super::engine::{ApiError, err};
@@ -74,7 +75,7 @@ pub fn delete_library_pattern(library_dir: String, name: String) -> Result<(), A
     patterns(&library_dir).delete(&name).map_err(err)
 }
 
-/// Pack a saved pattern into the zip file `archive`, to share it.
+/// Write a saved pattern as the pattern file (`.r3dp`) `archive`, to share it.
 pub fn export_library_pattern(
     library_dir: String,
     name: String,
@@ -85,11 +86,48 @@ pub fn export_library_pattern(
         .map_err(err)
 }
 
-/// Add the pattern packed in the zip file `archive` to the library;
+/// Add the pattern of the pattern file (`.r3dp`) `archive` to the library;
 /// returns its name there.
 pub fn import_library_pattern(library_dir: String, archive: String) -> Result<String, ApiError> {
     Ok(patterns(&library_dir)
         .import(Path::new(&archive))
+        .map_err(err)?
+        .name)
+}
+
+fn online(source: Option<String>) -> OnlineLibrary {
+    source
+        .as_deref()
+        .map(OnlineLibrary::new)
+        .unwrap_or_default()
+}
+
+/// The online catalogue's patterns as JSON (spec 47; `library.online`'s
+/// `patterns`), read from `source` (a URL or a folder; `None`: the
+/// site's), with what `library_dir` holds of them.
+pub fn online_patterns(library_dir: String, source: Option<String>) -> Result<String, ApiError> {
+    let list = online(source).list(&patterns(&library_dir)).map_err(err)?;
+    serde_json::to_string(&list).map_err(|e| ApiError::new("internal", e.to_string()))
+}
+
+/// The PNG `picture` of the online catalogue (an online pattern's
+/// `picture`).
+pub fn online_pattern_picture(
+    source: Option<String>,
+    picture: String,
+) -> Result<Vec<u8>, ApiError> {
+    online(source).picture(&picture).map_err(err)
+}
+
+/// Download the online pattern `id` into the library; returns its name
+/// there.
+pub fn download_online_pattern(
+    library_dir: String,
+    source: Option<String>,
+    id: String,
+) -> Result<String, ApiError> {
+    Ok(online(source)
+        .download(&id, &patterns(&library_dir))
         .map_err(err)?
         .name)
 }

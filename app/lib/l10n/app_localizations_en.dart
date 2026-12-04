@@ -1605,6 +1605,22 @@ class LEn extends L {
       'This pattern was made with a newer Rustle3D: update the app to open it.';
 
   @override
+  String get errOnlineUnreachable =>
+      'The online library cannot be reached. Check your connection and try again.';
+
+  @override
+  String get errOnlineInvalid =>
+      'The online library sent a file that is not what it should be. Try again later.';
+
+  @override
+  String get errOnlineNewer =>
+      'The online library needs a newer Rustle3D: update the app.';
+
+  @override
+  String get errOnlineMissing =>
+      'This pattern is no longer in the online library.';
+
+  @override
   String get errPreviewNoPieces => 'This pattern has no piece to draw.';
 
   @override
@@ -3864,6 +3880,35 @@ class LEn extends L {
 
   @override
   String get libraryImport => 'Import…';
+
+  @override
+  String get libraryTabMine => 'Library';
+
+  @override
+  String get libraryTabOnline => 'Online';
+
+  @override
+  String get libraryOnlineSubtitle =>
+      'Patterns from the Rustle3D site, free to use. Click one to add it: it stays in My patterns and works offline.';
+
+  @override
+  String get libraryOnlineManageSubtitle =>
+      'Patterns from the Rustle3D site, free to use. Click one to download it to My patterns, where it works offline.';
+
+  @override
+  String get libraryOnlineEmpty => 'No patterns online yet.';
+
+  @override
+  String get libraryOnlineRetry => 'Try again';
+
+  @override
+  String get libraryOnlineNewer => 'Needs a newer Rustle3D';
+
+  @override
+  String get libraryOnlineAdded => 'In My patterns';
+
+  @override
+  String get libraryOnlineUpdate => 'Update available';
 
   @override
   String get libraryExport => 'Export…';

@@ -2,7 +2,9 @@
 // by kind, each with a picture of its pieces; one click adds a pattern to
 // the project as a new garment drafted for the body. The user's patterns
 // are renamed, exported, deleted and imported here; a garment is saved to
-// the library from its card.
+// the library from its card. The Online tab (spec 47) lists the site's
+// catalogue, asked only once the tab is opened; one click downloads a
+// pattern into My patterns and adds it.
 
 import 'dart:convert';
 
@@ -12,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design/tokens.dart';
 import 'i18n.dart';
+import 'region.dart' show sizeName;
 import 'rust/api/engine.dart';
 import 'rust/api/library.dart';
 import 'rust/api/templates.dart';
@@ -38,12 +41,14 @@ String _kindName(L l, String kind) => switch (kind) {
 /// Show the library; [add] runs the step that adds a pattern
 /// (`template.apply` or `library.add`). Without a project (the start
 /// screen: no [engine] nor [add]), only the user's patterns, to rename,
-/// export, delete or import.
+/// export, delete or import. [onlineSource] replaces the site's catalogue
+/// (a folder, in tests).
 Future<void> showPatternLibrary(
   BuildContext context, {
   Engine? engine,
   required String libraryDir,
   Future<void> Function(Map<String, Object?> step)? add,
+  String? onlineSource,
 }) {
   return showDialog<void>(
     context: context,
@@ -57,6 +62,7 @@ Future<void> showPatternLibrary(
           engine: engine,
           libraryDir: libraryDir,
           add: add,
+          onlineSource: onlineSource,
         ),
       ),
     ),
@@ -68,17 +74,30 @@ class _PatternLibrary extends StatefulWidget {
     required this.engine,
     required this.libraryDir,
     required this.add,
+    required this.onlineSource,
   });
 
   final Engine? engine;
   final String libraryDir;
   final Future<void> Function(Map<String, Object?> step)? add;
+  final String? onlineSource;
 
   @override
   State<_PatternLibrary> createState() => _PatternLibraryState();
 }
 
-class _PatternLibraryState extends State<_PatternLibrary> {
+class _PatternLibraryState extends State<_PatternLibrary>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(length: 2, vsync: this)
+    ..addListener(_tabChanged);
+
+  /// The online catalogue, asked when its tab is first opened.
+  Future<List<Map<String, dynamic>>>? _catalogue;
+
+  /// Online patterns being downloaded, by id.
+  final Set<String> _downloading = {};
+  final Map<String, Future<Uint8List>> _onlinePictures = {};
+
   /// `template.list`: the built-in patterns.
   List<Map<String, dynamic>> _builtin = const [];
 
@@ -101,6 +120,27 @@ class _PatternLibraryState extends State<_PatternLibrary> {
       _builtin = const [];
     }
     _reload();
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  void _tabChanged() => setState(() {
+    if (_tabs.index == 1) _catalogue ??= _loadCatalogue();
+  });
+
+  /// The catalogue; its error is shown by the tab, even when it comes
+  /// before the tab is built.
+  Future<List<Map<String, dynamic>>> _loadCatalogue() {
+    final load = onlinePatterns(
+      libraryDir: widget.libraryDir,
+      source: widget.onlineSource,
+    ).then((json) => (jsonDecode(json) as List).cast<Map<String, dynamic>>());
+    load.ignore();
+    return load;
   }
 
   void _reload({String? error}) => setState(() {
@@ -221,6 +261,8 @@ class _PatternLibraryState extends State<_PatternLibrary> {
     required Future<Uint8List> picture,
     required VoidCallback? onAdd,
     Widget? menu,
+    String? subtitle,
+    bool busy = false,
   }) {
     final p = Tokens.of(context);
     return SizedBox(
@@ -240,11 +282,23 @@ class _PatternLibraryState extends State<_PatternLibrary> {
             children: [
               AspectRatio(
                 aspectRatio: 1.6,
-                child: FutureBuilder<Uint8List>(
-                  future: picture,
-                  builder: (_, s) => s.hasData
-                      ? Image.memory(s.data!, fit: BoxFit.cover)
-                      : ColoredBox(color: p.border.withValues(alpha: 0.3)),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    FutureBuilder<Uint8List>(
+                      future: picture,
+                      builder: (_, s) => s.hasData
+                          ? Image.memory(s.data!, fit: BoxFit.cover)
+                          : ColoredBox(color: p.border.withValues(alpha: 0.3)),
+                    ),
+                    if (busy)
+                      const Center(
+                        child: SizedBox.square(
+                          dimension: 28,
+                          child: CircularProgressIndicator(strokeWidth: 3),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               Padding(
@@ -256,10 +310,24 @@ class _PatternLibraryState extends State<_PatternLibrary> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        title,
-                        overflow: TextOverflow.ellipsis,
-                        style: ts(fontSize: 13, fontWeight: FontWeight.w600),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            overflow: TextOverflow.ellipsis,
+                            style: ts(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          if (subtitle != null)
+                            Text(
+                              subtitle,
+                              overflow: TextOverflow.ellipsis,
+                              style: ts(fontSize: 11, color: p.textMuted),
+                            ),
+                        ],
                       ),
                     ),
                     menu ?? const SizedBox(height: 32),
@@ -327,6 +395,133 @@ class _PatternLibraryState extends State<_PatternLibrary> {
     );
   }
 
+  /// What a click on an online pattern does: download it (or its update)
+  /// into My patterns, then add it to the project; one already downloaded
+  /// is added from My patterns. `null` when it cannot be added.
+  VoidCallback? _onlineTap(Map<String, dynamic> m) {
+    final id = m['id'] as String;
+    if (m['newer_app'] == true || _downloading.contains(id)) return null;
+    final added = m['added'] as String?;
+    if (added != null && m['update'] != true) {
+      return _adder({'type': 'library.add', 'name': added});
+    }
+    return () async {
+      setState(() => _downloading.add(id));
+      try {
+        final name = await downloadOnlinePattern(
+          libraryDir: widget.libraryDir,
+          source: widget.onlineSource,
+          id: id,
+        );
+        if (!mounted) return;
+        _downloading.remove(id);
+        final add = widget.add;
+        if (add != null) {
+          Navigator.pop(context);
+          await add({'type': 'library.add', 'name': name});
+          return;
+        }
+        _catalogue = _loadCatalogue();
+        _reload();
+      } on ApiError catch (e) {
+        if (!mounted) return;
+        _downloading.remove(id);
+        _reload(error: context.error(e));
+      }
+    };
+  }
+
+  Widget _onlineTile(Map<String, dynamic> m) {
+    final l = context.l;
+    final id = m['id'] as String;
+    final picture = m['picture'] as String;
+    final sizes = (m['sizes'] as List).cast<String>();
+    final chart = m['chart'] as String?;
+    String size(String s) => chart == null ? s : sizeName(context, chart, s);
+    final range = sizes.isEmpty
+        ? null
+        : sizes.length == 1
+        ? size(sizes.first)
+        : '${size(sizes.first)}–${size(sizes.last)}';
+    final status = m['newer_app'] == true
+        ? l.libraryOnlineNewer
+        : m['update'] == true
+        ? l.libraryOnlineUpdate
+        : m['added'] != null
+        ? l.libraryOnlineAdded
+        : null;
+    final tile = _tile(
+      key: ValueKey('libraryOnline:$id'),
+      title: m['name'] as String,
+      subtitle: [?range, ?status].join(' · '),
+      picture: _onlinePictures.putIfAbsent(
+        picture,
+        () =>
+            onlinePatternPicture(source: widget.onlineSource, picture: picture),
+      ),
+      onAdd: _onlineTap(m),
+      busy: _downloading.contains(id),
+    );
+    return m['newer_app'] == true ? Opacity(opacity: 0.5, child: tile) : tile;
+  }
+
+  Widget _onlineBody() {
+    final p = Tokens.of(context);
+    final l = context.l;
+    final muted = ts(fontSize: 13, color: p.textMuted, height: 1.4);
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _catalogue,
+      builder: (context, s) {
+        if (s.hasError) {
+          final e = s.error;
+          return Padding(
+            padding: const EdgeInsets.only(top: Space.l),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    e is ApiError ? context.error(e) : l.errOnlineUnreachable,
+                    style: muted,
+                  ),
+                ),
+                TextButton(
+                  key: const ValueKey('libraryOnlineRetry'),
+                  onPressed: () =>
+                      setState(() => _catalogue = _loadCatalogue()),
+                  child: Text(l.libraryOnlineRetry),
+                ),
+              ],
+            ),
+          );
+        }
+        final all = s.data;
+        if (all == null) {
+          return const Padding(
+            padding: EdgeInsets.all(Space.xl),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (all.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.only(top: Space.l),
+            child: Text(l.libraryOnlineEmpty, style: muted),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final k in _kinds)
+              if (all.any((m) => m['kind'] == k))
+                _section(_kindName(l, k), [
+                  for (final m in all)
+                    if (m['kind'] == k) _onlineTile(m),
+                ]),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _section(String title, List<Widget> tiles) {
     final p = Tokens.of(context);
     return Padding(
@@ -389,42 +584,62 @@ class _PatternLibraryState extends State<_PatternLibrary> {
               ),
             ],
           ),
-          Text(
-            widget.add == null ? l.libraryManageSubtitle : l.librarySubtitle,
-            style: ts(fontSize: 13, color: p.textMuted, height: 1.4),
+          TabBar(
+            controller: _tabs,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            tabs: [
+              Tab(
+                key: const ValueKey('libraryTabMine'),
+                text: l.libraryTabMine,
+              ),
+              Tab(
+                key: const ValueKey('libraryTabOnline'),
+                text: l.libraryTabOnline,
+              ),
+            ],
           ),
+          const SizedBox(height: Space.s),
+          Text(switch ((_tabs.index == 1, widget.add == null)) {
+            (true, true) => l.libraryOnlineManageSubtitle,
+            (true, false) => l.libraryOnlineSubtitle,
+            (false, true) => l.libraryManageSubtitle,
+            (false, false) => l.librarySubtitle,
+          }, style: ts(fontSize: 13, color: p.textMuted, height: 1.4)),
           if (_error != null) ...[
             const SizedBox(height: Space.s),
             Text(_error!, style: ts(fontSize: 13, color: p.danger)),
           ],
           Flexible(
             child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _section(l.libraryMine, [
-                    if (_mine.isEmpty)
-                      Text(
-                        l.libraryMineEmpty,
-                        style: ts(
-                          fontSize: 13,
-                          color: p.textMuted,
-                          height: 1.4,
-                        ),
-                      ),
-                  ]),
-                  for (final k in mineKinds)
-                    _section('${l.libraryMine} · ${_kindName(l, k)}', [
-                      for (final m in _mine)
-                        if (m['kind'] == k) _mineTile(m),
-                    ]),
-                  for (final k in kinds)
-                    _section(_kindName(l, k), [
-                      for (final t in _builtin)
-                        if (t['kind'] == k) _builtinTile(t),
-                    ]),
-                ],
-              ),
+              child: _tabs.index == 1
+                  ? _onlineBody()
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _section(l.libraryMine, [
+                          if (_mine.isEmpty)
+                            Text(
+                              l.libraryMineEmpty,
+                              style: ts(
+                                fontSize: 13,
+                                color: p.textMuted,
+                                height: 1.4,
+                              ),
+                            ),
+                        ]),
+                        for (final k in mineKinds)
+                          _section('${l.libraryMine} · ${_kindName(l, k)}', [
+                            for (final m in _mine)
+                              if (m['kind'] == k) _mineTile(m),
+                          ]),
+                        for (final k in kinds)
+                          _section(_kindName(l, k), [
+                            for (final t in _builtin)
+                              if (t['kind'] == k) _builtinTile(t),
+                          ]),
+                      ],
+                    ),
             ),
           ),
         ],

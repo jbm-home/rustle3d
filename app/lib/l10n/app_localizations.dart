@@ -2863,6 +2863,30 @@ abstract class L {
   /// **'This pattern was made with a newer Rustle3D: update the app to open it.'**
   String get errPatternFileNewer;
 
+  /// No description provided for @errOnlineUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'The online library cannot be reached. Check your connection and try again.'**
+  String get errOnlineUnreachable;
+
+  /// No description provided for @errOnlineInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The online library sent a file that is not what it should be. Try again later.'**
+  String get errOnlineInvalid;
+
+  /// No description provided for @errOnlineNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'The online library needs a newer Rustle3D: update the app.'**
+  String get errOnlineNewer;
+
+  /// No description provided for @errOnlineMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This pattern is no longer in the online library.'**
+  String get errOnlineMissing;
+
   /// No description provided for @errPreviewNoPieces.
   ///
   /// In en, this message translates to:
@@ -6594,6 +6618,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Import…'**
   String get libraryImport;
+
+  /// No description provided for @libraryTabMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get libraryTabMine;
+
+  /// No description provided for @libraryTabOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get libraryTabOnline;
+
+  /// No description provided for @libraryOnlineSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Patterns from the Rustle3D site, free to use. Click one to add it: it stays in My patterns and works offline.'**
+  String get libraryOnlineSubtitle;
+
+  /// No description provided for @libraryOnlineManageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Patterns from the Rustle3D site, free to use. Click one to download it to My patterns, where it works offline.'**
+  String get libraryOnlineManageSubtitle;
+
+  /// No description provided for @libraryOnlineEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No patterns online yet.'**
+  String get libraryOnlineEmpty;
+
+  /// No description provided for @libraryOnlineRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get libraryOnlineRetry;
+
+  /// No description provided for @libraryOnlineNewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a newer Rustle3D'**
+  String get libraryOnlineNewer;
+
+  /// No description provided for @libraryOnlineAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'In My patterns'**
+  String get libraryOnlineAdded;
+
+  /// No description provided for @libraryOnlineUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available'**
+  String get libraryOnlineUpdate;
 
   /// No description provided for @libraryExport.
   ///

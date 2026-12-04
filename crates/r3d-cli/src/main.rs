@@ -31,6 +31,11 @@ struct Cli {
     /// patterns (default: the desktop app's, shared with it).
     #[arg(long, global = true)]
     library: Option<PathBuf>,
+    /// The online pattern catalogue `library.online` and
+    /// `library.download` read: the URL of its index, or a folder holding
+    /// `index.json` (default: the Rustle3D site's).
+    #[arg(long, global = true)]
+    online_library: Option<String>,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -656,10 +661,12 @@ fn cmd_run(
     script: &Path,
     dry_run: bool,
     library: Option<PathBuf>,
+    online: Option<String>,
 ) -> Result<(), Failure> {
     let script = Script::parse(&read_script(script)?)?;
     let mut ws = Workspace::open(project)?;
     ws.set_library(library);
+    ws.set_online(online);
     if dry_run {
         // A bare session: actions are refused, nothing touches the disk.
         let mut session = Session::new(ws.session().project().clone());
@@ -1162,13 +1169,18 @@ fn cmd_schema(name: Option<&str>) -> Result<(), Failure> {
     }
 }
 
-fn cmd_mcp(project: &Path, library: Option<PathBuf>) -> Result<(), Failure> {
+fn cmd_mcp(
+    project: &Path,
+    library: Option<PathBuf>,
+    online: Option<String>,
+) -> Result<(), Failure> {
     let mut ws = if project.exists() {
         Workspace::open(project)?
     } else {
         Workspace::create(project, &default_name(project))?
     };
     ws.set_library(library);
+    ws.set_online(online);
     r3d_mcp::serve_stdio(ws).map_err(|e| io_failure("mcp", e.to_string()))
 }
 
@@ -1184,7 +1196,7 @@ fn main() -> ExitCode {
             project,
             script,
             dry_run,
-        } => cmd_run(&project, &script, dry_run, library),
+        } => cmd_run(&project, &script, dry_run, library, cli.online_library),
         Cmd::Query { project, query } => cmd_query(&project, &query),
         Cmd::Export {
             project,
@@ -1293,7 +1305,7 @@ fn main() -> ExitCode {
         } => match (project, attach) {
             (_, true) => r3d_mcp::attach::relay(endpoint.as_deref())
                 .map_err(|e| io_failure("mcp", e.to_string())),
-            (Some(project), false) => cmd_mcp(&project, library),
+            (Some(project), false) => cmd_mcp(&project, library, cli.online_library),
             (None, false) => Err(io_failure("mcp", "--project or --attach is needed".into())),
         },
     };

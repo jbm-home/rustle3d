@@ -8,7 +8,7 @@ import 'engine.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `load`, `motions`, `patterns`, `presets_file`, `save`
+// These functions are ignored because they are not marked as `pub`: `load`, `motions`, `online`, `patterns`, `presets_file`, `save`
 
 /// The captured motions in the user's library, by name, sorted.
 List<String> libraryMotions({required String libraryDir}) =>
@@ -63,7 +63,7 @@ void deleteLibraryPattern({required String libraryDir, required String name}) =>
       name: name,
     );
 
-/// Pack a saved pattern into the zip file `archive`, to share it.
+/// Write a saved pattern as the pattern file (`.r3dp`) `archive`, to share it.
 Future<void> exportLibraryPattern({
   required String libraryDir,
   required String name,
@@ -74,7 +74,7 @@ Future<void> exportLibraryPattern({
   archive: archive,
 );
 
-/// Add the pattern packed in the zip file `archive` to the library;
+/// Add the pattern of the pattern file (`.r3dp`) `archive` to the library;
 /// returns its name there.
 Future<String> importLibraryPattern({
   required String libraryDir,
@@ -82,6 +82,37 @@ Future<String> importLibraryPattern({
 }) => RustLib.instance.api.crateApiLibraryImportLibraryPattern(
   libraryDir: libraryDir,
   archive: archive,
+);
+
+/// The online catalogue's patterns as JSON (spec 47; `library.online`'s
+/// `patterns`), read from `source` (a URL or a folder; `None`: the
+/// site's), with what `library_dir` holds of them.
+Future<String> onlinePatterns({required String libraryDir, String? source}) =>
+    RustLib.instance.api.crateApiLibraryOnlinePatterns(
+      libraryDir: libraryDir,
+      source: source,
+    );
+
+/// The PNG `picture` of the online catalogue (an online pattern's
+/// `picture`).
+Future<Uint8List> onlinePatternPicture({
+  String? source,
+  required String picture,
+}) => RustLib.instance.api.crateApiLibraryOnlinePatternPicture(
+  source: source,
+  picture: picture,
+);
+
+/// Download the online pattern `id` into the library; returns its name
+/// there.
+Future<String> downloadOnlinePattern({
+  required String libraryDir,
+  String? source,
+  required String id,
+}) => RustLib.instance.api.crateApiLibraryDownloadOnlinePattern(
+  libraryDir: libraryDir,
+  source: source,
+  id: id,
 );
 
 /// Body presets as JSON: `[{name, body, builtin}]`, standard sizes first,

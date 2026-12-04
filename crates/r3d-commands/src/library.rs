@@ -54,6 +54,19 @@ pub enum PatternKind {
 struct Meta {
     #[serde(default)]
     kind: PatternKind,
+    /// Where it was downloaded from (spec 47).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    online: Option<Origin>,
+}
+
+/// The pattern of the online catalogue a library pattern was downloaded
+/// from (spec 47).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Origin {
+    /// Its id in the catalogue.
+    pub id: String,
+    /// The SHA-256 of the pattern file downloaded.
+    pub sha256: String,
 }
 
 /// A pattern of the user's library, as listed.
@@ -66,6 +79,9 @@ pub struct LibraryPattern {
     /// The template it was drafted from (`t_shirt`…), if any.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub template: Option<String>,
+    /// The online pattern it was downloaded from, if any.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub online: Option<Origin>,
 }
 
 /// The pattern library in a user's library folder.
@@ -87,6 +103,11 @@ impl PatternLibrary {
         Self {
             dir: library_dir.join(PATTERNS),
         }
+    }
+
+    /// The folder of its patterns.
+    pub fn dir(&self) -> &Path {
+        &self.dir
     }
 
     /// Every pattern, by name (case aside); folders that do not open are
@@ -119,7 +140,22 @@ impl PatternLibrary {
             kind: meta.kind,
             path: dir.to_path_buf(),
             template,
+            online: meta.online,
         })
+    }
+
+    /// Say where the pattern in `dir` came from (`None`: from no catalogue).
+    fn set_origin(dir: &Path, online: Option<Origin>) -> Result<(), WorkspaceError> {
+        let file = dir.join(META_FILE);
+        let mut meta: Meta = fs::read(&file)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
+        meta.online = online;
+        let bytes = serde_json::to_vec_pretty(&meta).map_err(|e| FileError::Json {
+            detail: e.to_string(),
+        })?;
+        fs::write(&file, bytes).map_err(|e| write_err(&file, e))
     }
 
     /// The pattern called `name` (case aside).
@@ -214,8 +250,10 @@ impl PatternLibrary {
                     detail: e.to_string(),
                 })?;
             }
-            let meta = serde_json::to_vec_pretty(&Meta { kind }).map_err(|e| FileError::Json {
-                detail: e.to_string(),
+            let meta = serde_json::to_vec_pretty(&Meta { kind, online: None }).map_err(|e| {
+                FileError::Json {
+                    detail: e.to_string(),
+                }
             })?;
             fs::write(tmp.join(META_FILE), meta).map_err(|e| write_err(&tmp, e))?;
             Ok::<(), WorkspaceError>(())
@@ -268,15 +306,41 @@ impl PatternLibrary {
     /// Add the pattern of the pattern file `archive` (by [`Self::export`]);
     /// it takes a numbered name when its own is taken.
     pub fn import(&self, archive: &Path) -> Result<LibraryPattern, WorkspaceError> {
+        self.import_from(archive, None)
+    }
+
+    /// Add the pattern file `archive` downloaded from the online catalogue
+    /// (spec 47); it replaces the pattern downloaded before from the same
+    /// catalogue pattern, under the name the user gave that one.
+    pub fn import_online(
+        &self,
+        archive: &Path,
+        origin: Origin,
+    ) -> Result<LibraryPattern, WorkspaceError> {
+        let before = self
+            .list()
+            .into_iter()
+            .find(|p| p.online.as_ref().is_some_and(|o| o.id == origin.id));
+        let added = self.import_from(archive, Some(origin))?;
+        let Some(before) = before else {
+            return Ok(added);
+        };
+        projects::delete(&before.path)?;
+        let dir = projects::rename(&added.path, &before.name)?;
+        Self::read(&dir).ok_or(WorkspaceError::NotInLibrary { name: before.name })
+    }
+
+    fn import_from(
+        &self,
+        archive: &Path,
+        origin: Option<Origin>,
+    ) -> Result<LibraryPattern, WorkspaceError> {
         fs::create_dir_all(&self.dir).map_err(|e| write_err(&self.dir, e))?;
         let taken: Vec<String> = self.list().into_iter().map(|p| p.name).collect();
         let dir = pattern_file::unpack(archive, &self.dir)?;
         let refuse = |e: WorkspaceError| {
             let _ = fs::remove_dir_all(&dir);
             Err(e)
-        };
-        let Some(added) = Self::read(&dir) else {
-            return refuse(FileError::NotAProject.into());
         };
         let project = match project_dir::load(&dir) {
             Ok(l) => l.project,
@@ -285,6 +349,13 @@ impl PatternLibrary {
         if project.panels().is_empty() {
             return refuse(CommandError::invalid("archive", Invalid::Empty).into());
         }
+        // A shared file does not say where it was downloaded from.
+        if let Err(e) = Self::set_origin(&dir, origin) {
+            return refuse(e);
+        }
+        let Some(added) = Self::read(&dir) else {
+            return refuse(FileError::NotAProject.into());
+        };
         let lower = |n: &str| n.to_lowercase();
         if !taken.iter().any(|t| lower(t) == lower(&added.name)) {
             return Ok(added);

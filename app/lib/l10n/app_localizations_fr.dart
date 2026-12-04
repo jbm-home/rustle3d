@@ -1619,6 +1619,22 @@ class LFr extends L {
       'Ce patron a été fait avec une version plus récente de Rustle3D : mettez l’appli à jour pour l’ouvrir.';
 
   @override
+  String get errOnlineUnreachable =>
+      'La bibliothèque en ligne est injoignable. Vérifiez votre connexion et réessayez.';
+
+  @override
+  String get errOnlineInvalid =>
+      'La bibliothèque en ligne a envoyé un fichier qui n’est pas celui attendu. Réessayez plus tard.';
+
+  @override
+  String get errOnlineNewer =>
+      'La bibliothèque en ligne demande une version plus récente de Rustle3D : mettez l’appli à jour.';
+
+  @override
+  String get errOnlineMissing =>
+      'Ce patron n’est plus dans la bibliothèque en ligne.';
+
+  @override
   String get errPreviewNoPieces => 'Ce patron n’a aucune pièce à dessiner.';
 
   @override
@@ -3893,6 +3909,36 @@ class LFr extends L {
 
   @override
   String get libraryImport => 'Importer…';
+
+  @override
+  String get libraryTabMine => 'Bibliothèque';
+
+  @override
+  String get libraryTabOnline => 'En ligne';
+
+  @override
+  String get libraryOnlineSubtitle =>
+      'Des patrons du site de Rustle3D, libres d’utilisation. Cliquez sur l’un d’eux pour l’ajouter : il reste dans Mes patrons et sert hors connexion.';
+
+  @override
+  String get libraryOnlineManageSubtitle =>
+      'Des patrons du site de Rustle3D, libres d’utilisation. Cliquez sur l’un d’eux pour le télécharger dans Mes patrons, où il sert hors connexion.';
+
+  @override
+  String get libraryOnlineEmpty => 'Pas encore de patron en ligne.';
+
+  @override
+  String get libraryOnlineRetry => 'Réessayer';
+
+  @override
+  String get libraryOnlineNewer =>
+      'Demande une version plus récente de Rustle3D';
+
+  @override
+  String get libraryOnlineAdded => 'Dans Mes patrons';
+
+  @override
+  String get libraryOnlineUpdate => 'Mise à jour disponible';
 
   @override
   String get libraryExport => 'Exporter…';

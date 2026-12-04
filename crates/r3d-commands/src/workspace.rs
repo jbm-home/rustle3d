@@ -58,6 +58,16 @@ pub enum WorkspaceError {
     Preview(#[from] r3d_io::preview::PreviewError),
     #[error("the project has no version {id}")]
     NoVersion { id: String },
+    #[error("the online library cannot be reached: {detail}")]
+    OnlineUnreachable { detail: String },
+    #[error("the online library sent something unexpected: {detail}")]
+    OnlineInvalid { detail: String },
+    #[error("the online library needs a newer Rustle3D: update the app")]
+    OnlineNewer,
+    #[error("this pattern needs Rustle3D {version} or newer: update the app")]
+    OnlinePatternNewer { version: String },
+    #[error("the online library has no pattern {id}")]
+    NotOnline { id: String },
 }
 
 impl Localizable for WorkspaceError {
@@ -103,6 +113,19 @@ impl Localizable for WorkspaceError {
             Self::NoVersion { id } => {
                 Message::new("version.missing", self.to_string()).arg("id", id)
             }
+            Self::OnlineUnreachable { detail } => {
+                Message::new("online.unreachable", self.to_string()).arg("detail", detail)
+            }
+            Self::OnlineInvalid { detail } => {
+                Message::new("online.invalid", self.to_string()).arg("detail", detail)
+            }
+            Self::OnlineNewer => Message::new("online.newer", self.to_string()),
+            Self::OnlinePatternNewer { version } => {
+                Message::new("online.pattern_newer", self.to_string()).arg("version", version)
+            }
+            Self::NotOnline { id } => {
+                Message::new("online.missing", self.to_string()).arg("id", id)
+            }
         }
     }
 }
@@ -117,6 +140,8 @@ pub struct Workspace {
     pending_backup: Option<u32>,
     /// The user's library folder (spec 32), if the front-end gave one.
     library: Option<PathBuf>,
+    /// The online catalogue (spec 47), if not the site's.
+    online: Option<String>,
 }
 
 impl Workspace {
@@ -129,6 +154,7 @@ impl Workspace {
             session: Session::new(project),
             pending_backup: None,
             library: None,
+            online: None,
         })
     }
 
@@ -142,6 +168,7 @@ impl Workspace {
             session: Session::new(loaded.project),
             pending_backup: loaded.migrated_from,
             library: None,
+            online: None,
         })
     }
 
@@ -153,6 +180,20 @@ impl Workspace {
     /// actions read and write there.
     pub fn set_library(&mut self, dir: Option<PathBuf>) {
         self.library = dir;
+    }
+
+    /// Read the online catalogue (spec 47) from `source`, a URL or a
+    /// folder; `None`: the site's.
+    pub fn set_online(&mut self, source: Option<String>) {
+        self.online = source;
+    }
+
+    /// The online catalogue.
+    pub fn online(&self) -> crate::online::OnlineLibrary {
+        self.online
+            .as_deref()
+            .map(crate::online::OnlineLibrary::new)
+            .unwrap_or_default()
     }
 
     /// The user's pattern library, if a library folder was given.
@@ -175,6 +216,7 @@ impl Workspace {
             session: Session::new(self.session.project().clone()),
             pending_backup: None,
             library: self.library.clone(),
+            online: self.online.clone(),
         }
     }
 

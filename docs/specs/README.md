@@ -56,3 +56,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 44 | [Project versions](44-project-versions.md) | M53 |
 | 45 | [Flared pieces start as cones](45-flared-starts.md) | M56 |
 | 46 | [Sleeves of several pieces start as one tube](46-sleeve-starts.md) | M57 |
+| 47 | [The online pattern library](47-online-library.md) | M60 |
