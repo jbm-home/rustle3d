@@ -15,7 +15,53 @@ decisions and lessons); our own measurements (below).
 
 ## Status
 
-In progress (2026-12-04): step 1 (Plan).
+In progress (2026-12-04): step 1 (Plan). Measured so far, below
+("Measurements"): the start pose's crossings and their causes, and a
+first try at step 2 ahead of step 1, not kept.
+
+## Measurements (2026-12-04)
+
+Women M, CPU unless said, crossings counted as M59 does.
+
+- **The start pose** (frame 0, crossings per pair of pieces): T-shirt
+  66 (each sleeve's cap through itself), hoodie 718 (the hood's halves
+  through the back, about 620; the sleeves about 100), shirt 84
+  (sleeves; collar and yoke 10), A-line skirt 15 and joggers 67 (fronts
+  through backs), dress 0. Particles inside the body: T-shirt 48,
+  hoodie 93, shirt 72.
+  - Sleeves: `wrap_arm` wraps every row of a sleeve as a whole turn of
+    its own width, so the cap closes into a cone whose two halves meet
+    under the arm. A row should close only where its two ends are sewn
+    to each other (the underarm seam); the cap's rows, sewn to the
+    armhole, should stay open on the tube's radius.
+  - Hood: placed over the head and hanging down the back, it goes
+    through the back's shoulders, which rise to the neck. Placed
+    farther out (42 mm instead of 30) it still does (687): the start
+    surface must go outside the garment's other pieces, not only the
+    body.
+- **The first frame makes most crossings**: after it, T-shirt 852,
+  hoodie 1 327, shirt 383, A-line skirt 55, dress 17, joggers 16. At
+  the end of the sewing (36 frames) and at 5 s: hoodie 56 and 46,
+  joggers 69 and 73, shirt 1 and 1, the others 0.
+- **Step 2 tried first** (seam compliance from 10⁻¹ instead of 10⁻³
+  m/N, to 10⁻⁹, `10^(−1 − 8·ramp)`): no snap any more (after the first
+  frame T-shirt 196, hoodie 178, shirt 44); at 5 s joggers 0, shirt 0,
+  hoodie 47, A-line skirt 4. The default shirt's fronts lie in order
+  down to the hem (CPU). The corpus (100 patterns, against main the
+  same day): 48 clean (47), 12 sliding (15), 29 with a seam open (28),
+  40 not settled (34, flipping both ways at the same gaps); garments
+  with crossings 66 (82), median 9 (36), total 6 974 (9 825). Not kept:
+  the joggers slide 3 cm, their waist slanting and the hems on the feet
+  (`joggers_hang_from_their_elastic_waist`), and a child's pyjama cuff
+  sinks 1.6 mm into the wrist (the limit is 1). From 10⁻² the snap
+  stays (T-shirt 750 after one frame) and the shirt's lower front
+  flaps out at the hem. Holding gravity until the seams are stiff
+  (from 0.15 s) keeps the joggers up (waist 1.064 m, main 1.059; hem
+  1.7 cm above the floor, main 4.3) and the shirt in order on the CPU,
+  DX12 and Vulkan, with the hoodie at 19 crossings at 5 s, but the
+  corpus loses (45 clean, 32 with a seam open); gravity growing as the
+  ramp squared does not keep the joggers up. Soft seams need the start
+  of step 1 first: they cannot undo a hood started through the back.
 
 ## User story
 
