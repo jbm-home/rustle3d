@@ -18,9 +18,12 @@ decisions and lessons); our own measurements (below).
 In progress: step 1 (Plan). Measured (2026-12-04), below
 ("Measurements"): the start pose's crossings and their causes, and a
 first try at step 2 ahead of step 1, not kept. Done (2026-12-05): the
-tops start without crossings (sleeves, elbow, hood and collar); the
-skirts' and trousers' fixes were tried and not kept (below), and soft
-seams tried again on the new start, not kept.
+tops start without crossings (sleeves, elbow, hood and collar); soft
+seams tried again on the new start, not kept; then the trousers' legs
+(gathered elastics, pieces on others, the side seams' tops) with an
+elastic waist cut shorter, kept by the maintainer at a corpus cost
+(below, "Step 1, trousers"). The skirts still start with crossings
+(A-line 15), which their drape undoes.
 
 ## Measurements (2026-12-04)
 
@@ -101,6 +104,45 @@ Women M, CPU; the corpus against main the same day.
   falls smaller (hoodie seams 0.9 mm, 1.6), but the joggers still slide
   (hems 1.3 cm above the floor) and a 64 cm sleeve's elastic hem stays
   open (268 mm, 196 wanted). Not kept.
+
+## Step 1, trousers (2026-12-05)
+
+Women M, CPU; the corpus against main the same day.
+
+- **Holding the waist by the cloth's tension: dropped.** As the
+  elastics do (physics.md §3, "Holding up a garment"), the stretched
+  membrane's pull on each particle (`(C/α)·∇C` for warp and weft, only
+  stretched) counted in the friction's normal force, so a waist fitted
+  to the body would press as hard as it pulls. The templates hold
+  higher (trousers' hem 1.1 → 3.8 cm above the floor), but seams stay
+  open: the seams' own pull stretches the cloth near them, and friction
+  then holds both sides apart. The corpus fell to 4 clean patterns
+  (seams 51.6 mm on average, 94 not settled). Sharing each seam's
+  sliding where the cloth pulls closed the jeans' seams but slid the
+  joggers 11 cm; counting the tension only after the sewing left the
+  templates' seams 5–7 mm open.
+- **An elastic waist cut shorter.** The joggers' and pyjama bottoms'
+  elastic was relaxed to the body's waist: stretched only by the
+  cloth's thickness, it hardly pulled, and the joggers held only
+  through their fronts and backs started through each other. Relaxed
+  to 90 % of the waist, as usual for elastic waists: the joggers stay
+  up (top 1.063 m, main 1.059; hems 2.7 cm above the floor, 4.3) with
+  a clean start (85 %: hems 0.9 cm).
+- **Kept: the legs' start** (step 1's fixes for trousers, less the
+  rows read inside a piece's ends): leg elastics start gathered, a
+  piece on another (a pocket) starts on the leg's largest piece, its
+  offset farther out, and a piece's share of the half turn is measured
+  below its side seam's top. Start crossings: joggers 0 (67), jeans 38
+  (52), trousers 5. At 5 s: joggers 0 (73), every other template the
+  same; the tops bit-identical. Reading rows just inside a piece's ends
+  gave the A-line skirt a notch at the back hem: dropped.
+- **Corpus**: 41 clean (44): a pair of trousers with a waist as wide
+  as the hips falls to the floor (main held it by its front waist
+  folded through itself), an overall slides 10 cm (4), two no longer
+  settle within 5 s, one long dress closes its seams (22.8 → 8.7 mm);
+  crossings 9 058 (9 238). The corpus's own starts stay tangled
+  (bodice halves through each other, 450 to 4 100 crossings at the
+  start), which step 1 has not addressed. Kept by the maintainer.
 
 ## User story
 

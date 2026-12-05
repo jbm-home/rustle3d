@@ -205,7 +205,11 @@ cylinder (`an_elastic_holds_the_cloth_up_on_the_body`): it slides
 more than 10 cm without an elastic and less than 1 cm with one (from
 the end of the sewing ramp; it slides a few centimetres while the
 elastic tightens). The joggers stay at the waist (top at 1.01 m,
-against 0.62 m).
+against 0.62 m). The same for the cloth itself was tried and dropped
+(2026-12-05, spec 48): the stretched membrane's pull counted in the
+friction held trousers higher, but held the two sides of the seams
+apart too, since the seams' own pull stretches the cloth around them
+(corpus 44 clean patterns to 4).
 
 An elastic and the seams at its ends still pull a particle back and
 forth by about a tenth of a millimetre each substep: its speed at the
@@ -772,6 +776,20 @@ the 10 mm seam and settling thresholds, both ways), crossings at the end
 9 238 (9 825), mean widest seam 9.8 mm (9.8). Tried and dropped: a
 GarmentCode two-piece sleeve's cap left open too (the same rule on each
 piece; 41 clean, seams 11.2 mm on average).
+
+Around the legs (spec 48, "Step 1, trousers"): a leg's elastics (a
+waist, an ankle) start gathered, the cloth at their ratio of its width
+on them and its own width 4 cm away (`ELASTIC_BAND_MM`); a piece placed
+at another offset than the leg's largest piece (a pocket facing, a
+back pocket) starts on that piece's rows at its angle, its offset
+farther out, and is left out of the leg's circumference; a piece's
+share of the half turn round the hips is read below the top of its
+side seam (a back's waist slopes up to the centre back), and from its
+inner edge's top (a back under a yoke). The joggers' fronts and backs
+started through each other (67 crossings) and ended so (73), which
+held them up: started clear, they slid until their hems lay on the
+floor, until their waist elastic was cut shorter than the waist (90 %,
+spec 11).
 
 Around a leg (`left_leg`, `right_leg`) a trouser piece
 starts:

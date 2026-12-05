@@ -1224,6 +1224,16 @@ struct Laid {
     /// underarm seam), as pattern polylines (mm): its rows close into a
     /// tube only where both their ends lie on them.
     closing: Vec<Vec<DVec2>>,
+    /// Around a leg, a piece placed on another (a back pocket, a pocket
+    /// facing under the front: at an offset other than the leg's largest
+    /// piece's), not counted in the leg's circumference.
+    layered: bool,
+    /// Around a leg, how much farther out than its innermost piece it
+    /// starts (m): pieces lying on each other start their offsets apart.
+    lift: f32,
+    /// Around a leg, its elastics (pattern polylines, mm) and their
+    /// ratios: an elastic waist or ankle starts gathered.
+    elastics: Vec<(Vec<DVec2>, f64)>,
 }
 
 /// A panel whose top is an arc, centre above it (a circle skirt's sector,
@@ -1953,14 +1963,22 @@ fn shared_turn(
 ///
 /// A piece's share of the half turn is measured against the leg's
 /// circumference no higher than `rim`, the lowest top of the leg's
-/// pieces: above the front's top, a back (which rises higher) is the
-/// whole circumference, narrowing to nothing at its top, so its share
-/// exploded there and its waist started in front of the body, then swept
-/// round it (through a shirt tucked in).
+/// pieces' sides ([`side_top`]): above the front's top, a back (which
+/// rises higher) is the whole circumference, narrowing to nothing at its
+/// top, so its share exploded there and its waist started in front of the
+/// body, then swept round it (through a shirt tucked in). Measured at the
+/// front's top, where a back's waist rising to the centre back is only a
+/// few millimetres wide, the front's top row went half round the body
+/// and through the back.
+///
+/// A piece lying on another (`layered`: a pocket) starts on the leg's
+/// largest piece at its angle, `lift` farther out; elastics start
+/// gathered, widening to the cut's width `ELASTIC_BAND_MM` from them.
 fn wrap_leg(
     l: &Laid,
     under: &Under,
     side: f32,
+    pieces: &[&Laid],
     rim: f32,
     around_leg: &dyn Fn(f32) -> f32,
     around_hips: &dyn Fn(f32) -> f32,
@@ -1982,6 +2000,20 @@ fn wrap_leg(
     // Pattern +x runs towards the body's left at the front and its right
     // at the back: the inner edge lies on +x where that is the median.
     let inner_on_plus = side * angle0.cos() < 0.0;
+    // A piece on another lies as the largest piece of the leg at its
+    // angle would there (its rows, its inner edge).
+    let frame = if l.layered {
+        pieces
+            .iter()
+            .filter(|o| !o.layered && o.place.angle_deg == l.place.angle_deg)
+            .max_by_key(|o| o.mesh.vertices.len())
+            .copied()
+            .unwrap_or(l)
+    } else {
+        l
+    };
+    let frame_centre = centre_x(frame);
+    let frame_top = frame.place.top_cm as f32 / 100.0;
     let outside = |y: f32, angle: f32| {
         let (top, span) = (y + LEG_REACH_SPAN_M, 2.0 * LEG_REACH_SPAN_M);
         under.outside(
@@ -1997,14 +2029,29 @@ fn wrap_leg(
         .map(|v| {
             let below = ((l.top - v.y) / 1000.0) as f32;
             let y = top_y - below;
+            let gather = l
+                .elastics
+                .iter()
+                .map(|(line, ratio)| {
+                    let d = line
+                        .windows(2)
+                        .filter_map(|w| match w {
+                            [a, b] => Some(r3d_geom::fit::distance_to_segment(*v, *a, *b)),
+                            _ => None,
+                        })
+                        .fold(f64::INFINITY, f64::min);
+                    ratio + (1.0 - ratio) * (d / ELASTIC_BAND_MM).clamp(0.0, 1.0)
+                })
+                .fold(1.0, f64::min) as f32;
             let on_leg = {
                 let axis = leg.centre(y);
-                let own = (around_leg(y) / std::f32::consts::TAU).max(1e-3);
+                let own = (gather * around_leg(y) / std::f32::consts::TAU).max(1e-3);
                 let arc = ((v.x - centre) / 1000.0) as f32;
                 let mut r = own;
                 for _ in 0..2 {
                     r = (leg.reach(y, angle0 + arc / r) + LIMB_CLEARANCE_M).max(own)
-                        + under.layered();
+                        + under.layered()
+                        + l.lift;
                 }
                 let theta = angle0 + arc / r;
                 let (x, z) = (axis.x + r * theta.sin(), axis.z + r * theta.cos());
@@ -2024,17 +2071,61 @@ fn wrap_leg(
             if blend <= 0.0 {
                 return on_leg;
             }
-            let inner = span_ends(&l.boundary, v.y)
-                .map_or(centre, |(lo, hi)| if inner_on_plus { hi } else { lo });
-            let own = (around_hips(y) / std::f32::consts::TAU).max(1e-3);
-            let share = ((v.x - inner) / 1000.0) as f32 / around_leg(y.min(rim)).max(1e-3);
+            // On its frame's pattern: the height of this row, the abscissa.
+            let (frame_y, x) = if l.layered {
+                (
+                    frame.top - f64::from(frame_top - y) * 1000.0,
+                    v.x - centre + frame_centre,
+                )
+            } else {
+                (v.y, v.x)
+            };
+            // Above the top of its inner edge (a back under a yoke deeper
+            // at the centre back), the row's inner end is on its top: the
+            // edge's top is where the share starts.
+            let frame_y = frame_y.min(edge_top(frame, inner_on_plus));
+            let inner = span_ends(&frame.boundary, frame_y)
+                .map_or(frame_centre, |(lo, hi)| if inner_on_plus { hi } else { lo });
+            let own = (gather * around_hips(y) / std::f32::consts::TAU).max(1e-3);
+            let share = ((x - inner) / 1000.0) as f32 / around_leg(y.min(rim)).max(1e-3);
             let theta = angle0 + std::f32::consts::PI * share;
-            let r = outside(y, theta).max(own);
+            let r = outside(y, theta).max(own) + l.lift;
             let on_body = Vec3::new(r * theta.sin(), y, r * theta.cos());
             on_leg.lerp(on_body, blend)
         })
         .collect()
 }
+
+/// The pattern height of the top of a leg's piece's side seam (mm), on
+/// the leg on `side` (+1 left): where its outer edge, steep, meets the
+/// waist, across. A front's level waist meets it at its top; a back's
+/// waist slopes down from the centre back to it.
+fn side_top(l: &Laid, side: f32) -> f64 {
+    let angle0 = l.place.angle_deg.to_radians() as f32;
+    edge_top(l, side * angle0.cos() >= 0.0)
+}
+
+/// The pattern height of the top of a piece's edge running down its
+/// right (`plus`) or left side (mm): the highest row from where the
+/// row's end there moves less than a millimetre a millimetre down.
+fn edge_top(l: &Laid, plus: bool) -> f64 {
+    let end = |y: f64| span_ends(&l.boundary, y).map(|(lo, hi)| if plus { hi } else { lo });
+    let bottom = l.boundary.iter().fold(l.top, |m, v| m.min(v.y));
+    let mut y = l.top;
+    while y - 1.0 > bottom {
+        if let (Some(a), Some(b)) = (end(y), end(y - 1.0))
+            && (a - b).abs() < 1.0
+        {
+            return y;
+        }
+        y -= 1.0;
+    }
+    l.top
+}
+
+/// How far from an elastic (a waist, an ankle) the cloth of a leg starts
+/// gathered to it (mm), widening to the cut's own width.
+const ELASTIC_BAND_MM: f64 = 40.0;
 
 /// Start positions of a flat panel: a vertical sheet facing outward at the
 /// placement angle, `offset_mm` from the body's axis, its top at the
@@ -2724,7 +2815,53 @@ pub fn build(
             top,
             flare,
             closing: Vec::new(),
+            layered: false,
+            lift: 0.0,
+            elastics: Vec::new(),
         });
+    }
+    for (_, e) in project.elastics() {
+        let (Some(panel), Some(line)) =
+            (project.side_panel(&e.side), project.side_polyline(&e.side))
+        else {
+            continue;
+        };
+        if let Some(l) = laid.iter_mut().find(|l| {
+            l.panel == panel && matches!(l.place.around, Around::LeftLeg | Around::RightLeg)
+        }) {
+            l.elastics.push((line, e.ratio));
+        }
+    }
+    // Pieces on a leg's largest piece, at their offset from it.
+    let area = |l: &Laid| {
+        l.boundary
+            .iter()
+            .zip(l.boundary.iter().cycle().skip(1))
+            .map(|(a, b)| a.perp_dot(*b))
+            .sum::<f64>()
+            .abs()
+    };
+    let offsets: Vec<Option<(f64, f64)>> = laid
+        .iter()
+        .map(|l| {
+            matches!(l.place.around, Around::LeftLeg | Around::RightLeg).then(|| {
+                let leg = || {
+                    laid.iter()
+                        .filter(|o| o.layer == l.layer && o.place.around == l.place.around)
+                };
+                let base = leg()
+                    .max_by(|a, b| area(a).total_cmp(&area(b)))
+                    .map_or(l.place.offset_mm, |o| o.place.offset_mm);
+                let least = leg().map(|o| o.place.offset_mm).fold(f64::MAX, f64::min);
+                (base, least)
+            })
+        })
+        .collect();
+    for (l, offsets) in laid.iter_mut().zip(offsets) {
+        if let Some((base, least)) = offsets {
+            l.layered = (l.place.offset_mm - base).abs() > 0.5;
+            l.lift = ((l.place.offset_mm - least) / 1000.0) as f32;
+        }
     }
     let mut side_by_side: HashSet<(PanelId, PanelId)> = HashSet::new();
     for seam in project.seams().values() {
@@ -2764,7 +2901,9 @@ pub fn build(
     // its panels wrapped around it side by side.
     let around = |layer: usize, kind: Around, y: f32| {
         laid.iter()
-            .filter(|l| l.layer == layer && l.place.around == kind && l.flare.is_none())
+            .filter(|l| {
+                l.layer == layer && l.place.around == kind && l.flare.is_none() && !l.layered
+            })
             .map(|l| l.width_below(l.place.top_cm as f32 / 100.0 - y))
             .sum::<f32>()
     };
@@ -2809,14 +2948,17 @@ pub fn build(
         };
         let around_hips =
             |y: f32| around(layer, Around::LeftLeg, y) + around(layer, Around::RightLeg, y);
-        // The lowest top of a leg's pieces (m).
+        // The lowest top of a leg's pieces' sides (m).
         let rim = |kind: Around| {
+            let side = if kind == Around::LeftLeg { 1.0 } else { -1.0 };
             laid.iter()
-                .filter(|l| l.layer == layer && l.place.around == kind)
-                .map(|l| l.place.top_cm as f32 / 100.0)
+                .filter(|l| l.layer == layer && l.place.around == kind && !l.layered)
+                .map(|l| {
+                    l.place.top_cm as f32 / 100.0 - ((l.top - side_top(l, side)) / 1000.0) as f32
+                })
                 .fold(f32::MAX, f32::min)
         };
-        // The pieces around an arm, which share its turn.
+        // The pieces around an arm, which share its turn, or a leg.
         let arm = |kind: Around| -> Vec<&Laid> {
             laid.iter()
                 .filter(|l| l.layer == layer && l.place.around == kind)
@@ -2864,6 +3006,7 @@ pub fn build(
                     l,
                     &under,
                     1.0,
+                    &arm(Around::LeftLeg),
                     rim(Around::LeftLeg),
                     &|y| around(layer, Around::LeftLeg, y),
                     &around_hips,
@@ -2872,6 +3015,7 @@ pub fn build(
                     l,
                     &under,
                     -1.0,
+                    &arm(Around::RightLeg),
                     rim(Around::RightLeg),
                     &|y| around(layer, Around::RightLeg, y),
                     &around_hips,

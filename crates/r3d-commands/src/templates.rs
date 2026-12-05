@@ -414,6 +414,12 @@ const SHORT_SLEEVE: f64 = 0.4;
 /// is the waist's height less this. A fraction of the stature left the
 /// hem on the floor of one body and 19 cm above it on another.
 const TROUSER_HEM_CM: f64 = 4.0;
+/// An elastic waist's relaxed length over the body's waist: cut shorter,
+/// as usual, so it grips. At the body's own length it was stretched only
+/// by the cloth's thickness, and once the legs started clear of each
+/// other (spec 48, step 1) the joggers slid until their hems lay on the
+/// floor.
+const WAIST_ELASTIC: f64 = 0.9;
 /// Joggers end higher, their elastic cuffs at the ankles (cm).
 const JOGGER_HEM_CM: f64 = 8.0;
 /// Shorts end this far below the crotch by default (cm): above the knee;
@@ -2568,14 +2574,14 @@ fn trousers(d: &mut Draft, s: &Sizes, avatar: &Avatar, legs: Legs) -> Result<(),
     d.sew(back.edge(2)?, back_right.edge(2)?)?;
     if pulled_on {
         let len = |d: &Draft, e: EdgeId| d.tx.project().edge_length(e).unwrap_or_default();
-        // The waist gathered to the body's; the joggers' hems to the
-        // ankles with room for the foot.
+        // The waist gathered shorter than the body's, so it grips; the
+        // joggers' hems to the ankles with room for the foot.
         let top = 2.0 * (len(d, front.edge(2)?) + len(d, back.edge(3)?));
         let ankle = (avatar.measure(Measure::Ankle).cm + 6.0) * 10.0;
         let hem = len(d, front.edge(0)?) + len(d, back.edge(0)?);
         for (f, bk) in [(&front, &back), (&front_right, &back_right)] {
-            d.elastic(whole(f.edge(2)?), waist / top)?;
-            d.elastic(whole(bk.edge(3)?), waist / top)?;
+            d.elastic(whole(f.edge(2)?), WAIST_ELASTIC * waist / top)?;
+            d.elastic(whole(bk.edge(3)?), WAIST_ELASTIC * waist / top)?;
             if legs == Legs::Joggers {
                 d.elastic(whole(f.edge(0)?), ankle / hem)?;
                 d.elastic(whole(bk.edge(0)?), ankle / hem)?;

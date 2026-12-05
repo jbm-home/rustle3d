@@ -33,7 +33,7 @@ the halves meeting at the centre front; the hood starts just over the
 head and falls down the back. The joggers are the trousers' block in
 jersey, pulled on: no waist shaping at the sides, no fly (the centre
 front sewn all the way), an elastic along each piece's waist (relaxed
-to the body's waist) and hem (relaxed to the ankle + 6 cm), 8 cm
+to 90 % of the body's waist, so it grips) and hem (relaxed to the ankle + 6 cm), 8 cm
 shorter than the waist's height. The jeans (M38, spec 32) are the
 trousers' block in denim with a level back waist: the fronts' side
 seams cut by a scooped pocket mouth (9 cm down the side, 11 cm along

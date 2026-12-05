@@ -73,7 +73,8 @@ library, drafted for that body, and grade it from 2 to 14 years.
     over them. The **pyjama top** (jersey): the T-shirt's block, 14 cm
     of ease, long sleeves gathered at the wrists by an elastic, a loose
     hem. The **pyjama bottoms** (jersey): the joggers' block, 12 cm of
-    ease, an elastic waist, open at the ankles, 8 cm above the floor.
+    ease, an elastic waist (relaxed to 90 % of the waist), open at the
+    ankles, 8 cm above the floor.
   - **Jogging suit**: a set: joggers, then a **sweatshirt** worn over
     them (the hoodie without its hood: elastic cuffs and hem band).
   - A set's sizes are its top's (length, ease, sleeve); its bottoms take
