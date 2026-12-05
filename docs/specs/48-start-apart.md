@@ -15,9 +15,12 @@ decisions and lessons); our own measurements (below).
 
 ## Status
 
-In progress (2026-12-04): step 1 (Plan). Measured so far, below
+In progress: step 1 (Plan). Measured (2026-12-04), below
 ("Measurements"): the start pose's crossings and their causes, and a
-first try at step 2 ahead of step 1, not kept.
+first try at step 2 ahead of step 1, not kept. Done (2026-12-05): the
+tops start without crossings (sleeves, elbow, hood and collar); the
+skirts' and trousers' fixes were tried and not kept (below), and soft
+seams tried again on the new start, not kept.
 
 ## Measurements (2026-12-04)
 
@@ -62,6 +65,42 @@ Women M, CPU unless said, crossings counted as M59 does.
   corpus loses (45 clean, 32 with a seam open); gravity growing as the
   ramp squared does not keep the joggers up. Soft seams need the start
   of step 1 first: they cannot undo a hood started through the back.
+
+## Step 1 (2026-12-05)
+
+Women M, CPU; the corpus against main the same day.
+
+- **Kept: the tops.** A sleeve's cap stays open above its underarm
+  seam, the arm's axis is rounded at the elbow, a piece hanging over
+  others of its garment (hood, collar) starts outside them (physics.md
+  §5, "A start without crossings"). Start crossings: T-shirt, hoodie,
+  shirt, sweatshirt, bodysuit, pyjama top 0 (66, 718, 84, …), dress 0.
+  At 5 s: T-shirt 0 (0), shirt 0 (1), sweatshirt 0 (0), hoodie 76 (46),
+  pyjama 13 (3, its trousers still start crossed); renders front and
+  back the same or better (the T-shirt's back smoother). Corpus: 44
+  clean (47), crossings 9 238 (9 825), mean widest seam 9.8 mm (9.8);
+  of the 6 patterns no longer clean, 4 flip at a threshold (seam
+  10.4 mm, not settled) and the 2 that slid look the same on renders.
+  A test of a sleeve's gathered hem measured it on the hand at 64 cm,
+  where it closed or caught by float noise (main: 0.95 to 1.11 of the
+  elastic from 62 to 68 cm); it now hangs past the fingertips (72 cm).
+- **Not kept: skirts and trousers.** Fixes that start them with 0
+  crossings (jeans 52 from 937, trousers 5): rows read just inside a
+  piece's ends (an A-line hem section was 14 cm short, the sides
+  lapped), a leg piece's waist share measured at the lowest side-seam
+  top, leg pieces at other offsets (pockets) lifted over the others,
+  leg elastics starting gathered. With them the corpus fell to 40
+  clean (20 slid, from 15): loose trousers that a crossed start held up
+  slid down (a clean waist with nothing to hold it), and the joggers'
+  hems reached the floor (`joggers_hang_from_their_elastic_waist`);
+  the A-line skirt's back got a notch at the hem. Balancing front and
+  back round the leg fixed the trousers' 5 but ended with 21 crossings
+  (0). Trousers need their waist held (step 2 or the elastic) before a
+  clean start helps them.
+- **Soft seams again** (`10^(−1 − 8·ramp)`) on the new start: the hood
+  falls smaller (hoodie seams 0.9 mm, 1.6), but the joggers still slide
+  (hems 1.3 cm above the floor) and a 64 cm sleeve's elastic hem stays
+  open (268 mm, 196 wanted). Not kept.
 
 ## User story
 

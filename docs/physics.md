@@ -748,6 +748,31 @@ away from the armhole, and the corpus fell to 34 clean; levelled from
 the arm's highest corner instead, it changed nothing (46). The shoulder
 tip, where four corners meet, stays 10–23 mm open on 3 patterns.
 
+A start without crossings (M61 step 1, spec 48). A one-piece sleeve
+closes into a tube only along its rows whose two ends lie on its sides
+sewn to each other (within 2 mm, `CLOSING_MM`): below the top of the
+underarm seam. Its cap above stays open, at the tube's radius at the
+nearest closed row, as worn: wrapped as a whole turn of its own width,
+the cap closed into a cone whose halves met through each other under the
+arm (T-shirt 66 crossings at the start, shirt 84). The arm's axis turns
+at the elbow along a quadratic Bézier from 6 cm before it to 6 cm after
+it (`ELBOW_ROUND_M`, at most a quarter of the upper arm): turned at a
+corner, a long sleeve's rows inside the elbow started through each
+other (4 to 8). Around the body, a piece's start goes 6 mm
+(`PIECE_GAP_M`) outside where the pieces of its garment it hangs over
+start: those whose top is more than 1 cm lower, unless the two are
+sewn along a side running down one of them (a front and a back at the
+side seam). The pieces are wrapped lowest top first. A hood started at
+the back's offset, but the back rises to the neck, and the hood's halves
+went through its shoulders (about 620 crossings); farther out (42 mm
+instead of 30) it still did. Leaving out the side-sewn pairs matters: a
+front pushed outside its back opened the side seams 11 mm. On the corpus
+(100 patterns, against main the same day): 44 clean (47, mostly flips at
+the 10 mm seam and settling thresholds, both ways), crossings at the end
+9 238 (9 825), mean widest seam 9.8 mm (9.8). Tried and dropped: a
+GarmentCode two-piece sleeve's cap left open too (the same rule on each
+piece; 41 clean, seams 11.2 mm on average).
+
 Around a leg (`left_leg`, `right_leg`) a trouser piece
 starts:
 - below the crotch, as a sleeve around the leg's axis: the line through

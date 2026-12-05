@@ -15,7 +15,7 @@
 //! ([`Form::posed`]).
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ops::Range;
 use std::path::Path;
 use std::sync::Arc;
@@ -609,13 +609,24 @@ impl Arm {
         }
     }
 
-    /// The point `t` along the axis, and the axis's direction there.
+    /// The point `t` along the axis, and the axis's direction there. The
+    /// axis turns at the elbow along a curve (a quadratic Bézier) from
+    /// `ELBOW_ROUND_M` before it to as far after it, at most a quarter of
+    /// the upper arm: turned at a corner, a long sleeve's rows on the
+    /// inside of the elbow started through each other.
     fn axis(&self, t: f32) -> (Vec3, Vec3) {
-        if t <= self.elbow {
+        let elbow = self.point + self.down * self.elbow;
+        let b = ELBOW_ROUND_M.min(self.elbow / 4.0).max(0.0);
+        if t <= self.elbow - b {
             (self.point + self.down * t, self.down)
-        } else {
-            let elbow = self.point + self.down * self.elbow;
+        } else if t >= self.elbow + b || b <= 0.0 {
             (elbow + self.fore * (t - self.elbow), self.fore)
+        } else {
+            let (a, c) = (elbow - self.down * b, elbow + self.fore * b);
+            let s = (t - (self.elbow - b)) / (2.0 * b);
+            let at = a * (1.0 - s) * (1.0 - s) + elbow * 2.0 * s * (1.0 - s) + c * s * s;
+            let d = (elbow - a) * (1.0 - s) + (c - elbow) * s;
+            (at, d.normalize_or(self.fore))
         }
     }
 
@@ -1209,6 +1220,10 @@ struct Laid {
     top: f64,
     /// Around the body, a top that is an arc: the panel starts as a cone.
     flare: Option<Flare>,
+    /// Around an arm, its sides sewn to each other (a one-piece sleeve's
+    /// underarm seam), as pattern polylines (mm): its rows close into a
+    /// tube only where both their ends lie on them.
+    closing: Vec<Vec<DVec2>>,
 }
 
 /// A panel whose top is an arc, centre above it (a circle skirt's sector,
@@ -1447,8 +1462,17 @@ fn largest(holds: impl Fn(f32) -> bool, lo: f32, hi: f32) -> f32 {
 /// touching. Alone, below the crotch, the panel goes over to a section
 /// around the legs ([`hanging_section`]), within `CROTCH_BLEND_M`. A
 /// flared panel starts on its `cone` instead (the sine of its half-angle),
-/// fluted past `FLARE_MAX_SIN` ([`fluted_section`]).
-fn wrap_body(l: &Laid, under: &Under, around: &dyn Fn(f32) -> f32, cone: Option<f64>) -> Vec<Vec3> {
+/// fluted past `FLARE_MAX_SIN` ([`fluted_section`]). A panel hanging over
+/// others of its garment starts `PIECE_GAP_M` outside where they start
+/// (`hung_over`): a hood started at the back's offset, but the back rises
+/// to the neck, and the hood's halves started through it (620 crossings).
+fn wrap_body(
+    l: &Laid,
+    under: &Under,
+    around: &dyn Fn(f32) -> f32,
+    cone: Option<f64>,
+    hung_over: &[Cover],
+) -> Vec<Vec3> {
     let centre = centre_x(l);
     let gap = if under.several {
         LIMB_CLEARANCE_M
@@ -1526,6 +1550,11 @@ fn wrap_body(l: &Laid, under: &Under, around: &dyn Fn(f32) -> f32, cone: Option<
                 let theta = angle0 + arc / r;
                 let alone = (under.radius(from, span, theta) + gap).max(own);
                 r = under.outside(alone, from, span, theta);
+                for over in hung_over {
+                    if let Some(reach) = over.reach(y, theta) {
+                        r = r.max(reach + PIECE_GAP_M);
+                    }
+                }
             }
             let theta = angle0 + arc / r;
             let around_body = Vec3::new(r * theta.sin(), y, r * theta.cos());
@@ -1622,6 +1651,13 @@ fn hanging_section(under: &Under, y: f32, top: f32, gap: f32, length: f32) -> Se
 /// right (+x) goes towards the back, on the right arm towards the front,
 /// so a sleeve and its mirror copy dress both arms alike.
 ///
+/// A sleeve in one piece closes into a tube only along its rows whose two
+/// ends are sewn to each other (below the top of the underarm seam); its
+/// cap stays open above it, at the tube's radius there, as worn. Every
+/// row a whole turn of its own width, the cap closed into a cone whose
+/// halves met through each other under the arm (66 crossings at the
+/// start on the T-shirt).
+///
 /// A sleeve of several pieces (a front and a back) shares the turn: where
 /// the pieces of its tier (see [`stacked`]; `sharing` holds the arm's
 /// pieces, this one among them) overlap along the arm, the radius is
@@ -1676,12 +1712,55 @@ fn wrap_arm(l: &Laid, under: &Under, side: f32, sharing: &[&Laid]) -> Vec<Vec3> 
         })
         .collect();
     others.sort_by(|a, b| a.2.total_cmp(&b.2));
+    // A one-piece sleeve: whether its row at pattern height `y` (mm) ends
+    // on its sides sewn to each other at both ends.
+    let one_piece = others.len() == 1 && !l.closing.is_empty();
+    let closed = |y: f64| {
+        let sewn = |x: f64| {
+            let p = DVec2::new(x, y);
+            l.closing.iter().any(|line| {
+                line.windows(2).any(|w| match w {
+                    [a, b] => r3d_geom::fit::distance_to_segment(p, *a, *b) <= CLOSING_MM,
+                    _ => false,
+                })
+            })
+        };
+        span_ends(&l.boundary, y).is_some_and(|(lo, hi)| sewn(lo) && sewn(hi))
+    };
+    // Its tube's radius where its rows close (pattern height in mm,
+    // radius in m), every `TUBE_STEP_M` down the piece.
+    let tube: Vec<(f64, f32)> = if one_piece {
+        let bottom = l.boundary.iter().fold(l.top, |m, v| m.min(v.y));
+        let steps = ((l.top - bottom) / (f64::from(TUBE_STEP_M) * 1000.0)).ceil() as usize;
+        (0..=steps)
+            .map(|k| (l.top - k as f64 * f64::from(TUBE_STEP_M) * 1000.0).max(bottom))
+            .filter(|y| closed(*y))
+            .map(|y| {
+                (
+                    y,
+                    (span_at(&l.boundary, y) / 1000.0) as f32 / std::f32::consts::TAU,
+                )
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
     l.mesh
         .vertices
         .iter()
         .map(|v| {
             let below = ((l.top - v.y) / 1000.0) as f32;
             let t = own_top + below;
+            // A one-piece sleeve's rows not sewn to each other at both
+            // ends (its cap, above the underarm seam) stay open on the
+            // tube, at the radius of its nearest closed row.
+            let least = if tube.is_empty() || closed(v.y) {
+                0.0
+            } else {
+                tube.iter()
+                    .min_by(|a, b| (a.0 - v.y).abs().total_cmp(&(b.0 - v.y).abs()))
+                    .map_or(0.0, |(_, r)| *r)
+            };
             let rows: Vec<(PanelId, f32, f32, f32)> = others
                 .iter()
                 .filter_map(|(o, top, angle, bottom)| {
@@ -1711,7 +1790,10 @@ fn wrap_arm(l: &Laid, under: &Under, side: f32, sharing: &[&Laid]) -> Vec<Vec3> 
                 None
             };
             let (theta, r) = theta_r.unwrap_or_else(|| {
-                let r = (l.width_below(below) / std::f32::consts::TAU).max(1e-3) + gap;
+                let r = (l.width_below(below) / std::f32::consts::TAU)
+                    .max(least)
+                    .max(1e-3)
+                    + gap;
                 (angle0 + ((v.x - centre) / 1000.0) as f32 / r, r)
             });
             let (on_axis, d) = arm.axis(t);
@@ -1723,6 +1805,61 @@ fn wrap_arm(l: &Laid, under: &Under, side: f32, sharing: &[&Laid]) -> Vec<Vec3> 
 
 /// How far below the pieces above it an arm's piece may start (m).
 const ARM_GAP_M: f32 = 0.01;
+
+/// How far along the arm, before and after the elbow, its axis turns
+/// (m).
+const ELBOW_ROUND_M: f32 = 0.06;
+
+/// How close to a sewn side a row's end lies on it (mm).
+const CLOSING_MM: f64 = 2.0;
+
+/// How far apart along the arm a one-piece sleeve's tube radius is
+/// sampled (m).
+const TUBE_STEP_M: f32 = 0.005;
+
+/// Where a piece starts around the body, for another hanging over it to
+/// start outside it: its farthest reach (m) per height (`PROFILE_STEP`)
+/// and direction (`ANGLE_BINS`), 0 where it does not reach.
+struct Cover(Vec<[f32; ANGLE_BINS]>);
+
+impl Cover {
+    fn new(height: f32, start: &[Vec3]) -> Self {
+        let steps = (height / PROFILE_STEP).ceil() as usize;
+        let mut rows = vec![[0.0f32; ANGLE_BINS]; steps + 1];
+        for p in start {
+            let k = (p.y / PROFILE_STEP).round().max(0.0) as usize;
+            if let Some(row) = rows.get_mut(k) {
+                let bin = &mut row[angle_bin(p.x.atan2(p.z))];
+                *bin = bin.max(Vec2::new(p.x, p.z).length());
+            }
+        }
+        Self(rows)
+    }
+
+    /// How far out the piece reaches near height `y` (within `COVER_ROWS`
+    /// rows) in direction `theta` (within a direction), if it does.
+    fn reach(&self, y: f32, theta: f32) -> Option<f32> {
+        let k = (y / PROFILE_STEP).round().max(0.0) as usize;
+        let rows = self.0.get(k.saturating_sub(COVER_ROWS)..=k + COVER_ROWS)?;
+        let b = angle_bin(theta) as isize;
+        let reach = (-1..=1)
+            .map(|d| (b + d).rem_euclid(ANGLE_BINS as isize) as usize)
+            .flat_map(|bin| rows.iter().map(move |row| row[bin]))
+            .fold(0.0, f32::max);
+        (reach > 0.0).then_some(reach)
+    }
+}
+
+/// How many rows of a [`Cover`] above and below a height count as there.
+const COVER_ROWS: usize = 2;
+
+/// A piece around the body whose top is this much higher than another's
+/// of its garment, and not sewn to it along a side running down, hangs
+/// over it (cm): a hood over the back, a collar over the yoke.
+const HANGS_OVER_CM: f64 = 1.0;
+
+/// How far outside the pieces it hangs over a piece starts (m).
+const PIECE_GAP_M: f32 = 0.006;
 
 /// How far past a piece's top or bottom a row still meets it (mm): the
 /// pieces of a tier end level, within rounding.
@@ -2586,7 +2723,41 @@ pub fn build(
             puff,
             top,
             flare,
+            closing: Vec::new(),
         });
+    }
+    let mut side_by_side: HashSet<(PanelId, PanelId)> = HashSet::new();
+    for seam in project.seams().values() {
+        let (Some(a), Some(b)) = (project.side_panel(&seam.a), project.side_panel(&seam.b)) else {
+            continue;
+        };
+        // A sleeve's sides sewn to each other.
+        if a == b
+            && let Some(l) = laid.iter_mut().find(|l| {
+                l.panel == a && matches!(l.place.around, Around::LeftArm | Around::RightArm)
+            })
+        {
+            l.closing.extend(
+                [&seam.a, &seam.b]
+                    .into_iter()
+                    .filter_map(|side| project.side_polyline(side)),
+            );
+        }
+        // Pieces sewn along a side running down one of them (a front and
+        // a back at the side seam) lie side by side: neither hangs over
+        // the other.
+        let runs_down = |side: &SeamSide| {
+            project.side_polyline(side).is_some_and(|line| {
+                let (lo, hi) = line.iter().fold((DVec2::MAX, DVec2::MIN), |(lo, hi), p| {
+                    (lo.min(*p), hi.max(*p))
+                });
+                hi.y - lo.y > hi.x - lo.x
+            })
+        };
+        if runs_down(&seam.a) || runs_down(&seam.b) {
+            side_by_side.insert((a, b));
+            side_by_side.insert((b, a));
+        }
     }
     let cones = cones(&laid);
     // A garment's circumference at a height around the body or a leg: all
@@ -2651,12 +2822,42 @@ pub fn build(
                 .filter(|l| l.layer == layer && l.place.around == kind)
                 .collect()
         };
-        for ((l, start), cone) in laid.iter().zip(&mut starts).zip(&cones) {
-            if l.layer != layer {
+        // Lowest tops first: a piece hanging over others of its garment
+        // (a hood over the back's shoulders, a collar over the yoke)
+        // starts outside them.
+        let mut order: Vec<usize> = (0..laid.len())
+            .filter(|k| laid.get(*k).is_some_and(|l| l.layer == layer))
+            .collect();
+        order.sort_by(|a, b| {
+            let top = |k: &usize| laid.get(*k).map_or(0.0, |l| l.place.top_cm);
+            top(a).total_cmp(&top(b))
+        });
+        for k in order {
+            let (Some(l), Some(cone)) = (laid.get(k), cones.get(k)) else {
                 continue;
-            }
-            *start = match l.place.around {
-                Around::Body => wrap_body(l, &under, &|y| around(layer, Around::Body, y), *cone),
+            };
+            let hung_over: Vec<Cover> = if l.place.around == Around::Body {
+                laid.iter()
+                    .zip(&starts)
+                    .filter(|(o, _)| {
+                        o.layer == layer
+                            && o.place.around == Around::Body
+                            && o.place.top_cm < l.place.top_cm - HANGS_OVER_CM
+                            && !side_by_side.contains(&(l.panel, o.panel))
+                    })
+                    .map(|(_, s)| Cover::new(height, s))
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            let start = match l.place.around {
+                Around::Body => wrap_body(
+                    l,
+                    &under,
+                    &|y| around(layer, Around::Body, y),
+                    *cone,
+                    &hung_over,
+                ),
                 Around::LeftArm => wrap_arm(l, &under, 1.0, &arm(Around::LeftArm)),
                 Around::RightArm => wrap_arm(l, &under, -1.0, &arm(Around::RightArm)),
                 Around::LeftLeg => wrap_leg(
@@ -2677,6 +2878,9 @@ pub fn build(
                 ),
                 Around::Flat => lay_flat(l),
             };
+            if let Some(slot) = starts.get_mut(k) {
+                *slot = start;
+            }
         }
     }
 
@@ -3722,8 +3926,19 @@ mod child_sleeves {
                 if !name.starts_with("Sleeve") {
                     continue;
                 }
-                // Sectors of 30° round the upper arm's middle that the
-                // sleeve's cloth reaches.
+                // Sectors of 30° round the upper arm that the sleeve's
+                // cloth reaches below the shoulder and below its cap (open
+                // under the arm above the underarm seam).
+                let project = s.project();
+                let underarm = project
+                    .seams()
+                    .values()
+                    .filter(|seam| {
+                        project.side_panel(&seam.a) == Some(piece.panel)
+                            && project.side_panel(&seam.b) == Some(piece.panel)
+                    })
+                    .flat_map(|seam| project.side_polyline(&seam.a).unwrap())
+                    .fold(f64::MIN, |m, p| m.max(p.y));
                 let [shoulder, elbow, _] = joints[usize::from(name.ends_with("right"))];
                 let d = (elbow - shoulder).normalize();
                 let x = (Vec3::Y - d * d.y).normalize();
@@ -3731,7 +3946,7 @@ mod child_sleeves {
                 let mut sectors = [false; 12];
                 for q in &built.scene.particles[piece.particles.clone()] {
                     let v = q.position - shoulder;
-                    if !(0.3..0.7).contains(&(v.dot(d) / shoulder.distance(elbow))) {
+                    if f64::from(q.rest.y) * 1000.0 > underarm || v.dot(d) < 0.0 {
                         continue;
                     }
                     let a = v.dot(z).atan2(v.dot(x)) + std::f32::consts::PI;

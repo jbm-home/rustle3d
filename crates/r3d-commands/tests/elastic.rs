@@ -366,16 +366,20 @@ fn gathered_hem(sleeve_cm: f64) -> (f64, f64, f64, f64) {
 
 #[test]
 fn a_sleeve_hem_gathers_to_its_elastic() {
-    // Past the hand, nothing holds the hem open: it closes to the
-    // elastic's length.
-    let (hem, on, rest, _) = gathered_hem(64.0);
+    // Past the fingertips, nothing holds the hem open: it closes to the
+    // elastic's length. (At 64 cm the hem still lay on the hand, and
+    // whether it slipped off was float noise.)
+    let (hem, on, rest, touch) = gathered_hem(72.0);
+    assert!(touch > 20.0, "the hem lies on the hand: {touch} mm off");
     assert!((rest - hem * 0.6).abs() < 1.0, "{rest} vs {hem}");
     assert!(
         (on - rest).abs() < rest * 0.05,
         "the hem is {on} mm around, {rest} wanted ({hem} drawn)"
     );
-    // On the forearm, thicker than the elastic, it stays stretched on it.
+    // On the forearm, thicker than the elastic, it stays stretched on it,
+    // gathered from its drawn length (0.75 to 0.87 of it from 36 to
+    // 44 cm, as the drape falls).
     let (_, on, rest, touch) = gathered_hem(40.0);
-    assert!(on > rest * 1.05 && on < hem * 0.8, "{on} mm around");
+    assert!(on > rest * 1.05 && on < hem * 0.9, "{on} mm around");
     assert!(touch < 5.0, "the hem does not hold the arm: {touch} mm off");
 }
