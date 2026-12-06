@@ -23,7 +23,10 @@ seams tried again on the new start, not kept; then the trousers' legs
 (gathered elastics, pieces on others, the side seams' tops) with an
 elastic waist cut shorter, kept by the maintainer at a corpus cost
 (below, "Step 1, trousers"). The skirts still start with crossings
-(A-line 15), which their drape undoes.
+(A-line 15), which their drape undoes. Step 2 measured (2026-12-06,
+below): soft seams win the corpus (51 clean patterns, 41) but not the
+templates' renders; not on main, waiting for the maintainer's call (local
+branch `m61-step2-candidate`).
 
 ## Measurements (2026-12-04)
 
@@ -143,6 +146,55 @@ Women M, CPU; the corpus against main the same day.
   crossings 9 058 (9 238). The corpus's own starts stay tangled
   (bodice halves through each other, 450 to 4 100 crossings at the
   start), which step 1 has not addressed. Kept by the maintainer.
+
+## Step 2 (2026-12-06)
+
+Women M, CPU; the corpus against main the same day.
+
+- **The template drapes are chaotic.** A seam compliance moved by 1 %
+  (10^−3.01 instead of 10^−3 at the start) changes a drape's end: on
+  main, the joggers' hem ends 0.1 to 3.3 cm above the floor, the
+  hoodie at 46 to 76 crossings, the trousers at 0 to 15. Each template
+  was therefore draped four times, at the setting and at three such
+  nudges, and compared on the mean.
+- **The joggers slid while their elastic was still long.** Their waist
+  elastic starts at the pattern's length (99 cm, the hips') and reaches
+  the body's waist (73 cm) only at 0.47 s of the 0.6 s ramp, when
+  gravity is at 80 %; until then nothing holds them, and they slide 1 to
+  4 cm, or 10 to 14 cm on one side with soft seams. Elastics gathered
+  in half the ramp (`GATHERING_TIME` 0.3 s) hold their waist with soft
+  seams (hems 1.3 to 3.2 cm on four nudges; 0.1 to 3.3 on main; with
+  the hem fix below one nudge in four ends at 0.1, waist up). Gravity held back instead
+  (from 0.1 to 0.45 s) did not; neither did an elastic starting at its
+  length in the start pose (the ankles start stretched around the feet,
+  464 mm for 196 on the pattern).
+- **A hem's width was read as nothing.** At a panel's lowest row the
+  height, back from metres in `f32`, lands a hair under the outline: the
+  garment's own radius there was 1 mm, so a skirt's hem started on the
+  body and its pieces lapped at the sides (the A-line skirt's 15 start
+  crossings). Read just above the row: every template but the jeans (38)
+  and the trousers (5) starts with 0 crossings.
+- **Soft seams** (`10^(−1 − 8·ramp)`) with the two above, against main,
+  crossings at 5 s, mean of four nudges: hoodie 49 (58), jeans 16 (35),
+  trousers 7 (8), A-line skirt 0 (0; 12 without the hem fix), pyjama 10
+  (5), sweatshirt 5 (2), shorts 29 (0: two nudges of four fold the left
+  back through itself between the legs, 59 crossings), the others 0
+  (0). The shirt's fronts lie in order down to the hem (CPU). Renders:
+  the hood hangs instead of a heap on the nape and the shirt's back is
+  smoother, but the hoodie's and the pyjama top's back hems catch up,
+  the joggers' waist slants and the shorts crumple between the legs.
+  The joggers' test fails (hem 1.6 cm above the floor, 2 wanted; waist
+  1.046 m).
+- **Corpus** (no elastics): soft seams alone 45 clean (41), slid 12
+  (18), crossings 7 621 (9 058); with the hem fix 51 clean, 12 slid,
+  crossings 7 897, median 7 (28). The hem fix alone 39 clean. Softer
+  starts (10⁰, 10¹) let a dress's pieces spring apart before they are
+  sewn (seams 8 mm open); staged steps (10^−1, −3, −5, −9) gave 43
+  clean.
+- **Not on main**: the corpus says yes, the templates' renders no
+  (gate of Plan step 2). The candidate (soft seams, `GATHERING_TIME`,
+  the hem width, on both backends) is on the local branch
+  `m61-step2-candidate`, its joggers test failing.
 
 ## User story
 

@@ -376,7 +376,10 @@ after 4 s; the skirt still holds at the waist.
   Seams close in the first frame: even their softest compliance
   (10⁻³ m/N) is stiff for particles of tens of milligrams, so a seam's
   two points meet within a substep or two (up to 35 cm in 16 ms, a
-  hoodie's, seen at 16 m/s). Tried and dropped (2026-12-03): closing at
+  hoodie's, seen at 16 m/s). Starting from 10⁻¹ m/N with elastics
+  gathered in 0.3 s (2026-12-06, spec 48 step 2) won the GarmentCode
+  corpus (51 clean patterns of 100, 41) but not the templates' renders;
+  not kept yet. Tried and dropped (2026-12-03): closing at
   most at `SEWING_SPEED` (1 m/s) while sewing, against a hoodie's hood
   and hem that start crumpled. The visible gain was small and the
   GarmentCode corpus (spec 43) fell from 35 clean patterns of 100 to
