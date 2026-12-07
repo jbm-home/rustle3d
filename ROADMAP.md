@@ -259,24 +259,27 @@ Proposed 2026-12-07 by the maintainer:
   `app_es.arb` and `app_zh.arb` translate the whole catalogue (about
   1 240 messages, with the core errors of `i18n.dart`), and both are
   offered in the language menu, named in themselves. A test checks
-  that every catalogue has every key of `app_en.arb`. To decide in the
-  spec:
-  - which Chinese and which Spanish: proposed simplified Chinese
-    (`zh-Hans`) and a neutral Spanish (`es`) for Spain and Latin
-    America;
-  - Chinese characters: Manrope has none; either the system's fonts
-    (PingFang, Microsoft YaHei, Noto on Linux) as Flutter's fallback,
-    or a bundled open font (Noto Sans SC, SIL OFL 1.1, as Manrope),
-    weighed against its size (about 10 MB);
-  - layout: Spanish runs about a quarter longer than English, so the
-    action bar, the inspector, menus and dialogs are captured in each
-    language and checked for text cut off or overflowing;
-  - numbers: the decimal comma in Spanish, the point in Chinese (the
-    locale formatting already in place);
-  - the user guide on the site: Spanish and Chinese translations like
-    the French one, or the English guide for now;
-  - who checks the translations: drafted by us, ideally reread by a
-    native speaker before the release.
+  that every catalogue has every key of `app_en.arb`. Decided with the
+  maintainer (2026-12-07):
+  - simplified Chinese (`zh-Hans`) and a neutral Spanish (`es`) for
+    Spain and Latin America;
+  - Chinese characters from a bundled open font, Noto Sans SC (SIL OFL
+    1.1, as Manrope; in `THIRD_PARTY_NOTICES.md`), whole and variable,
+    as Manrope's fallback in every language (a Chinese piece name shows
+    in English too), not the system's fonts: Linux often has none, a
+    Windows outside China may fall back on a Japanese font (Han
+    unification), and metrics and weights would differ from machine to
+    machine, so screens could not be checked. Its size in the packages
+    (about 10 MB) is measured in the spec; no subset, so rare
+    characters in user names still show;
+  - the user guide stays in English (and French) for now;
+  - translations drafted by us, reread by a native speaker before the
+    release if possible.
+  Also in the milestone: Spanish runs about a quarter longer than
+  English, so the action bar, the inspector, menus and dialogs are
+  captured in each language and checked for text cut off or
+  overflowing; numbers take the decimal comma in Spanish, the point in
+  Chinese (the locale formatting already in place).
   Not in this milestone: Chinese garment sizes (GB/T 1335, e.g.
   160/84A) in the size systems of M48.
 
