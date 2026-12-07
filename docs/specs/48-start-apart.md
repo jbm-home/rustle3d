@@ -15,7 +15,21 @@ decisions and lessons); our own measurements (below).
 
 ## Status
 
-In progress: step 1 (Plan). Measured (2026-12-04), below
+**Closed (2026-12-07), by the maintainer's call**, before its GPU
+gate: kept on main, step 1 (starts without crossings) and step 2's two
+bug fixes (elastics gathered in 0.3 s, a hem's width). What is left,
+should M61 come back in this form or another: the hood, the collar and
+the shirt's bands start open (step 1), then spec 39's scenes, the
+shirt's fronts and the corpus on the CPU, then a GPU spike on the
+T-shirt first (detection and bounds only, against physics.md §7's
+targets), since the GPU cost is what can stop it. Soft seams stay off
+main (local branch `m61-step2-candidate`); step 3's probe is on the
+local branch `m61-step3` (switches `R3D_GUARD_FROM_START`,
+`R3D_SEAM_REACH`), M45's prototype in a git stash. Why closed: some
+five sessions for a finish defect (thinner layers, no cloth through
+itself guaranteed) no user reported, against M62.
+
+History: step 1 (Plan). Measured (2026-12-04), below
 ("Measurements"): the start pose's crossings and their causes, and a
 first try at step 2 ahead of step 1, not kept. Done (2026-12-05): the
 tops start without crossings (sleeves, elbow, hood and collar); soft
