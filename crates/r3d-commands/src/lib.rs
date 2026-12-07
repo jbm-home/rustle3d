@@ -27,6 +27,7 @@ pub mod docs;
 pub mod drape;
 pub mod environments;
 pub mod error;
+pub mod fabric_fit;
 pub mod fit;
 pub mod game;
 pub mod history;

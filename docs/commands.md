@@ -4553,6 +4553,226 @@ Set the garment's fabric as bought: its weight (g/m², also the cloth's mass in 
 
 </details>
 
+### `garment.measure_fabric`
+
+Make the garment's fabric drape like a sample measured at home (spec 49). Readings, each optional, in mm, g and degrees: `weighed` (a rectangle's length_mm, width_mm, mass_g: the weight, set as the garment's), `thickness_mm` (one layer), `stretch_warp`/`stretch_weft`/`stretch_bias` (a strip hung with loads: width_mm, length_mm between two marks unloaded, `loads` [{mass_g, length_mm}]: stretch, and shear from the bias), `bend_warp`/`bend_weft` (a strip pushed over a table's edge: overhang_mm, drop_mm of its tip below the table: bending, fitted by running the test in the solver), `slide_angle_deg` (a board tilted until the fabric slides: friction). What is not measured stays the fabric preset's. No readings: back to the preset. Queries show the fitted values under the garment's `measured`.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "Cantilever": {
+      "additionalProperties": false,
+      "description": "A strip pushed over a table's edge: how far it overhangs, and how far\nits tip hangs below the table top.",
+      "properties": {
+        "drop_mm": {
+          "format": "double",
+          "type": "number"
+        },
+        "overhang_mm": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "overhang_mm",
+        "drop_mm"
+      ],
+      "type": "object"
+    },
+    "FabricMeasurements": {
+      "additionalProperties": false,
+      "description": "The readings; each test is optional.",
+      "properties": {
+        "bend_warp": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cantilever"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A strip cut along the grainline, over a table's edge."
+        },
+        "bend_weft": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Cantilever"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A strip cut across the grainline, over a table's edge."
+        },
+        "slide_angle_deg": {
+          "description": "The angle of a board where the fabric starts to slide (°).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "stretch_bias": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StripTest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A strip cut at 45° to the grainline."
+        },
+        "stretch_warp": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StripTest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A strip cut along the grainline."
+        },
+        "stretch_weft": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/StripTest"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A strip cut across the grainline."
+        },
+        "thickness_mm": {
+          "description": "Thickness of one layer (mm).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "weighed": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Weighed"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A weighed rectangle: the fabric's weight."
+        }
+      },
+      "type": "object"
+    },
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "Load": {
+      "additionalProperties": false,
+      "description": "One load hung on a strip, and the length between its marks under it.",
+      "properties": {
+        "length_mm": {
+          "format": "double",
+          "type": "number"
+        },
+        "mass_g": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "mass_g",
+        "length_mm"
+      ],
+      "type": "object"
+    },
+    "StripTest": {
+      "additionalProperties": false,
+      "description": "A strip hung from its top with loads at its bottom: its width, the\nlength between its two marks with no load, then under each load.",
+      "properties": {
+        "length_mm": {
+          "format": "double",
+          "type": "number"
+        },
+        "loads": {
+          "items": {
+            "$ref": "#/$defs/Load"
+          },
+          "type": "array"
+        },
+        "width_mm": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "width_mm",
+        "length_mm",
+        "loads"
+      ],
+      "type": "object"
+    },
+    "Weighed": {
+      "additionalProperties": false,
+      "description": "A rectangle of the fabric, weighed.",
+      "properties": {
+        "length_mm": {
+          "format": "double",
+          "type": "number"
+        },
+        "mass_g": {
+          "format": "double",
+          "type": "number"
+        },
+        "width_mm": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "length_mm",
+        "width_mm",
+        "mass_g"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Give the garment's fabric what was measured on a sample (spec 49).",
+  "properties": {
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Defaults to the project's garment."
+    },
+    "measurements": {
+      "$ref": "#/$defs/FabricMeasurements",
+      "default": {},
+      "description": "The readings (mm, g, °); each test is optional. None at all: the\nfabric goes back to its preset."
+    }
+  },
+  "title": "GarmentMeasureFabric",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `garment.set_notes`
 
 Write the garment's notes: free text for whoever sews or produces it (finishing, pressing, stitch lengths, labels), printed in the tech pack's sewing notes. Replaces the previous notes; an empty text clears them.

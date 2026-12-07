@@ -4320,4 +4320,129 @@ class LFr extends L {
   String errVersionMissing(String id) {
     return 'Ce projet n\'a pas de version $id.';
   }
+
+  @override
+  String get measureFabric => 'Mesurer mon tissu…';
+
+  @override
+  String get measuredFabricInUse => 'Drape comme mesuré sur votre échantillon';
+
+  @override
+  String get measureFabricTitle => 'Mon tissu, mesuré';
+
+  @override
+  String get measureFabricIntro =>
+      'Quelques essais sur un échantillon de votre tissu, avec une balance, une règle, quelques poids et une table : le vêtement drape ensuite comme lui. Chaque essai est facultatif : ce que vous laissez vide garde la valeur habituelle du tissu.';
+
+  @override
+  String measureFitted(String values) {
+    return 'Dans le drapé : $values';
+  }
+
+  @override
+  String get measureWeighed => 'Grammage';
+
+  @override
+  String get measureWeighedHow =>
+      'Coupez un rectangle (20 × 20 cm ou plus) et pesez-le. Une balance de cuisine est précise au gramme : pesez un grand morceau.';
+
+  @override
+  String get measureThickness => 'Épaisseur';
+
+  @override
+  String get measureThicknessHow =>
+      'Mesurez une pile de couches au pied à coulisse ou à la règle, et divisez par leur nombre.';
+
+  @override
+  String get measureStretchWarp => 'Allongement dans le droit fil';
+
+  @override
+  String get measureStretchWeft => 'Allongement en travers';
+
+  @override
+  String get measureStretchBias => 'Allongement dans le biais';
+
+  @override
+  String get measureStretchHow =>
+      'Coupez une bande d’environ 5 cm de large, tracez deux repères à 20 cm l’un de l’autre et suspendez-la par le haut. Notez l’écart entre les repères sans charge, puis avec chaque poids accroché en bas. Si les repères ne bougent pas, laissez vide.';
+
+  @override
+  String get measureBendWarp => 'Flexion dans le droit fil';
+
+  @override
+  String get measureBendWeft => 'Flexion en travers';
+
+  @override
+  String get measureBendHow =>
+      'Posez une bande sur une table et poussez-la au-delà du bord. Mesurez de combien elle dépasse et de combien sa pointe tombe sous le plateau. Poussez jusqu’à ce que la pointe tombe d’environ la moitié du dépassement : 3 à 5 cm seulement pour une maille souple.';
+
+  @override
+  String get measureFriction => 'Frottement';
+
+  @override
+  String get measureFrictionHow =>
+      'Posez le tissu sur une planche et inclinez-la doucement jusqu’à ce qu’il glisse. Notez l’angle de la planche.';
+
+  @override
+  String get measureLength => 'Longueur';
+
+  @override
+  String get measureWidth => 'Largeur';
+
+  @override
+  String get measureMass => 'Masse';
+
+  @override
+  String get measureMarks => 'Entre les repères';
+
+  @override
+  String measureLoad(int n) {
+    return 'Poids $n';
+  }
+
+  @override
+  String get measureOverhang => 'Dépassement';
+
+  @override
+  String get measureDrop => 'Chute de la pointe';
+
+  @override
+  String get measureValue => 'Valeur';
+
+  @override
+  String get measureFitStretch => 'Allongement';
+
+  @override
+  String get measureFitShear => 'Cisaillement';
+
+  @override
+  String get measureFitBending => 'Flexion';
+
+  @override
+  String measureIncomplete(String tests) {
+    return 'Remplissez toutes les mesures de ces essais, ou aucune : $tests.';
+  }
+
+  @override
+  String get measureUse => 'Utiliser ces mesures';
+
+  @override
+  String get measureForget => 'Oublier les mesures';
+
+  @override
+  String get errNotStretched =>
+      'La bande doit s’allonger sous au moins un poids.';
+
+  @override
+  String errFitted(String value, String min, String max) {
+    return 'Ces mesures donnent $value, hors de ce qu’un tissu peut être ($min–$max) : vérifiez-les.';
+  }
+
+  @override
+  String get errBiasTooStiff =>
+      'La bande dans le biais s’allonge moins que le droit fil ne le permet : vérifiez ses mesures.';
+
+  @override
+  String get errTooLimp =>
+      'La bande pend comme si elle était molle : poussez-la moins loin au-delà du bord.';
 }

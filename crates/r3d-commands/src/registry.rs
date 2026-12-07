@@ -204,6 +204,7 @@ command_registry! {
     "quilting.remove" => QuiltingRemove,
     "garment.set_fabric" => GarmentSetFabric,
     "garment.set_fabric_details" => GarmentSetFabricDetails,
+    "garment.measure_fabric" => GarmentMeasureFabric,
     "garment.set_notes" => GarmentSetNotes,
     "garment.set_print" => GarmentSetPrint,
     "garment.remove_print" => GarmentRemovePrint,

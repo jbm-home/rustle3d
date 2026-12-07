@@ -158,7 +158,11 @@ impl Project {
                 .relief
                 .as_ref()
                 .is_none_or(crate::relief::Relief::is_valid);
-            if !hex_ok || !print_ok || !relief_ok {
+            let measured_ok = g
+                .measured
+                .as_ref()
+                .is_none_or(crate::measured::MeasuredFabric::is_valid);
+            if !hex_ok || !print_ok || !relief_ok || !measured_ok {
                 return Err(E::BadValue {
                     entity: (*id).into(),
                 });

@@ -19,6 +19,7 @@ pub mod id;
 pub mod imported;
 pub mod integrity;
 pub mod measure;
+pub mod measured;
 pub mod message;
 pub mod model;
 pub mod object;
@@ -42,6 +43,9 @@ pub use id::{
     PinId, PointId, SeamId, ZipperId,
 };
 pub use imported::{AvatarMesh, BodyPoint, UpAxis};
+pub use measured::{
+    Cantilever, FabricFit, FabricMeasurements, Load, MeasuredFabric, StripTest, Weighed,
+};
 pub use message::{Localizable, Message};
 pub use model::{
     Along, Around, Avatar, Body, Constraint, DisplayUnit, Edge, EdgeCurve, EdgeEnd, Fabric,

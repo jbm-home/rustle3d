@@ -36,6 +36,7 @@ part 'game_export.dart';
 part 'fit.dart';
 part 'sketch.dart';
 part 'action_bar.dart';
+part 'measured_fabric.dart';
 
 class Shell extends StatefulWidget {
   const Shell({
@@ -5914,7 +5915,8 @@ class _GarmentCard extends StatelessWidget {
               'fabric': fabric,
             }),
           ),
-          const SizedBox(height: Space.m),
+          _MeasuredFabric(garment: garment, run: run),
+          const SizedBox(height: Space.s),
           _PrintPicker(engine: engine, garment: garment, run: run),
           const SizedBox(height: Space.m),
           _ReliefPicker(engine: engine, garment: garment, run: run),

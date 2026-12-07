@@ -534,6 +534,9 @@ pub struct Garment {
     /// the avatar (spec 17).
     #[serde(default = "draped", skip_serializing_if = "is_draped")]
     pub draped: bool,
+    /// The fabric as measured on a sample (spec 49); none: its preset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measured: Option<crate::measured::MeasuredFabric>,
 }
 
 /// A garment is draped unless taken out (serde default).
@@ -1074,6 +1077,7 @@ impl Project {
                 relief: None,
                 source: None,
                 draped: true,
+                measured: None,
             },
         );
         Self {

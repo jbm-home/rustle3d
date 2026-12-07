@@ -102,6 +102,14 @@ pub enum Invalid {
     OtherKind,
     #[error("must be a closed line (its ends together) on the piece")]
     NotClosed,
+    #[error("must stretch under at least one load")]
+    NotStretched,
+    #[error("gives {0:.3}, outside what a fabric can be ({1}–{2})")]
+    Fitted(f64, f64, f64),
+    #[error("stretches less than the warp and the weft allow: check the bias strip's readings")]
+    BiasTooStiff,
+    #[error("hangs as if limp on the drape's mesh: push the strip less far over the edge")]
+    TooLimp,
 }
 
 impl Invalid {
@@ -154,6 +162,10 @@ impl Invalid {
             Invalid::HasElastic => "invalid.has_elastic",
             Invalid::OtherKind => "invalid.other_kind",
             Invalid::NotClosed => "invalid.not_closed",
+            Invalid::NotStretched => "invalid.not_stretched",
+            Invalid::Fitted(..) => "invalid.fitted",
+            Invalid::BiasTooStiff => "invalid.bias_too_stiff",
+            Invalid::TooLimp => "invalid.too_limp",
         }
     }
 }
@@ -280,6 +292,10 @@ impl Localizable for CommandError {
                     Invalid::TooFewPoints(n) => m.arg("min", n),
                     Invalid::OutsideEdge(len) => m.arg("length_mm", format!("{len:.3}")),
                     Invalid::Range(min, max) => m.arg("min", min).arg("max", max),
+                    Invalid::Fitted(got, min, max) => m
+                        .arg("value", format!("{got:.3}"))
+                        .arg("min", min)
+                        .arg("max", max),
                     _ => m,
                 }
             }

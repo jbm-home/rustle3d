@@ -132,6 +132,12 @@ fn every_command_round_trips() {
         "width_mm": 1450, "price_per_m": 12.5}),
     );
     h.round_trip(json!({"type": "garment.set_notes", "notes": "Press seams open.\n"}));
+    h.round_trip(json!({"type": "garment.measure_fabric", "measurements": {
+        "weighed": {"length_mm": 200, "width_mm": 200, "mass_g": 9},
+        "thickness_mm": 0.5, "slide_angle_deg": 25,
+        "stretch_warp": {"width_mm": 50, "length_mm": 200,
+            "loads": [{"mass_g": 500, "length_mm": 201}]}}}));
+    h.round_trip(json!({"type": "garment.measure_fabric"}));
     h.round_trip(json!({"type": "garment.set_print", "print": {"builtin": "stripes"}}));
     h.round_trip(json!({"type": "garment.set_print",
         "print": {"image": "textures/liberty.jpg"}, "width_mm": 320, "angle_deg": 30}));

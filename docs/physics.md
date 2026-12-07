@@ -364,6 +364,39 @@ from 10 to 30 µN·m (a firm cotton): at 25 mm spacing the mesh cannot
 show folds finer than a few centimetres anyway. Measured on the dress
 after 4 s; the skirt still holds at the waist.
 
+### Measured fabrics (spec 49)
+
+A garment's fabric can take what the user measured on a sample
+(`r3d-commands::fabric_fit`): what is not measured stays the preset's.
+
+- **Stretch**: each load on a strip gives a tension per width
+  f = m g / w and a strain ε; the stiffness is the least-squares line
+  through zero, k = Σ f ε / Σ ε² [30].
+- **Shear from the bias**: the membrane's constraints are the warp's and
+  the weft's stretch, |F u| − 1 and |F v| − 1, and their angle, F u · F v
+  (`cpu.rs`, `membrane`), with energies ½ k A C². A strip pulled at 45°
+  with its sides free stretches by ¼ (1/k_u + 1/k_v + 1/k_s) per unit
+  tension, so k_s = 1 / (4/k₄₅ − 1/k_u − 1/k_v). A test hangs a heavy
+  bias strip under its own weight in the solver: it stretches as the
+  formula says, within 10 %.
+- **Bending, fitted in the solver**: Peirce's cantilever [29] run on a
+  strip meshed like the drape (25 mm), clamped on a table, its overhang
+  hanging under gravity in the CPU solver for 4 s (damping raised to
+  10/s: the rest shape does not depend on it); a bisection on the
+  bending's logarithm matches the tip's drop. Measured, the mesh is
+  coarse for soft fabrics: on 15 cm of overhang, every rigidity below
+  about 4 µN·m hangs as a limp strip (141 mm of drop, 133 mm at 30
+  µN·m), so a jersey's (bending length 1.3 cm) is told apart only on a
+  short overhang (4 cm: 30 mm of drop at 4 µN·m, 17 mm at 11), and a
+  strip that drops more than a limp one is refused. On a 4 cm overhang
+  the mesh droops more than beam theory says (Peirce's formula gives
+  11 µN·m for a 30 mm drop where the solver needs 4): the fit takes the
+  solver's value, so the drape bends like the sample. The warp's and
+  the weft's are combined as their geometric mean (one bending in the
+  solver). The fit is made at the adult drape's spacing; a child's finer
+  mesh bends a little more freely with it.
+- **Friction**: tan of the angle where the sample slides on a board.
+
 ## 4. Time integration
 
 - Fixed frame `dt = 1/60 s`, **N substeps** (30) with 1 iteration each [3].
@@ -1283,5 +1316,7 @@ positions alone, so the CPU and GPU results read alike:
 26. L. Kavan, S. Collins, J. Žára, C. O'Sullivan. *Geometric Skinning with Approximate Dual Quaternion Blending.* ACM Transactions on Graphics 27(4), 2008.
 27. Y. Mori, T. Igarashi. *Plushie: An Interactive Design System for Plush Toys.* SIGGRAPH 2007 (a sewn cloth surface inflated by an inner pressure).
 28. I. Kåsa. *A Circle Fitting Procedure and its Error Analysis.* IEEE Transactions on Instrumentation and Measurement 25(1), 1976.
+29. F. T. Peirce. *The "Handle" of Cloth as a Measurable Quantity.* Journal of the Textile Institute 21, 1930 (the cantilever bending test).
+30. CSIRO. *FAST: Fabric Assurance by Simple Testing* (extensibility of warp, weft and bias strips at a few loads).
 
 Reading order for contributors: [1] → [2] → [3] → [4] → [5] → [7] → [8] → [6].

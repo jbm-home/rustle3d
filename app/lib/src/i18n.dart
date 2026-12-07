@@ -90,8 +90,17 @@ extension Messages on BuildContext {
     decimalDigits: digits,
   )..turnOffGrouping()).format(value);
 
-  /// An error from the core, in the UI language.
+  /// An error from the core, in the UI language; a measured fabric's
+  /// says which test it is about.
   String error(ApiError e) {
+    final field = e.args['field'] ?? '';
+    final message = _error(e);
+    return field.startsWith('measurements.')
+        ? '${measuredTestName(l, field.split('.')[1])}: $message'
+        : message;
+  }
+
+  String _error(ApiError e) {
     final l = this.l;
     String arg(String name) => e.args[name] ?? '';
     return switch (e.code) {
@@ -160,6 +169,10 @@ extension Messages on BuildContext {
       'invalid.has_elastic' => l.errHasElastic,
       'invalid.other_kind' => l.errOtherKind,
       'invalid.not_closed' => l.errNotClosed,
+      'invalid.not_stretched' => l.errNotStretched,
+      'invalid.fitted' => l.errFitted(arg('value'), arg('min'), arg('max')),
+      'invalid.bias_too_stiff' => l.errBiasTooStiff,
+      'invalid.too_limp' => l.errTooLimp,
       'invalid.not_joined' => l.errNotJoined,
       'formula.syntax' => l.errFormulaSyntax(arg('at')),
       'formula.unknown_name' => l.errFormulaUnknown(arg('name')),
@@ -266,3 +279,15 @@ class LanguageButton extends StatelessWidget {
     );
   }
 }
+
+/// A measured fabric's test by its key (`bend_warp`, spec 49).
+String measuredTestName(L l, String key) => switch (key) {
+  'weighed' => l.measureWeighed,
+  'thickness_mm' => l.measureThickness,
+  'stretch_warp' => l.measureStretchWarp,
+  'stretch_weft' => l.measureStretchWeft,
+  'stretch_bias' => l.measureStretchBias,
+  'bend_warp' => l.measureBendWarp,
+  'bend_weft' => l.measureBendWeft,
+  _ => l.measureFriction,
+};

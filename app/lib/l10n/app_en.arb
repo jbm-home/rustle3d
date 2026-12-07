@@ -2195,5 +2195,75 @@
         "type": "String"
       }
     }
-  }
+  },
+  "measureFabric": "Measure my fabric…",
+  "measuredFabricInUse": "Drapes as measured on your sample",
+  "measureFabricTitle": "My fabric, measured",
+  "measureFabricIntro": "A few tests on a sample of your fabric, with a scale, a ruler, some weights and a table: the garment then drapes like it. Each test is optional: what you leave empty keeps the fabric's usual value.",
+  "measureFitted": "In the drape: {values}",
+  "@measureFitted": {
+    "placeholders": {
+      "values": {
+        "type": "String"
+      }
+    }
+  },
+  "measureWeighed": "Weight",
+  "measureWeighedHow": "Cut a rectangle (20 × 20 cm or more) and weigh it. A kitchen scale reads to the gram: weigh a large piece.",
+  "measureThickness": "Thickness",
+  "measureThicknessHow": "Measure a stack of layers with a caliper or a ruler and divide by their number.",
+  "measureStretchWarp": "Stretch along the grain",
+  "measureStretchWeft": "Stretch across the grain",
+  "measureStretchBias": "Stretch on the bias",
+  "measureStretchHow": "Cut a strip about 5 cm wide, draw two marks 20 cm apart and hang it by its top. Type the distance between the marks with no load, then with each weight hung at the bottom. If the marks do not move, leave it empty.",
+  "measureBendWarp": "Bending along the grain",
+  "measureBendWeft": "Bending across the grain",
+  "measureBendHow": "Lay a strip on a table and push it over the edge. Measure how far it overhangs and how far its tip hangs below the table top. Push it until the tip hangs about half the overhang: only 3–5 cm for a soft knit.",
+  "measureFriction": "Friction",
+  "measureFrictionHow": "Lay the fabric on a board and tilt the board slowly until the fabric slides. Type the board's angle.",
+  "measureLength": "Length",
+  "measureWidth": "Width",
+  "measureMass": "Mass",
+  "measureMarks": "Between the marks",
+  "measureLoad": "Weight {n}",
+  "@measureLoad": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "measureOverhang": "Over the edge",
+  "measureDrop": "Tip below",
+  "measureValue": "Value",
+  "measureFitStretch": "Stretch",
+  "measureFitShear": "Shear",
+  "measureFitBending": "Bending",
+  "measureIncomplete": "Fill in every reading of these tests, or none: {tests}.",
+  "@measureIncomplete": {
+    "placeholders": {
+      "tests": {
+        "type": "String"
+      }
+    }
+  },
+  "measureUse": "Use these measurements",
+  "measureForget": "Forget the measurements",
+  "errNotStretched": "The strip must stretch under at least one weight.",
+  "errFitted": "These readings give {value}, outside what a fabric can be ({min}–{max}): check them.",
+  "@errFitted": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "errBiasTooStiff": "The bias strip stretches less than the grain allows: check its readings.",
+  "errTooLimp": "The strip hangs as if limp: push it less far over the edge."
 }

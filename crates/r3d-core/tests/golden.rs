@@ -19,6 +19,9 @@ use r3d_core::{
     SourcePiece, Symmetry, TemplateRef, Transaction, UpAxis, Zipper,
 };
 use r3d_core::{
+    Cantilever, FabricFit, FabricMeasurements, Load, MeasuredFabric, StripTest, Weighed,
+};
+use r3d_core::{
     Detail, Elastic, Interfacing, InterfacingArea, InterfacingFabric, InterfacingWeight,
     QuiltPattern, Quilting, Thread, Topstitch,
 };
@@ -158,6 +161,38 @@ fn sample() -> Project {
             source: None,
             // Taken out of the drape (v26).
             draped: false,
+            // Measured on a sample (v33).
+            measured: Some(MeasuredFabric {
+                measurements: FabricMeasurements {
+                    weighed: Some(Weighed {
+                        length_mm: 200.0,
+                        width_mm: 200.0,
+                        mass_g: 12.4,
+                    }),
+                    thickness_mm: Some(0.6),
+                    stretch_bias: Some(StripTest {
+                        width_mm: 50.0,
+                        length_mm: 200.0,
+                        loads: vec![Load {
+                            mass_g: 200.0,
+                            length_mm: 206.5,
+                        }],
+                    }),
+                    bend_warp: Some(Cantilever {
+                        overhang_mm: 120.0,
+                        drop_mm: 45.0,
+                    }),
+                    slide_angle_deg: Some(24.0),
+                    ..FabricMeasurements::default()
+                },
+                fit: FabricFit {
+                    thickness_mm: Some(0.6),
+                    shear_n_m: Some(48.5),
+                    bending_un_m: Some(22.0),
+                    friction: Some(0.45),
+                    ..FabricFit::default()
+                },
+            }),
         },
     );
     // The first garment was imported from a parametric pattern.

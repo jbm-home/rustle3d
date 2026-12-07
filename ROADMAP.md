@@ -72,9 +72,9 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M59 | Self-crossings in the corpus report, spec 43 (done 2026-12-04) | Each corpus row says how much cloth went through itself |
 | M60 | The online pattern library, spec 47 (done 2026-12-04, released in v26.12.4; catalogue of 8 patterns on the site) | The library's Online tab lists the site's patterns; one click adds the Robe Asym to the project, and it stays in My patterns offline |
 | M61 | Self-collision 2: pieces that start apart, spec 48 ⏸ (closed 2026-12-07: step 1 and two fixes kept; steps 2–3 measured, may come back in this or another form) | A folded skirt's layers lie 3 mm apart and a hoodie drapes with no cloth through itself, its seams closed, at a cost mid-range PCs can take |
-| M62 | The user's own fabric, measured | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
+| M62 | The user's own fabric, measured, spec 49 (done 2026-12-07) | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
 
-Next: M62, then M58 and M52; M16's Linux part when the work moves
+Next: M58 and M52; M16's Linux part when the work moves
 to Linux.
 
 ## Planned milestones (proposed 2026-11-26)

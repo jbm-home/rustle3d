@@ -38,7 +38,9 @@ use r3d_geom::mesh::{FineZone, MeshError, mesh_panel};
 use r3d_sim::collide::{Skin, StaticMesh};
 use r3d_sim::motion::BodyMotion;
 use r3d_sim::scene::{Closure, Particle, Triangle};
-use r3d_sim::{CpuSolver, ElasticLine, FabricPreset, SUBSTEPS, SimScene, Solver, StepStats};
+use r3d_sim::{
+    CpuSolver, ElasticLine, FabricParams, FabricPreset, SUBSTEPS, SimScene, Solver, StepStats,
+};
 
 mod clearance;
 
@@ -2162,6 +2164,20 @@ fn lay_flat(l: &Laid) -> Vec<Vec3> {
         .collect()
 }
 
+/// What a garment's cloth is in the drape: its fabric's preset with the
+/// garment's own weight, and what was measured on a sample (spec 49).
+pub fn garment_fabric(garment: &r3d_core::Garment) -> FabricParams {
+    let mut params = fabric_preset(garment.fabric).params();
+    if let Some(w) = garment.fabric_details.weight_gsm {
+        // g/m² to kg/m².
+        params.density = (w / 1000.0) as f32;
+    }
+    match &garment.measured {
+        Some(m) => crate::fabric_fit::apply(&m.fit, params),
+        None => params,
+    }
+}
+
 pub fn fabric_preset(f: Fabric) -> FabricPreset {
     match f {
         Fabric::Cotton => FabricPreset::Cotton,
@@ -2560,13 +2576,10 @@ pub fn build(
     let fabrics = garments
         .iter()
         .map(|id| {
-            let garment = project.garments().get(id);
-            let mut params = fabric_preset(garment.map(|g| g.fabric).unwrap_or_default()).params();
-            // The garment's own weight, when set (g/m² to kg/m²).
-            if let Some(w) = garment.and_then(|g| g.fabric_details.weight_gsm) {
-                params.density = (w / 1000.0) as f32;
-            }
-            params
+            project
+                .garments()
+                .get(id)
+                .map_or_else(|| fabric_preset(Fabric::default()).params(), garment_fabric)
         })
         .collect();
     let worn: Vec<GarmentId> = garments

@@ -7332,6 +7332,222 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This project has no version {id}.'**
   String errVersionMissing(String id);
+
+  /// No description provided for @measureFabric.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure my fabric…'**
+  String get measureFabric;
+
+  /// No description provided for @measuredFabricInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Drapes as measured on your sample'**
+  String get measuredFabricInUse;
+
+  /// No description provided for @measureFabricTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My fabric, measured'**
+  String get measureFabricTitle;
+
+  /// No description provided for @measureFabricIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A few tests on a sample of your fabric, with a scale, a ruler, some weights and a table: the garment then drapes like it. Each test is optional: what you leave empty keeps the fabric\'s usual value.'**
+  String get measureFabricIntro;
+
+  /// No description provided for @measureFitted.
+  ///
+  /// In en, this message translates to:
+  /// **'In the drape: {values}'**
+  String measureFitted(String values);
+
+  /// No description provided for @measureWeighed.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight'**
+  String get measureWeighed;
+
+  /// No description provided for @measureWeighedHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut a rectangle (20 × 20 cm or more) and weigh it. A kitchen scale reads to the gram: weigh a large piece.'**
+  String get measureWeighedHow;
+
+  /// No description provided for @measureThickness.
+  ///
+  /// In en, this message translates to:
+  /// **'Thickness'**
+  String get measureThickness;
+
+  /// No description provided for @measureThicknessHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure a stack of layers with a caliper or a ruler and divide by their number.'**
+  String get measureThicknessHow;
+
+  /// No description provided for @measureStretchWarp.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch along the grain'**
+  String get measureStretchWarp;
+
+  /// No description provided for @measureStretchWeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch across the grain'**
+  String get measureStretchWeft;
+
+  /// No description provided for @measureStretchBias.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch on the bias'**
+  String get measureStretchBias;
+
+  /// No description provided for @measureStretchHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut a strip about 5 cm wide, draw two marks 20 cm apart and hang it by its top. Type the distance between the marks with no load, then with each weight hung at the bottom. If the marks do not move, leave it empty.'**
+  String get measureStretchHow;
+
+  /// No description provided for @measureBendWarp.
+  ///
+  /// In en, this message translates to:
+  /// **'Bending along the grain'**
+  String get measureBendWarp;
+
+  /// No description provided for @measureBendWeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Bending across the grain'**
+  String get measureBendWeft;
+
+  /// No description provided for @measureBendHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lay a strip on a table and push it over the edge. Measure how far it overhangs and how far its tip hangs below the table top. Push it until the tip hangs about half the overhang: only 3–5 cm for a soft knit.'**
+  String get measureBendHow;
+
+  /// No description provided for @measureFriction.
+  ///
+  /// In en, this message translates to:
+  /// **'Friction'**
+  String get measureFriction;
+
+  /// No description provided for @measureFrictionHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lay the fabric on a board and tilt the board slowly until the fabric slides. Type the board\'s angle.'**
+  String get measureFrictionHow;
+
+  /// No description provided for @measureLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get measureLength;
+
+  /// No description provided for @measureWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get measureWidth;
+
+  /// No description provided for @measureMass.
+  ///
+  /// In en, this message translates to:
+  /// **'Mass'**
+  String get measureMass;
+
+  /// No description provided for @measureMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Between the marks'**
+  String get measureMarks;
+
+  /// No description provided for @measureLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight {n}'**
+  String measureLoad(int n);
+
+  /// No description provided for @measureOverhang.
+  ///
+  /// In en, this message translates to:
+  /// **'Over the edge'**
+  String get measureOverhang;
+
+  /// No description provided for @measureDrop.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip below'**
+  String get measureDrop;
+
+  /// No description provided for @measureValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Value'**
+  String get measureValue;
+
+  /// No description provided for @measureFitStretch.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch'**
+  String get measureFitStretch;
+
+  /// No description provided for @measureFitShear.
+  ///
+  /// In en, this message translates to:
+  /// **'Shear'**
+  String get measureFitShear;
+
+  /// No description provided for @measureFitBending.
+  ///
+  /// In en, this message translates to:
+  /// **'Bending'**
+  String get measureFitBending;
+
+  /// No description provided for @measureIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in every reading of these tests, or none: {tests}.'**
+  String measureIncomplete(String tests);
+
+  /// No description provided for @measureUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use these measurements'**
+  String get measureUse;
+
+  /// No description provided for @measureForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget the measurements'**
+  String get measureForget;
+
+  /// No description provided for @errNotStretched.
+  ///
+  /// In en, this message translates to:
+  /// **'The strip must stretch under at least one weight.'**
+  String get errNotStretched;
+
+  /// No description provided for @errFitted.
+  ///
+  /// In en, this message translates to:
+  /// **'These readings give {value}, outside what a fabric can be ({min}–{max}): check them.'**
+  String errFitted(String value, String min, String max);
+
+  /// No description provided for @errBiasTooStiff.
+  ///
+  /// In en, this message translates to:
+  /// **'The bias strip stretches less than the grain allows: check its readings.'**
+  String get errBiasTooStiff;
+
+  /// No description provided for @errTooLimp.
+  ///
+  /// In en, this message translates to:
+  /// **'The strip hangs as if limp: push it less far over the edge.'**
+  String get errTooLimp;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

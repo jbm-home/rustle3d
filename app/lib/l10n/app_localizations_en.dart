@@ -4287,4 +4287,129 @@ class LEn extends L {
   String errVersionMissing(String id) {
     return 'This project has no version $id.';
   }
+
+  @override
+  String get measureFabric => 'Measure my fabric…';
+
+  @override
+  String get measuredFabricInUse => 'Drapes as measured on your sample';
+
+  @override
+  String get measureFabricTitle => 'My fabric, measured';
+
+  @override
+  String get measureFabricIntro =>
+      'A few tests on a sample of your fabric, with a scale, a ruler, some weights and a table: the garment then drapes like it. Each test is optional: what you leave empty keeps the fabric\'s usual value.';
+
+  @override
+  String measureFitted(String values) {
+    return 'In the drape: $values';
+  }
+
+  @override
+  String get measureWeighed => 'Weight';
+
+  @override
+  String get measureWeighedHow =>
+      'Cut a rectangle (20 × 20 cm or more) and weigh it. A kitchen scale reads to the gram: weigh a large piece.';
+
+  @override
+  String get measureThickness => 'Thickness';
+
+  @override
+  String get measureThicknessHow =>
+      'Measure a stack of layers with a caliper or a ruler and divide by their number.';
+
+  @override
+  String get measureStretchWarp => 'Stretch along the grain';
+
+  @override
+  String get measureStretchWeft => 'Stretch across the grain';
+
+  @override
+  String get measureStretchBias => 'Stretch on the bias';
+
+  @override
+  String get measureStretchHow =>
+      'Cut a strip about 5 cm wide, draw two marks 20 cm apart and hang it by its top. Type the distance between the marks with no load, then with each weight hung at the bottom. If the marks do not move, leave it empty.';
+
+  @override
+  String get measureBendWarp => 'Bending along the grain';
+
+  @override
+  String get measureBendWeft => 'Bending across the grain';
+
+  @override
+  String get measureBendHow =>
+      'Lay a strip on a table and push it over the edge. Measure how far it overhangs and how far its tip hangs below the table top. Push it until the tip hangs about half the overhang: only 3–5 cm for a soft knit.';
+
+  @override
+  String get measureFriction => 'Friction';
+
+  @override
+  String get measureFrictionHow =>
+      'Lay the fabric on a board and tilt the board slowly until the fabric slides. Type the board\'s angle.';
+
+  @override
+  String get measureLength => 'Length';
+
+  @override
+  String get measureWidth => 'Width';
+
+  @override
+  String get measureMass => 'Mass';
+
+  @override
+  String get measureMarks => 'Between the marks';
+
+  @override
+  String measureLoad(int n) {
+    return 'Weight $n';
+  }
+
+  @override
+  String get measureOverhang => 'Over the edge';
+
+  @override
+  String get measureDrop => 'Tip below';
+
+  @override
+  String get measureValue => 'Value';
+
+  @override
+  String get measureFitStretch => 'Stretch';
+
+  @override
+  String get measureFitShear => 'Shear';
+
+  @override
+  String get measureFitBending => 'Bending';
+
+  @override
+  String measureIncomplete(String tests) {
+    return 'Fill in every reading of these tests, or none: $tests.';
+  }
+
+  @override
+  String get measureUse => 'Use these measurements';
+
+  @override
+  String get measureForget => 'Forget the measurements';
+
+  @override
+  String get errNotStretched =>
+      'The strip must stretch under at least one weight.';
+
+  @override
+  String errFitted(String value, String min, String max) {
+    return 'These readings give $value, outside what a fabric can be ($min–$max): check them.';
+  }
+
+  @override
+  String get errBiasTooStiff =>
+      'The bias strip stretches less than the grain allows: check its readings.';
+
+  @override
+  String get errTooLimp =>
+      'The strip hangs as if limp: push it less far over the edge.';
 }

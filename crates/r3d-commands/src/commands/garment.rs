@@ -1,4 +1,7 @@
-use r3d_core::{AnyId, Fabric, FabricDetails, Garment, GarmentId, PanelId, Transaction};
+use r3d_core::{
+    AnyId, Fabric, FabricDetails, FabricMeasurements, Garment, GarmentId, MeasuredFabric, PanelId,
+    Transaction,
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -116,6 +119,65 @@ impl CommandSpec for GarmentSetFabricDetails {
             "garment.set_fabric_details:{}",
             self.garment.map(|g| g.to_string()).unwrap_or_default()
         ))
+    }
+}
+
+/// Give the garment's fabric what was measured on a sample (spec 49).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GarmentMeasureFabric {
+    /// Defaults to the project's garment.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub garment: Option<GarmentId>,
+    /// The readings (mm, g, °); each test is optional. None at all: the
+    /// fabric goes back to its preset.
+    #[serde(default)]
+    pub measurements: FabricMeasurements,
+}
+
+impl Described for GarmentMeasureFabric {
+    const SUMMARY: &'static str = "Make the garment's fabric drape like a sample measured at home (spec 49). Readings, each optional, in mm, g and degrees: `weighed` (a rectangle's length_mm, width_mm, mass_g: the weight, set as the garment's), `thickness_mm` (one layer), `stretch_warp`/`stretch_weft`/`stretch_bias` (a strip hung with loads: width_mm, length_mm between two marks unloaded, `loads` [{mass_g, length_mm}]: stretch, and shear from the bias), `bend_warp`/`bend_weft` (a strip pushed over a table's edge: overhang_mm, drop_mm of its tip below the table: bending, fitted by running the test in the solver), `slide_angle_deg` (a board tilted until the fabric slides: friction). What is not measured stays the fabric preset's. No readings: back to the preset. Queries show the fitted values under the garment's `measured`.";
+}
+
+impl CommandSpec for GarmentMeasureFabric {
+    fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
+        let (id, g) = garment(tx, self.garment)?;
+        let m = &self.measurements;
+        if m.is_empty() {
+            tx.put_garment(
+                id,
+                Garment {
+                    measured: None,
+                    ..g
+                },
+            );
+            return Ok(CommandOutput::default());
+        }
+        let weight_gsm = match &m.weighed {
+            Some(w) => Some(crate::fabric_fit::weight_gsm(w)?),
+            None => g.fabric_details.weight_gsm,
+        };
+        let weighed = Garment {
+            fabric_details: FabricDetails {
+                weight_gsm,
+                ..g.fabric_details
+            },
+            measured: None,
+            ..g
+        };
+        let preset = crate::drape::garment_fabric(&weighed);
+        let fit = crate::fabric_fit::fit(m, preset)?;
+        tx.put_garment(
+            id,
+            Garment {
+                measured: Some(MeasuredFabric {
+                    measurements: m.clone(),
+                    fit,
+                }),
+                ..weighed
+            },
+        );
+        Ok(CommandOutput::default())
     }
 }
 
@@ -244,6 +306,7 @@ impl CommandSpec for GarmentAdd {
                 relief: None,
                 source: None,
                 draped: true,
+                measured: None,
             },
         );
         Ok(CommandOutput {

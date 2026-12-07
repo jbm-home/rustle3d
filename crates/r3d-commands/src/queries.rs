@@ -112,7 +112,7 @@ impl QuerySpec for ProjectSummary {
                         "layer": g.layer, "notes": g.notes, "print": g.print,
                         "relief": g.shown_relief(), "own_relief": g.relief.is_some(),
                         "source": g.source.as_ref().map(|s| &s.file),
-                        "draped": g.draped,
+                        "draped": g.draped, "measured": g.measured,
                     })
                 })
                 .collect(),
