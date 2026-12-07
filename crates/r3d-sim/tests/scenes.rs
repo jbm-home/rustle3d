@@ -48,6 +48,11 @@ fn buttons_hold_two_bands_together() {
 }
 
 #[test]
+fn stacked_bands_come_back_in_order() {
+    reference::stacked_bands_come_back_in_order(&cpu);
+}
+
+#[test]
 fn jersey_stretches_more_along_the_weft() {
     reference::jersey_stretches_more_along_the_weft(&cpu);
 }

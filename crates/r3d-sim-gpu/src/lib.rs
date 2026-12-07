@@ -35,8 +35,8 @@ use r3d_sim::model::Model;
 use r3d_sim::motion::{BodyMotion, ITERATIONS, ON_SKIN};
 use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
-    CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SEWING_TIME, SKIN, SUBSTEPS,
-    StepError, StepStats, gathering, grabbed, inflation, sewing,
+    BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SEWING_TIME,
+    SKIN, SUBSTEPS, StepError, StepStats, gathering, grabbed, inflation, sewing,
 };
 use r3d_sim::untangle::{Tangles, UNTANGLE_GAP, Untangling};
 use r3d_sim::{SimScene, Solver};
@@ -136,6 +136,16 @@ struct GpuMembrane {
     alpha: [f32; 4],
 }
 
+/// A buttoned band's point held on the other band (r3d-sim `Stack`):
+/// the particle and the triangle's corners, the point's weights in it
+/// and the side (+1 outside, -1 inside).
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Pod, Zeroable)]
+struct GpuStack {
+    v: [u32; 4],
+    w: [f32; 4],
+}
+
 /// An elastic segment (r3d-sim `ElasticLink`).
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
@@ -191,10 +201,11 @@ mod bind {
     pub const PARTNER: u32 = 31;
     pub const LOOSE: u32 = 32;
     pub const FIXES: u32 = 33;
+    pub const STACKS: u32 = 34;
     /// Bindings the kernels only read.
-    pub const READ_ONLY: [u32; 19] = [
+    pub const READ_ONLY: [u32; 20] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
-        BODY, CLOSURES, GARMENT, INCIDENT, TRIANGLES, ELASTICS, PARTNER, LOOSE, FIXES,
+        BODY, CLOSURES, GARMENT, INCIDENT, TRIANGLES, ELASTICS, PARTNER, LOOSE, FIXES, STACKS,
     ];
 }
 
@@ -232,8 +243,9 @@ mod kernel {
     pub const SHARE: usize = 26;
     pub const INFLATE: usize = 27;
     pub const UNTANGLE: usize = 28;
+    pub const STACK: usize = 29;
 
-    pub const ALL: [(&str, &[u32]); 29] = [
+    pub const ALL: [(&str, &[u32]); 30] = [
         ("predict", &[X, PREV, VEL, PDATA]),
         ("membrane", &[X, PDATA, MEMBRANES]),
         ("hinge", &[X, PDATA, HINGES]),
@@ -318,6 +330,7 @@ mod kernel {
         ("share", &[X, PREV, PRESS, PARTNER]),
         ("inflate", &[X, VEL, PDATA, INCIDENT, TRIANGLES]),
         ("untangle", &[X, PDATA, DELTA, SEWN, FIXES]),
+        ("stack", &[X, PREV, PDATA, STACKS]),
     ];
 }
 
@@ -380,6 +393,7 @@ impl GpuContext {
              const ITERATIONS: u32 = {ITERATIONS}u;\nconst ON_SKIN: f32 = {ON_SKIN:?};\n\
              const CLOSURE_COMPLIANCE: f32 = {CLOSURE_COMPLIANCE:?};\n\
              const CLOSING_SPEED: f32 = {CLOSING_SPEED:?};\n\
+             const BAND_COMPLIANCE: f32 = {BAND_COMPLIANCE:?};\n\
              const MAX_TOUCHES: u32 = {MAX_TOUCHES}u;\nconst LAYER_SKIN: f32 = {LAYER_SKIN:?};\n\
              const OVERHANG: f32 = {OVERHANG:?};\nconst RECOVER: f32 = {RECOVER:?};\n\
              const RECOVERY_SPEED: f32 = {RECOVERY_SPEED:?};\n\
@@ -747,6 +761,27 @@ impl GpuSolver {
             .filter_map(|k| model.closures.get(*k))
             .copied()
             .collect();
+        let (stack_order, stack_ranges) = colour(
+            &model
+                .stacks
+                .iter()
+                .map(|s| [s.particle, s.triangle[0], s.triangle[1], s.triangle[2]])
+                .collect::<Vec<_>>(),
+            n,
+        );
+        let stacks: Vec<GpuStack> = stack_order
+            .iter()
+            .filter_map(|k| model.stacks.get(*k))
+            .map(|s| GpuStack {
+                v: [s.particle, s.triangle[0], s.triangle[1], s.triangle[2]],
+                w: [
+                    s.bary[0],
+                    s.bary[1],
+                    s.bary[2],
+                    if s.outside { 1.0 } else { -1.0 },
+                ],
+            })
+            .collect();
         let (elastic_order, elastic_ranges) =
             colour(&model.elastics.iter().map(|e| e.v).collect::<Vec<_>>(), n);
         let elastics: Vec<GpuElastic> = elastic_order
@@ -927,6 +962,10 @@ impl GpuSolver {
                 ),
             ),
             (
+                bind::STACKS,
+                storage("cloth stacks", bytemuck::cast_slice(&stacks), U::empty()),
+            ),
+            (
                 bind::ELASTICS,
                 storage(
                     "cloth elastics",
@@ -1069,6 +1108,7 @@ impl GpuSolver {
         let hinge_slots = slots(&hinge_ranges);
         let seam_slots = slots(&seam_ranges);
         let closure_slots = slots(&closure_ranges);
+        let stack_slots = slots(&stack_ranges);
         let elastic_slots = slots(&elastic_ranges);
         let mut range_bytes = vec![0u8; ranges.len() * SLOT as usize];
         for (k, (start, count)) in ranges.iter().enumerate() {
@@ -1198,6 +1238,7 @@ impl GpuSolver {
         substep_passes.extend(coloured(ELASTIC, &elastic_slots));
         substep_passes.extend(coloured(SEAM, &seam_slots));
         substep_passes.extend(coloured(CLOSURE, &closure_slots));
+        substep_passes.extend(coloured(STACK, &stack_slots));
         if layered {
             frame_passes.push(all(LAYER_MOVED));
         }

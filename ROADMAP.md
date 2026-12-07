@@ -307,8 +307,10 @@ back through the CPU every frame.
   mesh), and the default shirt's lower front already showed through
   the upper one below the last button at 26.12.1. Cause: the first
   frame's seams tear the fronts apart between the buttons, and they
-  close again through each other (docs/physics.md, "Closures"); fixes
-  tried there gave no net gain, M61 takes it up. The wide pleated
+  close again through each other. Fixed 2026-12-07: buttoned bands are
+  stacked point for point from the pattern (docs/physics.md,
+  "Closures"); the six front-buttoned ones drape in order on CPU and
+  DX12, the workwear overshirt keeps a fold at the hip. The wide pleated
   trousers fall (M58). The 8 patterns whose pieces were deleted or
   added before ranks (schema v32) are still not drafted again for
   another body. Seven good ones are in the online library (M60).

@@ -118,36 +118,57 @@ correction let the momentum build: a 3 cm gap shut in one frame at
 - Opening or closing a trim is a document edit: the app rebuilds the
   scene and carries the cloth over (§7.8 of the architecture), so the
   drape goes on; the closures are the only constraints that change.
-- A button holds two layers on top of each other: cloth within 8 cm of
-  the button and cloth within 8 cm of its buttonhole (along the cloth)
-  never repel (self-collision would keep a front band 2 cm off the one
-  under it). Closures join the cloth graph for self-collision as seams
-  do (neighbours excluded, closed pairs pushed as one).
-- Known defect (2026-12-04): on a shirt the lower front can show
-  through the upper one below the last button, in a point (the default
-  shirt since at least 26.12.1; the collection's tartan shirt, blouse
-  and shirt dress flip between clean and not as the mesh changes). The
-  fronts start lapped, buttons on their holes; in the first frame the
-  seams snap shut (§4), the shirt rises about 15 cm and the fronts tear
-  several centimetres apart between the buttons; they close again
-  through each other inside the 8 cm patches, and the lowest button
-  sits 10 % of the length above the hem, so the hem's corners are in
-  them and end in either order. The fronts' start offsets (30 and
-  38 mm) differ by less than the 2 cm contact distance.
-  Tried and dropped: patches of 4.5 cm (the bands gape between the
-  buttons); excluding only pairs whose distance through the button is
-  under 12 cm (the default shirt clean, the tartan shirt still crossed
-  on the GPU); the upper front started 55 mm out (mixed); the bands
-  kept in order as layers (the contacts between garments, §5, between
-  the cloth around a buttonhole and around its button, with and
-  without `LAYER_SKIN`; a local stash): right where the bands stay
-  lapped, but cloth already through at a free edge cannot be brought
-  back, and held there it ruffled a boxy shirt's placket; no net gain
-  over six buttoned garments on CPU, DX12 and Vulkan. The cause is the
-  first frame's tear: M61 starts the pieces apart and sews them in
-  stages, and takes this shirt into its gate.
+- Buttoned bands are stacked point for point (2026-12-07). Two pieces
+  buttoned by two buttons or more lie on each other where their
+  patterns overlap once each buttonhole is on its button: the rigid
+  motion of the pattern taking the holes onto their buttons (least
+  squares, Kabsch; holes more than 2 mm off it: no stack) maps each
+  particle of the buttonhole piece to a point of the button piece's
+  cloth, and back. Every particle in the overlap, from the collar down
+  to the hem, gets a `Stack`: its fixed point on the other band
+  (triangle and barycentric weights) and its side, the buttonhole
+  band over the button band. Each substep, after the closures, XPBD
+  [2] holds it over that point across the cloth with
+  `BAND_COMPLIANCE` = 10⁻⁶ m/N, then keeps it on its side, half the
+  two thicknesses away, as a one-sided point–triangle constraint with
+  the normal held constant [6] (as between garments, §5); a point
+  already through at the substep's start comes back at
+  `RECOVERY_SPEED`. Self-collision ignores the cloth within 3 cm of
+  each stacked point and of its point on the other band (a band would
+  otherwise stay 2 cm off the other). A lone button (a cuff) keeps the
+  older rule: cloth within 8 cm of the button and of its buttonhole
+  never repels. Closures join the cloth graph for self-collision as
+  seams do (neighbours excluded, closed pairs pushed as one).
+- Why (fixed defect, reported since 26.12.1): the fronts start
+  lapped, but in the first frame the seams snap shut (§4) and tear them
+  several centimetres apart between the buttons, side by side; inside
+  the 8 cm no-repulsion patches they closed again in either order, and
+  the hem's corners, below the last button, often ended through the
+  other front. On the default shirt, 93 of 131 overlapping points were
+  more than 2 cm from their place after frame 1 and 33 ended through
+  (up to 5 cm deep at the hem). The order alone was not enough: torn
+  apart side by side, a point is not over its triangle and pushing it
+  along that normal folded a boxy shirt's lower front; held across the
+  cloth as well, the bands no longer tear (at 10⁻⁵ m/N they still did,
+  at 10⁻⁸ a workwear shirt's front bunched up). Unlike the contacts
+  between garments tried before (found by proximity, so cloth already
+  through at a free edge was never brought back), the pairs come from
+  the pattern and hold wherever the cloth is. Six garments buttoned
+  down the front (the default shirt and five of the night collection)
+  drape with their fronts in order on the CPU and on DX12, where before
+  five of them showed a front through the other or gaping; the workwear
+  shirt keeps a fold at the hip (39 crossings, 71 before). Also tried and dropped
+  before: patches of 4.5 cm, excluding pairs farther than 12 cm through
+  the button, the upper front started 55 mm out.
 - On the GPU, closures are coloured like seams, one dispatch per colour
-  after the seams.
+  after the seams; stacks (four particles each) likewise after the
+  closures.
+- Checked on both backends (`stacked_bands_come_back_in_order`): a band
+  buttoned over another by three buttons, its lower half started 2.5 cm
+  behind the other, comes back over the whole overlap with its points
+  stacked and lies within 1 cm of the other band; buttoned without
+  stacks it stays behind. The default shirt drapes with no stacked
+  point through the other front (`r3d-commands` `tests/closures.rs`).
 - Checked on both backends (`buttons_hold_two_bands_together`): two
   bands 3 cm apart held by three buttons close at the bounded speed
   (gap still > 2 cm after one frame, speed < 2 m/s), are closed within

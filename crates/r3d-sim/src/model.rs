@@ -10,7 +10,7 @@ use glam::{Vec2, Vec3};
 use crate::collide::StaticMesh;
 use crate::layers::LayerContact;
 use crate::motion::BodyMotion;
-use crate::scene::SimScene;
+use crate::scene::{SimScene, Stack};
 use crate::selfcollide::SelfContact;
 use crate::solver::{WEIGHTLESS_DAMPING, WEIGHTLESS_INERTIA};
 
@@ -31,6 +31,12 @@ pub struct Membrane {
     /// (Choi and Ko 2002).
     pub buckles: bool,
 }
+
+/// Around a point of a buttoned band and its point on the other band,
+/// the cloth within this distance of each (along the cloth, m) lies on
+/// the other on purpose and does not repel it: more than the mesh
+/// spacing, so the patches cover the whole overlap.
+const STACKED_REACH: f32 = 0.03;
 
 /// How far from an elastic the cloth gathers in folds finer than the
 /// mesh, on the pattern (m; docs/physics.md, "Elastic"). Narrower, the
@@ -104,6 +110,8 @@ pub struct Model {
     pub partner: Vec<u32>,
     /// Vertex pairs held by closures (buttons, closed zippers).
     pub closures: Vec<[u32; 2]>,
+    /// Buttoned bands kept in order ([`SimScene::stacks`]).
+    pub stacks: Vec<Stack>,
     pub elastics: Vec<ElasticLink>,
     /// Mesh edges, each once, sorted.
     pub edges: Vec<[u32; 2]>,
@@ -312,9 +320,16 @@ impl Model {
             .copied()
             .chain(closures.iter().map(|c| c.pair))
             .collect();
+        let stacks: Vec<Stack> = scene
+            .stacks
+            .iter()
+            .filter(|s| valid(&[s.particle]) && valid(&s.triangle))
+            .copied()
+            .collect();
         // Gathered cloth lies in folds on itself: within twice the band
         // around each point of an elastic (along the cloth), it does not
         // repel itself (a narrower patch held a sleeve's hem 5 % open).
+        // Stacked bands lie on each other around each stacked point.
         let overlaps: Vec<([u32; 2], f32)> = closures
             .iter()
             .filter(|c| c.overlap > 0.0)
@@ -323,6 +338,11 @@ impl Model {
                 elastics
                     .iter()
                     .map(|l| ([l.v[0], l.v[0]], 2.0 * BUCKLING_BAND)),
+            )
+            .chain(
+                stacks
+                    .iter()
+                    .map(|s| ([s.particle, s.triangle[0]], STACKED_REACH)),
             )
             .collect();
         let rest_positions: Vec<Vec2> = scene.particles.iter().map(|p| p.rest).collect();
@@ -365,6 +385,7 @@ impl Model {
             partner: partners(n, &seams),
             seams,
             closures: closures.iter().map(|c| c.pair).collect(),
+            stacks,
             elastics,
             edges,
             self_contact,

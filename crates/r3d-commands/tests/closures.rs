@@ -102,3 +102,56 @@ fn a_zipper_opens_and_closes_while_the_skirt_hangs() {
     assert!(st.max_closure_gap < 0.002, "did not close again: {st:?}");
     assert!(st.max_speed < 3.0, "{st:?}");
 }
+
+/// The shirt's fronts, buttoned, are stacked point for point from the
+/// collar down to the hem, and drape in order: the front with the
+/// buttonholes over the other everywhere they overlap (its lower corner
+/// came out under the other, docs/physics.md "Closures").
+#[test]
+fn a_shirt_drapes_with_its_fronts_in_order() {
+    let mut s = Session::new(Project::new("t"));
+    common::women_m(&mut s);
+    run(
+        &mut s,
+        json!({"type": "template.apply", "template": "shirt"}),
+    );
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+    let stacks = &drape.scene.stacks;
+    assert!(stacks.len() > 60, "{} stacked points", stacks.len());
+    // Down to the hem: the lowest stacked point lies on the fronts' bottom.
+    let rest = |i: u32| drape.scene.particles[i as usize].rest;
+    let lowest = stacks
+        .iter()
+        .map(|k| rest(k.particle).y)
+        .fold(f32::MAX, f32::min);
+    let bottom = drape
+        .scene
+        .particles
+        .iter()
+        .map(|p| p.rest.y)
+        .fold(f32::MAX, f32::min);
+    assert!(
+        lowest - bottom < 0.005,
+        "stacks stop {} m above the hem",
+        lowest - bottom
+    );
+    let mut solver = CpuSolver::new(drape.scene.clone());
+    frames(&mut solver, 300);
+    let x = solver.positions();
+    let through: Vec<f32> = stacks
+        .iter()
+        .filter_map(|k| {
+            let [a, b, c] = k.triangle.map(|v| x[v as usize]);
+            let n = (b - a).cross(c - a).normalize();
+            let q = a * k.bary[0] + b * k.bary[1] + c * k.bary[2];
+            let side = if k.outside { 1.0 } else { -1.0 };
+            let depth = -side * (x[k.particle as usize] - q).dot(n);
+            (depth > 0.001).then_some(depth)
+        })
+        .collect();
+    assert!(
+        through.is_empty(),
+        "points through the other front: {through:?}"
+    );
+}

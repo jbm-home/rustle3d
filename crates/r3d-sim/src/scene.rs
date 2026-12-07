@@ -45,10 +45,26 @@ pub struct Triangle {
 pub struct Closure {
     pub pair: [u32; 2],
     /// The cloth within this distance of each end, on its pattern (m),
-    /// lies on the cloth around the other end on purpose (a front band
-    /// buttoned over the other): the two patches do not repel each other.
+    /// lies on the cloth around the other end on purpose (a cuff's lap
+    /// buttoned over the other end; bands buttoned by several buttons are
+    /// [`Stack`]ed instead): the two patches do not repel each other.
     /// 0: only the usual neighbourhood of a seam.
     pub overlap: f32,
+}
+
+/// A point of a buttoned band kept on its side of the band buttoned to
+/// it (docs/physics.md, "Closures"): the band with the buttonholes lies
+/// over the one with the buttons, from the neck down to the hem. The
+/// point of the other band it lies on is fixed by the pattern: `bary` in
+/// `triangle` (its vertices as in [`SimScene::triangles`], facing out).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Stack {
+    pub particle: u32,
+    pub triangle: [u32; 3],
+    pub bary: [f32; 3],
+    /// The particle belongs on the outer face of the triangle's cloth
+    /// (it is on the buttonhole band); else on its inner face.
+    pub outside: bool,
 }
 
 /// An elastic sewn along a line of particles (in order along it): it
@@ -73,6 +89,8 @@ pub struct SimScene {
     pub seams: Vec<[u32; 2]>,
     /// Vertex pairs held by a closure (a button, a closed zipper).
     pub closures: Vec<Closure>,
+    /// Buttoned bands kept in order, point for point.
+    pub stacks: Vec<Stack>,
     /// Elastics along lines of particles.
     pub elastics: Vec<ElasticLine>,
     /// Mesh edges that bend differently from the cloth around them (a

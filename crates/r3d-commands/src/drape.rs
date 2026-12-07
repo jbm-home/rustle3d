@@ -37,7 +37,7 @@ use r3d_geom::Rigid;
 use r3d_geom::mesh::{FineZone, MeshError, mesh_panel};
 use r3d_sim::collide::{Skin, StaticMesh};
 use r3d_sim::motion::BodyMotion;
-use r3d_sim::scene::{Closure, Particle, Triangle};
+use r3d_sim::scene::{Closure, Particle, Stack, Triangle};
 use r3d_sim::{
     CpuSolver, ElasticLine, FabricParams, FabricPreset, SUBSTEPS, SimScene, Solver, StepStats,
 };
@@ -3202,15 +3202,19 @@ pub fn build(
 
     // Closures: buttoned buttons, and zippers from their bottom stop up
     // to the slider (the stop always holds, as on a real zipper).
+    // Bands that lie on each other point for point are kept apart by
+    // their stacks ([`stacks`]); a lone button's cloth by a patch.
+    let laps = laps(project);
     for (id, b) in project.buttons() {
         if let (true, Some(a), Some(h)) = (
             b.closed,
             trim_particles.get(&(*id, 0)),
             trim_particles.get(&(*id, 1)),
         ) {
+            let stacked = laps.contains_key(&(b.hole.panel, b.panel));
             scene.closures.push(Closure {
                 pair: [*a, *h],
-                overlap: BUTTON_OVERLAP_M,
+                overlap: if stacked { 0.0 } else { BUTTON_OVERLAP_M },
             });
         }
     }
@@ -3263,7 +3267,7 @@ pub fn build(
         .into_iter()
         .map(|(e, v)| (e, v.into_iter().map(|i| i as usize).collect()))
         .collect();
-    Ok(Drape {
+    let mut drape = Drape {
         scene,
         pieces,
         pins,
@@ -3271,12 +3275,117 @@ pub fn build(
         seams,
         elastics,
         puff,
-    })
+    };
+    drape.scene.stacks = stacks(&laps, &drape);
+    Ok(drape)
 }
 
-/// Around a buttoned button and its buttonhole, the cloth within this
-/// distance (m) lies on the other band on purpose: a front band buttoned
-/// over the other, its buttons up to 10 cm apart. They do not repel there.
+/// How each buttonhole piece lies on the piece of its buttons, by
+/// (buttonhole piece, button piece): two pieces buttoned by two buttons
+/// or more whose buttonholes a rigid motion of the pattern takes onto
+/// their buttons.
+fn laps(project: &Project) -> BTreeMap<(PanelId, PanelId), Lap> {
+    let mut bands: BTreeMap<(PanelId, PanelId), Vec<(DVec2, DVec2)>> = BTreeMap::new();
+    for b in project.buttons().values() {
+        if b.closed && b.panel != b.hole.panel {
+            bands
+                .entry((b.hole.panel, b.panel))
+                .or_default()
+                .push((b.hole.at, b.at));
+        }
+    }
+    bands
+        .into_iter()
+        .filter_map(|(k, ends)| Some((k, Lap::fit(&ends)?)))
+        .collect()
+}
+
+/// Buttoned bands, point for point (docs/physics.md, "Closures"): two
+/// pieces of `laps` lie on each other where their patterns overlap once
+/// each buttonhole is on its button, the buttonhole's piece over the
+/// button's. Each particle there stays on its side of the other piece's
+/// cloth at the same pattern point, from the neck down to the hem.
+fn stacks(laps: &BTreeMap<(PanelId, PanelId), Lap>, drape: &Drape) -> Vec<Stack> {
+    let locator = Locator::new(drape);
+    let mut out = Vec::new();
+    for ((over, under), lap) in laps {
+        for (from, to, outside) in [(*over, *under, true), (*under, *over, false)] {
+            let Some(piece) = drape.pieces.iter().find(|p| p.panel == from) else {
+                continue;
+            };
+            for i in piece.particles.clone() {
+                let Some(rest) = drape.scene.particles.get(i).map(|p| p.rest) else {
+                    continue;
+                };
+                let mm = rest.as_dvec2() * 1000.0;
+                let on = if outside { lap.apply(mm) } else { lap.undo(mm) };
+                let Some((t, w)) = locator.locate(to, (on / 1000.0).as_vec2()) else {
+                    continue;
+                };
+                if w.min_element() < -1e-4 {
+                    continue;
+                }
+                out.push(Stack {
+                    particle: i as u32,
+                    triangle: t.map(|v| v as u32),
+                    bary: w.to_array(),
+                    outside,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// Where a buttonhole piece lies on its button piece once buttoned: the
+/// rigid motion of the pattern taking the buttonholes onto their buttons
+/// (least squares, Kabsch), mm.
+struct Lap {
+    rotation: DVec2,
+    from: DVec2,
+    to: DVec2,
+}
+
+/// The buttonholes must land within this of their buttons (mm): else the
+/// pieces do not simply lie on each other (buttons on a curve, a hole
+/// moved off its line) and are not stacked.
+const LAP_TOLERANCE_MM: f64 = 2.0;
+
+impl Lap {
+    /// From (buttonhole, button) pairs; `None` for fewer than two buttons
+    /// or holes that a rigid motion does not take onto their buttons.
+    fn fit(ends: &[(DVec2, DVec2)]) -> Option<Self> {
+        if ends.len() < 2 {
+            return None;
+        }
+        let n = ends.len() as f64;
+        let from = ends.iter().map(|e| e.0).sum::<DVec2>() / n;
+        let to = ends.iter().map(|e| e.1).sum::<DVec2>() / n;
+        let (mut c, mut s) = (0.0, 0.0);
+        for (h, b) in ends {
+            let (h, b) = (*h - from, *b - to);
+            c += h.dot(b);
+            s += h.perp_dot(b);
+        }
+        let rotation = DVec2::new(c, s).try_normalize()?;
+        let lap = Self { rotation, from, to };
+        ends.iter()
+            .all(|(h, b)| lap.apply(*h).distance(*b) <= LAP_TOLERANCE_MM)
+            .then_some(lap)
+    }
+
+    fn apply(&self, p: DVec2) -> DVec2 {
+        self.to + self.rotation.rotate(p - self.from)
+    }
+
+    fn undo(&self, p: DVec2) -> DVec2 {
+        self.from + DVec2::new(self.rotation.x, -self.rotation.y).rotate(p - self.to)
+    }
+}
+
+/// Around a buttoned button that is not stacked ([`laps`]: a cuff's lone
+/// button) and its buttonhole, the cloth within this distance (m) lies on
+/// the other side on purpose. They do not repel there.
 const BUTTON_OVERLAP_M: f32 = 0.08;
 
 /// The buttons (end 0) and buttonholes (end 1) on `panel`, where the
@@ -4128,5 +4237,34 @@ mod child_sleeves {
                 assert_eq!(round, 12, "{body}: {name} reaches {round} of 12 sectors");
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod laps {
+    #![allow(clippy::unwrap_used)]
+    use super::*;
+
+    /// The buttonholes of a front 800 mm to the left, turned 2°, land on
+    /// their buttons; a lone button, or a hole off the line, has no lap.
+    #[test]
+    fn buttonholes_are_laid_on_their_buttons() {
+        let turn = DVec2::from_angle(2f64.to_radians());
+        let buttons = [DVec2::new(810.0, 70.0), DVec2::new(810.0, 610.0)];
+        let ends: Vec<(DVec2, DVec2)> = buttons
+            .iter()
+            .map(|b| (turn.rotate(*b - DVec2::new(800.0, 0.0)), *b))
+            .collect();
+        let lap = Lap::fit(&ends).unwrap();
+        for (h, b) in &ends {
+            assert!(lap.apply(*h).distance(*b) < 1e-9);
+            assert!(lap.undo(*b).distance(*h) < 1e-9);
+        }
+        let p = DVec2::new(3.0, 300.0);
+        assert!(lap.undo(lap.apply(p)).distance(p) < 1e-9);
+        assert!(Lap::fit(&ends[..1]).is_none());
+        let mut off = ends.clone();
+        off.push((DVec2::new(30.0, 340.0), DVec2::new(810.0, 340.0)));
+        assert!(Lap::fit(&off).is_none());
     }
 }

@@ -7,7 +7,8 @@
 // so no two invocations write the same particle.
 //
 // Prepended by the Rust side: SKIN, NEAR, BAND, BRICK, MAX_NEIGHBOURS,
-// ITERATIONS, ON_SKIN, CLOSURE_COMPLIANCE, CLOSING_SPEED, MAX_TOUCHES,
+// ITERATIONS, ON_SKIN, CLOSURE_COMPLIANCE, CLOSING_SPEED, BAND_COMPLIANCE,
+// MAX_TOUCHES,
 // LAYER_SKIN, OVERHANG, RECOVER, RECOVERY_SPEED, OPEN_SEAM, BORDER,
 // MARGIN, FIXED, LAYER_RELAXATION, TURNED.
 
@@ -168,6 +169,13 @@ struct Press {
 // and the side (+1 or -1, f32 bits).
 @group(1) @binding(32) var<storage, read> loose: array<u32>;
 @group(1) @binding(33) var<storage, read> fixes: array<u32>;
+// Buttoned bands (r3d-sim `Stack`): v the particle then the triangle's
+// corners, w the point's weights in it then the side (+1 outside).
+struct Stack {
+    v: vec4u,
+    w: vec4f,
+}
+@group(1) @binding(34) var<storage, read> stacks: array<Stack>;
 const UNSEWN: u32 = 0xffffffffu;
 
 const WG: u32 = 64u;
@@ -388,6 +396,66 @@ fn closure(@builtin(global_invocation_id) id: vec3u) {
     let dl = (len - goal) / denom;
     x[s.x] = vec4f(pa + n * (dl * wa), 0.0);
     x[s.y] = vec4f(pb - n * (dl * wb), 0.0);
+}
+
+// ---------------------------------------------------------------------------
+// Buttoned bands (r3d-sim `cpu.rs` `stack`): a band's point held over its
+// point on the other band (sliding across the cloth, BAND_COMPLIANCE),
+// then kept on its side of it, back at RECOVERY_SPEED if it was already
+// through at the substep's start
+
+fn stack_foot(c: array<vec3f, 3>, w: vec4f) -> vec3f {
+    return c[0] * w.x + c[1] * w.y + c[2] * w.z;
+}
+
+@compute @workgroup_size(WG)
+fn stack(@builtin(global_invocation_id) id: vec3u) {
+    if id.x >= range.count {
+        return;
+    }
+    let s = stacks[range.start + id.x];
+    let wt = s.w;
+    let wp = pdata[s.v.x].x;
+    let wc = vec3f(pdata[s.v.y].x, pdata[s.v.z].x, pdata[s.v.w].x);
+    let wq = dot(wt.xyz * wt.xyz, wc);
+    var c = array<vec3f, 3>(x[s.v.y].xyz, x[s.v.z].xyz, x[s.v.w].xyz);
+    var p = x[s.v.x].xyz;
+    let raw = cross(c[1] - c[0], c[2] - c[0]);
+    if dot(raw, raw) < 1e-24 || wp + wq <= 1e-12 {
+        return;
+    }
+    var n = normalize(raw);
+    // Across the cloth.
+    let d = p - stack_foot(c, wt);
+    var push = -(d - n * dot(d, n)) / (wp + wq + BAND_COMPLIANCE * step.params.z);
+    p += push * wp;
+    c[0] -= push * (wt.x * wc.x);
+    c[1] -= push * (wt.y * wc.y);
+    c[2] -= push * (wt.z * wc.z);
+    // On its side.
+    let moved = cross(c[1] - c[0], c[2] - c[0]);
+    if dot(moved, moved) >= 1e-24 {
+        n = normalize(moved);
+        let sheet = (pdata[s.v.y].y + pdata[s.v.z].y + pdata[s.v.w].y) / 3.0;
+        let gap = (pdata[s.v.x].y + sheet) / 2.0;
+        var depth = gap - wt.w * dot(p - stack_foot(c, wt), n);
+        if depth > 0.0 {
+            let c0 = array<vec3f, 3>(prev[s.v.y].xyz, prev[s.v.z].xyz, prev[s.v.w].xyz);
+            let n0 = cross(c0[1] - c0[0], c0[2] - c0[0]);
+            if wt.w * dot(prev[s.v.x].xyz - stack_foot(c0, wt), n0) < 0.0 {
+                depth = min(depth, RECOVERY_SPEED * step.gravity_h.w);
+            }
+            push = n * (wt.w * depth / (wp + wq));
+            p += push * wp;
+            c[0] -= push * (wt.x * wc.x);
+            c[1] -= push * (wt.y * wc.y);
+            c[2] -= push * (wt.z * wc.z);
+        }
+    }
+    x[s.v.x] = vec4f(p, 0.0);
+    x[s.v.y] = vec4f(c[0], 0.0);
+    x[s.v.z] = vec4f(c[1], 0.0);
+    x[s.v.w] = vec4f(c[2], 0.0);
 }
 
 // ---------------------------------------------------------------------------

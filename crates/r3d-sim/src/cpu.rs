@@ -25,13 +25,15 @@ use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 
 use crate::collide::BAND;
+use crate::layers::RECOVERY_SPEED;
 use crate::layers::{Cloth, Touch};
 use crate::model::{ElasticLink, Hinge, Membrane, Model, UNSEWN};
 use crate::motion::{Posed, touch};
-use crate::scene::SimScene;
+use crate::scene::{SimScene, Stack};
 use crate::solver::{
-    CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, SUBSTEPS, Solver, StepError, StepStats,
-    closure_target, dihedral, elastic_target, grabbed, inflation, sewing, stuffing,
+    BAND_COMPLIANCE, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, SUBSTEPS, Solver,
+    StepError, StepStats, closure_target, dihedral, elastic_target, grabbed, inflation, sewing,
+    stuffing,
 };
 use crate::untangle::{self, Tangles, Untangling};
 
@@ -191,6 +193,9 @@ impl CpuSolver {
         }
         for [a, b] in &self.model.closures {
             close(&mut self.x, &self.prev, w, [*a as usize, *b as usize], h);
+        }
+        for s in &self.model.stacks {
+            stack(&mut self.x, &self.prev, w, &self.model.thickness, s, h);
         }
         self.model.self_contact.solve(&self.pairs, &mut self.x, w);
         untangle::solve(
@@ -552,6 +557,56 @@ fn close(x: &mut [Vec3], prev: &[Vec3], w: &[f32], [a, b]: [usize; 2], h: f32) {
     let dl = (len - target) / denom;
     x[a] += n * (dl * wa);
     x[b] -= n * (dl * wb);
+}
+
+/// A buttoned band's point held on the other band (docs/physics.md,
+/// "Closures"), `q` its point there and `n` that cloth's normal: XPBD
+/// on the sliding `(p − q)` across `n`, with [`BAND_COMPLIANCE`] (the
+/// bands do not tear apart between the buttons while the seams close),
+/// then on `side·(p − q)·n ≥ gap` without compliance (they stay in
+/// order), the normal held constant as between garments
+/// ([`crate::layers`]). A point already on the wrong side at the
+/// substep's start comes back at most at [`RECOVERY_SPEED`].
+fn stack(x: &mut [Vec3], prev: &[Vec3], w: &[f32], thickness: &[f32], s: &Stack, h: f32) {
+    let p = s.particle as usize;
+    let t = s.triangle.map(|v| v as usize);
+    let foot = |x: &[Vec3]| -> (Vec3, Vec3) {
+        let [a, b, c] = t.map(|v| x[v]);
+        let n = (b - a).cross(c - a).normalize_or_zero();
+        (a * s.bary[0] + b * s.bary[1] + c * s.bary[2], n)
+    };
+    let (q, n) = foot(x);
+    let wq = t
+        .iter()
+        .zip(s.bary)
+        .map(|(v, b)| b * b * w[*v])
+        .sum::<f32>();
+    if n == Vec3::ZERO || w[p] + wq <= 1e-12 {
+        return;
+    }
+    let apply = |x: &mut [Vec3], push: Vec3| {
+        x[p] += push * w[p];
+        for (v, b) in t.iter().zip(s.bary) {
+            x[*v] -= push * (b * w[*v]);
+        }
+    };
+    let d = x[p] - q;
+    let sliding = d - n * d.dot(n);
+    apply(x, -sliding / (w[p] + wq + BAND_COMPLIANCE / (h * h)));
+
+    let (q, n) = foot(x);
+    let side = if s.outside { 1.0 } else { -1.0 };
+    let sheet = t.iter().map(|v| thickness[*v]).sum::<f32>() / 3.0;
+    let gap = (thickness[p] + sheet) / 2.0;
+    let mut depth = gap - side * (x[p] - q).dot(n);
+    if depth <= 0.0 {
+        return;
+    }
+    let (q0, n0) = foot(prev);
+    if side * (prev[p] - q0).dot(n0) < 0.0 {
+        depth = depth.min(RECOVERY_SPEED * h);
+    }
+    apply(x, n * (side * depth / (w[p] + wq)));
 }
 
 /// An elastic segment: XPBD on `|x_b − x_a| ≤ target` (it only pulls),

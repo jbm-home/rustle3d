@@ -24,5 +24,5 @@ pub mod untangle;
 pub use cpu::CpuSolver;
 pub use fabric::{FabricParams, FabricPreset, InterfacingMake, InterfacingWeight};
 pub use model::Model;
-pub use scene::{Closure, ElasticLine, SimScene};
+pub use scene::{Closure, ElasticLine, SimScene, Stack};
 pub use solver::{SUBSTEPS, Solver, StepError, StepStats};

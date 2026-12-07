@@ -55,6 +55,11 @@ fn buttons_hold_two_bands_together() {
 }
 
 #[test]
+fn stacked_bands_come_back_in_order() {
+    on_gpu(reference::stacked_bands_come_back_in_order);
+}
+
+#[test]
 fn jersey_stretches_more_along_the_weft() {
     on_gpu(reference::jersey_stretches_more_along_the_weft);
 }

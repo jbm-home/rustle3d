@@ -35,6 +35,12 @@ pub const GRAB_COMPLIANCE: f32 = 1e-4;
 
 /// Compliance of a closure (m/N): as stiff as a closed seam.
 pub const CLOSURE_COMPLIANCE: f32 = 1e-9;
+/// Compliance holding a buttoned band on the other band, across it
+/// (m/N): soft enough to let them shift, firm enough that the seams
+/// closing in the first frames do not tear them apart between the
+/// buttons (at 1e-5 a shirt's fronts still parted and closed again
+/// folded; at 1e-8 a workwear shirt's front bunched up under its pockets).
+pub const BAND_COMPLIANCE: f32 = 1e-6;
 /// A closure brings its two points together at this speed (m/s): a
 /// button fastened over a few centimetres of cloth closes in a tenth of
 /// a second instead of snapping in one substep.

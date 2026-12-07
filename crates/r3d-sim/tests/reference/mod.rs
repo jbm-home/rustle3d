@@ -6,7 +6,7 @@ use glam::{Vec2, Vec3};
 use r3d_geom::Rigid;
 use r3d_sim::collide::{Skin, StaticMesh};
 use r3d_sim::motion::BodyMotion;
-use r3d_sim::scene::{Closure, Particle, Triangle};
+use r3d_sim::scene::{Closure, Particle, Stack, Triangle};
 use r3d_sim::{FabricPreset, SimScene, Solver};
 
 /// Makes a solver of the backend under test.
@@ -345,6 +345,101 @@ pub fn buttons_hold_two_bands_together(make: Make) {
     let free = run(make, build(false), 1.5);
     let (l, r) = (free.positions()[11], free.positions()[n * n + 1]);
     assert!((l.z - r.z).abs() > 0.02, "unbuttoned bands met: {l} {r}");
+}
+
+/// A band buttoned over another by three buttons (5 cm overlap, both
+/// facing +z), its top in place but its lower half swung through to
+/// 2.5 cm behind the other: with their points stacked it comes back over
+/// the whole overlap and lies on it; buttoned without stacks (the cloth
+/// around the buttons not repelling), the lower half stays behind.
+pub fn stacked_bands_come_back_in_order(make: Make) {
+    let n = 13;
+    let build = |stacked: bool| {
+        let under = sheet(0.3, 0.3, n, Vec2::Y, |r| Vec3::new(r.x, 0.5 + r.y, 0.0));
+        let over = sheet(0.3, 0.3, n, Vec2::Y, |r| {
+            Vec3::new(
+                r.x + 0.25,
+                0.5 + r.y,
+                0.005 - 0.05 * (1.0 - r.y / 0.3).max(0.0) / 2.0,
+            )
+        });
+        let offset = under.particles.len() as u32;
+        let mut scene = under;
+        scene.particles.extend(over.particles);
+        scene
+            .triangles
+            .extend(over.triangles.into_iter().map(|t| Triangle {
+                vertices: t.vertices.map(|v| v + offset),
+                ..t
+            }));
+        for i in 0..n {
+            scene.particles[n * (n - 1) + i].pinned = true;
+            scene.particles[offset as usize + n * (n - 1) + i].pinned = true;
+        }
+        for j in [1, 5, 9] {
+            scene.closures.push(Closure {
+                pair: [(j * n + 11) as u32, offset + (j * n + 1) as u32],
+                overlap: if stacked { 0.0 } else { 0.08 },
+            });
+        }
+        if stacked {
+            // Columns 0–2 of the over band lie on columns 10–12 of the
+            // under one, vertex on vertex: each on a corner of a triangle
+            // of the other band's (rows below the top one).
+            let tri = |base: u32, i: usize, j: usize| -> ([u32; 3], [f32; 3]) {
+                // Triangle [a, b, d] of cell (i, j) has `a` at (i, j); the
+                // last column uses the cell to its left, at its corner b.
+                let (ci, w) = if i + 1 < n {
+                    (i, [1.0, 0.0, 0.0])
+                } else {
+                    (i - 1, [0.0, 1.0, 0.0])
+                };
+                let a = base + (j * n + ci) as u32;
+                ([a, a + 1, a + n as u32 + 1], w)
+            };
+            for j in 0..n - 1 {
+                for k in 0..3 {
+                    let (t, bary) = tri(0, 10 + k, j);
+                    scene.stacks.push(Stack {
+                        particle: offset + (j * n + k) as u32,
+                        triangle: t,
+                        bary,
+                        outside: true,
+                    });
+                    let (t, bary) = tri(offset, k, j);
+                    scene.stacks.push(Stack {
+                        particle: (j * n + 10 + k) as u32,
+                        triangle: t,
+                        bary,
+                        outside: false,
+                    });
+                }
+            }
+        }
+        scene
+    };
+    // Depth of the over band's point in front of the under band's, along
+    // the overlap's middle column, at the bottom row.
+    let ahead = |s: &dyn Solver| {
+        let p = s.positions();
+        p[n * n + 1].z - p[11].z
+    };
+    let s = run(make, build(true), 1.5);
+    let p = s.positions();
+    for j in 0..n {
+        for k in 0..3 {
+            let (o, u) = (p[n * n + j * n + k], p[j * n + 10 + k]);
+            assert!(o.z > u.z, "row {j}: over {o} under {u}");
+            assert!(o.distance(u) < 0.01, "row {j}: apart {o} {u}");
+        }
+    }
+    assert!(ahead(&*s) > 0.0);
+    let loose = run(make, build(false), 1.5);
+    assert!(
+        ahead(&*loose) < 0.0,
+        "came back on its own: {}",
+        ahead(&*loose)
+    );
 }
 
 pub fn jersey_stretches_more_along_the_weft(make: Make) {
