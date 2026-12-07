@@ -395,7 +395,6 @@ A garment's fabric can take what the user measured on a sample
   the weft's are combined as their geometric mean (one bending in the
   solver). The fit is made at the adult drape's spacing; a child's finer
   mesh bends a little more freely with it.
-- **Friction**: tan of the angle where the sample slides on a board.
 
 ## 4. Time integration
 

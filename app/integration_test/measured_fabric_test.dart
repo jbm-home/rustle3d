@@ -86,12 +86,10 @@ void main() {
     await open();
     expect(typed('weighed.mass_g'), '500');
     await type('weighed.mass_g', '9');
-    await type('slide_angle_deg.', '25');
     await tester.tap(find.byKey(const Key('measure-use')));
     await frames();
     final measured = garment()['measured'] as Map<String, dynamic>;
     expect(measured['measurements']['weighed']['mass_g'], 9);
-    expect((measured['fit']['friction'] as num), closeTo(0.466, 0.001));
     expect(find.text('Measured fabric'), findsOneWidget);
 
     // Opened again: the readings as taken; forgotten: back to the preset.

@@ -94,13 +94,11 @@
             "bend_warp": {
               "overhang_mm": 120.0,
               "drop_mm": 45.0
-            },
-            "slide_angle_deg": 24.0
+            }
           },
           "fit": {
             "shear_n_m": 48.5,
-            "bending_un_m": 22.0,
-            "friction": 0.45
+            "bending_un_m": 22.0
           }
         }
       }

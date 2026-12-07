@@ -4369,13 +4369,6 @@ class LFr extends L {
       'Poussez une bande au-delà du bord d’une table jusqu’à ce que la pointe tombe d’environ la moitié du dépassement.';
 
   @override
-  String get measureFriction => 'Frottement';
-
-  @override
-  String get measureFrictionHow =>
-      'Inclinez une planche jusqu’à ce que le tissu glisse.';
-
-  @override
   String get measureLength => 'Longueur';
 
   @override
@@ -4400,9 +4393,6 @@ class LFr extends L {
 
   @override
   String get measureDrop => 'Chute';
-
-  @override
-  String get measureAngle => 'Angle';
 
   @override
   String get measureFitStretch => 'Allongement';

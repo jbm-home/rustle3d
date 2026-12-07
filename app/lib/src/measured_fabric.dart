@@ -5,7 +5,7 @@
 part of 'shell.dart';
 
 /// A reading's field: its key in the command and what it measures.
-enum _Unit { length, grams, degrees }
+enum _Unit { length, grams }
 
 /// One test: its key in `measurements`, and its fields.
 class _Test {
@@ -44,7 +44,6 @@ const _tests = [
     ('overhang_mm', _Unit.length),
     ('drop_mm', _Unit.length),
   ]),
-  _Test('slide_angle_deg', [('', _Unit.degrees)]),
 ];
 
 /// Loads a strip test takes in the dialog.
@@ -56,8 +55,7 @@ const _loadCount = 3;
   switch (key) {
     'weighed' => l.measureWeighedHow,
     'stretch_warp' || 'stretch_weft' || 'stretch_bias' => l.measureStretchHow,
-    'bend_warp' || 'bend_weft' => l.measureBendHow,
-    _ => l.measureFrictionHow,
+    _ => l.measureBendHow,
   },
 );
 
@@ -123,7 +121,7 @@ class _MeasureFabricDialog extends StatefulWidget {
 
 class _MeasureFabricDialogState extends State<_MeasureFabricDialog> {
   /// A field's controller by its path: `weighed.mass_g`,
-  /// `stretch_bias.loads.1.length_mm`, `slide_angle_deg.`.
+  /// `stretch_bias.loads.1.length_mm`.
   final _fields = <String, TextEditingController>{};
 
   String get _id => widget.garment['id'] as String;
@@ -229,7 +227,6 @@ class _MeasureFabricDialogState extends State<_MeasureFabricDialog> {
       incomplete.add(_testText(context.l, t.key).$1);
       return null;
     }
-    if (t.fields case [('', final u)]) return read('${t.key}.', u);
     return {
       for (final (f, u) in t.fields) f: read('${t.key}.$f', u),
       if (t.loads) 'loads': loads,
@@ -252,8 +249,6 @@ class _MeasureFabricDialogState extends State<_MeasureFabricDialog> {
         '${l.measureFitShear} ${n(fit['shear_n_m'], 1)} N/m',
       if (fit['bending_un_m'] != null)
         '${l.measureFitBending} ${n(fit['bending_un_m'], 1)} µN·m',
-      if (fit['friction'] != null)
-        '${l.measureFriction} ${n(fit['friction'], 2)}',
     ].join(' · ');
   }
 
@@ -268,7 +263,6 @@ class _MeasureFabricDialogState extends State<_MeasureFabricDialog> {
     String unit(_Unit u) => switch (u) {
       _Unit.length => context.unitOf(Quantity.cm),
       _Unit.grams => 'g',
-      _Unit.degrees => '°',
     };
     Widget field(String label, String path, _Unit u) => Expanded(
       child: Column(
@@ -292,8 +286,7 @@ class _MeasureFabricDialogState extends State<_MeasureFabricDialog> {
       'width_mm' => l.measureWidth,
       'mass_g' => l.measureMass,
       'overhang_mm' => l.measureOverhang,
-      'drop_mm' => l.measureDrop,
-      _ => l.measureAngle,
+      _ => l.measureDrop,
     };
     Widget row(List<Widget> fields) => Padding(
       padding: const EdgeInsets.only(top: Space.xs),

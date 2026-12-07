@@ -181,13 +181,11 @@ fn sample() -> Project {
                         overhang_mm: 120.0,
                         drop_mm: 45.0,
                     }),
-                    slide_angle_deg: Some(24.0),
                     ..FabricMeasurements::default()
                 },
                 fit: FabricFit {
                     shear_n_m: Some(48.5),
                     bending_un_m: Some(22.0),
-                    friction: Some(0.45),
                     ..FabricFit::default()
                 },
             }),

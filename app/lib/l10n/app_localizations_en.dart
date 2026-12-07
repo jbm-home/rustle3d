@@ -4336,12 +4336,6 @@ class LEn extends L {
       'Push a strip over a table edge until its tip drops about half the overhang.';
 
   @override
-  String get measureFriction => 'Friction';
-
-  @override
-  String get measureFrictionHow => 'Tilt a board until the fabric slides.';
-
-  @override
   String get measureLength => 'Length';
 
   @override
@@ -4366,9 +4360,6 @@ class LEn extends L {
 
   @override
   String get measureDrop => 'Tip drop';
-
-  @override
-  String get measureAngle => 'Angle';
 
   @override
   String get measureFitStretch => 'Stretch';

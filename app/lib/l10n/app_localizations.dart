@@ -7417,18 +7417,6 @@ abstract class L {
   /// **'Push a strip over a table edge until its tip drops about half the overhang.'**
   String get measureBendHow;
 
-  /// No description provided for @measureFriction.
-  ///
-  /// In en, this message translates to:
-  /// **'Friction'**
-  String get measureFriction;
-
-  /// No description provided for @measureFrictionHow.
-  ///
-  /// In en, this message translates to:
-  /// **'Tilt a board until the fabric slides.'**
-  String get measureFrictionHow;
-
   /// No description provided for @measureLength.
   ///
   /// In en, this message translates to:
@@ -7476,12 +7464,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Tip drop'**
   String get measureDrop;
-
-  /// No description provided for @measureAngle.
-  ///
-  /// In en, this message translates to:
-  /// **'Angle'**
-  String get measureAngle;
 
   /// No description provided for @measureFitStretch.
   ///

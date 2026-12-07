@@ -139,15 +139,13 @@ fn a_weighed_square_sets_the_weight_and_measurements_drape() {
     let mut s = Session::new(r3d_core::Project::new("t"));
     measure(
         &mut s,
-        json!({"weighed": {"length_mm": 200, "width_mm": 250, "mass_g": 20},
-            "slide_angle_deg": 30}),
+        json!({"weighed": {"length_mm": 200, "width_mm": 250, "mass_g": 20}}),
     )
     .unwrap();
     let g = garment(&s);
     assert_eq!(g.fabric_details.weight_gsm, Some(400.0));
     let params = garment_fabric(&g);
     assert!((params.density - 0.4).abs() < 1e-6);
-    assert!((params.friction - 30f32.to_radians().tan()).abs() < 1e-5);
     // Not measured: the preset's.
     let cotton = fabric_preset(Fabric::Cotton).params();
     assert_eq!(params.bending, cotton.bending);
@@ -183,7 +181,6 @@ fn wrong_readings_are_refused() {
             json!({"weighed": {"length_mm": 100, "width_mm": 100, "mass_g": 50}}),
             "outside",
         ),
-        (json!({"slide_angle_deg": 80}), "between"),
     ] {
         let err = measure(&mut s, bad.clone()).unwrap_err();
         assert!(err.contains(code), "{bad}: {err}");

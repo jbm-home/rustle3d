@@ -62,9 +62,6 @@ pub struct FabricMeasurements {
     /// A strip cut across the grainline, over a table's edge.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bend_weft: Option<Cantilever>,
-    /// The angle of a board where the fabric starts to slide (°).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub slide_angle_deg: Option<f64>,
 }
 
 impl FabricMeasurements {
@@ -89,7 +86,6 @@ impl FabricMeasurements {
             && [self.bend_warp, self.bend_weft]
                 .into_iter()
                 .all(|c| c.is_none_or(|c| pos(c.overhang_mm) && c.drop_mm.is_finite()))
-            && self.slide_angle_deg.is_none_or(pos)
     }
 }
 
@@ -111,9 +107,6 @@ pub struct FabricFit {
     /// Bending rigidity (µN·m).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bending_un_m: Option<f64>,
-    /// Coulomb friction against the body.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub friction: Option<f64>,
 }
 
 impl FabricFit {
@@ -126,7 +119,6 @@ impl FabricFit {
         ]
         .into_iter()
         .all(|v| v.is_none_or(|v| v.is_finite() && v > 0.0))
-            && self.friction.is_none_or(|f| f.is_finite() && f >= 0.0)
     }
 }
 

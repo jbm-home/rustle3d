@@ -134,7 +134,7 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "garment.set_notes", "notes": "Press seams open.\n"}));
     h.round_trip(json!({"type": "garment.measure_fabric", "measurements": {
         "weighed": {"length_mm": 200, "width_mm": 200, "mass_g": 9},
-        "slide_angle_deg": 25,
+        
         "stretch_warp": {"width_mm": 50, "length_mm": 200,
             "loads": [{"mass_g": 500, "length_mm": 201}]}}}));
     h.round_trip(json!({"type": "garment.measure_fabric"}));

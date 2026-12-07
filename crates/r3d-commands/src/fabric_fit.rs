@@ -1,6 +1,6 @@
 //! A fabric's drape parameters fitted to the user's measurements (spec
 //! 49): a weighed square, strips stretched under loads, strips
-//! bent over a table's edge, a board tilted until the fabric slides.
+//! bent over a table's edge.
 //!
 //! Stretch and shear come from the membrane's own law (strain-based
 //! constraints, docs/physics.md §3); bending is fitted by running the
@@ -21,13 +21,11 @@ use crate::error::{CommandError, Invalid};
 const G: f64 = 9.81;
 
 /// What a fabric can be: weight (g/m²), stretch and shear (N/m), bending
-/// (µN·m), friction.
+/// (µN·m).
 pub const WEIGHT_GSM: (f64, f64) = (10.0, 2000.0);
 pub const STRETCH_N_M: (f64, f64) = (1.0, 200_000.0);
 pub const SHEAR_N_M: (f64, f64) = (0.1, 10_000.0);
 pub const BENDING_UN_M: (f64, f64) = (0.01, 100_000.0);
-/// The board's angle where the fabric slides (°): friction 0.02–1.5.
-pub const SLIDE_ANGLE_DEG: (f64, f64) = (1.0, 56.0);
 /// A cantilever's overhang (mm).
 pub const OVERHANG_MM: (f64, f64) = (20.0, 1000.0);
 
@@ -232,12 +230,6 @@ fn bending(field: &'static str, c: &Cantilever, fabric: FabricParams) -> Result<
 /// warp's and the weft's stretch for the shear), with the garment's
 /// weight (g/m², the weighed one when there is one) as its density.
 pub fn fit(m: &FabricMeasurements, preset: FabricParams) -> Result<FabricFit, CommandError> {
-    let friction = m
-        .slide_angle_deg
-        .map(|a| {
-            within("measurements.slide_angle_deg", a, SLIDE_ANGLE_DEG).map(|a| a.to_radians().tan())
-        })
-        .transpose()?;
     let warp = m
         .stretch_warp
         .as_ref()
@@ -287,7 +279,6 @@ pub fn fit(m: &FabricMeasurements, preset: FabricParams) -> Result<FabricFit, Co
         stretch_weft_n_m: weft,
         shear_n_m: shear,
         bending_un_m,
-        friction,
     })
 }
 
@@ -299,7 +290,6 @@ pub fn apply(fit: &FabricFit, params: FabricParams) -> FabricParams {
         stretch_weft: or(fit.stretch_weft_n_m, 1.0, params.stretch_weft),
         shear: or(fit.shear_n_m, 1.0, params.shear),
         bending: or(fit.bending_un_m, 1e-6, params.bending),
-        friction: or(fit.friction, 1.0, params.friction),
         ..params
     }
 }

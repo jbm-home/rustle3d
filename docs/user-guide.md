@@ -669,11 +669,9 @@ you leave empty keeps the fabric's usual value:
   hangs below the table top. Push it until the tip hangs about half the
   overhang: 3–5 cm is enough for a soft knit, which on a long overhang
   just hangs straight down and is refused.
-- **Friction**: lay the fabric on a board, tilt the board slowly until
-  the fabric slides, and type the angle.
 
-Each field shows its unit. **Use** works out the fabric's stretch, shear,
-bending and friction from them (the bending by running your
+Each field shows its unit. **Use** works out the fabric's stretch, shear
+and bending from them (the bending by running your
 table test in the app's own simulation) and the drape follows; the
 dialog shows them when you open it again, and the garment's card says
 **Measured fabric**. The weighed weight becomes the garment's weight

@@ -287,6 +287,5 @@ String measuredTestName(L l, String key) => switch (key) {
   'stretch_weft' => l.measureStretchWeft,
   'stretch_bias' => l.measureStretchBias,
   'bend_warp' => l.measureBendWarp,
-  'bend_weft' => l.measureBendWeft,
-  _ => l.measureFriction,
+  _ => l.measureBendWeft,
 };
