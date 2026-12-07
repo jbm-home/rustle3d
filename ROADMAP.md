@@ -73,6 +73,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M60 | The online pattern library, spec 47 (done 2026-12-04, released in v26.12.4; catalogue of 8 patterns on the site) | The library's Online tab lists the site's patterns; one click adds the Robe Asym to the project, and it stays in My patterns offline |
 | M61 | Self-collision 2: pieces that start apart, spec 48 ⏸ (closed 2026-12-07: step 1 and two fixes kept; steps 2–3 measured, may come back in this or another form) | A folded skirt's layers lie 3 mm apart and a hoodie drapes with no cloth through itself, its seams closed, at a cost mid-range PCs can take |
 | M62 | The user's own fabric, measured, spec 49 (done 2026-12-07) | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
+| M63 | Spanish and Chinese | A user picks Español or 中文 in the language menu; every screen, error and number of the app reads in that language, nothing cut off or missing |
 
 Next: M58 and M52; M16's Linux part when the work moves
 to Linux.
@@ -250,6 +251,34 @@ Proposed 2026-12-04 by the maintainer, after a look at FashionCraft
   textile knowledge. Clean room: FashionCraft's fabric kit says it
   follows the kits commercial garment tools describe, so it is not
   read; the spec comes from these sources only.
+
+Proposed 2026-12-07 by the maintainer:
+
+- **M63 — Spanish and Chinese**: two more UI languages beside English
+  and French (docs/architecture.md §7.7: the code is ready for more).
+  `app_es.arb` and `app_zh.arb` translate the whole catalogue (about
+  1 240 messages, with the core errors of `i18n.dart`), and both are
+  offered in the language menu, named in themselves. A test checks
+  that every catalogue has every key of `app_en.arb`. To decide in the
+  spec:
+  - which Chinese and which Spanish: proposed simplified Chinese
+    (`zh-Hans`) and a neutral Spanish (`es`) for Spain and Latin
+    America;
+  - Chinese characters: Manrope has none; either the system's fonts
+    (PingFang, Microsoft YaHei, Noto on Linux) as Flutter's fallback,
+    or a bundled open font (Noto Sans SC, SIL OFL 1.1, as Manrope),
+    weighed against its size (about 10 MB);
+  - layout: Spanish runs about a quarter longer than English, so the
+    action bar, the inspector, menus and dialogs are captured in each
+    language and checked for text cut off or overflowing;
+  - numbers: the decimal comma in Spanish, the point in Chinese (the
+    locale formatting already in place);
+  - the user guide on the site: Spanish and Chinese translations like
+    the French one, or the English guide for now;
+  - who checks the translations: drafted by us, ideally reread by a
+    native speaker before the release.
+  Not in this milestone: Chinese garment sizes (GB/T 1335, e.g.
+  160/84A) in the size systems of M48.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
