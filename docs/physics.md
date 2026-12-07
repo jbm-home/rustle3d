@@ -165,8 +165,11 @@ elastic's stiffness `K` (N per unit strain, ≈ 0.8 N per mm of width, an
 estimate to calibrate) gives it the compliance `αᵢ = rᵢ / K` (a spring
 `K / rᵢ` N/m). The constraint only pulls (`|xᵢ − xᵢ₊₁| > rᵢ`): an elastic
 does not push when slack. Its rest length goes from `lᵢ` to `rᵢ` over
-the sewing ramp (§4), so the gathers form while the garment is sewn,
-without a jolt; a scene rebuilt later starts at `rᵢ`.
+`GATHERING_TIME` (0.3 s, the first half of the sewing ramp, §4), so the
+gathers form while the garment is sewn, without a jolt, and a waist
+grips before the garment's weight comes (over the whole ramp, joggers'
+waist reached the body's only at 0.47 s, gravity at 80 %, and slid 1 to
+4 cm; spec 48 step 2); a scene rebuilt later starts at `rᵢ`.
 
 Real cloth sewn to a stretched elastic gathers in folds a few
 millimetres wide, far below the mesh. A membrane that resists

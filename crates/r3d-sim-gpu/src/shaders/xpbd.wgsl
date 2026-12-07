@@ -19,7 +19,7 @@ struct Step {
     params: vec4f,
     // xyz: where the grab pulls its particle.
     grab_target: vec4f,
-    // x: how far the sewing ramp has gone (0–1), y: the stuffing's
+    // x: how far the elastics have gathered (0–1), y: the stuffing's
     // pressure (Pa).
     sewing: vec4f,
     // The rigid motion taken off the velocities (r3d-sim `Drift`, zero
@@ -392,7 +392,7 @@ fn closure(@builtin(global_invocation_id) id: vec3u) {
 
 // ---------------------------------------------------------------------------
 // Elastics: distances that only pull, their target going from the length
-// on the pattern to the relaxed length over the sewing ramp (r3d-sim
+// on the pattern to the relaxed length while they gather (r3d-sim
 // `solver::elastic_target`), with the compliance goal / stiffness
 
 @compute @workgroup_size(WG)

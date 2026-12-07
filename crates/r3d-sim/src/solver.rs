@@ -14,6 +14,9 @@ use glam::Vec3;
 pub const SUBSTEPS: u32 = 30;
 /// Time over which seams pull together (s).
 pub const SEWING_TIME: f32 = 0.6;
+/// Time over which elastics gather to their relaxed length (s): half the
+/// sewing, so an elastic waist grips before the garment's weight comes.
+pub const GATHERING_TIME: f32 = 0.3;
 pub const GRAVITY: Vec3 = Vec3::new(0.0, -9.81, 0.0);
 /// Distance kept between the cloth and the body on top of the fabric
 /// thickness (m). Cloth triangles (~25 mm) are flat chords of a curved
@@ -50,11 +53,17 @@ pub fn sewing_ramp(time: f32) -> f32 {
     (time / SEWING_TIME).clamp(0.0, 1.0)
 }
 
+/// How far the elastics have gathered at `time` (0 → 1).
+pub fn gathering(time: f32) -> f32 {
+    (time / GATHERING_TIME).clamp(0.0, 1.0)
+}
+
 /// An elastic segment's target length at `time`: from its length on the
-/// pattern to its relaxed length over the sewing ramp, so the gathers form
-/// while the garment is sewn (docs/physics.md, "Elastic").
+/// pattern to its relaxed length over [`GATHERING_TIME`], so the gathers
+/// form while the garment is sewn, and a waist holds before its weight
+/// grows (docs/physics.md, "Elastic").
 pub fn elastic_target(link: &crate::model::ElasticLink, time: f32) -> f32 {
-    link.full + (link.rest - link.full) * sewing_ramp(time)
+    link.full + (link.rest - link.full) * gathering(time)
 }
 
 /// Seams start soft and tighten while the garment closes; meanwhile

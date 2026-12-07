@@ -43,8 +43,8 @@ pub const BUCKLING_BAND: f32 = 0.04;
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ElasticLink {
     pub v: [u32; 2],
-    /// Their distance on the pattern (m): the rest length at the start of
-    /// the sewing ramp.
+    /// Their distance on the pattern (m): the rest length when the
+    /// elastic starts gathering.
     pub full: f32,
     /// The elastic's relaxed length there (m), reached at its end.
     pub rest: f32,

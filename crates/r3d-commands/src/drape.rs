@@ -1367,14 +1367,29 @@ fn cones(laid: &[Laid]) -> Vec<Option<f64>> {
         .collect()
 }
 
+/// How far below a panel's lowest row its width is still read at that row
+/// (mm): float error, not a shorter piece of the garment.
+const HEM_READ_MM: f64 = 0.5;
+
 /// Flared panels of a garment whose tops are this close (m) start on one
 /// cone.
 const FLARE_RING_M: f64 = 0.05;
 
 impl Laid {
-    /// Width of the panel `below` its top (m).
+    /// Width of the panel `below` its top (m). At its lowest row (a
+    /// hem), read just above it: there `below`, back from metres in
+    /// `f32`, lands a hair under the outline, whose span is then nothing,
+    /// and a skirt's hem started on the body, its pieces lapped at the
+    /// sides (an A-line skirt: 15 crossings).
     fn width_below(&self, below: f32) -> f32 {
-        (span_at(&self.boundary, self.top - f64::from(below) * 1000.0) / 1000.0) as f32
+        let bottom = self.boundary.iter().fold(self.top, |m, v| m.min(v.y));
+        let y = self.top - f64::from(below) * 1000.0;
+        let y = if y > bottom - HEM_READ_MM {
+            y.max(bottom + HEM_READ_MM / 50.0)
+        } else {
+            y
+        };
+        (span_at(&self.boundary, y) / 1000.0) as f32
     }
 }
 

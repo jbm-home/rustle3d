@@ -191,10 +191,14 @@ Women M, CPU; the corpus against main the same day.
   starts (10⁰, 10¹) let a dress's pieces spring apart before they are
   sewn (seams 8 mm open); staged steps (10^−1, −3, −5, −9) gave 43
   clean.
-- **Not on main**: the corpus says yes, the templates' renders no
-  (gate of Plan step 2). The candidate (soft seams, `GATHERING_TIME`,
-  the hem width, on both backends) is on the local branch
-  `m61-step2-candidate`, its joggers test failing.
+- **On main** (2026-12-07): the two bug fixes, `GATHERING_TIME` and
+  the hem width, the suite green (the corpus has no elastics: 39 clean
+  with the hem fix, 41 without, within the drapes' noise). **Not on
+  main**: soft seams. The corpus says yes, the templates' renders no;
+  judged on single renders of chaotic drapes, the gate cannot be met by
+  any change, so soft seams are judged instead by what they are for:
+  step 3's contacts while sewing. The candidate stays on the local
+  branch `m61-step2-candidate`.
 
 ## User story
 

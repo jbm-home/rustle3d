@@ -36,7 +36,7 @@ use r3d_sim::motion::{BodyMotion, ITERATIONS, ON_SKIN};
 use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
     CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SEWING_TIME, SKIN, SUBSTEPS,
-    StepError, StepStats, grabbed, inflation, sewing, sewing_ramp,
+    StepError, StepStats, gathering, grabbed, inflation, sewing,
 };
 use r3d_sim::untangle::{Tangles, UNTANGLE_GAP, Untangling};
 use r3d_sim::{SimScene, Solver};
@@ -85,7 +85,7 @@ struct StepUniform {
     gravity_h: [f32; 4],
     params: [f32; 4],
     grab_target: [f32; 4],
-    /// x: how far the sewing ramp has gone (0–1), y: the stuffing's
+    /// x: how far the elastics have gathered (0–1), y: the stuffing's
     /// pressure (Pa).
     sewing: [f32; 4],
     /// The rigid motion `predict` takes off the first substep's
@@ -1488,7 +1488,7 @@ impl Solver for GpuSolver {
                     s as f32,
                 ],
                 grab_target: [target.x, target.y, target.z, 0.0],
-                sewing: [sewing_ramp(t), self.pressure * inflation(t), 0.0, 0.0],
+                sewing: [gathering(t), self.pressure * inflation(t), 0.0, 0.0],
                 drift: if s == 0 { drift } else { [[0.0; 4]; 3] },
             };
             let at = s * SLOT as usize;

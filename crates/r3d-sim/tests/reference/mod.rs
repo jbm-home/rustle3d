@@ -536,7 +536,7 @@ pub fn cylinder(radius: f32, y0: f32, y1: f32) -> StaticMesh {
 
 /// How far the top of a jersey tube 30 cm long, 14 cm in radius, hung
 /// around a 12 cm cylinder (a body's waist), slides from the end of the
-/// sewing ramp (when an elastic has reached its relaxed length) to 2 s;
+/// sewing ramp (an elastic has reached its relaxed length by then) to 2 s;
 /// with `elastic`, an elastic at 70 % along its top edge. Also its seam's
 /// largest gap at the end.
 fn tube_slides(make: Make, elastic: bool) -> (f32, f32) {
