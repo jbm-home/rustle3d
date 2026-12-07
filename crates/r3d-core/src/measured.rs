@@ -47,9 +47,6 @@ pub struct FabricMeasurements {
     /// A weighed rectangle: the fabric's weight.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weighed: Option<Weighed>,
-    /// Thickness of one layer (mm).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub thickness_mm: Option<f64>,
     /// A strip cut along the grainline.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stretch_warp: Option<StripTest>,
@@ -86,7 +83,6 @@ impl FabricMeasurements {
         };
         self.weighed
             .is_none_or(|w| pos(w.length_mm) && pos(w.width_mm) && pos(w.mass_g))
-            && self.thickness_mm.is_none_or(pos)
             && [&self.stretch_warp, &self.stretch_weft, &self.stretch_bias]
                 .into_iter()
                 .all(|s| s.as_ref().is_none_or(strip))
@@ -103,9 +99,6 @@ impl FabricMeasurements {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct FabricFit {
-    /// Collision thickness (mm).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub thickness_mm: Option<f64>,
     /// In-plane stiffness along the warp (N/m).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stretch_warp_n_m: Option<f64>,
@@ -126,7 +119,6 @@ pub struct FabricFit {
 impl FabricFit {
     pub fn is_valid(&self) -> bool {
         [
-            self.thickness_mm,
             self.stretch_warp_n_m,
             self.stretch_weft_n_m,
             self.shear_n_m,

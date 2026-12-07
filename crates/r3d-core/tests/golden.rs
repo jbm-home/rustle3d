@@ -169,7 +169,6 @@ fn sample() -> Project {
                         width_mm: 200.0,
                         mass_g: 12.4,
                     }),
-                    thickness_mm: Some(0.6),
                     stretch_bias: Some(StripTest {
                         width_mm: 50.0,
                         length_mm: 200.0,
@@ -186,7 +185,6 @@ fn sample() -> Project {
                     ..FabricMeasurements::default()
                 },
                 fit: FabricFit {
-                    thickness_mm: Some(0.6),
                     shear_n_m: Some(48.5),
                     bending_un_m: Some(22.0),
                     friction: Some(0.45),

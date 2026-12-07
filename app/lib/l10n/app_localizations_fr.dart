@@ -4325,14 +4325,14 @@ class LFr extends L {
   String get measureFabric => 'Mesurer mon tissu…';
 
   @override
-  String get measuredFabricInUse => 'Drape comme mesuré sur votre échantillon';
+  String get measuredFabricInUse => 'Tissu mesuré';
 
   @override
   String get measureFabricTitle => 'Mon tissu, mesuré';
 
   @override
   String get measureFabricIntro =>
-      'Quelques essais sur un échantillon de votre tissu, avec une balance, une règle, quelques poids et une table : le vêtement drape ensuite comme lui. Chaque essai est facultatif : ce que vous laissez vide garde la valeur habituelle du tissu.';
+      'Tout est facultatif : ce qui reste vide garde la valeur du tissu.';
 
   @override
   String measureFitted(String values) {
@@ -4343,15 +4343,7 @@ class LFr extends L {
   String get measureWeighed => 'Grammage';
 
   @override
-  String get measureWeighedHow =>
-      'Coupez un rectangle (20 × 20 cm ou plus) et pesez-le. Une balance de cuisine est précise au gramme : pesez un grand morceau.';
-
-  @override
-  String get measureThickness => 'Épaisseur';
-
-  @override
-  String get measureThicknessHow =>
-      'Mesurez une pile de couches au pied à coulisse ou à la règle, et divisez par leur nombre.';
+  String get measureWeighedHow => 'Pesez un rectangle d’au moins 20 × 20 cm.';
 
   @override
   String get measureStretchWarp => 'Allongement dans le droit fil';
@@ -4364,7 +4356,7 @@ class LFr extends L {
 
   @override
   String get measureStretchHow =>
-      'Coupez une bande d’environ 5 cm de large, tracez deux repères à 20 cm l’un de l’autre et suspendez-la par le haut. Notez l’écart entre les repères sans charge, puis avec chaque poids accroché en bas. Si les repères ne bougent pas, laissez vide.';
+      'Suspendez une bande de 5 cm de large avec deux repères à 20 cm, puis accrochez des poids en bas.';
 
   @override
   String get measureBendWarp => 'Flexion dans le droit fil';
@@ -4374,14 +4366,14 @@ class LFr extends L {
 
   @override
   String get measureBendHow =>
-      'Posez une bande sur une table et poussez-la au-delà du bord. Mesurez de combien elle dépasse et de combien sa pointe tombe sous le plateau. Poussez jusqu’à ce que la pointe tombe d’environ la moitié du dépassement : 3 à 5 cm seulement pour une maille souple.';
+      'Poussez une bande au-delà du bord d’une table jusqu’à ce que la pointe tombe d’environ la moitié du dépassement.';
 
   @override
   String get measureFriction => 'Frottement';
 
   @override
   String get measureFrictionHow =>
-      'Posez le tissu sur une planche et inclinez-la doucement jusqu’à ce qu’il glisse. Notez l’angle de la planche.';
+      'Inclinez une planche jusqu’à ce que le tissu glisse.';
 
   @override
   String get measureLength => 'Longueur';
@@ -4393,7 +4385,10 @@ class LFr extends L {
   String get measureMass => 'Masse';
 
   @override
-  String get measureMarks => 'Entre les repères';
+  String get measureMarks => 'Entre repères';
+
+  @override
+  String get measureMarksUnloaded => 'Repères, sans poids';
 
   @override
   String measureLoad(int n) {
@@ -4404,10 +4399,10 @@ class LFr extends L {
   String get measureOverhang => 'Dépassement';
 
   @override
-  String get measureDrop => 'Chute de la pointe';
+  String get measureDrop => 'Chute';
 
   @override
-  String get measureValue => 'Valeur';
+  String get measureAngle => 'Angle';
 
   @override
   String get measureFitStretch => 'Allongement';
@@ -4424,10 +4419,10 @@ class LFr extends L {
   }
 
   @override
-  String get measureUse => 'Utiliser ces mesures';
+  String get measureUse => 'Utiliser';
 
   @override
-  String get measureForget => 'Oublier les mesures';
+  String get measureForget => 'Oublier';
 
   @override
   String get errNotStretched =>

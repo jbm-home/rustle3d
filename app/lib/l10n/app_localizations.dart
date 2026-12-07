@@ -7342,7 +7342,7 @@ abstract class L {
   /// No description provided for @measuredFabricInUse.
   ///
   /// In en, this message translates to:
-  /// **'Drapes as measured on your sample'**
+  /// **'Measured fabric'**
   String get measuredFabricInUse;
 
   /// No description provided for @measureFabricTitle.
@@ -7354,7 +7354,7 @@ abstract class L {
   /// No description provided for @measureFabricIntro.
   ///
   /// In en, this message translates to:
-  /// **'A few tests on a sample of your fabric, with a scale, a ruler, some weights and a table: the garment then drapes like it. Each test is optional: what you leave empty keeps the fabric\'s usual value.'**
+  /// **'All optional: what you leave empty keeps the fabric\'s value.'**
   String get measureFabricIntro;
 
   /// No description provided for @measureFitted.
@@ -7372,20 +7372,8 @@ abstract class L {
   /// No description provided for @measureWeighedHow.
   ///
   /// In en, this message translates to:
-  /// **'Cut a rectangle (20 × 20 cm or more) and weigh it. A kitchen scale reads to the gram: weigh a large piece.'**
+  /// **'Weigh a rectangle of 20 × 20 cm or more.'**
   String get measureWeighedHow;
-
-  /// No description provided for @measureThickness.
-  ///
-  /// In en, this message translates to:
-  /// **'Thickness'**
-  String get measureThickness;
-
-  /// No description provided for @measureThicknessHow.
-  ///
-  /// In en, this message translates to:
-  /// **'Measure a stack of layers with a caliper or a ruler and divide by their number.'**
-  String get measureThicknessHow;
 
   /// No description provided for @measureStretchWarp.
   ///
@@ -7408,7 +7396,7 @@ abstract class L {
   /// No description provided for @measureStretchHow.
   ///
   /// In en, this message translates to:
-  /// **'Cut a strip about 5 cm wide, draw two marks 20 cm apart and hang it by its top. Type the distance between the marks with no load, then with each weight hung at the bottom. If the marks do not move, leave it empty.'**
+  /// **'Hang a 5 cm wide strip with two marks 20 cm apart, then add weights at the bottom.'**
   String get measureStretchHow;
 
   /// No description provided for @measureBendWarp.
@@ -7426,7 +7414,7 @@ abstract class L {
   /// No description provided for @measureBendHow.
   ///
   /// In en, this message translates to:
-  /// **'Lay a strip on a table and push it over the edge. Measure how far it overhangs and how far its tip hangs below the table top. Push it until the tip hangs about half the overhang: only 3–5 cm for a soft knit.'**
+  /// **'Push a strip over a table edge until its tip drops about half the overhang.'**
   String get measureBendHow;
 
   /// No description provided for @measureFriction.
@@ -7438,7 +7426,7 @@ abstract class L {
   /// No description provided for @measureFrictionHow.
   ///
   /// In en, this message translates to:
-  /// **'Lay the fabric on a board and tilt the board slowly until the fabric slides. Type the board\'s angle.'**
+  /// **'Tilt a board until the fabric slides.'**
   String get measureFrictionHow;
 
   /// No description provided for @measureLength.
@@ -7462,8 +7450,14 @@ abstract class L {
   /// No description provided for @measureMarks.
   ///
   /// In en, this message translates to:
-  /// **'Between the marks'**
+  /// **'Between marks'**
   String get measureMarks;
+
+  /// No description provided for @measureMarksUnloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Marks, no weight'**
+  String get measureMarksUnloaded;
 
   /// No description provided for @measureLoad.
   ///
@@ -7474,20 +7468,20 @@ abstract class L {
   /// No description provided for @measureOverhang.
   ///
   /// In en, this message translates to:
-  /// **'Over the edge'**
+  /// **'Overhang'**
   String get measureOverhang;
 
   /// No description provided for @measureDrop.
   ///
   /// In en, this message translates to:
-  /// **'Tip below'**
+  /// **'Tip drop'**
   String get measureDrop;
 
-  /// No description provided for @measureValue.
+  /// No description provided for @measureAngle.
   ///
   /// In en, this message translates to:
-  /// **'Value'**
-  String get measureValue;
+  /// **'Angle'**
+  String get measureAngle;
 
   /// No description provided for @measureFitStretch.
   ///
@@ -7516,13 +7510,13 @@ abstract class L {
   /// No description provided for @measureUse.
   ///
   /// In en, this message translates to:
-  /// **'Use these measurements'**
+  /// **'Use'**
   String get measureUse;
 
   /// No description provided for @measureForget.
   ///
   /// In en, this message translates to:
-  /// **'Forget the measurements'**
+  /// **'Forget'**
   String get measureForget;
 
   /// No description provided for @errNotStretched.

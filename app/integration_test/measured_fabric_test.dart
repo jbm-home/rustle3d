@@ -92,7 +92,7 @@ void main() {
     final measured = garment()['measured'] as Map<String, dynamic>;
     expect(measured['measurements']['weighed']['mass_g'], 9);
     expect((measured['fit']['friction'] as num), closeTo(0.466, 0.001));
-    expect(find.text('Drapes as measured on your sample'), findsOneWidget);
+    expect(find.text('Measured fabric'), findsOneWidget);
 
     // Opened again: the readings as taken; forgotten: back to the preset.
     await open();

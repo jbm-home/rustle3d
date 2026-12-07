@@ -2197,9 +2197,9 @@
     }
   },
   "measureFabric": "Measure my fabric…",
-  "measuredFabricInUse": "Drapes as measured on your sample",
+  "measuredFabricInUse": "Measured fabric",
   "measureFabricTitle": "My fabric, measured",
-  "measureFabricIntro": "A few tests on a sample of your fabric, with a scale, a ruler, some weights and a table: the garment then drapes like it. Each test is optional: what you leave empty keeps the fabric's usual value.",
+  "measureFabricIntro": "All optional: what you leave empty keeps the fabric's value.",
   "measureFitted": "In the drape: {values}",
   "@measureFitted": {
     "placeholders": {
@@ -2209,22 +2209,21 @@
     }
   },
   "measureWeighed": "Weight",
-  "measureWeighedHow": "Cut a rectangle (20 × 20 cm or more) and weigh it. A kitchen scale reads to the gram: weigh a large piece.",
-  "measureThickness": "Thickness",
-  "measureThicknessHow": "Measure a stack of layers with a caliper or a ruler and divide by their number.",
+  "measureWeighedHow": "Weigh a rectangle of 20 × 20 cm or more.",
   "measureStretchWarp": "Stretch along the grain",
   "measureStretchWeft": "Stretch across the grain",
   "measureStretchBias": "Stretch on the bias",
-  "measureStretchHow": "Cut a strip about 5 cm wide, draw two marks 20 cm apart and hang it by its top. Type the distance between the marks with no load, then with each weight hung at the bottom. If the marks do not move, leave it empty.",
+  "measureStretchHow": "Hang a 5 cm wide strip with two marks 20 cm apart, then add weights at the bottom.",
   "measureBendWarp": "Bending along the grain",
   "measureBendWeft": "Bending across the grain",
-  "measureBendHow": "Lay a strip on a table and push it over the edge. Measure how far it overhangs and how far its tip hangs below the table top. Push it until the tip hangs about half the overhang: only 3–5 cm for a soft knit.",
+  "measureBendHow": "Push a strip over a table edge until its tip drops about half the overhang.",
   "measureFriction": "Friction",
-  "measureFrictionHow": "Lay the fabric on a board and tilt the board slowly until the fabric slides. Type the board's angle.",
+  "measureFrictionHow": "Tilt a board until the fabric slides.",
   "measureLength": "Length",
   "measureWidth": "Width",
   "measureMass": "Mass",
-  "measureMarks": "Between the marks",
+  "measureMarks": "Between marks",
+  "measureMarksUnloaded": "Marks, no weight",
   "measureLoad": "Weight {n}",
   "@measureLoad": {
     "placeholders": {
@@ -2233,9 +2232,9 @@
       }
     }
   },
-  "measureOverhang": "Over the edge",
-  "measureDrop": "Tip below",
-  "measureValue": "Value",
+  "measureOverhang": "Overhang",
+  "measureDrop": "Tip drop",
+  "measureAngle": "Angle",
   "measureFitStretch": "Stretch",
   "measureFitShear": "Shear",
   "measureFitBending": "Bending",
@@ -2247,8 +2246,8 @@
       }
     }
   },
-  "measureUse": "Use these measurements",
-  "measureForget": "Forget the measurements",
+  "measureUse": "Use",
+  "measureForget": "Forget",
   "errNotStretched": "The strip must stretch under at least one weight.",
   "errFitted": "These readings give {value}, outside what a fabric can be ({min}–{max}): check them.",
   "@errFitted": {

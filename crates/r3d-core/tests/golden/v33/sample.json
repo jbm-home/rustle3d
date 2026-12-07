@@ -81,7 +81,6 @@
               "width_mm": 200.0,
               "mass_g": 12.4
             },
-            "thickness_mm": 0.6,
             "stretch_bias": {
               "width_mm": 50.0,
               "length_mm": 200.0,
@@ -99,7 +98,6 @@
             "slide_angle_deg": 24.0
           },
           "fit": {
-            "thickness_mm": 0.6,
             "shear_n_m": 48.5,
             "bending_un_m": 22.0,
             "friction": 0.45

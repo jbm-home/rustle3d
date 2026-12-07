@@ -658,7 +658,6 @@ you leave empty keeps the fabric's usual value:
 
 - **Weight**: cut a rectangle (20 × 20 cm or more: a kitchen scale reads
   to the gram) and type its length, width and mass.
-- **Thickness**: measure a stack of layers and divide by their number.
 - **Stretch** along the grain, across it and on the bias: cut a strip
   about 5 cm wide, draw two marks 20 cm apart and hang it by its top;
   type the strip's width and the distance between the marks, then that
@@ -673,13 +672,13 @@ you leave empty keeps the fabric's usual value:
 - **Friction**: lay the fabric on a board, tilt the board slowly until
   the fabric slides, and type the angle.
 
-**Use these measurements** works out the fabric's stretch, shear,
-bending, thickness and friction from them (the bending by running your
+Each field shows its unit. **Use** works out the fabric's stretch, shear,
+bending and friction from them (the bending by running your
 table test in the app's own simulation) and the drape follows; the
 dialog shows them when you open it again, and the garment's card says
-it drapes as measured. The weighed weight becomes the garment's weight
+**Measured fabric**. The weighed weight becomes the garment's weight
 under **As bought**. A reading that makes no sense is named with its
-test. **Forget the measurements** goes back to the fabric's usual
+test. **Forget** goes back to the fabric's usual
 values; picking another fabric keeps them (the fabric then gives the
 look and what you did not measure). Agents use
 `garment.measure_fabric`.

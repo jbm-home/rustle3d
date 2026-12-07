@@ -1,5 +1,5 @@
 //! A fabric's drape parameters fitted to the user's measurements (spec
-//! 49): a weighed square, a thickness, strips stretched under loads, strips
+//! 49): a weighed square, strips stretched under loads, strips
 //! bent over a table's edge, a board tilted until the fabric slides.
 //!
 //! Stretch and shear come from the membrane's own law (strain-based
@@ -21,12 +21,11 @@ use crate::error::{CommandError, Invalid};
 const G: f64 = 9.81;
 
 /// What a fabric can be: weight (g/m²), stretch and shear (N/m), bending
-/// (µN·m), friction, thickness (mm).
+/// (µN·m), friction.
 pub const WEIGHT_GSM: (f64, f64) = (10.0, 2000.0);
 pub const STRETCH_N_M: (f64, f64) = (1.0, 200_000.0);
 pub const SHEAR_N_M: (f64, f64) = (0.1, 10_000.0);
 pub const BENDING_UN_M: (f64, f64) = (0.01, 100_000.0);
-pub const THICKNESS_MM: (f64, f64) = (0.05, 20.0);
 /// The board's angle where the fabric slides (°): friction 0.02–1.5.
 pub const SLIDE_ANGLE_DEG: (f64, f64) = (1.0, 56.0);
 /// A cantilever's overhang (mm).
@@ -233,10 +232,6 @@ fn bending(field: &'static str, c: &Cantilever, fabric: FabricParams) -> Result<
 /// warp's and the weft's stretch for the shear), with the garment's
 /// weight (g/m², the weighed one when there is one) as its density.
 pub fn fit(m: &FabricMeasurements, preset: FabricParams) -> Result<FabricFit, CommandError> {
-    let thickness_mm = m
-        .thickness_mm
-        .map(|t| within("measurements.thickness_mm", t, THICKNESS_MM))
-        .transpose()?;
     let friction = m
         .slide_angle_deg
         .map(|a| {
@@ -288,7 +283,6 @@ pub fn fit(m: &FabricMeasurements, preset: FabricParams) -> Result<FabricFit, Co
         (a, b) => a.or(b),
     };
     Ok(FabricFit {
-        thickness_mm,
         stretch_warp_n_m: warp,
         stretch_weft_n_m: weft,
         shear_n_m: shear,
@@ -301,7 +295,6 @@ pub fn fit(m: &FabricMeasurements, preset: FabricParams) -> Result<FabricFit, Co
 pub fn apply(fit: &FabricFit, params: FabricParams) -> FabricParams {
     let or = |v: Option<f64>, scale: f64, old: f32| v.map_or(old, |v| (v * scale) as f32);
     FabricParams {
-        thickness: or(fit.thickness_mm, 1e-3, params.thickness),
         stretch_warp: or(fit.stretch_warp_n_m, 1.0, params.stretch_warp),
         stretch_weft: or(fit.stretch_weft_n_m, 1.0, params.stretch_weft),
         shear: or(fit.shear_n_m, 1.0, params.shear),

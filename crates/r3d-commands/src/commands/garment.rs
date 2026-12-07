@@ -136,7 +136,7 @@ pub struct GarmentMeasureFabric {
 }
 
 impl Described for GarmentMeasureFabric {
-    const SUMMARY: &'static str = "Make the garment's fabric drape like a sample measured at home (spec 49). Readings, each optional, in mm, g and degrees: `weighed` (a rectangle's length_mm, width_mm, mass_g: the weight, set as the garment's), `thickness_mm` (one layer), `stretch_warp`/`stretch_weft`/`stretch_bias` (a strip hung with loads: width_mm, length_mm between two marks unloaded, `loads` [{mass_g, length_mm}]: stretch, and shear from the bias), `bend_warp`/`bend_weft` (a strip pushed over a table's edge: overhang_mm, drop_mm of its tip below the table: bending, fitted by running the test in the solver), `slide_angle_deg` (a board tilted until the fabric slides: friction). What is not measured stays the fabric preset's. No readings: back to the preset. Queries show the fitted values under the garment's `measured`.";
+    const SUMMARY: &'static str = "Make the garment's fabric drape like a sample measured at home (spec 49). Readings, each optional, in mm, g and degrees: `weighed` (a rectangle's length_mm, width_mm, mass_g: the weight, set as the garment's), `stretch_warp`/`stretch_weft`/`stretch_bias` (a strip hung with loads: width_mm, length_mm between two marks unloaded, `loads` [{mass_g, length_mm}]: stretch, and shear from the bias), `bend_warp`/`bend_weft` (a strip pushed over a table's edge: overhang_mm, drop_mm of its tip below the table: bending, fitted by running the test in the solver), `slide_angle_deg` (a board tilted until the fabric slides: friction). What is not measured stays the fabric preset's. No readings: back to the preset. Queries show the fitted values under the garment's `measured`.";
 }
 
 impl CommandSpec for GarmentMeasureFabric {

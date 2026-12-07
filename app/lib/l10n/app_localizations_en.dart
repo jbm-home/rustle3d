@@ -4292,14 +4292,14 @@ class LEn extends L {
   String get measureFabric => 'Measure my fabric…';
 
   @override
-  String get measuredFabricInUse => 'Drapes as measured on your sample';
+  String get measuredFabricInUse => 'Measured fabric';
 
   @override
   String get measureFabricTitle => 'My fabric, measured';
 
   @override
   String get measureFabricIntro =>
-      'A few tests on a sample of your fabric, with a scale, a ruler, some weights and a table: the garment then drapes like it. Each test is optional: what you leave empty keeps the fabric\'s usual value.';
+      'All optional: what you leave empty keeps the fabric\'s value.';
 
   @override
   String measureFitted(String values) {
@@ -4310,15 +4310,7 @@ class LEn extends L {
   String get measureWeighed => 'Weight';
 
   @override
-  String get measureWeighedHow =>
-      'Cut a rectangle (20 × 20 cm or more) and weigh it. A kitchen scale reads to the gram: weigh a large piece.';
-
-  @override
-  String get measureThickness => 'Thickness';
-
-  @override
-  String get measureThicknessHow =>
-      'Measure a stack of layers with a caliper or a ruler and divide by their number.';
+  String get measureWeighedHow => 'Weigh a rectangle of 20 × 20 cm or more.';
 
   @override
   String get measureStretchWarp => 'Stretch along the grain';
@@ -4331,7 +4323,7 @@ class LEn extends L {
 
   @override
   String get measureStretchHow =>
-      'Cut a strip about 5 cm wide, draw two marks 20 cm apart and hang it by its top. Type the distance between the marks with no load, then with each weight hung at the bottom. If the marks do not move, leave it empty.';
+      'Hang a 5 cm wide strip with two marks 20 cm apart, then add weights at the bottom.';
 
   @override
   String get measureBendWarp => 'Bending along the grain';
@@ -4341,14 +4333,13 @@ class LEn extends L {
 
   @override
   String get measureBendHow =>
-      'Lay a strip on a table and push it over the edge. Measure how far it overhangs and how far its tip hangs below the table top. Push it until the tip hangs about half the overhang: only 3–5 cm for a soft knit.';
+      'Push a strip over a table edge until its tip drops about half the overhang.';
 
   @override
   String get measureFriction => 'Friction';
 
   @override
-  String get measureFrictionHow =>
-      'Lay the fabric on a board and tilt the board slowly until the fabric slides. Type the board\'s angle.';
+  String get measureFrictionHow => 'Tilt a board until the fabric slides.';
 
   @override
   String get measureLength => 'Length';
@@ -4360,7 +4351,10 @@ class LEn extends L {
   String get measureMass => 'Mass';
 
   @override
-  String get measureMarks => 'Between the marks';
+  String get measureMarks => 'Between marks';
+
+  @override
+  String get measureMarksUnloaded => 'Marks, no weight';
 
   @override
   String measureLoad(int n) {
@@ -4368,13 +4362,13 @@ class LEn extends L {
   }
 
   @override
-  String get measureOverhang => 'Over the edge';
+  String get measureOverhang => 'Overhang';
 
   @override
-  String get measureDrop => 'Tip below';
+  String get measureDrop => 'Tip drop';
 
   @override
-  String get measureValue => 'Value';
+  String get measureAngle => 'Angle';
 
   @override
   String get measureFitStretch => 'Stretch';
@@ -4391,10 +4385,10 @@ class LEn extends L {
   }
 
   @override
-  String get measureUse => 'Use these measurements';
+  String get measureUse => 'Use';
 
   @override
-  String get measureForget => 'Forget the measurements';
+  String get measureForget => 'Forget';
 
   @override
   String get errNotStretched =>

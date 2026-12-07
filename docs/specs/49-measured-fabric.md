@@ -11,14 +11,15 @@ S. Kawabata, *The Standardization and Analysis of Hand Evaluation*, 1980
 (KES: tensile, shear and bending as separate properties per unit
 width); CSIRO's FAST papers (simple tests of extensibility at a few
 loads on warp, weft and bias); general textile knowledge (weighing a cut
-square for g/m², a stack of layers for thickness, a tilted board for
+square for g/m², a tilted board for
 friction). Clean room: no commercial garment tool's fabric kit was read.
 
 ## Status (2026-12-07, M62)
 
 Implemented: everything below.
 
-Not yet: bending by direction (the solver has one bending rigidity: the
+Not measured: the thickness (it only spaces the cloth from the body
+and from itself; the preset's is enough). Not yet: bending by direction (the solver has one bending rigidity: the
 warp's and the weft's are combined), a stretch limit (the membrane is
 linear), a fit for each mesh size (it is made at the adult drape's,
 25 mm), a project library of measured fabrics (each garment has its own).
@@ -39,7 +40,6 @@ preset, spec 05).
 | Test | What the user does | Reading | Gives |
 |---|---|---|---|
 | Weight | Cuts a rectangle (20 × 20 cm or more), weighs it | length, width, mass | weight (g/m²) |
-| Thickness | Measures a stack of layers with a caliper or a ruler, divides | thickness | collision thickness |
 | Stretch, warp / weft / bias | Cuts a strip (5 cm wide, 30 cm long) along the grain, across it or at 45°, marks two lines 20 cm apart, hangs it from the top and adds weights at the bottom, measures between the marks for each load | strip width, length between the marks, then (load, length) pairs | stretch (warp, weft), shear (bias) |
 | Bending, warp / weft | Lays a strip (2–5 cm wide) on a table, pushes it over the edge, measures how far its tip hangs below the table top | overhang, drop | bending |
 | Friction | Lays the fabric on a board, tilts the board until it slides, reads the angle | angle (°) | friction |
@@ -55,8 +55,7 @@ soft knit).
 
 - **Weight**: mass / area. It becomes the garment's weight (spec 23's
   fabric as bought), the single place the drape reads it.
-- **Thickness, friction**: the thickness as typed; friction is the
-  tangent of the angle where the sample slides.
+- **Friction**: the tangent of the angle where the sample slides.
 - **Stretch, warp and weft**: each load gives a tension per width
   f = m·g / w (N/m) and a strain ε = (length − rest) / rest; the
   stiffness is the line through zero that fits them best (least
@@ -83,7 +82,7 @@ soft knit).
   is told apart on 4 cm).
 
 Readings are checked (overhang 20–1000 mm, drop between 0 and the
-overhang, slide angle 1–56°, thickness 0.05–20 mm, lengths under load
+overhang, slide angle 1–56°, lengths under load
 not shorter than unloaded, at least one load per strip) and every
 result must lie in a physical range (weight 10–2000 g/m², stretch
 1–200 000 N/m, shear 0.1–10 000 N/m, bending 0.01–100 000 µN·m): out of
@@ -106,10 +105,10 @@ the field `measurements.<test>`).
 
 The garment's panel has a **Measure my fabric…** button under the
 fabric picker. It opens a dialog with one section per test, each with
-one plain sentence saying how to do it, and the result line (weight,
-thickness, stretch, shear, bending, friction) once fitted. **Use these
-measurements** fits and closes; a wrong reading shows the command's
-error. **Forget the measurements** goes back to the preset. When a
+a few words saying how to do it, each field with its unit, and the
+result line (stretch, shear, bending, friction) once fitted. **Use** fits and
+closes; a wrong reading shows the command's
+error. **Forget** goes back to the preset. When a
 garment is measured, the picker's line says so.
 
 ## Acceptance criteria

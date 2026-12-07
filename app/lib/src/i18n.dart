@@ -283,7 +283,6 @@ class LanguageButton extends StatelessWidget {
 /// A measured fabric's test by its key (`bend_warp`, spec 49).
 String measuredTestName(L l, String key) => switch (key) {
   'weighed' => l.measureWeighed,
-  'thickness_mm' => l.measureThickness,
   'stretch_warp' => l.measureStretchWarp,
   'stretch_weft' => l.measureStretchWeft,
   'stretch_bias' => l.measureStretchBias,
