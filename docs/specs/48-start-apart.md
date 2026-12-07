@@ -25,8 +25,11 @@ elastic waist cut shorter, kept by the maintainer at a corpus cost
 (below, "Step 1, trousers"). The skirts still start with crossings
 (A-line 15), which their drape undoes. Step 2 measured (2026-12-06,
 below): soft seams win the corpus (51 clean patterns, 41) but not the
-templates' renders; not on main, waiting for the maintainer's call (local
-branch `m61-step2-candidate`).
+templates' renders; its two bug fixes on main (2026-12-07), soft seams
+not. Step 3 tried (2026-12-07, below): on the templates whose pieces
+start open, no crossing at the end, seams closed, at 1.1 × the CPU
+cost; the hoodie and the shirt, whose hood, collar and bands start
+lying flat on other cloth, stay open (local branch `m61-step3`).
 
 ## Measurements (2026-12-04)
 
@@ -199,6 +202,41 @@ Women M, CPU; the corpus against main the same day.
   any change, so soft seams are judged instead by what they are for:
   step 3's contacts while sewing. The candidate stays on the local
   branch `m61-step2-candidate`.
+
+## Step 3 (2026-12-07)
+
+Women M, CPU, 5 s; M45's prototype (spec 39) on main's start, with soft
+seams (`10^(−1 − 8·ramp)`), particle repulsion replaced by its
+contacts, untangling kept. Main for comparison: T-shirt 0 crossings,
+30.5 ms a frame; hoodie 46, 54.5 ms.
+
+- **Bounds after the sewing** (the prototype as it was): T-shirt 5
+  crossings, seams closed, 31.9 ms; the hoodie flies apart while sewing
+  (21 m/s, 3.7 million crossings at frame 30, over 3 s a frame). The
+  contacts alone, unbounded, do not hold a hoodie.
+- **Bounds from the start**: T-shirt 0 crossings but seams 16 mm open,
+  263 ms; hoodie 16, seams 228 mm open, 448 ms. The prototype left out
+  of each other's contacts only the points of a seam themselves, not
+  the cloth around them (decision 4).
+- **Bounds from the start, the cloth within 4 cm of a seam along the
+  cloth left out** (decision 4): T-shirt 0 crossings, seams 0.68 mm,
+  33.9 ms (1.11 ×), settled. A-line skirt, dress, joggers, trousers,
+  sweatshirt: 0 crossings, seams under 0.9 mm, 32 to 65 ms. Hoodie 29
+  crossings, its hood–front seams 208 mm open, 500 ms; shirt 13, seams
+  32 mm open, 401 ms. At 8 cm the hoodie is no better; at 15 cm its
+  seams close (65 ms) but 270 crossings: so wide, nothing is guarded.
+- **Why the hoodie and the shirt.** Their hood, collar and bands start
+  lying flat on other cloth, a few millimetres away (renders: the hood
+  folded in two on the nape). A vertex's bound is a share of its
+  distance to the nearest cloth whichever way it moves (OGC §4), so
+  cloth that starts close moves millimetres per detection: the hood
+  cannot open round the neck in the 0.6 s of the sewing, detections
+  come every substep (the cost), its seams stay open. A start
+  question (step 1, decision 2's 6 mm between pieces not sewn there),
+  not the contacts'.
+- **Not measured yet**: spec 39's scenes on this variant (they passed
+  with bounds after the sewing), the shirt's fronts, the corpus, the
+  GPU (decision 6; the cost that stopped M45).
 
 ## User story
 
