@@ -73,7 +73,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M60 | The online pattern library, spec 47 (done 2026-12-04, released in v26.12.4; catalogue of 8 patterns on the site) | The library's Online tab lists the site's patterns; one click adds the Robe Asym to the project, and it stays in My patterns offline |
 | M61 | Self-collision 2: pieces that start apart, spec 48 ⏸ (closed 2026-12-07: step 1 and two fixes kept; steps 2–3 measured, may come back in this or another form) | A folded skirt's layers lie 3 mm apart and a hoodie drapes with no cloth through itself, its seams closed, at a cost mid-range PCs can take |
 | M62 | The user's own fabric, measured, spec 49 (done 2026-12-07) | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
-| M63 | Spanish and Chinese | A user picks Español or 中文 in the language menu; every screen, error and number of the app reads in that language, nothing cut off or missing |
+| M63 | Spanish, Italian and Chinese, spec 50 (done 2026-12-07; translations to reread by native speakers) | A user picks Español, Italiano or 中文 in the language menu; every screen, error and number of the app reads in that language, nothing cut off or missing |
 
 Next: M58 and M52; M16's Linux part when the work moves
 to Linux.
@@ -254,7 +254,8 @@ Proposed 2026-12-04 by the maintainer, after a look at FashionCraft
 
 Proposed 2026-12-07 by the maintainer:
 
-- **M63 — Spanish and Chinese**: two more UI languages beside English
+- **M63 — Spanish and Chinese** (Italian added by the maintainer the
+  same day; done 2026-12-07, spec 50): two more UI languages beside English
   and French (docs/architecture.md §7.7: the code is ready for more).
   `app_es.arb` and `app_zh.arb` translate the whole catalogue (about
   1 240 messages, with the core errors of `i18n.dart`), and both are

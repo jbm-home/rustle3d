@@ -467,9 +467,10 @@ document. Clippy denies `unwrap`/`expect`/`panic` outside tests.
 
 ### 7.7 Internationalisation — current choice
 
-English is the default UI language; French is the second one (the user
-picks the language in the app, remembered in their library folder). The
-code stays **i18n-ready** for more:
+English is the default UI language; French, Spanish, Italian and
+simplified Chinese are translated (spec 50; the user picks the language
+in the app, remembered in their library folder). The code stays
+**i18n-ready** for more:
 
 - **No user-facing prose is built in the core crates.** Errors and messages
   from `r3d-core` / `r3d-commands` are structured: a stable `code`
@@ -478,7 +479,11 @@ code stays **i18n-ready** for more:
   from `code` + `args`.
 - **Front-end strings** go through a message catalog keyed by stable ids:
   Flutter's ARB files (`app/lib/l10n/app_en.arb` is the template,
-  `app_fr.arb` translates it; `flutter gen-l10n` generates the `L` class).
+  the other `app_<lang>.arb` translate it, a test checks they have
+  every key; `flutter gen-l10n` generates the `L` class).
+- **Fonts**: Manrope, with Noto Sans SC bundled as its fallback in every
+  language (Chinese characters), never the system's fonts, so every
+  machine draws the same.
   Core errors are translated in `app/lib/src/i18n.dart` from `code` +
   `args`; a code without a translation shows the English `text`.
 - **Shortcuts** are written in messages with the macOS symbols (⌘ ⌥ ⇧ ⌫)
@@ -676,3 +681,4 @@ code stays **i18n-ready** for more:
 | 2026-12-03 | M53 project versions (`r3d_commands::versions`, spec 44): `versions/<id>/project.json` (the project file as saved then) and `version.json` (name, UTC date, `before`) in the project folder; actions `version.save`, `version.list`, `version.restore`; going back keeps the state left as a version, then `Session::replace` puts the version's document (migrated by `file::from_json`) in place, with a new undo history and a new revision | A copy of the project file diffs and commits like the project and migrates with the code that exists; one folder per version so two saves never touch the same file (no index to merge). Going back is not undoable because the history's change sets belong to the document left; keeping it as a version first loses nothing. In place rather than reopening, so the app, CLI and an attached agent run the same step and the app's drape follows as after an undo |
 | 2026-12-04 | M60 online pattern library (`r3d_commands::online`, spec 47): an index (`index.json`, format `rustle3d.library` v1) beside `.r3dp` files and their pictures on the site, each file with its size, SHA-256 and spec 41 manifest; actions `library.online` and `library.download`; a downloaded pattern's `library.json` keeps its catalogue id and hash; `cargo xtask online-library` builds the catalogue. `r3d-commands` takes `ureq` (HTTP, already the xtask's) and `sha2` (MIT/Apache-2.0, already in the tree through `ring`'s users) | A catalogue that grows without a release, readable by agents as well as the app, so the download lives in the command layer and not in Dart. Plain static files: any web host serves them, a folder serves them offline for checks and tests. The hash guards against a file changed or cut short in transit; the import's own checks still run. In the app, the download runs off the engine lock (FFI functions on the library folder), so a slow network never blocks the UI |
 | 2026-12-03 | M56 flared pieces (spec 45): `r3d_geom::fit::circle` (Kåsa's algebraic circle fit); `drape::build` finds a piece's flare (an edge on an arc bulging down covering the piece's angle about its centre, the piece hanging below it) and `wrap_body` starts it on a cone shared by the garment's flared pieces at that height, fluted past 30° (`fluted_section`); flared pieces leave `around`. The floor's contact is pre-stabilised on both backends | Rows of pattern height on a cylinder are wrong for a ring sector, whatever the body: the cone is the shape the piece is cut from, so lengths are kept. Detected from the geometry, not a flag, so imported patterns and our circle skirts get it alike; the strict test keeps every template's start bit for bit |
+| 2026-12-07 | M63 (spec 50): Spanish, Italian and simplified Chinese catalogues; Noto Sans SC (OFL, 17.8 MB, 11.3 MB zipped) bundled as Manrope's fallback in every language (`kFontFallback`, set in `ts()` too, so painters outside the theme get it); the tech pack is written in English when the UI is in Chinese; `win_ansi` writes WinAnsi's typographic signs | System fonts differ per machine (none on many Linux, a Japanese face for Han characters on a Windows outside China), so screens could not be checked; the PDF's built-in Helvetica has no Chinese, and embedding a CJK font in the PDF is a project of its own |

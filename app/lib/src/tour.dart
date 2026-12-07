@@ -47,7 +47,7 @@ TextSpan marked(String text, TextStyle style, Color strong) {
         TextSpan(
           text: parts[i],
           style: i.isOdd
-              ? TextStyle(fontWeight: FontWeight.w700, color: strong)
+              ? ts(fontWeight: FontWeight.w700, color: strong)
               : null,
         ),
     ],

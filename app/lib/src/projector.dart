@@ -593,7 +593,7 @@ class _ProjectorPainter extends CustomPainter {
       final painter = TextPainter(
         text: TextSpan(
           text: label.text,
-          style: TextStyle(
+          style: ts(
             color: ink,
             fontSize: math.max(10, label.sizeMm * settings.pxPerMmY),
           ),
@@ -617,7 +617,7 @@ class _ProjectorPainter extends CustomPainter {
     final text = TextPainter(
       text: TextSpan(
         text: scaleLabel,
-        style: TextStyle(color: ink, fontSize: 12),
+        style: ts(color: ink, fontSize: 12),
       ),
       textDirection: TextDirection.ltr,
     )..layout();

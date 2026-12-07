@@ -84,7 +84,7 @@ void main() {
     expect(area(after), greaterThan(area(before)));
 
     // An error from the core is shown in French.
-    final context = tester.element(find.text('Longueur'));
+    final context = tester.element(find.text('Longueur').first);
     expect(
       context.error(
         const ApiError(code: 'nothing_to_redo', args: {}, text: 'x'),
@@ -103,8 +103,9 @@ void main() {
     await settle();
     await tester.tap(find.text('English').last);
     await settle();
+    // (the action bar names the edge's length too)
     expect(find.text('Longueur'), findsNothing);
-    expect(find.text('Length'), findsOneWidget);
+    expect(find.text('Length'), findsWidgets);
     expect(LanguageMemory(dir).code, 'en');
   });
 }

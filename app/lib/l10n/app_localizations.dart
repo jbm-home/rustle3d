@@ -6,7 +6,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
 import 'app_localizations_fr.dart';
+import 'app_localizations_it.dart';
+import 'app_localizations_zh.dart';
 
 // ignore_for_file: type=lint
 
@@ -94,7 +97,10 @@ abstract class L {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
+    Locale('es'),
     Locale('fr'),
+    Locale('it'),
+    Locale('zh'),
   ];
 
   /// No description provided for @languageTooltip.
@@ -286,7 +292,7 @@ abstract class L {
   /// No description provided for @templateStraightSkirtBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Close over the hips, from the waist to the knee.'**
+  /// **'Close-fitting over the hips, from the waist to the knee.'**
   String get templateStraightSkirtBlurb;
 
   /// No description provided for @templateALineSkirt.
@@ -1492,7 +1498,7 @@ abstract class L {
   /// No description provided for @toolRectangleHint.
   ///
   /// In en, this message translates to:
-  /// **'Add a rectangular panel'**
+  /// **'Add a rectangular piece'**
   String get toolRectangleHint;
 
   /// No description provided for @toolPolygon.
@@ -1684,7 +1690,7 @@ abstract class L {
   /// No description provided for @toastCut.
   ///
   /// In en, this message translates to:
-  /// **'Cut in two pieces, sewn together.'**
+  /// **'Cut into two pieces, sewn together.'**
   String get toastCut;
 
   /// No description provided for @toastPointAdded.
@@ -1972,13 +1978,13 @@ abstract class L {
   /// No description provided for @selectPanel.
   ///
   /// In en, this message translates to:
-  /// **'Select a panel'**
+  /// **'Select a piece'**
   String get selectPanel;
 
   /// No description provided for @selectPanelHint.
   ///
   /// In en, this message translates to:
-  /// **'Click a piece on the pattern or the garment\nto adjust it here. {count, plural, =1{1 piece} other{{count} pieces}} in this project.'**
+  /// **'Click a piece on the pattern or the garment to adjust it here. {count, plural, =1{1 piece} other{{count} pieces}} in this project.'**
   String selectPanelHint(int count);
 
   /// No description provided for @arrange.
@@ -2470,7 +2476,7 @@ abstract class L {
   /// No description provided for @learnDrawHow.
   ///
   /// In en, this message translates to:
-  /// **'With **Draw on garment** (**D**), drag across the 3D garment: the line lands on the pattern.'**
+  /// **'With **Draw** (**D**), drag across the 3D garment: the line lands on the pattern.'**
   String get learnDrawHow;
 
   /// No description provided for @learnMove.
@@ -2620,13 +2626,13 @@ abstract class L {
   /// No description provided for @learnDrawTool.
   ///
   /// In en, this message translates to:
-  /// **'Draw on garment'**
+  /// **'Draw tool'**
   String get learnDrawTool;
 
   /// No description provided for @learnDrawToolText.
   ///
   /// In en, this message translates to:
-  /// **'Pick **Draw on garment** here, or press **D**.'**
+  /// **'Pick **Draw** here, or press **D**.'**
   String get learnDrawToolText;
 
   /// No description provided for @learnDrawAcross.
@@ -3916,7 +3922,7 @@ abstract class L {
   /// No description provided for @barNotchStartHint.
   ///
   /// In en, this message translates to:
-  /// **'Dimension the notch\'s distance along its edge from the edge\'s start; it keeps it when the edge changes.'**
+  /// **'Dimension the notch\'s distance along its edge from the edge\'s start; the distance holds when the edge changes.'**
   String get barNotchStartHint;
 
   /// No description provided for @barNotchEnd.
@@ -3928,7 +3934,7 @@ abstract class L {
   /// No description provided for @barNotchEndHint.
   ///
   /// In en, this message translates to:
-  /// **'Dimension the notch\'s distance along its edge from the edge\'s end; it keeps it when the edge changes.'**
+  /// **'Dimension the notch\'s distance along its edge from the edge\'s end; the distance holds when the edge changes.'**
   String get barNotchEndHint;
 
   /// No description provided for @barRemoveNotch.
@@ -6808,7 +6814,7 @@ abstract class L {
   /// No description provided for @templateSweatshirtBlurb.
   ///
   /// In en, this message translates to:
-  /// **'The hoodie without its hood: a crew neck, gathered at the wrists and the hem.'**
+  /// **'The hoodie without its hood: a crew neck, gathered wrists and hem.'**
   String get templateSweatshirtBlurb;
 
   /// No description provided for @templateBodysuit.
@@ -6826,13 +6832,13 @@ abstract class L {
   /// No description provided for @templatePyjama.
   ///
   /// In en, this message translates to:
-  /// **'Pyjama'**
+  /// **'Pyjamas'**
   String get templatePyjama;
 
   /// No description provided for @templatePyjamaBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Top and bottoms in jersey: two garments, the top worn over the bottoms.'**
+  /// **'Top and bottoms in jersey, the top worn over the bottoms.'**
   String get templatePyjamaBlurb;
 
   /// No description provided for @templatePyjamaTop.
@@ -7066,7 +7072,7 @@ abstract class L {
   /// No description provided for @silhouetteStraightHint.
   ///
   /// In en, this message translates to:
-  /// **'Little waist, narrower hips'**
+  /// **'Little waist shaping, narrower hips'**
   String get silhouetteStraightHint;
 
   /// No description provided for @silhouetteRound.
@@ -7536,7 +7542,7 @@ class _LDelegate extends LocalizationsDelegate<L> {
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'fr'].contains(locale.languageCode);
+      <String>['en', 'es', 'fr', 'it', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_LDelegate old) => false;
@@ -7547,8 +7553,14 @@ L lookupL(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return LEn();
+    case 'es':
+      return LEs();
     case 'fr':
       return LFr();
+    case 'it':
+      return LIt();
+    case 'zh':
+      return LZh();
   }
 
   throw FlutterError(

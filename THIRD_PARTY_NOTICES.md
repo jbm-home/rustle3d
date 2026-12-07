@@ -31,6 +31,11 @@ Flutter project (https://github.com/flutter/flutter/blob/master/LICENSE).
 Manrope, from the Google Fonts repository (https://github.com/google/fonts),
 under the SIL Open Font License 1.1 (full text: `OFL-manrope.txt`).
 
+Noto Sans SC (variable, `NotoSansSC.ttf`), from the Google Fonts
+repository (https://github.com/google/fonts, `ofl/notosanssc`), version
+2.004, © 2014–2021 Adobe, with Reserved Font Name 'Source', under the SIL
+Open Font License 1.1 (full text: `OFL-noto-sans-sc.txt`). Unchanged.
+
 ### Avatar body — `assets/avatars/makehuman-body.r3dbody`
 
 Derived from MakeHuman's assets (base mesh and morph targets), CC0 1.0

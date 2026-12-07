@@ -433,13 +433,14 @@ class _BodyPickerState extends State<BodyPicker> {
           ],
         ),
         const SizedBox(height: Space.l),
-        Wrap(
-          spacing: Space.m,
-          runSpacing: Space.m,
+        // The measurements share the row, the height (a short label)
+        // narrower, so long labels (French, Spanish) still fit.
+        Row(
+          spacing: Space.s,
           children: [
             for (final e in _values.entries)
-              SizedBox(
-                width: 108,
+              Expanded(
+                flex: e.key == 'height_cm' ? 3 : 4,
                 child: TextField(
                   key: Key('bodyField_${e.key}'),
                   controller: e.value,
@@ -462,9 +463,10 @@ class _BodyPickerState extends State<BodyPicker> {
                   ),
                 ),
               ),
-            const UnitsButton(),
           ],
         ),
+        const SizedBox(height: Space.m),
+        const UnitsButton(),
         if (_error != null) ...[
           const SizedBox(height: Space.s),
           Text(_error!, style: ts(fontSize: 13, color: p.danger)),

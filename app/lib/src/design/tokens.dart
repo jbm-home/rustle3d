@@ -133,8 +133,12 @@ class Palette {
   );
 }
 
-/// The single UI font (variable, OFL).
+/// The UI font (variable, OFL).
 const kFont = 'Manrope';
+
+/// Where [kFont] has no glyph (Chinese, in any UI language): a bundled
+/// variable font, so every machine draws the same (spec 50).
+const kFontFallback = ['Noto Sans SC'];
 
 /// Base corner radius; smaller radii derive from it.
 const kRadius = 10.0;
@@ -182,6 +186,8 @@ TextStyle ts({
   bool tabular = false,
 }) {
   return TextStyle(
+    fontFamily: kFont,
+    fontFamilyFallback: kFontFallback,
     fontSize: fontSize,
     fontWeight: fontWeight,
     fontVariations: fontWeight == null
@@ -200,6 +206,7 @@ ThemeData buildTheme(bool dark) {
   final base = ThemeData(
     brightness: brightness,
     fontFamily: kFont,
+    fontFamilyFallback: kFontFallback,
     colorScheme: ColorScheme.fromSeed(
       seedColor: p.accent,
       brightness: brightness,

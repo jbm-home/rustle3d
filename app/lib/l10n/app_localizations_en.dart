@@ -108,7 +108,7 @@ class LEn extends L {
 
   @override
   String get templateStraightSkirtBlurb =>
-      'Close over the hips, from the waist to the knee.';
+      'Close-fitting over the hips, from the waist to the knee.';
 
   @override
   String get templateALineSkirt => 'A-line skirt';
@@ -816,7 +816,7 @@ class LEn extends L {
   String get toolRectangle => 'Rectangle';
 
   @override
-  String get toolRectangleHint => 'Add a rectangular panel';
+  String get toolRectangleHint => 'Add a rectangular piece';
 
   @override
   String get toolPolygon => 'Polygon';
@@ -923,7 +923,7 @@ class LEn extends L {
   String get toastNotchAdded => 'Notch added.';
 
   @override
-  String get toastCut => 'Cut in two pieces, sewn together.';
+  String get toastCut => 'Cut into two pieces, sewn together.';
 
   @override
   String get toastPointAdded => 'Point added.';
@@ -1081,7 +1081,7 @@ class LEn extends L {
   String get inspector => 'Inspector';
 
   @override
-  String get selectPanel => 'Select a panel';
+  String get selectPanel => 'Select a piece';
 
   @override
   String selectPanelHint(int count) {
@@ -1091,7 +1091,7 @@ class LEn extends L {
       other: '$count pieces',
       one: '1 piece',
     );
-    return 'Click a piece on the pattern or the garment\nto adjust it here. $_temp0 in this project.';
+    return 'Click a piece on the pattern or the garment to adjust it here. $_temp0 in this project.';
   }
 
   @override
@@ -1368,7 +1368,7 @@ class LEn extends L {
 
   @override
   String get learnDrawHow =>
-      'With **Draw on garment** (**D**), drag across the 3D garment: the line lands on the pattern.';
+      'With **Draw** (**D**), drag across the 3D garment: the line lands on the pattern.';
 
   @override
   String get learnMove => 'Move a piece around the body';
@@ -1454,11 +1454,10 @@ class LEn extends L {
       'Click an edge, then the edge to sew it to. Matching arrows show how they join.';
 
   @override
-  String get learnDrawTool => 'Draw on garment';
+  String get learnDrawTool => 'Draw tool';
 
   @override
-  String get learnDrawToolText =>
-      'Pick **Draw on garment** here, or press **D**.';
+  String get learnDrawToolText => 'Pick **Draw** here, or press **D**.';
 
   @override
   String get learnDrawAcross => 'Drag across the garment';
@@ -2355,14 +2354,14 @@ class LEn extends L {
 
   @override
   String get barNotchStartHint =>
-      'Dimension the notch\'s distance along its edge from the edge\'s start; it keeps it when the edge changes.';
+      'Dimension the notch\'s distance along its edge from the edge\'s start; the distance holds when the edge changes.';
 
   @override
   String get barNotchEnd => 'From the end';
 
   @override
   String get barNotchEndHint =>
-      'Dimension the notch\'s distance along its edge from the edge\'s end; it keeps it when the edge changes.';
+      'Dimension the notch\'s distance along its edge from the edge\'s end; the distance holds when the edge changes.';
 
   @override
   String get barRemoveNotch => 'Remove notch';
@@ -3988,7 +3987,7 @@ class LEn extends L {
 
   @override
   String get templateSweatshirtBlurb =>
-      'The hoodie without its hood: a crew neck, gathered at the wrists and the hem.';
+      'The hoodie without its hood: a crew neck, gathered wrists and hem.';
 
   @override
   String get templateBodysuit => 'Baby bodysuit';
@@ -3998,11 +3997,11 @@ class LEn extends L {
       'Jersey, short sleeves, closed under the crotch, with leg openings.';
 
   @override
-  String get templatePyjama => 'Pyjama';
+  String get templatePyjama => 'Pyjamas';
 
   @override
   String get templatePyjamaBlurb =>
-      'Top and bottoms in jersey: two garments, the top worn over the bottoms.';
+      'Top and bottoms in jersey, the top worn over the bottoms.';
 
   @override
   String get templatePyjamaTop => 'Pyjama top';
@@ -4132,7 +4131,7 @@ class LEn extends L {
   String get silhouetteStraight => 'Straight';
 
   @override
-  String get silhouetteStraightHint => 'Little waist, narrower hips';
+  String get silhouetteStraightHint => 'Little waist shaping, narrower hips';
 
   @override
   String get silhouetteRound => 'Round';

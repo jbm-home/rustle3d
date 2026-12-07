@@ -16,7 +16,13 @@ import 'rust/api/engine.dart';
 export '../l10n/app_localizations.dart' show L;
 
 /// The languages offered, each named in itself.
-const languages = [('en', 'English'), ('fr', 'Français')];
+const languages = [
+  ('en', 'English'),
+  ('fr', 'Français'),
+  ('es', 'Español'),
+  ('it', 'Italiano'),
+  ('zh', '中文'),
+];
 
 /// The chosen language, remembered in the user's library folder.
 class LanguageMemory {

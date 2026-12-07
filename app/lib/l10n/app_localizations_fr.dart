@@ -89,7 +89,7 @@ class LFr extends L {
 
   @override
   String get templateHoodieBlurb =>
-      'En jersey, manches longues, une capuche, froncé aux poignets et en bas.';
+      'En jersey, manches longues, capuche, poignets et bas froncés.';
 
   @override
   String get templateJoggers => 'Jogging';
@@ -437,7 +437,7 @@ class LFr extends L {
 
   @override
   String fittedBody(String height, String bust, String waist, String hips) {
-    return 'Corps ajusté : hauteur $height · poitrine $bust · taille $waist · hanches $hips';
+    return 'Corps ajusté : stature $height · poitrine $bust · taille $waist · hanches $hips';
   }
 
   @override
@@ -460,7 +460,7 @@ class LFr extends L {
   String get measEstimated => 'estimée';
 
   @override
-  String get measReset => 'Revenir à l\'estimation';
+  String get measReset => 'Revenir à l’estimation';
 
   @override
   String get measNeck => 'Tour de cou';
@@ -469,18 +469,17 @@ class LFr extends L {
   String get measNeckHint => 'Autour de la base du cou';
 
   @override
-  String get measShoulderWidth => 'Carrure dos';
+  String get measShoulderWidth => 'Largeur d’épaules';
 
   @override
   String get measShoulderWidthHint =>
-      'En ligne droite dans le dos, d\'une pointe d\'épaule à l\'autre';
+      'En ligne droite dans le dos, d’une pointe d’épaule à l’autre';
 
   @override
-  String get measShoulderLength => 'Longueur d\'épaule';
+  String get measShoulderLength => 'Longueur d’épaule';
 
   @override
-  String get measShoulderLengthHint =>
-      'Du côté du cou à la pointe de l\'épaule';
+  String get measShoulderLengthHint => 'Du côté du cou à la pointe de l’épaule';
 
   @override
   String get measBackWaistLength => 'Longueur taille dos';
@@ -513,14 +512,14 @@ class LFr extends L {
 
   @override
   String get measCrotchDepthHint =>
-      'De la taille à l\'entrejambe (assis : jusqu\'à la chaise)';
+      'De la taille à l’entrejambe (assis : jusqu’à la chaise)';
 
   @override
   String get measArmLength => 'Longueur de bras';
 
   @override
   String get measArmLengthHint =>
-      'De la pointe de l\'épaule à l\'os du poignet, coude plié';
+      'De la pointe de l’épaule à l’os du poignet, coude plié';
 
   @override
   String get measUpperArm => 'Tour de bras';
@@ -539,14 +538,14 @@ class LFr extends L {
 
   @override
   String get measInsideLegHint =>
-      'De l\'entrejambe au sol, à l\'intérieur de la jambe';
+      'De l’entrejambe au sol, à l’intérieur de la jambe';
 
   @override
   String get measThigh => 'Tour de cuisse';
 
   @override
   String get measThighHint =>
-      'Autour de la cuisse au plus fort, juste sous l\'entrejambe';
+      'Autour de la cuisse au plus fort, juste sous l’entrejambe';
 
   @override
   String get measKnee => 'Tour de genou';
@@ -558,11 +557,11 @@ class LFr extends L {
   String get measAnkle => 'Tour de cheville';
 
   @override
-  String get measAnkleHint => 'Juste au-dessus de l\'os de la cheville';
+  String get measAnkleHint => 'Juste au-dessus de l’os de la cheville';
 
   @override
   String measAvatarReaches(String value) {
-    return 'L\'avatar mesure $value : son corps ne peut pas aller plus loin.';
+    return 'L’avatar mesure $value : son corps ne peut pas aller plus loin.';
   }
 
   @override
@@ -690,7 +689,7 @@ class LFr extends L {
 
   @override
   String get agentsAddHint =>
-      'Ajoutez ce serveur aux serveurs MCP de votre agent, puis relancez l’agent. Il lance r3d, l’outil en ligne de commande installé avec l’app.';
+      'Ajoutez ce serveur aux serveurs MCP de votre agent, puis relancez l’agent. Il lance r3d, l’outil en ligne de commande installé avec l’application.';
 
   @override
   String get agentsJsonHint =>
@@ -713,7 +712,7 @@ class LFr extends L {
 
   @override
   String get agentsNoR3d =>
-      'r3d est introuvable à côté de l’app (une version compilée depuis les sources ?) : compilez-le avec cargo build -p r3d-cli et mettez son chemin complet à la place de r3d.';
+      'r3d est introuvable à côté de l’application (une version compilée depuis les sources ?) : compilez-le avec cargo build -p r3d-cli et mettez son chemin complet à la place de r3d.';
 
   @override
   String get agentsStepAsk => 'Demandez à votre agent';
@@ -806,7 +805,7 @@ class LFr extends L {
 
   @override
   String get tourHelpText =>
-      '**Apprendre** propose de courts tutoriels et montre où se trouvent les choses ; **Corps** change les mesures. **⌘Z** annule tout.';
+      '**Apprendre** propose de courts tutoriels et montre où se trouvent les choses ; **Corps** change les mesures. **⌘Z** annule n’importe quelle action.';
 
   @override
   String get toolSelect => 'Sélection';
@@ -1041,7 +1040,7 @@ class LFr extends L {
       'Démêler : libérer le tissu passé à travers lui-même';
 
   @override
-  String get motionTip => 'Faire bouger l\'avatar';
+  String get motionTip => 'Faire bouger l’avatar';
 
   @override
   String get motionStill => 'Immobile';
@@ -1050,7 +1049,7 @@ class LFr extends L {
   String get motionWalk => 'Marcher';
 
   @override
-  String get motionIdle => 'Attendre';
+  String get motionIdle => 'Au repos';
 
   @override
   String get motionTurn => 'Se tourner';
@@ -1059,7 +1058,7 @@ class LFr extends L {
   String get motionRaiseArms => 'Lever les bras';
 
   @override
-  String get maximizeViewTip => 'Agrandir à la place des deux vues  M';
+  String get maximizeViewTip => 'Occuper la place des deux vues  M';
 
   @override
   String get restoreViewsTip => 'Revenir aux deux vues  M';
@@ -1077,13 +1076,13 @@ class LFr extends L {
   String get arrangeSquare => 'En carré';
 
   @override
-  String get arrangeWindow => 'À la forme de la fenêtre';
+  String get arrangeWindow => 'Aux proportions de la fenêtre';
 
   @override
-  String get arrangeA4Portrait => 'À la forme d\'une page A4, en portrait';
+  String get arrangeA4Portrait => 'Aux proportions d’une page A4, en portrait';
 
   @override
-  String get arrangeA4Landscape => 'À la forme d\'une page A4, en paysage';
+  String get arrangeA4Landscape => 'Aux proportions d’une page A4, en paysage';
 
   @override
   String get inspector => 'Inspecteur';
@@ -1100,7 +1099,7 @@ class LFr extends L {
       one: '1 pièce',
       zero: 'Aucune pièce',
     );
-    return 'Cliquez une pièce sur le patron ou le vêtement\npour la régler ici. $_temp0 dans ce projet.';
+    return 'Cliquez une pièce sur le patron ou le vêtement pour la régler ici. $_temp0 dans ce projet.';
   }
 
   @override
@@ -1379,7 +1378,7 @@ class LFr extends L {
 
   @override
   String get learnDrawHow =>
-      'Avec **Dessiner sur le vêtement** (**D**), faites glisser sur le vêtement 3D : la ligne arrive sur le patron.';
+      'Avec **Dessiner** (**D**), faites glisser sur le vêtement 3D : la ligne arrive sur le patron.';
 
   @override
   String get learnMove => 'Déplacer une pièce autour du corps';
@@ -1466,11 +1465,11 @@ class LFr extends L {
       'Cliquez un bord, puis le bord auquel le coudre. Des flèches assorties montrent comment ils se joignent.';
 
   @override
-  String get learnDrawTool => 'Dessiner sur le vêtement';
+  String get learnDrawTool => 'Outil Dessiner';
 
   @override
   String get learnDrawToolText =>
-      'Choisissez **Dessiner sur le vêtement** ici, ou appuyez sur **D**.';
+      'Choisissez **Dessiner** ici, ou appuyez sur **D**.';
 
   @override
   String get learnDrawAcross => 'Faites glisser sur le vêtement';
@@ -1553,7 +1552,7 @@ class LFr extends L {
       'Rien à simuler : placez au moins une pièce sur le corps.';
 
   @override
-  String get errInverted => 'Cela retournerait une pièce sur elle-même.';
+  String get errInverted => 'Cela retournerait une pièce à l’envers.';
 
   @override
   String errRange(String min, String max) {
@@ -1578,10 +1577,10 @@ class LFr extends L {
 
   @override
   String get errMirrored =>
-      'Cette pièce a une copie miroir liée : déliez d’abord la copie.';
+      'Cette pièce a une copie symétrique liée : déliez d’abord la copie.';
 
   @override
-  String get errLastGarment => 'Un projet garde au moins un vêtement.';
+  String get errLastGarment => 'Un projet doit garder au moins un vêtement.';
 
   @override
   String get errFileIo =>
@@ -1637,7 +1636,7 @@ class LFr extends L {
 
   @override
   String get errPatternFileNewer =>
-      'Ce patron a été fait avec une version plus récente de Rustle3D : mettez l’appli à jour pour l’ouvrir.';
+      'Ce patron a été fait avec une version plus récente de Rustle3D : mettez l’application à jour pour l’ouvrir.';
 
   @override
   String get errOnlineUnreachable =>
@@ -1649,7 +1648,7 @@ class LFr extends L {
 
   @override
   String get errOnlineNewer =>
-      'La bibliothèque en ligne demande une version plus récente de Rustle3D : mettez l’appli à jour.';
+      'La bibliothèque en ligne demande une version plus récente de Rustle3D : mettez l’application à jour.';
 
   @override
   String get errOnlineMissing =>
@@ -1667,14 +1666,14 @@ class LFr extends L {
   String get photo => 'Photo';
 
   @override
-  String get photoTip => 'Préparer une photo du vêtement et la rendre';
+  String get photoTip => 'Préparer une photo du vêtement et en lancer le rendu';
 
   @override
   String get photoTitle => 'Scène photo';
 
   @override
   String get photoIntro =>
-      'La vue 3D montre la photo telle qu\'elle sera. Faites-y glisser pour tourner autour du modèle, la molette pour vous approcher.';
+      'La vue 3D montre la photo telle qu’elle sera. Faites glisser dans la vue pour tourner autour du modèle, molette pour vous approcher.';
 
   @override
   String get photoFocal => 'Focale';
@@ -1716,7 +1715,7 @@ class LFr extends L {
   String get photoBest => 'Maximale';
 
   @override
-  String get photoBestHint => 'Pour l\'impression et les gros plans';
+  String get photoBestHint => 'Pour l’impression et les gros plans';
 
   @override
   String get photoLighting => 'Éclairage';
@@ -1726,7 +1725,7 @@ class LFr extends L {
 
   @override
   String get lightStudioHint =>
-      'Lumière principale, d\'appoint et de contre-jour sur fond gris clair';
+      'Lumière principale, d’appoint et de contre-jour sur fond gris clair';
 
   @override
   String get lightSoft => 'Doux';
@@ -1797,18 +1796,17 @@ class LFr extends L {
 
   @override
   String photoFailed(String reason) {
-    return 'La photo n\'a pas pu être rendue : $reason';
+    return 'Le rendu de la photo a échoué : $reason';
   }
 
   @override
   String get photoStop => 'Arrêter';
 
   @override
-  String get photoStopTip =>
-      'Arrêter d\'affiner et garder l\'image telle quelle';
+  String get photoStopTip => 'Arrêter d’affiner et garder l’image telle quelle';
 
   @override
-  String get photoSave => 'Enregistrer l\'image…';
+  String get photoSave => 'Enregistrer l’image…';
 
   @override
   String get photoClose => 'Fermer';
@@ -1826,7 +1824,7 @@ class LFr extends L {
       'Cette image est trop grande. Choisissez une taille plus petite (3840 × 2160 au plus).';
 
   @override
-  String get errNoPhoto => 'Il n\'y a pas de photo à enregistrer.';
+  String get errNoPhoto => 'Il n’y a pas de photo à enregistrer.';
 
   @override
   String get learnPhoto => 'Faire une photo';
@@ -1840,14 +1838,14 @@ class LFr extends L {
 
   @override
   String get learnPhotoStopText =>
-      'Tournez la vue 3D sous l\'angle qui vous plaît, cliquez sur le bouton **appareil photo**, choisissez la qualité et l\'éclairage, puis **Lancer le rendu**. L\'image s\'affine dans la vue 3D ; **Enregistrer l\'image…** la garde en PNG.';
+      'Tournez la vue 3D sous l’angle qui vous plaît, cliquez sur le bouton **appareil photo**, choisissez la qualité et l’éclairage, puis **Lancer le rendu**. L’image s’affine dans la vue 3D ; **Enregistrer l’image…** la garde en PNG.';
 
   @override
   String get sizes => 'Tailles';
 
   @override
   String get sizesHint =>
-      'Gradez le patron sur une gamme de tailles. Il reste tracé dans la taille de base ; les contours des autres tailles s\'emboîtent autour de chaque pièce.';
+      'Gradez le patron sur une gamme de tailles. Il reste tracé dans la taille de base ; les contours des autres tailles s’emboîtent autour de chaque pièce.';
 
   @override
   String get addSizes => 'Ajouter une gamme de tailles';
@@ -1891,17 +1889,17 @@ class LFr extends L {
 
   @override
   String get gradeStepHint =>
-      'De combien ce point bouge d\'une taille à la suivante.';
+      'De combien ce point bouge d’une taille à la suivante.';
 
   @override
   String get gradeCustom =>
       'Réglée taille par taille (par un modèle ou un agent). Un pas saisi ici la remplace.';
 
   @override
-  String get errNoSizes => 'Ajoutez d\'abord une gamme de tailles.';
+  String get errNoSizes => 'Ajoutez d’abord une gamme de tailles.';
 
   @override
-  String get errUnknownSize => 'Cette taille n\'est pas dans la gamme.';
+  String get errUnknownSize => 'Cette taille n’est pas dans la gamme.';
 
   @override
   String get errTooFewSizes => 'Une gamme compte au moins deux tailles.';
@@ -1911,14 +1909,14 @@ class LFr extends L {
 
   @override
   String get errBodyOutOfRange =>
-      'Une taille de cette gamme donnerait à l\'avatar des mesures hors des limites acceptées.';
+      'Une taille de cette gamme donnerait à l’avatar des mesures hors des limites acceptées.';
 
   @override
   String get errBaseOffset =>
-      'La taille de base ne bouge pas : c\'est le patron tel qu\'il est tracé.';
+      'La taille de base ne bouge pas : c’est le patron tel qu’il est tracé.';
 
   @override
-  String get sizesOnBoard => 'Afficher les tailles sur le plateau';
+  String get sizesOnBoard => 'Afficher les tailles sur le patron';
 
   @override
   String stepName(String step) {
@@ -1976,7 +1974,7 @@ class LFr extends L {
       'grading_use_chart': 'Utiliser un barème',
       'grading_clear': 'Retirer les tailles',
       'grading_show_size': 'Afficher la taille',
-      'point_set_grade': 'Graduer le point',
+      'point_set_grade': 'Grader le point',
       'template_apply': 'Ajouter un modèle',
       'pattern_import': 'Importer un patron',
       'batch': 'Plusieurs modifications',
@@ -2001,7 +1999,7 @@ class LFr extends L {
       'panel_remove_hole': 'Boucher un trou',
       'panel_boolean': 'Joindre ou découper',
       'object_set': 'Faire un objet',
-      'object_clear': 'Porter sur un mannequin',
+      'object_clear': 'Porter sur un corps',
       'other': '$step',
     });
     return '$_temp0';
@@ -2134,7 +2132,7 @@ class LFr extends L {
   String get toolArc => 'Arc';
 
   @override
-  String get toolArcHint => 'Cliquez une arête pour en faire un arc de cercle';
+  String get toolArcHint => 'Cliquez un bord pour en faire un arc de cercle';
 
   @override
   String get toolGuide => 'Ligne de construction';
@@ -2163,7 +2161,7 @@ class LFr extends L {
       'Cote : cliquez là où elle va (entre deux coins, tirez-la au-dessus ou à côté pour une largeur ou une hauteur), puis tapez sa valeur · Échap annule';
 
   @override
-  String get hintArc => 'Arc : cliquez une arête · V pour arrêter';
+  String get hintArc => 'Arc : cliquez un bord · V pour arrêter';
 
   @override
   String get toastGuideAdded => 'Ligne de construction ajoutée.';
@@ -2173,7 +2171,7 @@ class LFr extends L {
 
   @override
   String get symmetricHalfTip =>
-      'Tracez la moitié d’une pièce symétrique : l’arête de fermeture est l’axe, l’autre moitié suit';
+      'Tracez la moitié d’une pièce symétrique : le bord de fermeture est l’axe, l’autre moitié suit';
 
   @override
   String get width => 'Largeur';
@@ -2215,7 +2213,7 @@ class LFr extends L {
 
   @override
   String get constraintsEmpty =>
-      'Choisissez un coin ou une arête sur le patron (⌘-clic pour un second) pour les contraindre.';
+      'Choisissez un coin ou un bord sur le patron (⌘-clic pour un second) pour les contraindre.';
 
   @override
   String constraintsFreedom(int count) {
@@ -2240,14 +2238,14 @@ class LFr extends L {
   String constraintKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
       'fixed': 'Fixe',
-      'coincident': 'Joints',
+      'coincident': 'Confondus',
       'horizontal': 'Horizontale',
       'vertical': 'Verticale',
       'parallel': 'Parallèles',
       'perpendicular': 'D’équerre',
       'tangent': 'Lisse',
       'equal_length': 'Même longueur',
-      'on_edge': 'Sur l’arête',
+      'on_edge': 'Sur le bord',
       'distance': 'Distance',
       'width': 'Largeur',
       'height': 'Hauteur',
@@ -2263,7 +2261,7 @@ class LFr extends L {
 
   @override
   String get barHint =>
-      'Choisissez des coins, des arêtes, des crans ou des lignes de construction sur le patron (⇧- ou ⌘-clic en ajoute) pour les contraindre.';
+      'Choisissez des coins, des bords, des crans ou des lignes de construction sur le patron (⇧- ou ⌘-clic en ajoute) pour les contraindre.';
 
   @override
   String barCorners(int count) {
@@ -2281,8 +2279,8 @@ class LFr extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count arêtes',
-      one: '1 arête',
+      other: '$count bords',
+      one: '1 bord',
     );
     return '$_temp0';
   }
@@ -2319,11 +2317,11 @@ class LFr extends L {
 
   @override
   String get barCornerHint =>
-      'De nouveau un angle : les deux arêtes ne sont plus alignées.';
+      'De nouveau un angle : les deux bords ne sont plus alignés.';
 
   @override
   String get barRemovePointHint =>
-      'Supprimer le coin ; ses deux arêtes n’en font plus qu’une.';
+      'Supprimer le coin ; ses deux bords n’en font plus qu’un.';
 
   @override
   String get barWidthHint =>
@@ -2343,47 +2341,46 @@ class LFr extends L {
 
   @override
   String get barLengthHint =>
-      'Coter la longueur de l’arête le long de sa courbe, puis la taper.';
+      'Coter la longueur du bord le long de sa courbe, puis la taper.';
 
   @override
-  String get barHorizontalHint =>
-      'Les extrémités de l’arête à la même hauteur.';
+  String get barHorizontalHint => 'Les extrémités du bord à la même hauteur.';
 
   @override
   String get barVerticalHint =>
-      'Les extrémités de l’arête l’une au-dessus de l’autre.';
+      'Les extrémités du bord l’une au-dessus de l’autre.';
 
   @override
   String get barAngleHint =>
-      'Coter l’angle entre les deux arêtes, puis le taper.';
+      'Coter l’angle entre les deux bords, puis le taper.';
 
   @override
   String get barSameLengthHint =>
-      'Les arêtes aussi longues que la première choisie.';
+      'Les bords aussi longs que le premier choisi.';
 
   @override
-  String get barParallelHint => 'Les arêtes parallèles à la première choisie.';
+  String get barParallelHint => 'Les bords parallèles au premier choisi.';
 
   @override
-  String get barSquareHint => 'Les deux arêtes à angle droit.';
+  String get barSquareHint => 'Les deux bords à angle droit.';
 
   @override
   String get barOnEdgeHint =>
-      'Le coin sur l’arête (sur son prolongement, pour une arête droite).';
+      'Le coin sur le bord (sur son prolongement, pour un bord droit).';
 
   @override
   String get barNotchStart => 'Depuis le début';
 
   @override
   String get barNotchStartHint =>
-      'Coter la distance du cran le long de son arête depuis le début de l’arête ; il la garde quand l’arête change.';
+      'Coter la distance du cran le long de son bord depuis le début du bord ; il la garde quand le bord change.';
 
   @override
   String get barNotchEnd => 'Depuis la fin';
 
   @override
   String get barNotchEndHint =>
-      'Coter la distance du cran le long de son arête depuis la fin de l’arête ; il la garde quand l’arête change.';
+      'Coter la distance du cran le long de son bord depuis la fin du bord ; il la garde quand le bord change.';
 
   @override
   String get barRemoveNotch => 'Supprimer le cran';
@@ -2505,7 +2502,7 @@ class LFr extends L {
       'point': 'Point',
       'midpoint': 'Milieu',
       'crossing': 'Croisement',
-      'edge': 'Sur l’arête',
+      'edge': 'Sur le bord',
       'guide': 'Sur la ligne',
       'axis': 'Sur l’axe',
       'horizontal': 'Même hauteur',
@@ -2527,7 +2524,7 @@ class LFr extends L {
   String get errSymmetric => 'Pièce symétrique : séparez d’abord ses moitiés.';
 
   @override
-  String get errNotStraight => 'Il faut une arête droite.';
+  String get errNotStraight => 'Il faut un bord droit.';
 
   @override
   String get errDuplicate => 'Déjà contraint de cette façon.';
@@ -2561,7 +2558,7 @@ class LFr extends L {
 
   @override
   String get errGradedByFormula =>
-      'Ce point est gradué par des formules : modifiez-les plutôt.';
+      'Ce point est gradé par des formules : modifiez-les plutôt.';
 
   @override
   String errFormulaSyntax(String at) {
@@ -2609,14 +2606,14 @@ class LFr extends L {
 
   @override
   String get toolDartHint =>
-      'Cliquez une arête à l’endroit de la pince : tracée, pliée et cousue';
+      'Cliquez un bord à l’endroit de la pince : tracée, pliée et cousue';
 
   @override
   String get toolPleat => 'Pli';
 
   @override
   String get toolPleatHint =>
-      'Cliquez une arête là où commence le pli : plié et cousu';
+      'Cliquez un bord là où commence le pli : plié et cousu';
 
   @override
   String get toolHole => 'Trou';
@@ -2627,11 +2624,11 @@ class LFr extends L {
 
   @override
   String get hintDart =>
-      'Pince : cliquez une arête à son emplacement · V pour arrêter';
+      'Pince : cliquez un bord à son emplacement · V pour arrêter';
 
   @override
   String get hintPleat =>
-      'Pli : cliquez une arête là où il commence · V pour arrêter';
+      'Pli : cliquez un bord là où il commence · V pour arrêter';
 
   @override
   String get hintHole =>
@@ -2656,7 +2653,7 @@ class LFr extends L {
   String get pleatStitched => 'Piqué sur';
 
   @override
-  String get pleatKnife => 'Plat';
+  String get pleatKnife => 'Couché';
 
   @override
   String get pleatBox => 'Creux';
@@ -2675,10 +2672,10 @@ class LFr extends L {
 
   @override
   String get errNotWholeEdges =>
-      'Cela marche sur les coutures entre deux arêtes entières.';
+      'Cela ne s’applique qu’aux coutures entre deux bords entiers.';
 
   @override
-  String get errApart => 'Le résultat ferait plusieurs pièces, ou rien.';
+  String get errApart => 'Le résultat donnerait plusieurs pièces, ou aucune.';
 
   @override
   String get errHasHoles => 'Cette pièce a des trous : bouchez-les d’abord.';
@@ -2707,7 +2704,7 @@ class LFr extends L {
       'Cette pièce a des cotes ou des contraintes qui ne tiendraient plus : retirez-les d’abord.';
 
   @override
-  String get errNotJoined => 'Ces arêtes ne se suivent pas sur une même pièce.';
+  String get errNotJoined => 'Ces bords ne se suivent pas sur une même pièce.';
 
   @override
   String get close => 'Fermer';
@@ -2720,7 +2717,7 @@ class LFr extends L {
 
   @override
   String get markerHint =>
-      'Les pièces, avec leurs valeurs de couture, posées sur le tissu dans le droit fil. Choisissez les tailles à couper et la laize du tissu : vous obtenez la longueur à acheter et son coût.';
+      'Les pièces, avec leurs valeurs de couture, posées sur le tissu dans le droit-fil. Choisissez les tailles à couper et la laize du tissu : vous obtenez la longueur à acheter et son coût.';
 
   @override
   String get markerGarment => 'Vêtement';
@@ -2835,7 +2832,7 @@ class LFr extends L {
   String get tpWaist => 'Tour de taille';
 
   @override
-  String get tpHips => 'Tour de bassin';
+  String get tpHips => 'Tour de hanches';
 
   @override
   String get tpPieces => 'Pièces';
@@ -3021,7 +3018,7 @@ class LFr extends L {
 
   @override
   String get toolTapeHint =>
-      'Cliquez sur le vêtement 3D : son tour à cet endroit, celui du corps et l\'aisance ; ou une longueur entre deux points';
+      'Cliquez sur le vêtement 3D : son tour à cet endroit, celui du corps et l’aisance ; ou une longueur entre deux points';
 
   @override
   String get hintTape =>
@@ -3049,8 +3046,7 @@ class LFr extends L {
   String get tapeGap => 'Écart ici';
 
   @override
-  String get tapeOpen =>
-      'Le vêtement ne fait pas le tour ici : pas d\'aisance.';
+  String get tapeOpen => 'Le vêtement ne fait pas le tour ici : pas d’aisance.';
 
   @override
   String get tapeRound => 'Tour';
@@ -3108,7 +3104,7 @@ class LFr extends L {
 
   @override
   String get printMissing =>
-      'L\'image est illisible : la couleur unie est affichée.';
+      'L’image est illisible : la couleur unie est affichée.';
 
   @override
   String get printWidth => 'Largeur du motif';
@@ -3137,7 +3133,7 @@ class LFr extends L {
   String get reliefSatin => 'Satin';
 
   @override
-  String get reliefKnit => 'Jersey';
+  String get reliefKnit => 'Maille';
 
   @override
   String get reliefNone => 'Lisse';
@@ -3167,7 +3163,7 @@ class LFr extends L {
   String get piecePrintTurn => 'Rotation';
 
   @override
-  String get errTextureFormat => 'Ce fichier n\'est pas une image PNG ou JPEG.';
+  String get errTextureFormat => 'Ce fichier n’est pas une image PNG ou JPEG.';
 
   @override
   String get errTextureBad => 'Cette image est illisible.';
@@ -3191,7 +3187,7 @@ class LFr extends L {
 
   @override
   String get toolZipperHint =>
-      'Cliquez un bord près du bas de la fermeture, puis le bord qu\'elle ferme avec lui';
+      'Cliquez un bord près du bas de la fermeture, puis le bord auquel elle le relie';
 
   @override
   String get toastButtonAdded => 'Bouton ajouté.';
@@ -3254,7 +3250,7 @@ class LFr extends L {
   String get tpZipper => 'Fermeture éclair';
 
   @override
-  String get errOutsidePiece => 'Placez-le à l\'intérieur de la pièce.';
+  String get errOutsidePiece => 'Placez-le à l’intérieur de la pièce.';
 
   @override
   String get bodyMenuMeasurements => 'Mesures…';
@@ -3415,12 +3411,12 @@ class LFr extends L {
 
   @override
   String checkMeshReoriented(String triangles) {
-    return '$triangles triangles ont été retournés vers l\'extérieur comme leurs voisins.';
+    return '$triangles triangles ont été retournés vers l’extérieur comme leurs voisins.';
   }
 
   @override
   String get checkMeshInsideOut =>
-      'La surface était tournée vers l\'intérieur : elle a été retournée.';
+      'La surface était tournée vers l’intérieur : elle a été retournée.';
 
   @override
   String checkMeshDegenerate(String triangles) {
@@ -3434,11 +3430,11 @@ class LFr extends L {
 
   @override
   String get checkOrientationUp =>
-      'Le corps est plus large que haut : l\'axe vertical est-il juste ?';
+      'Le corps est plus large que haut : l’axe vertical est-il juste ?';
 
   @override
   String get checkOrientationFacing =>
-      'Les pieds pointent vers l\'arrière : tournez le corps de 180°.';
+      'Les pieds pointent vers l’arrière : tournez le corps de 180°.';
 
   @override
   String checkPointsOutside(String point) {
@@ -3481,7 +3477,7 @@ class LFr extends L {
 
   @override
   String errModelTooLarge(String triangles, String limit) {
-    return 'Ce corps a $triangles triangles, plus de $limit : simplifiez-le d\'abord.';
+    return 'Ce corps a $triangles triangles, plus de $limit : simplifiez-le d’abord.';
   }
 
   @override
@@ -3490,7 +3486,7 @@ class LFr extends L {
   }
 
   @override
-  String get errNoImportedBody => 'L\'avatar n\'a pas de corps importé.';
+  String get errNoImportedBody => 'L’avatar n’a pas de corps importé.';
 
   @override
   String get exportGame => 'Pour un moteur de jeu (glTF)…';
@@ -3500,7 +3496,7 @@ class LFr extends L {
 
   @override
   String get gameIntro =>
-      'Le vêtement tel que la vue 3D le montre, dans un fichier GLB : des niveaux de détail plus légers, ses plis enregistrés dans des normal maps, et il bouge avec le squelette du corps.';
+      'Le vêtement tel que la vue 3D le montre, dans un fichier GLB : des niveaux de détail plus légers, ses plis enregistrés dans des cartes de normales, et il bouge avec le squelette du corps.';
 
   @override
   String get gameEngine => 'Moteur';
@@ -3559,11 +3555,11 @@ class LFr extends L {
 
   @override
   String get errTextureSize =>
-      'Choisissez aucune map, ou une puissance de deux de 256 à 4096.';
+      'Choisissez « Aucune » ou une puissance de deux de 256 à 4096.';
 
   @override
   String get errNoSkeleton =>
-      'Il n\'y a pas d\'avatar auquel lier le vêtement : exportez sans le lier.';
+      'Il n’y a pas d’avatar auquel lier le vêtement : exportez sans le lier.';
 
   @override
   String get motionImport => 'Importer un mouvement capturé…';
@@ -3578,7 +3574,7 @@ class LFr extends L {
 
   @override
   String errMotionSkeleton(String bone) {
-    return 'Le squelette de ce mouvement n\'a pas d\'articulation pour : $bone.';
+    return 'Le squelette de ce mouvement n’a pas d’articulation pour : $bone.';
   }
 
   @override
@@ -3598,17 +3594,17 @@ class LFr extends L {
 
   @override
   String get motionLibraryEmpty =>
-      'Aucun mouvement pour l\'instant : ajoutez ici des fichiers BVH, ou ajoutez un mouvement à la bibliothèque en l\'important.';
+      'Aucun mouvement pour l’instant : ajoutez ici des fichiers BVH, ou ajoutez un mouvement à la bibliothèque en l’important.';
 
   @override
   String get motionLibraryAdd => 'Ajouter des fichiers…';
 
   @override
-  String get motionLibraryPlay => 'Jouer sur l\'avatar';
+  String get motionLibraryPlay => 'Jouer sur l’avatar';
 
   @override
   String motionLibraryDeleteConfirm(String name) {
-    return 'Supprimer « $name » de la bibliothèque ? Les projets qui l\'utilisent gardent leur copie.';
+    return 'Supprimer « $name » de la bibliothèque ? Les projets qui l’utilisent gardent leur copie.';
   }
 
   @override
@@ -3634,7 +3630,7 @@ class LFr extends L {
 
   @override
   String errLibraryMissing(String name) {
-    return 'La bibliothèque n\'a plus de mouvement nommé « $name ».';
+    return 'La bibliothèque n’a plus de mouvement nommé « $name ».';
   }
 
   @override
@@ -3654,7 +3650,7 @@ class LFr extends L {
 
   @override
   String get barShirringHint =>
-      'Des rangs d\'élastique à travers la pièce, parallèles à ce bord.';
+      'Des rangs d’élastique à travers la pièce, parallèles à ce bord.';
 
   @override
   String get elasticTitle => 'Élastique';
@@ -3699,7 +3695,7 @@ class LFr extends L {
 
   @override
   String get barTopstitchHint =>
-      'Des rangs de points le long de ce bord, visibles à l\'endroit.';
+      'Des rangs de points le long de ce bord, visibles à l’endroit.';
 
   @override
   String get topstitchTitle => 'Surpiqûre';
@@ -3734,7 +3730,7 @@ class LFr extends L {
   }
 
   @override
-  String get errOtherKind => 'C\'est une autre sorte de détail.';
+  String get errOtherKind => 'C’est un autre type de détail.';
 
   @override
   String get tpTopstitching => 'Surpiqûres';
@@ -3813,7 +3809,7 @@ class LFr extends L {
   String get tpInterfacing => 'Entoilage';
 
   @override
-  String get tpInterfacingFabric => 'Sorte';
+  String get tpInterfacingFabric => 'Type';
 
   @override
   String get tpInterfacingWeight => 'Poids';
@@ -3850,7 +3846,7 @@ class LFr extends L {
   String get quiltingDiamonds => 'losanges';
 
   @override
-  String get quiltingChannels => 'canaux';
+  String get quiltingChannels => 'bandes';
 
   @override
   String detailQuilting(String pattern, String spacing, String loft) {
@@ -3883,7 +3879,7 @@ class LFr extends L {
 
   @override
   String get templateJeansBlurb =>
-      'En denim, cinq poches, un empiècement dos, une braguette et des passants.';
+      'Denim, cinq poches, empiècement dos, braguette et passants.';
 
   @override
   String get templateShorts => 'Short';
@@ -3900,14 +3896,14 @@ class LFr extends L {
 
   @override
   String get libraryManageSubtitle =>
-      'Vos propres patrons : renommez-les, exportez-les, supprimez-les ou importez-en un. Enregistrez un vêtement ici depuis sa carte dans un projet, et ajoutez un patron à un projet depuis celui-ci.';
+      'Vos propres patrons : renommez-les, exportez-les, supprimez-les ou importez-en un. Enregistrez un vêtement ici depuis sa carte dans un projet, et ajoutez un patron à un projet depuis celle-ci.';
 
   @override
   String get libraryTitle => 'Bibliothèque de patrons';
 
   @override
   String get librarySubtitle =>
-      'Cliquez sur un patron pour l\'ajouter à ce projet, tracé pour son corps. Enregistrez ici vos propres vêtements depuis leur carte.';
+      'Cliquez sur un patron pour l’ajouter à ce projet, tracé pour son corps. Enregistrez ici vos propres vêtements depuis leur carte.';
 
   @override
   String get libraryKindTops => 'Hauts';
@@ -3926,7 +3922,7 @@ class LFr extends L {
 
   @override
   String get libraryMineEmpty =>
-      'Aucun pour l\'instant : enregistrez un vêtement depuis sa carte (le bouton signet) pour l\'ajouter à d\'autres projets.';
+      'Aucun pour l’instant : enregistrez un vêtement depuis sa carte (le bouton signet) pour l’ajouter à d’autres projets.';
 
   @override
   String get libraryImport => 'Importer…';
@@ -3969,7 +3965,7 @@ class LFr extends L {
 
   @override
   String libraryDeleteConfirm(String name) {
-    return 'Supprimer « $name » de la bibliothèque ? Les projets où il a été ajouté gardent leurs vêtements.';
+    return 'Supprimer « $name » de la bibliothèque ? Les projets auxquels il a été ajouté gardent leurs vêtements.';
   }
 
   @override
@@ -4002,7 +3998,7 @@ class LFr extends L {
 
   @override
   String get errLibraryNone =>
-      'Aucune bibliothèque de patrons n\'est configurée.';
+      'Aucune bibliothèque de patrons n’est configurée.';
 
   @override
   String errPatternExists(String name) {
@@ -4011,7 +4007,7 @@ class LFr extends L {
 
   @override
   String errPatternMissing(String name) {
-    return 'La bibliothèque n\'a plus de patron nommé « $name ».';
+    return 'La bibliothèque n’a plus de patron nommé « $name ».';
   }
 
   @override
@@ -4019,14 +4015,14 @@ class LFr extends L {
 
   @override
   String get templateSweatshirtBlurb =>
-      'Le sweat à capuche sans sa capuche : col rond, froncé aux poignets et en bas.';
+      'Le sweat sans capuche : col rond, poignets et bas froncés.';
 
   @override
   String get templateBodysuit => 'Body bébé';
 
   @override
   String get templateBodysuitBlurb =>
-      'En jersey, manches courtes, fermé sous l’entrejambe, avec ses tours de cuisse.';
+      'En jersey, manches courtes, fermé sous l’entrejambe.';
 
   @override
   String get templatePyjama => 'Pyjama';
@@ -4283,11 +4279,11 @@ class LFr extends L {
 
   @override
   String get versionsTip =>
-      'Enregistrer le projet tel qu\'il est, ou revenir à une version enregistrée';
+      'Enregistrer le projet tel qu’il est, ou revenir à une version enregistrée';
 
   @override
   String get versionsHint =>
-      'Enregistrez une version avant d\'essayer autre chose : un clic ramène le projet à cette version. Revenir garde aussi le projet tel qu\'il est maintenant comme version.';
+      'Enregistrez une version avant d’essayer autre chose : un clic ramène le projet à cette version. Revenir garde aussi le projet tel qu’il est maintenant comme version.';
 
   @override
   String get versionName => 'Nom (facultatif)';
@@ -4296,7 +4292,7 @@ class LFr extends L {
   String get versionSave => 'Enregistrer une version';
 
   @override
-  String get versionsNone => 'Aucune version pour l\'instant.';
+  String get versionsNone => 'Aucune version pour l’instant.';
 
   @override
   String versionBefore(String name) {
@@ -4308,17 +4304,17 @@ class LFr extends L {
 
   @override
   String versionRestoreConfirm(String name) {
-    return 'Revenir à « $name » ? Le projet tel qu\'il est maintenant est gardé comme version : rien n\'est perdu.';
+    return 'Revenir à « $name » ? Le projet tel qu’il est maintenant est gardé comme version : rien n’est perdu.';
   }
 
   @override
   String versionRestored(String name) {
-    return 'Retour à « $name ». L\'état quitté est gardé dans Versions.';
+    return 'Retour à « $name ». L’état quitté est gardé dans Versions.';
   }
 
   @override
   String errVersionMissing(String id) {
-    return 'Ce projet n\'a pas de version $id.';
+    return 'Ce projet n’a pas de version $id.';
   }
 
   @override
@@ -4346,7 +4342,7 @@ class LFr extends L {
   String get measureWeighedHow => 'Pesez un rectangle d’au moins 20 × 20 cm.';
 
   @override
-  String get measureStretchWarp => 'Allongement dans le droit fil';
+  String get measureStretchWarp => 'Allongement dans le droit-fil';
 
   @override
   String get measureStretchWeft => 'Allongement en travers';
@@ -4359,7 +4355,7 @@ class LFr extends L {
       'Suspendez une bande de 5 cm de large avec deux repères à 20 cm, puis accrochez des poids en bas.';
 
   @override
-  String get measureBendWarp => 'Flexion dans le droit fil';
+  String get measureBendWarp => 'Flexion dans le droit-fil';
 
   @override
   String get measureBendWeft => 'Flexion en travers';
@@ -4425,7 +4421,7 @@ class LFr extends L {
 
   @override
   String get errBiasTooStiff =>
-      'La bande dans le biais s’allonge moins que le droit fil ne le permet : vérifiez ses mesures.';
+      'La bande dans le biais s’allonge moins que le droit-fil ne le permet : vérifiez ses mesures.';
 
   @override
   String get errTooLimp =>

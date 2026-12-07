@@ -2,10 +2,15 @@
 // (docs/specs/23-production.md): the core writes the PDF with stable label
 // keys and English defaults; the app passes its own catalog's text.
 
+import 'package:material_ui/material_ui.dart' show Locale;
+
+import '../l10n/app_localizations.dart' show lookupL;
 import 'i18n.dart';
 
-/// Every tech pack label (`r3d_commands::techpack::LABELS`), translated.
+/// Every tech pack label (`r3d_commands::techpack::LABELS`), translated;
+/// in English for Chinese, which the PDF's built-in fonts cannot write.
 Map<String, String> techpackLabels(L l) {
+  if (l.localeName.startsWith('zh')) l = lookupL(const Locale('en'));
   return {
     'decimal': l.tpDecimal,
     'sizes': l.tpSizes,

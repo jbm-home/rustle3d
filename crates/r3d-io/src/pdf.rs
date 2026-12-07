@@ -268,12 +268,35 @@ fn row_letter(r: usize) -> String {
     String::from_utf8_lossy(&s).into_owned()
 }
 
-/// Text for the built-in Helvetica (WinAnsi): Latin-1 maps directly, other
+/// Text for the built-in Helvetica (WinAnsi): Latin-1 maps directly, as
+/// do the typographic signs WinAnsi adds (’ “ ” … – — € œ); other
 /// characters become `?`.
 pub(crate) fn win_ansi(text: &str) -> Vec<u8> {
     text.chars()
-        .map(|c| match u32::from(c) {
-            0x20..=0x7E | 0xA0..=0xFF => c as u8,
+        .map(|c| match c {
+            ' '..='~' | '\u{A0}'..='\u{FF}' => c as u8,
+            '€' => 0x80,
+            '‚' => 0x82,
+            '„' => 0x84,
+            '…' => 0x85,
+            '‰' => 0x89,
+            'Š' => 0x8A,
+            '‹' => 0x8B,
+            'Œ' => 0x8C,
+            'Ž' => 0x8E,
+            '‘' => 0x91,
+            '’' => 0x92,
+            '“' => 0x93,
+            '”' => 0x94,
+            '•' => 0x95,
+            '–' => 0x96,
+            '—' => 0x97,
+            '™' => 0x99,
+            'š' => 0x9A,
+            '›' => 0x9B,
+            'œ' => 0x9C,
+            'ž' => 0x9E,
+            'Ÿ' => 0x9F,
             _ => b'?',
         })
         .collect()
@@ -443,6 +466,7 @@ mod tests {
     #[test]
     fn win_ansi_keeps_latin1() {
         assert_eq!(win_ansi("Dos é"), b"Dos \xe9".to_vec());
+        assert_eq!(win_ansi("l’œil…"), b"l\x92\x9cil\x85".to_vec());
         assert_eq!(win_ansi("袖"), b"?".to_vec());
     }
 }

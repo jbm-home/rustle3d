@@ -67,7 +67,7 @@ The 3D view needs a graphics card with Metal (macOS), Direct3D 12
 | **Exchange** | Open formats only: patterns in SVG, PDF (1:1, tiled), DXF-AAMA; DXF, SVG and PDF import, Seamly2D and Valentina patterns and measurement files; the draped garment in glTF/GLB and OBJ, and game-ready exports (LODs, normal maps, skinning). |
 | **Automation** | A headless CLI (`r3d`) and an MCP server, headless or attached live to the open app. |
 
-The app is in English and French.
+The app is in English, French, Spanish, Italian and Chinese.
 
 ## Scripts and AI agents
 

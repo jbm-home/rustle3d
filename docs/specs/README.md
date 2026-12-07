@@ -59,3 +59,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 47 | [The online pattern library](47-online-library.md) | M60 |
 | 48 | [Self-collision 2: pieces that start apart](48-start-apart.md) | M61 |
 | 49 | [The user's own fabric, measured](49-measured-fabric.md) | M62 |
+| 50 | [Spanish, Italian and Chinese](50-ui-languages.md) | M63 |
