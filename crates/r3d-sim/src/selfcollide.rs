@@ -155,20 +155,46 @@ impl SelfContact {
             seen.sort_unstable();
             excluded.push(seen);
         }
+        // Each point of an overlap's patch gets the other patch. Patches
+        // overlap heavily (every point of a smocked top's elastics gives
+        // one): each particle's list is merged once, duplicates skipped by
+        // a stamp, then sorted once.
+        let mut patches: Vec<Vec<u32>> = Vec::new();
+        let mut gets: Vec<Vec<u32>> = vec![Vec::new(); n];
         for ([a, b], reach) in overlaps {
-            let (pa, pb) = (
-                patch(&graph, *a, *reach, &mut best),
-                patch(&graph, *b, *reach, &mut best),
-            );
-            for (from, to) in [(&pa, &pb), (&pb, &pa)] {
-                for i in from {
-                    if let Some(list) = excluded.get_mut(*i as usize) {
-                        list.extend_from_slice(to);
-                        list.sort_unstable();
-                        list.dedup();
+            let ka = patches.len();
+            patches.push(patch(&graph, *a, *reach, &mut best));
+            // An elastic's point overlaps itself: one patch.
+            let kb = if a == b {
+                ka
+            } else {
+                patches.push(patch(&graph, *b, *reach, &mut best));
+                ka + 1
+            };
+            let ways = if a == b { 1 } else { 2 };
+            for &(from, to) in &[(ka, kb), (kb, ka)][..ways] {
+                for i in &patches[from] {
+                    gets[*i as usize].push(to as u32);
+                }
+            }
+        }
+        let mut stamp = vec![u32::MAX; n];
+        for (i, (list, from)) in excluded.iter_mut().zip(&gets).enumerate() {
+            if from.is_empty() {
+                continue;
+            }
+            for j in list.iter() {
+                stamp[*j as usize] = i as u32;
+            }
+            for k in from {
+                for j in &patches[*k as usize] {
+                    if stamp[*j as usize] != i as u32 {
+                        stamp[*j as usize] = i as u32;
+                        list.push(*j);
                     }
                 }
             }
+            list.sort_unstable();
         }
         Self {
             radius,

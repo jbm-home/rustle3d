@@ -36,13 +36,27 @@ impl Gpu {
         Self::from_adapter(&adapter)
     }
 
-    /// A device on a given adapter (e.g. the one the UI texture lives on).
+    /// A device on a given adapter (e.g. the one the UI texture lives on),
+    /// with buffers as large as the adapter allows: the cloth solver's
+    /// self-collision lists outgrow wgpu's default 128 MiB on a smocked
+    /// top.
     pub fn from_adapter(adapter: &wgpu::Adapter) -> Result<Self, RenderError> {
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("rustle3d"),
+            required_limits: large_buffers(adapter),
             ..Default::default()
         }))
         .map_err(|e| RenderError::Device(e.to_string()))?;
         Ok(Self { device, queue })
+    }
+}
+
+/// wgpu's default limits, with the adapter's own largest buffer sizes.
+fn large_buffers(adapter: &wgpu::Adapter) -> wgpu::Limits {
+    let own = adapter.limits();
+    wgpu::Limits {
+        max_buffer_size: own.max_buffer_size,
+        max_storage_buffer_binding_size: own.max_storage_buffer_binding_size,
+        ..Default::default()
     }
 }

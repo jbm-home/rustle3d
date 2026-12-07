@@ -5701,9 +5701,9 @@ class _SimControls extends StatelessWidget {
   }
 }
 
-/// The project's garments from the body out: each one's fabric, its
-/// layer, and a way to delete it; and ways to add one, blank or from the
-/// pattern library.
+/// Ways to add a garment, from the pattern library or blank; then the
+/// project's garments from the body out: each one's fabric, its layer,
+/// and a way to delete it.
 class _GarmentList extends StatelessWidget {
   const _GarmentList({
     required this.engine,
@@ -5737,6 +5737,24 @@ class _GarmentList extends StatelessWidget {
           l.garments,
           style: ts(fontSize: 14, fontWeight: FontWeight.w600, color: p.text),
         ),
+        // The ways to add one come first: below the cards, they were out
+        // of sight.
+        const SizedBox(height: Space.s),
+        FilledButton.tonalIcon(
+          key: const ValueKey('openPatternLibrary'),
+          onPressed: onLibrary,
+          icon: const Icon(Icons.collections_bookmark_outlined, size: 18),
+          label: Text(l.libraryOpen),
+        ),
+        const SizedBox(height: Space.s),
+        OutlinedButton.icon(
+          onPressed: () => run({
+            'type': 'garment.add',
+            'name': l.garmentNewName(garments.length + 1),
+          }),
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: Text(l.addGarment),
+        ),
         if (several) ...[
           const SizedBox(height: Space.xs),
           Text(
@@ -5755,22 +5773,6 @@ class _GarmentList extends StatelessWidget {
             run: run,
           ),
         ],
-        const SizedBox(height: Space.m),
-        OutlinedButton.icon(
-          onPressed: () => run({
-            'type': 'garment.add',
-            'name': l.garmentNewName(garments.length + 1),
-          }),
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: Text(l.addGarment),
-        ),
-        const SizedBox(height: Space.s),
-        OutlinedButton.icon(
-          key: const ValueKey('openPatternLibrary'),
-          onPressed: onLibrary,
-          icon: const Icon(Icons.collections_bookmark_outlined, size: 18),
-          label: Text(l.libraryOpen),
-        ),
       ],
     );
   }

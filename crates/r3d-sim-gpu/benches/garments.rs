@@ -34,8 +34,16 @@ fn context() -> Option<GpuContext> {
         ..Default::default()
     }))
     .ok()?;
-    let (device, queue) =
-        pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).ok()?;
+    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
+        // As the app asks (r3d_render::Gpu::from_adapter).
+        required_limits: wgpu::Limits {
+            max_buffer_size: adapter.limits().max_buffer_size,
+            max_storage_buffer_binding_size: adapter.limits().max_storage_buffer_binding_size,
+            ..Default::default()
+        },
+        ..Default::default()
+    }))
+    .ok()?;
     GpuContext::new(&device, &queue).ok()
 }
 
