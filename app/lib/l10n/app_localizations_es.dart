@@ -481,6 +481,12 @@ class LEs extends L {
       'Del lado del cuello a la punta del hombro';
 
   @override
+  String get measUnderbust => 'Contorno bajo pecho';
+
+  @override
+  String get measUnderbustHint => 'Alrededor del tórax, justo debajo del pecho';
+
+  @override
   String get measBackWaistLength => 'Talle espalda';
 
   @override
@@ -561,6 +567,14 @@ class LEs extends L {
   @override
   String measAvatarReaches(String value) {
     return 'El avatar mide $value: su cuerpo no puede ir más allá.';
+  }
+
+  @override
+  String get bodyCup => 'Copa';
+
+  @override
+  String bodyCupHint(String length) {
+    return 'Pecho − bajo pecho: $length';
   }
 
   @override

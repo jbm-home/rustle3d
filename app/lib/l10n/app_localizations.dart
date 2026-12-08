@@ -931,6 +931,18 @@ abstract class L {
   /// **'From the side of the neck to the shoulder tip'**
   String get measShoulderLengthHint;
 
+  /// No description provided for @measUnderbust.
+  ///
+  /// In en, this message translates to:
+  /// **'Underbust'**
+  String get measUnderbust;
+
+  /// No description provided for @measUnderbustHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Around the chest just under the breasts'**
+  String get measUnderbustHint;
+
   /// No description provided for @measBackWaistLength.
   ///
   /// In en, this message translates to:
@@ -1080,6 +1092,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The avatar measures {value}: its body cannot go further.'**
   String measAvatarReaches(String value);
+
+  /// No description provided for @bodyCup.
+  ///
+  /// In en, this message translates to:
+  /// **'Cup'**
+  String get bodyCup;
+
+  /// No description provided for @bodyCupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Bust − underbust: {length}'**
+  String bodyCupHint(String length);
 
   /// No description provided for @allProjects.
   ///

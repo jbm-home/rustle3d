@@ -33,6 +33,27 @@ const HIPS_BELOW: usize = 15;
 /// loop that surrounds the body's vertical axis (arms and hands are
 /// separate loops and are ignored).
 pub fn girth_at(positions: &[Vec3], triangles: &[[u32; 3]], y: f32, axis_x: f32) -> Option<f32> {
+    torso_hull(positions, triangles, y, axis_x).map(|hull| polygon::perimeter(&hull) as f32 * 100.0)
+}
+
+/// The width (m, along x) of the torso's section at height `y` (see
+/// [`girth_at`]).
+fn width_at(positions: &[Vec3], triangles: &[[u32; 3]], y: f32) -> Option<f32> {
+    let hull = torso_hull(positions, triangles, y, 0.0)?;
+    let (lo, hi) = hull.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| {
+        (lo.min(p.x), hi.max(p.x))
+    });
+    Some((hi - lo) as f32)
+}
+
+/// The convex hull (x, z; m) of the section loop at height `y` that
+/// surrounds the body's vertical axis at `axis_x`.
+fn torso_hull(
+    positions: &[Vec3],
+    triangles: &[[u32; 3]],
+    y: f32,
+    axis_x: f32,
+) -> Option<Vec<DVec2>> {
     // Each crossed mesh edge gives one section point; triangles link them.
     let key = |a: u32, b: u32| if a < b { (a, b) } else { (b, a) };
     let mut point: HashMap<(u32, u32), DVec2> = HashMap::new();
@@ -56,7 +77,7 @@ pub fn girth_at(positions: &[Vec3], triangles: &[[u32; 3]], y: f32, axis_x: f32)
     }
     // Walk connected components into loops of points.
     let mut seen = std::collections::HashSet::new();
-    let mut best: Option<(f64, f32)> = None;
+    let mut best: Option<(f64, Vec<DVec2>)> = None;
     for start in links.keys() {
         if seen.contains(start) {
             continue;
@@ -81,13 +102,12 @@ pub fn girth_at(positions: &[Vec3], triangles: &[[u32; 3]], y: f32, axis_x: f32)
         let inside = polygon::contains(&hull, DVec2::new(axis_x as f64, centroid_z(&hull)));
         if inside {
             let distance = (cx - axis_x as f64).abs();
-            let girth = polygon::perimeter(&hull) as f32;
-            if best.is_none_or(|(d, _)| distance < d) {
-                best = Some((distance, girth));
+            if best.as_ref().is_none_or(|(d, _)| distance < *d) {
+                best = Some((distance, hull));
             }
         }
     }
-    best.map(|(_, g)| g * 100.0)
+    best.map(|(_, hull)| hull)
 }
 
 fn centroid_z(hull: &[DVec2]) -> f64 {
@@ -161,6 +181,55 @@ pub struct Landmarks {
     pub bust: [u32; 2],
 }
 
+/// Where the underbust is searched below the bust apex, as fractions of
+/// the stature, in steps of [`FOLD_STEP`].
+const FOLD_SEARCH: f32 = 0.06;
+const FOLD_STEP: f32 = 0.0025;
+
+/// The height (m) under the breast at `apex_y`: going down from the apex,
+/// the girth drops fast under the breast, then slowly down to the waist;
+/// the fold is where it first drops less than half as fast as it did at
+/// its fastest (interpolated between sections, so that it moves smoothly
+/// with the body). Our own method.
+pub fn fold_height(positions: &[Vec3], triangles: &[[u32; 3]], apex_y: f32, height: f32) -> f32 {
+    let steps = (FOLD_SEARCH / FOLD_STEP).round() as usize;
+    let girths: Vec<(f32, f32)> = (0..=steps)
+        .map_while(|i| {
+            let y = apex_y - FOLD_STEP * height * i as f32;
+            Some((girth_at(positions, triangles, y, 0.0)?, y))
+        })
+        .collect();
+    // Each drop between two sections, at the height between them.
+    let drops: Vec<(f32, f32)> = girths
+        .windows(2)
+        .map(|w| (w[0].0 - w[1].0, (w[0].1 + w[1].1) / 2.0))
+        .collect();
+    let Some((steepest, fastest)) = drops
+        .iter()
+        .enumerate()
+        .max_by(|a, b| a.1.0.total_cmp(&b.1.0))
+        .map(|(i, d)| (i, d.0))
+    else {
+        return apex_y;
+    };
+    let half = fastest / 2.0;
+    drops
+        .windows(2)
+        .skip(steepest)
+        .find(|w| w[1].0 < half)
+        .map(|w| {
+            let ((d0, y0), (d1, y1)) = (w[0], w[1]);
+            let t = if d0 > d1 {
+                (d0 - half) / (d0 - d1)
+            } else {
+                0.0
+            };
+            y0 + (y1 - y0) * t
+        })
+        .or(drops.last().map(|d| d.1))
+        .unwrap_or(apex_y)
+}
+
 impl Landmarks {
     /// Locate the landmarks on a neutral body (metres, feet at y = 0).
     /// The bust apex is searched from 0.69 of the stature up: from 0.64,
@@ -191,6 +260,11 @@ impl Landmarks {
 /// A section this much smaller than the one just above it marks where
 /// the arms parted from the torso.
 const ARMS_DROP: f32 = 0.15;
+/// A section narrower than this fraction of the one just above, when its
+/// girth dropped ([`ARMS_DROP`]), left the arms: a baby's narrows to 0.61
+/// of its width there, under large breasts (cup target at 2) a woman's
+/// to 0.72.
+const ARMS_NARROW: f32 = 0.66;
 /// How far below the bust apex the arms are looked for, as a fraction of
 /// the stature, in steps of [`ARMS_STEP`].
 const ARMS_SEARCH: f32 = 0.05;
@@ -199,19 +273,23 @@ const ARMS_STEP: f32 = 0.005;
 /// The bust girth (cm) at the apex height `y`. On a baby the apexes are
 /// level with the armpits: the section there takes the arms in, and the
 /// chest is measured just below them, where the section first drops
-/// ([`ARMS_DROP`]). On older bodies no section drops so much.
+/// ([`ARMS_DROP`]) and narrows ([`ARMS_NARROW`]): the arms left it.
+/// Under large breasts the section drops as much, but stays wider.
 fn bust_girth(positions: &[Vec3], triangles: &[[u32; 3]], y: f32, height: f32) -> f32 {
     let at = |y: f32| girth_at(positions, triangles, y, 0.0);
-    let mut above = at(y).unwrap_or_default();
+    let wide = |y: f32| width_at(positions, triangles, y).unwrap_or_default();
+    let mut above = (at(y).unwrap_or_default(), wide(y));
     let steps = (ARMS_SEARCH / ARMS_STEP).round() as usize;
     for k in 1..=steps {
-        let Some(g) = at(y - ARMS_STEP * k as f32 * height) else {
+        let below = y - ARMS_STEP * k as f32 * height;
+        let Some(g) = at(below) else {
             break;
         };
-        if g < (1.0 - ARMS_DROP) * above {
+        let w = wide(below);
+        if g < (1.0 - ARMS_DROP) * above.0 && w < ARMS_NARROW * above.1 {
             return g;
         }
-        above = g;
+        above = (g, w);
     }
     at(y).unwrap_or_default()
 }

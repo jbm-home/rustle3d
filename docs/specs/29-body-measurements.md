@@ -16,6 +16,11 @@ from Seamly2D/Valentina measurement files (spec 28 still turns them into
 variables); wrist, knee, ankle, front waist length, waist height and
 crotch depth on the 3D body (the body model has no targets for them).
 
+Added 2026-12-08: the underbust, and with it the cup in the Body panel
+(maintainer's brief: the bust can be set but not the cup, which some
+garments need); the panel's Apply closes it. Project files: schema v34
+(a variable named `underbust` is renamed).
+
 ## User story
 As a designer, I start a project with a preset or my four measurements,
 as before. Later I open the Body panel and type my client's neck and arm
@@ -28,7 +33,8 @@ from `arm_length` lengthens, and every size of the range follows.
   - Torso: `neck` (around the base of the neck), `shoulder_width`
     (straight across the back from one shoulder tip to the other),
     `shoulder_length` (from the side of the neck to the shoulder tip),
-    `back_waist_length` (from the nape down the spine to the waist),
+    `underbust` (around the chest just under the breasts; the bust less
+    the underbust is the cup), `back_waist_length` (from the nape down the spine to the waist),
     `front_waist_length` (from the side of the neck over the bust to the
     waist), `waist_height` (waist to floor), `hip_height` (hips — the
     largest girth — to floor), `crotch_depth` (waist down to the crotch;
@@ -41,7 +47,9 @@ from `arm_length` lengthens, and every size of the range follows.
 - **Estimated until typed.** Creating a project asks for nothing more.
   Each measurement not typed is estimated from height, bust, waist, hips
   and the masculinity: linear formulas fitted to what the built-in body
-  measures, so an estimate is what the avatar measures (within 2.5 cm);
+  measures, so an estimate is what the avatar measures (within 2.5 cm;
+  3.5 for the underbust of a flat chest, a man's or a child's, where the
+  fold under the breast is vague);
   a child's have formulas of their own, linear in its age too (spec 33).
   A typed value is kept (in the project, `avatar.measures`) until it is
   reset to the estimate. Changing the four (or the preset) keeps the
@@ -49,9 +57,24 @@ from `arm_length` lengthens, and every size of the range follows.
 - **Accepted ranges** are generous for adults (neck 25–65 cm, arm length
   40–85 cm…; the command's error gives the range).
 - **The avatar follows** typed values of `neck`, `shoulder_width`,
-  `arm_length`, `upper_arm`, `back_waist_length`, `hip_height`,
-  `inside_leg` and `thigh` (the body model's targets for them, fitted
-  after the four). For the others, and where a target runs out, the body
+  `arm_length`, `upper_arm`, `underbust`, `back_waist_length`,
+  `hip_height`, `inside_leg` and `thigh` (the body model's targets for
+  them, fitted after the four). The underbust is followed by the size of
+  the breasts (MakeHuman's cup targets, adult feminine body only): they
+  grow until the bust exceeds the underbust as asked, then the bust is
+  fitted again to its value, which narrows the chest under them. The
+  chest does not narrow below the waist: a body of 90/73/98 reaches a
+  cup D at most. Past 1.5 times its larger cup target the breasts would
+  reach into the arms, and it stops there. A man's or a child's body
+  keeps its chest.
+- **Where the underbust is taped**: going down from the bust apex, the
+  girth drops fast under the breast, then slowly down to the waist; the
+  underbust is taken where it first drops less than half as fast as at
+  its fastest (interpolated between sections 0.25 % of the height apart,
+  within 6 % of it). The bust, taken at the apex, takes the section just
+  below when it drops by 15 % and narrows below 0.66 of its width (a
+  baby's arms leave it, 0.61); under large breasts it drops as much but
+  stays wider (0.72 at twice the larger cup target). For the others, and where a target runs out, the body
   keeps its own: `avatar.get` gives what it reaches, and the app shows
   the gap. An imported body (spec 27) does not change.
 - **Formulas** (spec 20) name them like the four: `neck / 2 + 1 cm`.
@@ -76,7 +99,13 @@ from `arm_length` lengthens, and every size of the range follows.
 
 ## UX
 - The Body panel (the avatar button) keeps the preset and the four
-  measurements at the top. Below, "More measurements" in three groups:
+  measurements at the top. For an adult feminine body, **Cup** beside
+  them: AA to G (EN 13402 letters, 2 cm apart: A is a bust 13 cm over
+  the underbust, B 15…), showing the body's own cup until one is chosen,
+  with the bust's excess over the underbust under it. A cup chosen is
+  applied with the four, one undo step: the underbust typed as the bust
+  less the cup's excess. **Apply** closes the panel once the body is
+  fitted; choosing a preset applies it and leaves the panel open. Below, "More measurements" in three groups:
   Torso, Arms, Legs. Each row: the name, a small figure of the body with
   the tape drawn where it goes, the value (in grey and marked
   "estimated" until typed), and a reset button once typed.
@@ -87,8 +116,10 @@ from `arm_length` lengthens, and every size of the range follows.
 
 ## Acceptance criteria
 - A new project from a preset asks for nothing more; `avatar.get` lists
-  the fifteen, all estimated, each within 2.5 cm of what the avatar
-  measures.
+  the sixteen, all estimated, each within 2.5 cm of what the avatar
+  measures (3.5 for a man's or a child's underbust).
+- On the women's M, a cup two letters up (an underbust 4 cm less) is
+  reached within 1 cm, the bust staying within 1 cm.
 - Typing `arm_length` 5 cm over its estimate lengthens the avatar's arms
   by 5 cm (±1); `neck` and `inside_leg` alike; the four stay.
 - A shirt template drafted afterwards has a sleeve `arm_length - 2 cm`
@@ -97,4 +128,5 @@ from `arm_length` lengthens, and every size of the range follows.
 - `neck / 2 + 1 cm` computes from the typed neck; graded 36–44, each
   size's value moves with its estimate.
 - Files of schema v19 open (migration, a variable named `neck` renamed
-  `my_neck`); v20 golden files load.
+  `my_neck`); v20 golden files load. Files of v33 open with a variable
+  named `underbust` renamed `my_underbust`.

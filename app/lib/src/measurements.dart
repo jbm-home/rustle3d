@@ -25,6 +25,7 @@ String _groupLabel(L l, String group) => switch (group) {
   'neck' => (l.measNeck, l.measNeckHint),
   'shoulder_width' => (l.measShoulderWidth, l.measShoulderWidthHint),
   'shoulder_length' => (l.measShoulderLength, l.measShoulderLengthHint),
+  'underbust' => (l.measUnderbust, l.measUnderbustHint),
   'back_waist_length' => (l.measBackWaistLength, l.measBackWaistLengthHint),
   'front_waist_length' => (l.measFrontWaistLength, l.measFrontWaistLengthHint),
   'waist_height' => (l.measWaistHeight, l.measWaistHeightHint),
@@ -362,6 +363,8 @@ class _TapeFigure extends CustomPainter {
         path([_shoulderL, _shoulderR]);
       case 'shoulder_length':
         path([const Offset(0.44, 0.19), _shoulderL]);
+      case 'underbust':
+        around(const Offset(0.5, 0.32), 0.15);
       case 'back_waist_length':
         path([const Offset(0.5, 0.18), const Offset(0.5, _waistY)]);
       case 'front_waist_length':

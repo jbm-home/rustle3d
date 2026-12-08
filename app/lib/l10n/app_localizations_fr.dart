@@ -482,6 +482,12 @@ class LFr extends L {
   String get measShoulderLengthHint => 'Du côté du cou à la pointe de l’épaule';
 
   @override
+  String get measUnderbust => 'Tour sous-poitrine';
+
+  @override
+  String get measUnderbustHint => 'Autour du buste, juste sous les seins';
+
+  @override
   String get measBackWaistLength => 'Longueur taille dos';
 
   @override
@@ -562,6 +568,14 @@ class LFr extends L {
   @override
   String measAvatarReaches(String value) {
     return 'L’avatar mesure $value : son corps ne peut pas aller plus loin.';
+  }
+
+  @override
+  String get bodyCup => 'Bonnet';
+
+  @override
+  String bodyCupHint(String length) {
+    return 'Poitrine − sous-poitrine : $length';
   }
 
   @override

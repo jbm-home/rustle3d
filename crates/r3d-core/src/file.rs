@@ -20,7 +20,7 @@ use crate::model::Project;
 /// Identifies a Rustle3D project file.
 pub const FORMAT: &str = "rustle3d.project";
 /// Version written by this build.
-pub const SCHEMA_VERSION: u32 = 33;
+pub const SCHEMA_VERSION: u32 = 34;
 
 type Migration = fn(Value) -> Result<Value, FileError>;
 
@@ -58,6 +58,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v30_to_v31,
     migrate_v31_to_v32,
     migrate_v32_to_v33,
+    migrate_v33_to_v34,
 ];
 
 fn object<'a>(
@@ -67,6 +68,12 @@ fn object<'a>(
     value.as_object_mut().ok_or_else(|| FileError::Json {
         detail: format!("{what} is not an object"),
     })
+}
+
+/// v34 adds the underbust to the body's measurements (spec 29), and so a
+/// new name in formulas: a variable named `underbust` is renamed.
+fn migrate_v33_to_v34(project: Value) -> Result<Value, FileError> {
+    rename_measure_variables(project)
 }
 
 /// v33 adds a garment's measured fabric (`measured`, absent: its
@@ -151,10 +158,15 @@ fn migrate_v20_to_v21(project: Value) -> Result<Value, FileError> {
 
 /// v20 adds the avatar's other measurements (`measures`, absent: all
 /// estimated) and with them new names in formulas (`neck`, `arm_length`…,
-/// spec 29): a variable that had one of these names is renamed `my_<name>`
+/// spec 29).
+fn migrate_v19_to_v20(project: Value) -> Result<Value, FileError> {
+    rename_measure_variables(project)
+}
+
+/// A variable named like a body measurement is renamed `my_<name>`
 /// (`my_my_<name>`… if that is taken too), and every formula naming it
 /// follows.
-fn migrate_v19_to_v20(mut project: Value) -> Result<Value, FileError> {
+fn rename_measure_variables(mut project: Value) -> Result<Value, FileError> {
     let p = object(&mut project, "project")?;
     let Some(Value::Object(vars)) = p.get("variables") else {
         return Ok(project);
@@ -563,6 +575,16 @@ mod tests {
             p["constraints"]["constraint:1"]["formula"],
             "my_my_neck/2 - 5 mm"
         );
+    }
+
+    #[test]
+    fn v34_renames_a_variable_named_underbust() {
+        let v33 = serde_json::json!({
+            "variables": { "underbust": "75 cm", "band": "underbust + 2 cm" },
+        });
+        let p = &migrate_v33_to_v34(v33).unwrap();
+        assert_eq!(p["variables"]["my_underbust"], "75 cm");
+        assert_eq!(p["variables"]["band"], "my_underbust + 2 cm");
     }
 
     #[test]

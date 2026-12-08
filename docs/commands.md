@@ -175,7 +175,7 @@ Set the avatar's body. The measurements go inside `body`, not at the top level: 
 
 ### `avatar.set_measures`
 
-Set the avatar's other measurements in cm by name: neck, shoulder_width, shoulder_length, back_waist_length, front_waist_length, waist_height, hip_height, crotch_depth (torso); arm_length, upper_arm, wrist (arms); inside_leg, thigh, knee, ankle (legs). Null goes back to the estimate from height, bust, waist and hips. The 3D body follows the ones it can (avatar.get says which and what it reaches); formulas and templates use them all, each size of a range graded like its estimate.
+Set the avatar's other measurements in cm by name: neck, shoulder_width, shoulder_length, underbust, back_waist_length, front_waist_length, waist_height, hip_height, crotch_depth (torso); arm_length, upper_arm, wrist (arms); inside_leg, thigh, knee, ankle (legs). Null goes back to the estimate from height, bust, waist and hips. The 3D body follows the ones it can (avatar.get says which and what it reaches; an adult feminine body follows the underbust with the size of its breasts, the cup being the bust minus the underbust); formulas and templates use them all, each size of a range graded like its estimate.
 
 <details><summary>Parameters (JSON schema)</summary>
 

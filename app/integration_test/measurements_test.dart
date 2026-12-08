@@ -1,6 +1,6 @@
 // Body measurements (spec 29): the Body panel lists the other
 // measurements, estimated; one typed is kept and the avatar follows it;
-// the reset button brings the estimate back.
+// the reset button brings the estimate back; a cup types the underbust.
 
 import 'dart:convert';
 import 'dart:io';
@@ -48,12 +48,12 @@ void main() {
     }
 
     Map<String, dynamic> neck() {
-      final got =
-          jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'))
-              as Map<String, dynamic>;
-      return (got['measures'] as List)
-          .cast<Map<String, dynamic>>()
-          .firstWhere((m) => m['name'] == 'neck');
+      final got = jsonDecode(
+        engine.run(stepJson: '{"type": "avatar.get"}'),
+      ) as Map<String, dynamic>;
+      return (got['measures'] as List).cast<Map<String, dynamic>>().firstWhere(
+        (m) => m['name'] == 'neck',
+      );
     }
 
     for (var i = 0; i < 600; i++) {
@@ -87,5 +87,35 @@ void main() {
     await idle();
     expect(neck()['estimated'], isTrue);
     expect(find.byKey(const Key('reset_neck')), findsNothing);
+
+    // A cup chosen types the underbust under the bust when applied, and
+    // Apply closes the panel.
+    final cup = find.byWidgetPredicate(
+      (w) =>
+          w.key is ValueKey<String> &&
+          (w.key! as ValueKey<String>).value.startsWith('bodyCup_'),
+    );
+    await tester.ensureVisible(cup);
+    await frames();
+    await tester.tap(cup);
+    await frames();
+    await tester.tap(find.text('C').last);
+    await frames();
+    // Apply is at the panel's bottom, under the other measurements.
+    final apply = find.widgetWithText(FilledButton, 'Apply');
+    await tester.ensureVisible(apply);
+    await frames();
+    await tester.tap(apply);
+    await idle();
+    expect(find.byKey(const Key('moreMeasurements')), findsNothing);
+    final got = jsonDecode(
+      engine.run(stepJson: '{"type": "avatar.get"}'),
+    ) as Map<String, dynamic>;
+    final under = (got['measures'] as List)
+        .cast<Map<String, dynamic>>()
+        .firstWhere((m) => m['name'] == 'underbust');
+    final bust = (got['body']['bust_cm'] as num).toDouble();
+    expect(under['estimated'], isFalse);
+    expect((under['cm'] as num).toDouble(), closeTo(bust - 17, 0.01));
   });
 }

@@ -480,6 +480,12 @@ class LEn extends L {
       'From the side of the neck to the shoulder tip';
 
   @override
+  String get measUnderbust => 'Underbust';
+
+  @override
+  String get measUnderbustHint => 'Around the chest just under the breasts';
+
+  @override
   String get measBackWaistLength => 'Back waist length';
 
   @override
@@ -561,6 +567,14 @@ class LEn extends L {
   @override
   String measAvatarReaches(String value) {
     return 'The avatar measures $value: its body cannot go further.';
+  }
+
+  @override
+  String get bodyCup => 'Cup';
+
+  @override
+  String bodyCupHint(String length) {
+    return 'Bust − underbust: $length';
   }
 
   @override

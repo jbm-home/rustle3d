@@ -12,7 +12,7 @@ use glam::Vec3;
 use r3d_core::{Body, Measure, Measures};
 
 use crate::measure::{Measurements, measure};
-use crate::model::{BodyModel, BodyShape, FOLLOWED, MAX_EXTRAPOLATION, Shaped};
+use crate::model::{BodyModel, BodyShape, FOLLOWED, MAX_EXTRAPOLATION, Shaped, follow_range};
 
 /// A fitted body.
 #[derive(Debug, Clone, PartialEq)]
@@ -130,7 +130,7 @@ pub fn fit_typed(model: &BodyModel, spec: &Body, typed: &Measures) -> Fit {
     for _ in 0..ROUNDS {
         for &(i, m, want) in &goals {
             if let Some(slot) = followed.get_mut(i) {
-                *slot = follow(model, &f, i, m, want);
+                *slot = follow(model, &f, i, m, want, spec);
             }
         }
         f = fit_with(model, spec, followed);
@@ -139,9 +139,19 @@ pub fn fit_typed(model: &BodyModel, spec: &Body, typed: &Measures) -> Fit {
 }
 
 /// The weight of followed target `i` that gives `m` the value `want`
-/// (cm), the rest of `f` as it is; the best found if none does.
-fn follow(model: &BodyModel, f: &Fit, i: usize, m: Measure, want: f32) -> f32 {
+/// (cm), the rest of `f` as it is; the best found if none does. The
+/// underbust is followed by the cup, which grows the bust more than it
+/// narrows the chest under it: the difference between them (what the cup
+/// is) is followed, the bust being fitted again afterwards to `spec`'s.
+fn follow(model: &BodyModel, f: &Fit, i: usize, m: Measure, want: f32, spec: &Body) -> f32 {
     let height = f.achieved.height_cm / 100.0;
+    let (min, max) = follow_range(i);
+    let cup = m == Measure::Underbust;
+    let want = if cup {
+        spec.bust_cm as f32 - want
+    } else {
+        want
+    };
     let at = |u: f32| {
         let mut shape = f.shape;
         if let Some(slot) = shape.followed.get_mut(i) {
@@ -153,7 +163,12 @@ fn follow(model: &BodyModel, f: &Fit, i: usize, m: Measure, want: f32) -> f32 {
         for p in shaped.positions.iter_mut().chain(&mut shaped.joints) {
             *p *= k;
         }
-        crate::tape::take(model, &shaped, m)
+        let v = crate::tape::take(model, &shaped, m)?;
+        if cup {
+            Some(measure(&shaped.positions, model.triangles(), model.landmarks()).bust_cm - v)
+        } else {
+            Some(v)
+        }
     };
     let mut u0 = f.shape.followed.get(i).copied().unwrap_or_default();
     let Some(mut v0) = at(u0) else {
@@ -161,7 +176,7 @@ fn follow(model: &BodyModel, f: &Fit, i: usize, m: Measure, want: f32) -> f32 {
     };
     let mut best = (u0, (v0 - want).abs());
     let step = if v0 < want { FIRST_STEP } else { -FIRST_STEP };
-    let mut u1 = (u0 + step).clamp(-1.0, MAX_EXTRAPOLATION);
+    let mut u1 = (u0 + step).clamp(min, max);
     for _ in 0..SECANT_STEPS {
         if best.1 < FOLLOW_TOLERANCE_CM || u1 == u0 {
             break;
@@ -175,7 +190,7 @@ fn follow(model: &BodyModel, f: &Fit, i: usize, m: Measure, want: f32) -> f32 {
         if (v1 - v0).abs() < 1e-4 {
             break;
         }
-        let u2 = (u1 - (v1 - want) * (u1 - u0) / (v1 - v0)).clamp(-1.0, MAX_EXTRAPOLATION);
+        let u2 = (u1 - (v1 - want) * (u1 - u0) / (v1 - v0)).clamp(min, max);
         (u0, v0, u1) = (u1, v1, u2);
     }
     best.0

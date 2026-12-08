@@ -7,7 +7,7 @@ use glam::Vec3;
 use r3d_core::Measure;
 use r3d_geom::{DVec2, polygon};
 
-use crate::measure::{girth_at, heights};
+use crate::measure::{fold_height, girth_at, heights};
 use crate::model::{BodyModel, Shaped};
 use crate::skeleton::Skeleton;
 
@@ -256,6 +256,12 @@ impl Taping<'_> {
                 let (_, elbow) = self.bone("upper_arm_l")?;
                 let (_, wrist) = self.bone("forearm_l")?;
                 self.shoulder_tip()?.distance(elbow) + elbow.distance(wrist)
+            }
+            Measure::Underbust => {
+                let apex = self.p.get(self.model.landmarks().bust[0] as usize)?;
+                let height = self.p.iter().map(|p| p.y).fold(0.0, f32::max);
+                let fold = fold_height(self.p, self.t, apex.y, height);
+                girth_at(self.p, self.t, fold, 0.0)? / 100.0
             }
             Measure::UpperArm => limb("upper_arm_l", (0.3, 0.8), true)?,
             Measure::Wrist => limb("forearm_l", (0.88, 0.95), false)?,

@@ -30,19 +30,43 @@ impl Girth {
     }
 }
 
+/// The targets of the breasts' size (cup), `-decr` and `-incr`: they act
+/// on the adult feminine body only (weighted by its femininity).
+pub const CUP: &str = "breast-cup";
+/// How far the cup target is pushed: past 1.5 the breasts of a body
+/// fitted to its bust reach into the arms (in the A pose).
+pub const CUP_MAX: f32 = 1.5;
+
 /// The measurements besides the four that the body model can follow
-/// (spec 29), each with the stems of the targets that change it (both
-/// moved together: an arm is lengthened above and below the elbow).
-pub const FOLLOWED: [(Measure, &[&str]); 8] = [
-    (Measure::Neck, &["neck-circ"]),
-    (Measure::ShoulderWidth, &["shoulder-dist"]),
-    (Measure::ArmLength, &["upperarm-length", "lowerarm-length"]),
-    (Measure::UpperArm, &["upperarm-circ"]),
-    (Measure::BackWaistLength, &["napetowaist-dist"]),
-    (Measure::HipHeight, &["waisttohip-dist"]),
-    (Measure::InsideLeg, &["upperleg-height", "lowerleg-height"]),
-    (Measure::Thigh, &["thigh-circ"]),
+/// (spec 29), each with the stems of the targets that change it, `-decr`
+/// and `-incr` (both moved together: an arm is lengthened above and below
+/// the elbow). The underbust is followed by the cup: the breasts grow
+/// while the bust is fitted again, which narrows the chest under them.
+pub const FOLLOWED: [(Measure, &[&str]); 9] = [
+    (Measure::Neck, &["measure-neck-circ"]),
+    (Measure::ShoulderWidth, &["measure-shoulder-dist"]),
+    (
+        Measure::ArmLength,
+        &["measure-upperarm-length", "measure-lowerarm-length"],
+    ),
+    (Measure::UpperArm, &["measure-upperarm-circ"]),
+    (Measure::Underbust, &[CUP]),
+    (Measure::BackWaistLength, &["measure-napetowaist-dist"]),
+    (Measure::HipHeight, &["measure-waisttohip-dist"]),
+    (
+        Measure::InsideLeg,
+        &["measure-upperleg-height", "measure-lowerleg-height"],
+    ),
+    (Measure::Thigh, &["measure-thigh-circ"]),
 ];
+
+/// The range of the weight of [`FOLLOWED`]'s target `i`.
+pub fn follow_range(i: usize) -> (f32, f32) {
+    match FOLLOWED.get(i) {
+        Some((_, stems)) if stems.contains(&CUP) => (-1.0, CUP_MAX),
+        _ => (-1.0, MAX_EXTRAPOLATION),
+    }
+}
 
 /// Shape parameters. All are dimensionless; `0` is the neutral base body.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -135,6 +159,11 @@ impl BodyModel {
         for g in Girth::ALL {
             for dir in ["decr", "incr"] {
                 required.push(format!("measure-{}-{dir}", g.target_stem()));
+            }
+        }
+        for stem in FOLLOWED.iter().flat_map(|(_, stems)| stems.iter()) {
+            for dir in ["decr", "incr"] {
+                required.push(format!("{stem}-{dir}"));
             }
         }
         if let Some(missing) = required.iter().find(|n| pack.target(n).is_none()) {
@@ -250,13 +279,20 @@ impl BodyModel {
             );
             list.extend(pick(pair, value, 1.0));
         }
-        for ((_, stems), value) in FOLLOWED.iter().zip(shape.followed) {
+        // The adult feminine part of the body.
+        let feminine_adult = (1.0 - m)
+            * age_mix(shape.age_years)
+                .iter()
+                .filter(|(age, _)| age.is_empty())
+                .map(|(_, w)| w)
+                .sum::<f32>();
+        for (i, ((_, stems), value)) in FOLLOWED.iter().zip(shape.followed).enumerate() {
+            let (min, max) = follow_range(i);
+            let value = value.clamp(min, max);
             for stem in *stems {
-                let pair = self.signed(
-                    &format!("measure-{stem}-decr"),
-                    &format!("measure-{stem}-incr"),
-                );
-                list.extend(pick(pair, value, 1.0));
+                let pair = self.signed(&format!("{stem}-decr"), &format!("{stem}-incr"));
+                let scale = if *stem == CUP { feminine_adult } else { 1.0 };
+                list.extend(pick(pair, value, scale));
             }
         }
         list.retain(|(_, w)| *w != 0.0);

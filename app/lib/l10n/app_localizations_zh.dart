@@ -462,6 +462,12 @@ class LZh extends L {
   String get measShoulderLengthHint => '从颈侧点到肩端点';
 
   @override
+  String get measUnderbust => '下胸围';
+
+  @override
+  String get measUnderbustHint => '紧贴乳房下方绕胸一周';
+
+  @override
   String get measBackWaistLength => '背长';
 
   @override
@@ -536,6 +542,14 @@ class LZh extends L {
   @override
   String measAvatarReaches(String value) {
     return '虚拟人体此处为 $value：无法再调整。';
+  }
+
+  @override
+  String get bodyCup => '罩杯';
+
+  @override
+  String bodyCupHint(String length) {
+    return '胸围 − 下胸围：$length';
   }
 
   @override

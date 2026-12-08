@@ -288,6 +288,8 @@
   "measShoulderWidthHint": "Straight across the back, shoulder tip to shoulder tip",
   "measShoulderLength": "Shoulder length",
   "measShoulderLengthHint": "From the side of the neck to the shoulder tip",
+  "measUnderbust": "Underbust",
+  "measUnderbustHint": "Around the chest just under the breasts",
   "measBackWaistLength": "Back waist length",
   "measBackWaistLengthHint": "From the nape down the spine to the waist",
   "measFrontWaistLength": "Front waist length",
@@ -316,6 +318,15 @@
   "@measAvatarReaches": {
     "placeholders": {
       "value": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyCup": "Cup",
+  "bodyCupHint": "Bust − underbust: {length}",
+  "@bodyCupHint": {
+    "placeholders": {
+      "length": {
         "type": "String"
       }
     }

@@ -481,6 +481,12 @@ class LIt extends L {
       'Dal lato del collo alla punta della spalla';
 
   @override
+  String get measUnderbust => 'Sottoseno';
+
+  @override
+  String get measUnderbustHint => 'Intorno al torace, appena sotto il seno';
+
+  @override
   String get measBackWaistLength => 'Lunghezza vita dietro';
 
   @override
@@ -562,6 +568,14 @@ class LIt extends L {
   @override
   String measAvatarReaches(String value) {
     return 'L’avatar misura $value: il suo corpo non può andare oltre.';
+  }
+
+  @override
+  String get bodyCup => 'Coppa';
+
+  @override
+  String bodyCupHint(String length) {
+    return 'Seno − sottoseno: $length';
   }
 
   @override

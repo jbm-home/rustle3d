@@ -11,8 +11,11 @@
 //! bust, waist or hips alone differ). The coefficients were fitted (least squares) to
 //! what the built-in body model measures (`r3d_avatar::tape`) on 96
 //! bodies: the women's and men's size charts at three heights, the
-//! presets, and bodies whose waist, hips or bust alone differ. An
-//! estimate is thus what the avatar measures (within 2.5 cm; a test in
+//! presets, and bodies whose waist, hips or bust alone differ; the
+//! underbust's later on 288 (the presets at three heights or with their
+//! bust, waist or hips alone 6 cm apart, the children's sizes 3 cm
+//! apart). An estimate is thus what the avatar measures (within 2.5 cm;
+//! 3.5 for the underbust of a flat chest, a man's or a child's; a test in
 //! `r3d-avatar` keeps them so).
 
 use std::collections::BTreeMap;
@@ -34,6 +37,8 @@ pub enum Measure {
     ShoulderWidth,
     /// From the side of the neck to the shoulder tip.
     ShoulderLength,
+    /// Around the chest just under the breasts: with the bust, the cup.
+    Underbust,
     /// From the shoulder tip over the elbow to the wrist bone.
     ArmLength,
     /// Around the upper arm at its fullest.
@@ -76,10 +81,11 @@ type Coefficients = [f64; 5];
 type ChildCoefficients = [f64; 6];
 
 impl Measure {
-    pub const ALL: [Measure; 15] = [
+    pub const ALL: [Measure; 16] = [
         Measure::Neck,
         Measure::ShoulderWidth,
         Measure::ShoulderLength,
+        Measure::Underbust,
         Measure::BackWaistLength,
         Measure::FrontWaistLength,
         Measure::WaistHeight,
@@ -108,6 +114,7 @@ impl Measure {
             Measure::Neck => "neck",
             Measure::ShoulderWidth => "shoulder_width",
             Measure::ShoulderLength => "shoulder_length",
+            Measure::Underbust => "underbust",
             Measure::ArmLength => "arm_length",
             Measure::UpperArm => "upper_arm",
             Measure::Wrist => "wrist",
@@ -144,6 +151,7 @@ impl Measure {
             Measure::Neck => (18.0, 65.0),
             Measure::ShoulderWidth => (12.0, 60.0),
             Measure::ShoulderLength => (3.0, 22.0),
+            Measure::Underbust => (30.0, 160.0),
             Measure::ArmLength => (15.0, 85.0),
             Measure::UpperArm => (10.0, 60.0),
             Measure::Wrist => (6.0, 25.0),
@@ -173,6 +181,10 @@ impl Measure {
             Measure::ShoulderLength => [
                 [4.2306, 0.0560, -0.0083, -0.0042, -0.0001],
                 [7.8096, 0.0527, -0.0010, -0.0165, -0.0063],
+            ],
+            Measure::Underbust => [
+                [-4.3206, 0.0127, 0.7229, 0.2975, -0.0558],
+                [4.2335, 0.0039, 0.3993, 0.8019, -0.2052],
             ],
             Measure::BackWaistLength => [
                 [-2.4096, 0.1809, 0.1337, -0.0588, 0.0015],
@@ -240,6 +252,10 @@ impl Measure {
             Measure::ShoulderLength => [
                 [-0.6764, 0.0671, 0.0021, 0.0053, 0.0112, -0.1257],
                 [2.6992, 0.0627, -0.0361, 0.0030, -0.0230, 0.3613],
+            ],
+            Measure::Underbust => [
+                [11.3820, -0.0154, 0.4651, 0.5763, -0.2178, 0.3774],
+                [-10.1431, 0.0794, 0.5009, 0.6415, -0.0472, -0.6359],
             ],
             Measure::BackWaistLength => [
                 [0.8258, 0.1011, 0.3105, -0.1089, -0.0425, 0.1146],

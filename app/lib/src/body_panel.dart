@@ -26,6 +26,24 @@ const _ranges = {
 /// A child's age accepted by `avatar.set` (years).
 const _ages = (0.0, 18.0);
 
+/// Cups by the bust's excess over the underbust (cm) at their middle, 2 cm
+/// apart (EN 13402 letters).
+const _cups = {
+  'AA': 11.0,
+  'A': 13.0,
+  'B': 15.0,
+  'C': 17.0,
+  'D': 19.0,
+  'E': 21.0,
+  'F': 23.0,
+  'G': 25.0,
+};
+
+/// The cup nearest the bust's excess over the underbust `cm`.
+String _cupOf(double cm) => _cups.entries
+    .reduce((a, b) => (a.value - cm).abs() <= (b.value - cm).abs() ? a : b)
+    .key;
+
 String _label(L l, String key) => switch (key) {
   'height_cm' => l.measHeight,
   'bust_cm' => l.measBust,
@@ -84,6 +102,9 @@ class _BodyPanelState extends State<_BodyPanel> {
   final _age = TextEditingController();
   Map<String, dynamic>? _achieved;
   List<Map<String, dynamic>> _measures = const [];
+
+  /// The cup chosen, applied with the measurements; null: as it is.
+  String? _cup;
   String? _error;
   bool _naming = false;
   final _name = TextEditingController();
@@ -229,25 +250,55 @@ class _BodyPanelState extends State<_BodyPanel> {
     return body;
   }
 
+  /// The bust in its field (cm), null while it is not a number.
+  double? get _bust =>
+      _exact['bust_cm'] ?? cmOf(context.region, _fields['bust_cm']!.text);
+
+  /// A cup for an adult feminine body only.
+  bool get _hasCup => !_child && _masculinity < 0.5;
+
+  /// The bust's excess over the underbust (cm): the chosen cup's, else
+  /// the body's.
+  double? _cupExcess() {
+    if (_cups[_cup] case final excess?) return excess;
+    final under = _measures.where((m) => m['name'] == 'underbust').firstOrNull;
+    final bust = _bust;
+    if (under == null || bust == null) return null;
+    return bust - (under['cm'] as num).toDouble();
+  }
+
   /// Fitting the body to new measurements takes seconds: off the UI
-  /// thread, with a card saying so.
-  Future<void> _apply() async {
+  /// thread, with a card saying so. A chosen cup types the underbust
+  /// under the bust, in the same undo step. With [close], the panel
+  /// closes once the body is fitted.
+  Future<void> _apply({bool close = false}) async {
     final body = _readBody();
     if (body == null) return;
     final engine = widget.engine;
+    final set = {'type': 'avatar.set', 'body': body, 'preset': ?_preset};
+    final cup = _hasCup ? _cups[_cup] : null;
+    final step = cup == null
+        ? set
+        : {
+            'type': 'batch',
+            'label': 'avatar.set',
+            'commands': [
+              set,
+              {
+                'type': 'avatar.set_measures',
+                'measures': {
+                  'underbust': (body['bust_cm']! as num).toDouble() - cup,
+                },
+              },
+            ],
+          };
     try {
       final got = await runBusy(
         context,
         engine,
         context.l.busyBodyTitle,
         () async {
-          await engine.runLong(
-            stepJson: jsonEncode({
-              'type': 'avatar.set',
-              'body': body,
-              'preset': ?_preset,
-            }),
-          );
+          await engine.runLong(stepJson: jsonEncode(step));
           return jsonDecode(
             await engine.runLong(stepJson: '{"type":"avatar.get"}'),
           );
@@ -256,9 +307,11 @@ class _BodyPanelState extends State<_BodyPanel> {
       if (!mounted) return;
       setState(() {
         _error = null;
+        _cup = null;
         _show(got as Map<String, dynamic>);
       });
       widget.onChanged();
+      if (close && mounted) Navigator.pop(context);
     } on ApiError catch (e) {
       if (mounted) setState(() => _error = context.error(e));
     }
@@ -269,6 +322,7 @@ class _BodyPanelState extends State<_BodyPanel> {
     if (preset == null) return;
     setState(() {
       _preset = name;
+      _cup = null;
       _setBody(preset['body'] as Map<String, dynamic>);
     });
     _apply();
@@ -320,6 +374,37 @@ class _BodyPanelState extends State<_BodyPanel> {
       body['age_years'] = age;
     }
     return nearestSizeText(context, body);
+  }
+
+  /// The cup, by its letter; under it, the bust's excess over the
+  /// underbust it makes.
+  Widget _cupField(L l) {
+    final excess = _cupExcess();
+    final shown = _cup ?? (excess == null ? null : _cupOf(excess));
+    final region = context.region;
+    return SizedBox(
+      width: 224,
+      child: DropdownButtonFormField<String>(
+        // A new field when the cup shown changes (fitted, another preset).
+        key: Key('bodyCup_$shown'),
+        initialValue: shown,
+        decoration: InputDecoration(
+          labelText: l.bodyCup,
+          helperText: excess == null
+              ? null
+              : l.bodyCupHint('${cmText(region, excess)} ${region.cmUnit(l)}'),
+          border: const OutlineInputBorder(),
+        ),
+        items: [
+          for (final c in _cups.keys)
+            DropdownMenuItem(value: c, child: Text(c)),
+        ],
+        onChanged: (c) => setState(() {
+          _cup = c;
+          _preset = null;
+        }),
+      ),
+    );
   }
 
   bool get _isCustom =>
@@ -475,6 +560,7 @@ class _BodyPanelState extends State<_BodyPanel> {
                     ),
                   ),
                 ),
+              if (_hasCup) _cupField(l),
               const UnitsButton(),
             ],
           ),
@@ -533,7 +619,10 @@ class _BodyPanelState extends State<_BodyPanel> {
                     label: Text(l.deletePreset),
                   ),
                 const Spacer(),
-                FilledButton(onPressed: _apply, child: Text(l.apply)),
+                FilledButton(
+                  onPressed: () => _apply(close: true),
+                  child: Text(l.apply),
+                ),
               ],
             ),
         ],
