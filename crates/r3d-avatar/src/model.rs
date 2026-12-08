@@ -36,6 +36,12 @@ pub const CUP: &str = "breast-cup";
 /// How far the cup target is pushed: past 1.5 the breasts of a body
 /// fitted to its bust reach into the arms (in the A pose).
 pub const CUP_MAX: f32 = 1.5;
+/// The cup target's weight on every adult feminine body (not a child's,
+/// even nearly grown: its chart has no cup): size charts are drawn for a
+/// cup B (the bust about 15 cm over the underbust), which it
+/// gives the women's S to XL (the XS 14 cm); without it the body model's
+/// breasts make a cup AA (11 cm).
+pub const CUP_BASE: f32 = 0.45;
 
 /// The measurements besides the four that the body model can follow
 /// (spec 29), each with the stems of the targets that change it, `-decr`
@@ -60,11 +66,20 @@ pub const FOLLOWED: [(Measure, &[&str]); 9] = [
     (Measure::Thigh, &["measure-thigh-circ"]),
 ];
 
-/// The range of the weight of [`FOLLOWED`]'s target `i`.
+/// Whether [`FOLLOWED`]'s target `i` is the cup's.
+fn is_cup(i: usize) -> bool {
+    FOLLOWED
+        .get(i)
+        .is_some_and(|(_, stems)| stems.contains(&CUP))
+}
+
+/// The range of the weight of [`FOLLOWED`]'s target `i`, its value in
+/// [`BodyShape::followed`] (the cup's is added to [`CUP_BASE`]).
 pub fn follow_range(i: usize) -> (f32, f32) {
-    match FOLLOWED.get(i) {
-        Some((_, stems)) if stems.contains(&CUP) => (-1.0, CUP_MAX),
-        _ => (-1.0, MAX_EXTRAPOLATION),
+    if is_cup(i) {
+        (-1.0 - CUP_BASE, CUP_MAX - CUP_BASE)
+    } else {
+        (-1.0, MAX_EXTRAPOLATION)
     }
 }
 
@@ -81,7 +96,7 @@ pub struct BodyShape {
     /// [`Girth::ALL`] order.
     pub girths: [f32; 3],
     /// Adjustments of the measurements of [`FOLLOWED`], in its order,
-    /// -1..1 (up to [`MAX_EXTRAPOLATION`]).
+    /// within [`follow_range`].
     pub followed: [f32; FOLLOWED.len()],
     /// A child's age in years ([`AGES`]); `None` is an adult.
     pub age_years: Option<f32>,
@@ -288,7 +303,12 @@ impl BodyModel {
                 .sum::<f32>();
         for (i, ((_, stems), value)) in FOLLOWED.iter().zip(shape.followed).enumerate() {
             let (min, max) = follow_range(i);
-            let value = value.clamp(min, max);
+            let base = if is_cup(i) && shape.age_years.is_none() {
+                CUP_BASE
+            } else {
+                0.0
+            };
+            let value = value.clamp(min, max) + base;
             for stem in *stems {
                 let pair = self.signed(&format!("{stem}-decr"), &format!("{stem}-incr"));
                 let scale = if *stem == CUP { feminine_adult } else { 1.0 };

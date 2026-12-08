@@ -12,11 +12,11 @@
 //! what the built-in body model measures (`r3d_avatar::tape`) on 96
 //! bodies: the women's and men's size charts at three heights, the
 //! presets, and bodies whose waist, hips or bust alone differ; the
-//! underbust's later on 288 (the presets at three heights or with their
-//! bust, waist or hips alone 6 cm apart, the children's sizes 3 cm
-//! apart). An estimate is thus what the avatar measures (within 2.5 cm;
-//! 3.5 for the underbust of a flat chest, a man's or a child's; a test in
-//! `r3d-avatar` keeps them so).
+//! woman's underbust later on 45 (the women's presets at three heights or
+//! with their bust, waist or hips alone 6 cm apart; a man's or a child's
+//! chest is flat, its underbust its bust), and her front waist length
+//! again on them once her body had a cup B. An estimate is thus what the
+//! avatar measures (within 2.5 cm; a test in `r3d-avatar` keeps them so).
 
 use std::collections::BTreeMap;
 
@@ -182,16 +182,17 @@ impl Measure {
                 [4.2306, 0.0560, -0.0083, -0.0042, -0.0001],
                 [7.8096, 0.0527, -0.0010, -0.0165, -0.0063],
             ],
+            // A man's chest is flat: his underbust is his chest.
             Measure::Underbust => [
-                [-4.3206, 0.0127, 0.7229, 0.2975, -0.0558],
-                [4.2335, 0.0039, 0.3993, 0.8019, -0.2052],
+                [-6.3629, 0.0364, 0.5271, 0.4477, -0.0493],
+                [0.0, 0.0, 1.0, 0.0, 0.0],
             ],
             Measure::BackWaistLength => [
                 [-2.4096, 0.1809, 0.1337, -0.0588, 0.0015],
                 [22.6430, 0.1691, 0.1956, -0.4050, 0.0501],
             ],
             Measure::FrontWaistLength => [
-                [3.7097, 0.1826, 0.0715, -0.0252, 0.0191],
+                [6.0657, 0.1721, 0.1332, -0.0784, 0.0062],
                 [22.9093, 0.1905, 0.1440, -0.3310, 0.0180],
             ],
             Measure::WaistHeight => [
@@ -253,9 +254,10 @@ impl Measure {
                 [-0.6764, 0.0671, 0.0021, 0.0053, 0.0112, -0.1257],
                 [2.6992, 0.0627, -0.0361, 0.0030, -0.0230, 0.3613],
             ],
+            // A child's chest is flat (its chart has no cup).
             Measure::Underbust => [
-                [11.3820, -0.0154, 0.4651, 0.5763, -0.2178, 0.3774],
-                [-10.1431, 0.0794, 0.5009, 0.6415, -0.0472, -0.6359],
+                [0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
+                [0.0, 0.0, 1.0, 0.0, 0.0, 0.0],
             ],
             Measure::BackWaistLength => [
                 [0.8258, 0.1011, 0.3105, -0.1089, -0.0425, 0.1146],

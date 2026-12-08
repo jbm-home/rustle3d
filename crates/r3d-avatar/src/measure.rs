@@ -185,49 +185,26 @@ pub struct Landmarks {
 /// the stature, in steps of [`FOLD_STEP`].
 const FOLD_SEARCH: f32 = 0.06;
 const FOLD_STEP: f32 = 0.0025;
+/// Under the breast the girth drops faster than this (cm per cm of
+/// height), below it slower.
+const FOLD_SLOPE: f32 = 2.0;
 
 /// The height (m) under the breast at `apex_y`: going down from the apex,
-/// the girth drops fast under the breast, then slowly down to the waist;
-/// the fold is where it first drops less than half as fast as it did at
-/// its fastest (interpolated between sections, so that it moves smoothly
-/// with the body). Our own method.
+/// the girth drops fast under the breast, then slowly down to the waist.
+/// The tape goes where the girth plus [`FOLD_SLOPE`] times the depth
+/// below the apex is least: where the girth stops dropping faster than
+/// that. A flat chest's is taken near the apex. Our own method; unlike a
+/// threshold on the drops, it moves smoothly with the body.
 pub fn fold_height(positions: &[Vec3], triangles: &[[u32; 3]], apex_y: f32, height: f32) -> f32 {
     let steps = (FOLD_SEARCH / FOLD_STEP).round() as usize;
-    let girths: Vec<(f32, f32)> = (0..=steps)
+    (0..=steps)
         .map_while(|i| {
             let y = apex_y - FOLD_STEP * height * i as f32;
-            Some((girth_at(positions, triangles, y, 0.0)?, y))
+            let girth = girth_at(positions, triangles, y, 0.0)?;
+            Some((girth + FOLD_SLOPE * (apex_y - y) * 100.0, y))
         })
-        .collect();
-    // Each drop between two sections, at the height between them.
-    let drops: Vec<(f32, f32)> = girths
-        .windows(2)
-        .map(|w| (w[0].0 - w[1].0, (w[0].1 + w[1].1) / 2.0))
-        .collect();
-    let Some((steepest, fastest)) = drops
-        .iter()
-        .enumerate()
-        .max_by(|a, b| a.1.0.total_cmp(&b.1.0))
-        .map(|(i, d)| (i, d.0))
-    else {
-        return apex_y;
-    };
-    let half = fastest / 2.0;
-    drops
-        .windows(2)
-        .skip(steepest)
-        .find(|w| w[1].0 < half)
-        .map(|w| {
-            let ((d0, y0), (d1, y1)) = (w[0], w[1]);
-            let t = if d0 > d1 {
-                (d0 - half) / (d0 - d1)
-            } else {
-                0.0
-            };
-            y0 + (y1 - y0) * t
-        })
-        .or(drops.last().map(|d| d.1))
-        .unwrap_or(apex_y)
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map_or(apex_y, |(_, y)| y)
 }
 
 impl Landmarks {

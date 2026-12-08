@@ -115,62 +115,45 @@ const FIRST_STEP: f32 = 0.3;
 
 /// Find the shape that best matches `spec` and the measurements typed
 /// besides (cm) that the body model can follow; the others it keeps as
-/// it has them.
+/// it has them. The underbust comes last (see [`follow_cup`]).
 pub fn fit_typed(model: &BodyModel, spec: &Body, typed: &Measures) -> Fit {
     let goals: Vec<(usize, Measure, f32)> = FOLLOWED
         .iter()
         .enumerate()
         .filter_map(|(i, (m, _))| Some((i, *m, *typed.get(m)? as f32)))
         .collect();
+    let (cup, others): (Vec<_>, Vec<_>) = goals
+        .into_iter()
+        .partition(|(_, m, _)| *m == Measure::Underbust);
     let mut followed = [0.0; FOLLOWED.len()];
     let mut f = fit_with(model, spec, followed);
-    if goals.is_empty() {
-        return f;
-    }
-    for _ in 0..ROUNDS {
-        for &(i, m, want) in &goals {
-            if let Some(slot) = followed.get_mut(i) {
-                *slot = follow(model, &f, i, m, want, spec);
+    if !others.is_empty() {
+        for _ in 0..ROUNDS {
+            for &(i, m, want) in &others {
+                if let Some(slot) = followed.get_mut(i) {
+                    *slot = follow(model, &f, i, m, want);
+                }
             }
+            f = fit_with(model, spec, followed);
         }
-        f = fit_with(model, spec, followed);
     }
-    f
+    match cup.first() {
+        Some(&(i, _, want)) => follow_cup(model, spec, followed, f, i, want),
+        None => f,
+    }
 }
 
-/// The weight of followed target `i` that gives `m` the value `want`
-/// (cm), the rest of `f` as it is; the best found if none does. The
-/// underbust is followed by the cup, which grows the bust more than it
-/// narrows the chest under it: the difference between them (what the cup
-/// is) is followed, the bust being fitted again afterwards to `spec`'s.
-fn follow(model: &BodyModel, f: &Fit, i: usize, m: Measure, want: f32, spec: &Body) -> f32 {
-    let height = f.achieved.height_cm / 100.0;
-    let (min, max) = follow_range(i);
-    let cup = m == Measure::Underbust;
-    let want = if cup {
-        spec.bust_cm as f32 - want
-    } else {
-        want
-    };
-    let at = |u: f32| {
-        let mut shape = f.shape;
-        if let Some(slot) = shape.followed.get_mut(i) {
-            *slot = u;
-        }
-        let mut shaped = model.shaped(&shape);
-        let top = shaped.positions.iter().map(|p| p.y).fold(0.0, f32::max);
-        let k = if top > 0.0 { height / top } else { 1.0 };
-        for p in shaped.positions.iter_mut().chain(&mut shaped.joints) {
-            *p *= k;
-        }
-        let v = crate::tape::take(model, &shaped, m)?;
-        if cup {
-            Some(measure(&shaped.positions, model.triangles(), model.landmarks()).bust_cm - v)
-        } else {
-            Some(v)
-        }
-    };
-    let mut u0 = f.shape.followed.get(i).copied().unwrap_or_default();
+/// The secant search for the weight `u` in `min..max`, from `u0`, that
+/// gives `at(u)` the value `want`: the best weight found. A step still
+/// short of `want` that moves `at` less than `min_slope` (cm per unit of
+/// weight) stops the search where it was.
+fn secant(
+    at: impl Fn(f32) -> Option<f32>,
+    mut u0: f32,
+    (min, max): (f32, f32),
+    want: f32,
+    min_slope: f32,
+) -> f32 {
     let Some(mut v0) = at(u0) else {
         return u0;
     };
@@ -184,6 +167,12 @@ fn follow(model: &BodyModel, f: &Fit, i: usize, m: Measure, want: f32, spec: &Bo
         let Some(v1) = at(u1) else {
             break;
         };
+        // Still short of it, and hardly moving: the body cannot go
+        // further.
+        let short = (v1 - want).signum() == (v0 - want).signum();
+        if short && (v1 - v0).abs() < min_slope * (u1 - u0).abs() {
+            break;
+        }
         if (v1 - want).abs() < best.1 {
             best = (u1, (v1 - want).abs());
         }
@@ -194,6 +183,65 @@ fn follow(model: &BodyModel, f: &Fit, i: usize, m: Measure, want: f32, spec: &Bo
         (u0, v0, u1) = (u1, v1, u2);
     }
     best.0
+}
+
+/// The weight of followed target `i` that gives `m` the value `want`
+/// (cm), the rest of `f` as it is; the best found if none does.
+fn follow(model: &BodyModel, f: &Fit, i: usize, m: Measure, want: f32) -> f32 {
+    let height = f.achieved.height_cm / 100.0;
+    let at = |u: f32| {
+        let mut shape = f.shape;
+        if let Some(slot) = shape.followed.get_mut(i) {
+            *slot = u;
+        }
+        let mut shaped = model.shaped(&shape);
+        let top = shaped.positions.iter().map(|p| p.y).fold(0.0, f32::max);
+        let k = if top > 0.0 { height / top } else { 1.0 };
+        for p in shaped.positions.iter_mut().chain(&mut shaped.joints) {
+            *p *= k;
+        }
+        crate::tape::take(model, &shaped, m)
+    };
+    let u0 = f.shape.followed.get(i).copied().unwrap_or_default();
+    secant(at, u0, follow_range(i), want, 0.0)
+}
+
+/// A larger cup narrows the chest under the bust (once the bust is
+/// fitted again) by about 6 cm per unit of its target; by less than this
+/// the chest has met the waist's girth, and the breasts would only grow.
+const CUP_MIN_SLOPE_CM: f32 = 1.0;
+
+/// The fit `f` (followed targets `followed`) with the cup (followed
+/// target `i`) that gives the underbust `want` (cm), the bust fitted
+/// again to `spec`'s at each try; the smallest cup that comes as close.
+fn follow_cup(
+    model: &BodyModel,
+    spec: &Body,
+    mut followed: [f32; FOLLOWED.len()],
+    f: Fit,
+    i: usize,
+    want: f32,
+) -> Fit {
+    let fitted = |u: f32| {
+        let mut with = followed;
+        if let Some(slot) = with.get_mut(i) {
+            *slot = u;
+        }
+        fit_with(model, spec, with)
+    };
+    // The underbust narrows as the cup grows: search on its opposite.
+    let at = |u: f32| {
+        let g = fitted(u);
+        crate::tape::take(model, &fitted_body(model, &g), Measure::Underbust).map(|v| -v)
+    };
+    let u = secant(at, 0.0, follow_range(i), -want, CUP_MIN_SLOPE_CM);
+    if u == 0.0 {
+        return f;
+    }
+    if let Some(slot) = followed.get_mut(i) {
+        *slot = u;
+    }
+    fit_with(model, spec, followed)
 }
 
 /// [`fit`] with the followed targets at `followed`.

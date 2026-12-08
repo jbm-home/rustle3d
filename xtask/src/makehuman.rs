@@ -427,10 +427,11 @@ pub fn run(root: &Path) -> Result<(), String> {
         }
     }
     // The breasts' size (cup) of the adult feminine body, at its average
-    // weight, muscle and firmness: smaller and larger than its own.
+    // weight and muscle: smaller and larger than its own, firm (a larger
+    // cup of average firmness sags, a dress form's does not).
     for (cup, dir) in [("mincup", "decr"), ("maxcup", "incr")] {
         let path =
-            format!("breast/female-young-averagemuscle-averageweight-{cup}-averagefirmness.target");
+            format!("breast/female-young-averagemuscle-averageweight-{cup}-maxfirmness.target");
         let name = format!("breast-cup-{dir}");
         targets.push(to_target(&name, &get(&path)?, &base, &rig));
         files.push(format!("targets/{path}"));

@@ -11,9 +11,6 @@ use r3d_core::Measure;
 const AGREEMENT_CM: f64 = 2.5;
 /// A child's hip height, from 2 years old.
 const CHILD_HIP_HEIGHT_CM: f64 = 3.5;
-/// The underbust of a flat chest (a man's, a child's): the fold under the
-/// breast is vague there.
-const FLAT_UNDERBUST_CM: f64 = 3.5;
 
 #[test]
 fn estimates_are_what_the_avatar_measures() {
@@ -38,9 +35,6 @@ fn estimates_are_what_the_avatar_measures() {
             let agreement = match (age, m) {
                 (Some(a), Measure::HipHeight) if a < 2.0 => continue,
                 (Some(_), Measure::HipHeight) => CHILD_HIP_HEIGHT_CM,
-                (_, Measure::Underbust) if age.is_some() || preset.body.masculinity > 0.5 => {
-                    FLAT_UNDERBUST_CM
-                }
                 _ => AGREEMENT_CM,
             };
             let (got, want) = (f64::from(taped.get(m)), m.estimate(&reached));
@@ -117,8 +111,8 @@ fn a_larger_cup_is_followed() {
         .find(|p| p.name == "Women M")
         .unwrap()
         .body;
-    // Two cups up (A to C): 4 cm less under the bust.
-    let want = Measure::Underbust.estimate(&body) - 4.0;
+    // A cup up (B to C): 2 cm less under the bust.
+    let want = Measure::Underbust.estimate(&body) - 2.0;
     let typed: r3d_core::Measures = [(Measure::Underbust, want)].into_iter().collect();
     let f = r3d_avatar::fit::fit_typed(&model, &body, &typed);
     let t = tape(&model, &fitted_body(&model, &f)).unwrap();

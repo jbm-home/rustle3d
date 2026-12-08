@@ -47,9 +47,7 @@ from `arm_length` lengthens, and every size of the range follows.
 - **Estimated until typed.** Creating a project asks for nothing more.
   Each measurement not typed is estimated from height, bust, waist, hips
   and the masculinity: linear formulas fitted to what the built-in body
-  measures, so an estimate is what the avatar measures (within 2.5 cm;
-  3.5 for the underbust of a flat chest, a man's or a child's, where the
-  fold under the breast is vague);
+  measures, so an estimate is what the avatar measures (within 2.5 cm);
   a child's have formulas of their own, linear in its age too (spec 33).
   A typed value is kept (in the project, `avatar.measures`) until it is
   reset to the estimate. Changing the four (or the preset) keeps the
@@ -59,24 +57,32 @@ from `arm_length` lengthens, and every size of the range follows.
 - **The avatar follows** typed values of `neck`, `shoulder_width`,
   `arm_length`, `upper_arm`, `underbust`, `back_waist_length`,
   `hip_height`, `inside_leg` and `thigh` (the body model's targets for
-  them, fitted after the four). The underbust is followed by the size of
-  the breasts (MakeHuman's cup targets, adult feminine body only): they
-  grow until the bust exceeds the underbust as asked, then the bust is
-  fitted again to its value, which narrows the chest under them. The
-  chest does not narrow below the waist: a body of 90/73/98 reaches a
-  cup D at most. Past 1.5 times its larger cup target the breasts would
-  reach into the arms, and it stops there. A man's or a child's body
-  keeps its chest.
-- **Where the underbust is taped**: going down from the bust apex, the
-  girth drops fast under the breast, then slowly down to the waist; the
-  underbust is taken where it first drops less than half as fast as at
-  its fastest (interpolated between sections 0.25 % of the height apart,
-  within 6 % of it). The bust, taken at the apex, takes the section just
-  below when it drops by 15 % and narrows below 0.66 of its width (a
-  baby's arms leave it, 0.61); under large breasts it drops as much but
-  stays wider (0.72 at twice the larger cup target). For the others, and where a target runs out, the body
-  keeps its own: `avatar.get` gives what it reaches, and the app shows
-  the gap. An imported body (spec 27) does not change.
+  them, fitted after the four). For the others, and where a target runs
+  out, the body keeps its own: `avatar.get` gives what it reaches, and
+  the app shows the gap. An imported body (spec 27) does not change.
+- **The cup.** Size charts are drawn for a cup B: an adult feminine body
+  has one (the bust about 15 cm over the underbust; the women's XS 14),
+  from MakeHuman's larger-cup target at 0.45 (its firm one: the
+  average-firmness one sags). A typed underbust is followed by the size
+  of the breasts, the bust fitted again to its value at each try (which
+  narrows the chest under them), the larger cup kept only while the
+  underbust still narrows by 1 cm per unit of target: the chest does not
+  go below the waist's girth, so a body of 90/73/98 reaches a cup D at
+  most, and a larger cup asked leaves the breasts as they are there
+  instead of growing them for nothing. The target stops at 1.5 (past it
+  the breasts would reach into the arms, in the A pose). A man's or a
+  child's chest is flat (a child's chart has no cup): their underbust is
+  their bust, and they keep it.
+- **Where the underbust is taped**: going down from the bust apex
+  (sections 0.25 % of the height apart, within 6 % of it), the girth
+  drops fast under the breast, then slowly down to the waist; the tape
+  goes where the girth plus 2 cm per cm below the apex is least, so
+  where it stops dropping faster than that (5 cm per cm under a woman's
+  breast, 1.5 or less elsewhere); on a flat chest, at the apex. The
+  bust, taken at the apex, takes the section just below when it drops by
+  15 % and narrows below 0.66 of its width (a baby's arms leave it,
+  0.61); under large breasts it drops as much but stays wider (0.72 at
+  twice the larger cup target).
 - **Formulas** (spec 20) name them like the four: `neck / 2 + 1 cm`.
   These names can no longer name variables; a variable that had one is
   renamed `my_<name>` when an older project opens, its formulas
@@ -117,9 +123,12 @@ from `arm_length` lengthens, and every size of the range follows.
 ## Acceptance criteria
 - A new project from a preset asks for nothing more; `avatar.get` lists
   the sixteen, all estimated, each within 2.5 cm of what the avatar
-  measures (3.5 for a man's or a child's underbust).
-- On the women's M, a cup two letters up (an underbust 4 cm less) is
-  reached within 1 cm, the bust staying within 1 cm.
+  measures; a woman's body of the chart is a cup B (a women's 42 shows
+  B in the Body panel).
+- On the women's M, a cup up (an underbust 2 cm less) is reached within
+  1 cm, the bust staying within 1 cm; a cup F asked of a women's 42
+  stops where its chest meets its waist, its breasts no larger than for
+  a D.
 - Typing `arm_length` 5 cm over its estimate lengthens the avatar's arms
   by 5 cm (±1); `neck` and `inside_leg` alike; the four stay.
 - A shirt template drafted afterwards has a sleeve `arm_length - 2 cm`
