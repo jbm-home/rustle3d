@@ -5158,7 +5158,7 @@ abstract class L {
   /// No description provided for @garmentTotals.
   ///
   /// In en, this message translates to:
-  /// **'{pieces} pieces · {area} of fabric cut · {mass} g'**
+  /// **'{pieces, plural, =1{1 piece} other{{pieces} pieces}} · {area} of fabric cut · {mass} g'**
   String garmentTotals(int pieces, String area, String mass);
 
   /// No description provided for @fitTip.
@@ -5908,8 +5908,8 @@ abstract class L {
   /// No description provided for @checkMeshOpen.
   ///
   /// In en, this message translates to:
-  /// **'{holes} holes in the surface ({edges} open edges): closed for the cloth as well as possible.'**
-  String checkMeshOpen(String holes, String edges);
+  /// **'{holes, plural, =1{1 hole} other{{holes} holes}} in the surface ({edges} open edges): closed for the cloth as well as possible.'**
+  String checkMeshOpen(int holes, int edges);
 
   /// No description provided for @checkMeshNonManifold.
   ///

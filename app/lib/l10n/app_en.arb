@@ -1420,7 +1420,7 @@
   "pieceMass": "Mass",
   "errMarkerTooNarrow": "A piece is wider than the fabric: choose a wider fabric.",
   "errLineOutside": "A line drawn on a piece now leaves it: move it back inside the piece, or delete it.",
-  "garmentTotals": "{pieces} pieces · {area} of fabric cut · {mass} g",
+  "garmentTotals": "{pieces, plural, =1{1 piece} other{{pieces} pieces}} · {area} of fabric cut · {mass} g",
   "@garmentTotals": {
     "placeholders": {
       "pieces": {
@@ -1633,14 +1633,14 @@
       }
     }
   },
-  "checkMeshOpen": "{holes} holes in the surface ({edges} open edges): closed for the cloth as well as possible.",
+  "checkMeshOpen": "{holes, plural, =1{1 hole} other{{holes} holes}} in the surface ({edges} open edges): closed for the cloth as well as possible.",
   "@checkMeshOpen": {
     "placeholders": {
       "holes": {
-        "type": "String"
+        "type": "int"
       },
       "edges": {
-        "type": "String"
+        "type": "int"
       }
     }
   },

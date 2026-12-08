@@ -3064,7 +3064,13 @@ class LFr extends L {
 
   @override
   String garmentTotals(int pieces, String area, String mass) {
-    return '$pieces pièces · $area de tissu coupé · $mass g';
+    String _temp0 = intl.Intl.pluralLogic(
+      pieces,
+      locale: localeName,
+      other: '$pieces pièces',
+      one: '1 pièce',
+    );
+    return '$_temp0 · $area de tissu coupé · $mass g';
   }
 
   @override
@@ -3468,8 +3474,14 @@ class LFr extends L {
   }
 
   @override
-  String checkMeshOpen(String holes, String edges) {
-    return '$holes trous dans la surface ($edges arêtes ouvertes) : refermés pour le tissu au mieux.';
+  String checkMeshOpen(int holes, int edges) {
+    String _temp0 = intl.Intl.pluralLogic(
+      holes,
+      locale: localeName,
+      other: '$holes trous dans la surface ($edges arêtes ouvertes) : refermés',
+      one: '1 trou dans la surface ($edges arêtes ouvertes) : refermé',
+    );
+    return '$_temp0 pour le tissu au mieux.';
   }
 
   @override

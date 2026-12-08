@@ -297,9 +297,12 @@ fn generate(d: &[DVec2], u: &[f64], t1: DVec2, t2: DVec2) -> CubicBez {
     } else {
         (0.0, 0.0)
     };
-    // Wildly wrong (or negative) handles: fall back to a third of the chord.
+    // Wildly wrong (negative, or longer than the chord) handles: fall back
+    // to a third of the chord. On a few points the least squares can reach
+    // the points' parameters with handles a thousand times the chord, the
+    // curve swinging far out between them; refused, the run is split.
     let eps = 1e-6 * seg;
-    if !(al.is_finite() && ar.is_finite()) || al < eps || ar < eps {
+    if !(al.is_finite() && ar.is_finite()) || al < eps || ar < eps || al > seg || ar > seg {
         al = seg / 3.0;
         ar = al;
     }
@@ -508,6 +511,29 @@ mod tests {
             .map(|i| DVec2::from_angle(f64::from(i * 15).to_radians()) * 100.0)
             .collect();
         assert!(fit_polyline(&coarse, true, 2.0).len() <= 4);
+    }
+
+    /// A coarse wave (40 mm between points, 76° a step): the least squares
+    /// gave its last cubic handles of 170 m, and the curve missed a point
+    /// by 2 mm (found by `fitted_paths_follow_the_points`).
+    #[test]
+    fn a_coarse_wave_keeps_its_handles_short() {
+        let (amp, freq, len, samples, tol) = (10.208, 1.6599, 522.26, 13, 0.02);
+        let pts: Vec<DVec2> = (0..=samples)
+            .map(|i| {
+                let x = len * f64::from(i) / f64::from(samples);
+                DVec2::new(x, amp * (freq * x / 50.0).sin())
+            })
+            .collect();
+        let path = fit_polyline(&pts, false, tol);
+        assert!(connected(&path, false));
+        for f in &path {
+            if let Fitted::Cubic(c) = f {
+                let chord = c.p0.distance(c.p3);
+                assert!(c.p0.distance(c.p1) <= chord && c.p3.distance(c.p2) <= chord);
+            }
+        }
+        assert!(pts.iter().all(|p| distance_to(&path, *p) <= tol + 1e-6));
     }
 
     #[test]

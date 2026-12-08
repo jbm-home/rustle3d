@@ -3055,7 +3055,13 @@ class LIt extends L {
 
   @override
   String garmentTotals(int pieces, String area, String mass) {
-    return '$pieces pezzi · $area di tessuto tagliato · $mass g';
+    String _temp0 = intl.Intl.pluralLogic(
+      pieces,
+      locale: localeName,
+      other: '$pieces pezzi',
+      one: '1 pezzo',
+    );
+    return '$_temp0 · $area di tessuto tagliato · $mass g';
   }
 
   @override
@@ -3459,8 +3465,14 @@ class LIt extends L {
   }
 
   @override
-  String checkMeshOpen(String holes, String edges) {
-    return '$holes fori nella superficie ($edges spigoli aperti): chiusi per il tessuto il meglio possibile.';
+  String checkMeshOpen(int holes, int edges) {
+    String _temp0 = intl.Intl.pluralLogic(
+      holes,
+      locale: localeName,
+      other: '$holes fori nella superficie ($edges spigoli aperti): chiusi',
+      one: '1 foro nella superficie ($edges spigoli aperti): chiuso',
+    );
+    return '$_temp0 per il tessuto il meglio possibile.';
   }
 
   @override

@@ -65,9 +65,10 @@ String checkText(BuildContext context, Map<String, dynamic> item) {
   final l = context.l;
   final args = (item['args'] as Map?) ?? const {};
   String a(String k) => '${args[k] ?? ''}';
+  int n(String k) => (args[k] as num?)?.toInt() ?? 0;
   return switch (item['code']) {
     'file.unavailable' => l.checkFileUnavailable(a('file')),
-    'mesh.open' => l.checkMeshOpen(a('holes'), a('edges')),
+    'mesh.open' => l.checkMeshOpen(n('holes'), n('edges')),
     'mesh.non_manifold' => l.checkMeshNonManifold(a('edges')),
     'mesh.pieces' => l.checkMeshPieces(a('pieces')),
     'mesh.heavy' => l.checkMeshHeavy(a('triangles')),

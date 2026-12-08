@@ -3284,7 +3284,7 @@ class LZh extends L {
   }
 
   @override
-  String checkMeshOpen(String holes, String edges) {
+  String checkMeshOpen(int holes, int edges) {
     return '表面有 $holes 个孔（$edges 条开放边）：已尽可能为布料封闭。';
   }
 
