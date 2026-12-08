@@ -20,7 +20,7 @@ use crate::model::Project;
 /// Identifies a Rustle3D project file.
 pub const FORMAT: &str = "rustle3d.project";
 /// Version written by this build.
-pub const SCHEMA_VERSION: u32 = 34;
+pub const SCHEMA_VERSION: u32 = 35;
 
 type Migration = fn(Value) -> Result<Value, FileError>;
 
@@ -59,6 +59,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v31_to_v32,
     migrate_v32_to_v33,
     migrate_v33_to_v34,
+    migrate_v34_to_v35,
 ];
 
 fn object<'a>(
@@ -68,6 +69,12 @@ fn object<'a>(
     value.as_object_mut().ok_or_else(|| FileError::Json {
         detail: format!("{what} is not an object"),
     })
+}
+
+/// v35 adds the avatar's skin (`skin`, absent: the dress form). Nothing
+/// to convert.
+fn migrate_v34_to_v35(project: Value) -> Result<Value, FileError> {
+    Ok(project)
 }
 
 /// v34 adds the underbust to the body's measurements (spec 29), and so a

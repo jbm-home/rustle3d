@@ -50,3 +50,19 @@ fn avatar_is_validated_fitted_and_undoable() {
     s.undo().unwrap();
     assert!(s.project().avatar().is_none());
 }
+
+#[test]
+fn the_skin_stays_with_new_measurements_and_needs_a_body() {
+    let mut s = Session::new(Project::new("skin"));
+    let run = |s: &mut Session, v| s.run_step(&Step::from_value(v).unwrap());
+    let refused = run(&mut s, json!({"type": "avatar.set_skin", "skin": "dark"}));
+    assert!(refused.is_err());
+    let body =
+        json!({"masculinity": 0, "height_cm": 168, "bust_cm": 90, "waist_cm": 73, "hips_cm": 98});
+    run(&mut s, json!({"type": "avatar.set", "body": body})).unwrap();
+    run(&mut s, json!({"type": "avatar.set_skin", "skin": "dark"})).unwrap();
+    let bigger =
+        json!({"masculinity": 0, "height_cm": 170, "bust_cm": 98, "waist_cm": 81, "hips_cm": 106});
+    run(&mut s, json!({"type": "avatar.set", "body": bigger})).unwrap();
+    assert_eq!(s.project().avatar().unwrap().skin, r3d_core::Skin::Dark);
+}

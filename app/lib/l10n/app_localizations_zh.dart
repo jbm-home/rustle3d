@@ -545,6 +545,30 @@ class LZh extends L {
   }
 
   @override
+  String get bodySkin => '肤色';
+
+  @override
+  String get skinMannequin => '人台';
+
+  @override
+  String get skinVeryLight => '很浅';
+
+  @override
+  String get skinLight => '浅';
+
+  @override
+  String get skinMedium => '中等';
+
+  @override
+  String get skinTan => '小麦色';
+
+  @override
+  String get skinBrown => '棕';
+
+  @override
+  String get skinDark => '深';
+
+  @override
   String get bodyCup => '罩杯';
 
   @override
@@ -1825,6 +1849,7 @@ class LZh extends L {
       'project_rename': '重命名项目',
       'project_set_display_unit': '更改单位',
       'avatar_set': '更改人体',
+      'avatar_set_skin': '更改肤色',
       'avatar_remove': '移除人体',
       'panel_create_rect': '添加矩形',
       'panel_create_polygon': '添加多边形',

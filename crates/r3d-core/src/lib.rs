@@ -29,6 +29,7 @@ pub mod project_dir;
 pub mod relief;
 pub mod remap;
 pub mod seam;
+pub mod skin;
 pub mod trim;
 
 pub use body::{Measure, MeasureGroup, MeasureValue, Measures};
@@ -58,4 +59,5 @@ pub use photo::{PhotoCamera, PhotoLight, PhotoSetup};
 pub use print::{BuiltinPrint, Print, PrintPlacement, PrintSource, Texture, UvFrame};
 pub use relief::{Relief, ReliefImages, ReliefSource, Weave};
 pub use remap::Remap;
+pub use skin::Skin;
 pub use trim::{Button, Buttonhole, Zipper};

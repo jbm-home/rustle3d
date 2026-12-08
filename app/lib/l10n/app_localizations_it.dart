@@ -571,6 +571,30 @@ class LIt extends L {
   }
 
   @override
+  String get bodySkin => 'Pelle';
+
+  @override
+  String get skinMannequin => 'Manichino';
+
+  @override
+  String get skinVeryLight => 'Molto chiara';
+
+  @override
+  String get skinLight => 'Chiara';
+
+  @override
+  String get skinMedium => 'Media';
+
+  @override
+  String get skinTan => 'Ambrata';
+
+  @override
+  String get skinBrown => 'Bruna';
+
+  @override
+  String get skinDark => 'Scura';
+
+  @override
   String get bodyCup => 'Coppa';
 
   @override
@@ -1934,6 +1958,7 @@ class LIt extends L {
       'project_rename': 'Rinomina progetto',
       'project_set_display_unit': 'Cambia unità',
       'avatar_set': 'Cambia corpo',
+      'avatar_set_skin': 'Cambia la pelle',
       'avatar_remove': 'Rimuovi corpo',
       'panel_create_rect': 'Aggiungi rettangolo',
       'panel_create_polygon': 'Aggiungi poligono',

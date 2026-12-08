@@ -267,6 +267,7 @@ pub(crate) fn avatar_of(p: &Project) -> Avatar {
         preset: None,
         mesh: None,
         measures: Default::default(),
+        skin: Default::default(),
     })
 }
 
@@ -1445,6 +1446,7 @@ fn size_avatar(p: &Project, i: usize) -> Option<Avatar> {
         body,
         preset: None,
         mesh: None,
+        skin: avatar.skin,
     })
 }
 

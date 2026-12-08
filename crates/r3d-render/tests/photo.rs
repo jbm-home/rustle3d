@@ -127,7 +127,7 @@ fn skirt_scene_with(
             }),
         })
         .collect();
-    PhotoScene::new(&cloth, &[], Some(&avatar))
+    PhotoScene::new(&cloth, &[], Some((&avatar, r3d_core::Skin::Mannequin)))
 }
 
 #[test]

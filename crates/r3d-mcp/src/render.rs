@@ -391,6 +391,8 @@ impl DressedPiece {
 /// The garments as the 3D views show them.
 struct Dressed {
     avatar: Option<Mesh>,
+    /// How the avatar looks.
+    skin: r3d_core::Skin,
     /// Each piece with its garment's fabric, colour and print.
     pieces: Vec<DressedPiece>,
     /// Style lines on the cloth.
@@ -510,6 +512,7 @@ impl Dressed {
         });
         Ok(Self {
             avatar,
+            skin: project.avatar().map(|a| a.skin).unwrap_or_default(),
             pieces,
             lines,
             trims,
@@ -555,7 +558,7 @@ fn garment_png(
     if let Some(a) = &dressed.avatar {
         draws.push(Draw {
             mesh: a,
-            material: Material::mannequin(&theme),
+            material: Material::avatar(&theme, dressed.skin),
             print: None,
             relief: None,
         });
@@ -757,7 +760,11 @@ pub fn render(
                 .iter()
                 .map(|(mesh, material)| (mesh, Surface::plain(material.base)))
                 .collect();
-            let mut scene = PhotoScene::new(&cloth, &extras, dressed.avatar.as_ref());
+            let mut scene = PhotoScene::new(
+                &cloth,
+                &extras,
+                dressed.avatar.as_ref().map(|a| (a, dressed.skin)),
+            );
             if let Some(name) = &options.environment {
                 scene = scene.with_environment(environment(ws, name)?);
             }

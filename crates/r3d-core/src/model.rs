@@ -484,6 +484,9 @@ pub struct Avatar {
     /// length… Those left out are estimated from `body`.
     #[serde(default, skip_serializing_if = "Measures::is_empty")]
     pub measures: Measures,
+    /// How the body looks: the dress form, or a skin tone (spec 51).
+    #[serde(default, skip_serializing_if = "crate::Skin::is_mannequin")]
+    pub skin: crate::Skin,
 }
 
 impl Avatar {

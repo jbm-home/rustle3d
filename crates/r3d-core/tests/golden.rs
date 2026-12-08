@@ -347,6 +347,8 @@ fn sample() -> Project {
         ]
         .into_iter()
         .collect(),
+        // A skin tone (v35).
+        skin: r3d_core::Skin::Medium,
     }));
     let size = |name: &str, bust_cm: f64| Size {
         name: name.into(),

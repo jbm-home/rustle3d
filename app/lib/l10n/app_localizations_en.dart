@@ -570,6 +570,30 @@ class LEn extends L {
   }
 
   @override
+  String get bodySkin => 'Skin';
+
+  @override
+  String get skinMannequin => 'Mannequin';
+
+  @override
+  String get skinVeryLight => 'Very light';
+
+  @override
+  String get skinLight => 'Light';
+
+  @override
+  String get skinMedium => 'Medium';
+
+  @override
+  String get skinTan => 'Tan';
+
+  @override
+  String get skinBrown => 'Brown';
+
+  @override
+  String get skinDark => 'Dark';
+
+  @override
   String get bodyCup => 'Cup';
 
   @override
@@ -1925,6 +1949,7 @@ class LEn extends L {
       'project_rename': 'Rename project',
       'project_set_display_unit': 'Change units',
       'avatar_set': 'Change body',
+      'avatar_set_skin': 'Change skin',
       'avatar_remove': 'Remove body',
       'panel_create_rect': 'Add rectangle',
       'panel_create_polygon': 'Add polygon',

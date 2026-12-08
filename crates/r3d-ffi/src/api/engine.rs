@@ -1742,6 +1742,7 @@ impl Engine {
             mesh.recompute_normals();
             mesh
         });
+        let skin = project.avatar().map(|a| a.skin).unwrap_or_default();
         Ok((
             project,
             crate::techpack::Dressed {
@@ -1749,6 +1750,7 @@ impl Engine {
                 lines,
                 trims,
                 body,
+                skin,
             },
         ))
     }
@@ -2516,7 +2518,10 @@ impl Engine {
         if let Some(avatar) = moving.as_ref().or(g.avatar.as_ref().map(|(_, m)| m)) {
             draws.push(Draw {
                 mesh: avatar,
-                material: Material::mannequin(&theme),
+                material: Material::avatar(
+                    &theme,
+                    project.avatar().map(|a| a.skin).unwrap_or_default(),
+                ),
                 print: None,
                 relief: None,
             });
@@ -2840,6 +2845,7 @@ impl Engine {
                 })
                 .collect(),
             body,
+            skin: project.avatar().map(|a| a.skin).unwrap_or_default(),
             camera: g.camera,
             environment,
         })

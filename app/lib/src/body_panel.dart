@@ -39,6 +39,29 @@ const _cups = {
   'G': 25.0,
 };
 
+/// The avatar's looks, as `avatar.set_skin` names them, with their colour
+/// (the skin tones as `r3d_core::Skin::rgb`; the dress form's as the light
+/// 3D view draws it).
+const _skins = {
+  'mannequin': Color(0xFFD9DCE3),
+  'very_light': Color(0xFFF2D6C6),
+  'light': Color(0xFFE1B899),
+  'medium': Color(0xFFC69472),
+  'tan': Color(0xFFA87B5C),
+  'brown': Color(0xFF7A4E35),
+  'dark': Color(0xFF4A2E21),
+};
+
+String _skinName(L l, String skin) => switch (skin) {
+  'very_light' => l.skinVeryLight,
+  'light' => l.skinLight,
+  'medium' => l.skinMedium,
+  'tan' => l.skinTan,
+  'brown' => l.skinBrown,
+  'dark' => l.skinDark,
+  _ => l.skinMannequin,
+};
+
 /// The cup nearest the bust's excess over the underbust `cm`.
 String _cupOf(double cm) => _cups.entries
     .reduce((a, b) => (a.value - cm).abs() <= (b.value - cm).abs() ? a : b)
@@ -105,6 +128,9 @@ class _BodyPanelState extends State<_BodyPanel> {
 
   /// The cup chosen, applied with the measurements; null: as it is.
   String? _cup;
+
+  /// How the body looks (`avatar.get`'s `skin`).
+  String _skin = 'mannequin';
   String? _error;
   bool _naming = false;
   final _name = TextEditingController();
@@ -145,6 +171,7 @@ class _BodyPanelState extends State<_BodyPanel> {
   /// What `avatar.get` says the body reaches, and the other measurements.
   void _show(Map<String, dynamic> got) {
     _achieved = got['achieved'] as Map<String, dynamic>?;
+    _skin = got['skin'] as String? ?? 'mannequin';
     _measures = ((got['measures'] as List?) ?? const [])
         .cast<Map<String, dynamic>>();
   }
@@ -407,6 +434,57 @@ class _BodyPanelState extends State<_BodyPanel> {
     );
   }
 
+  /// Shows the body with `skin` at once (the body's shape stays).
+  void _setSkin(String skin) {
+    try {
+      widget.engine.run(
+        stepJson: jsonEncode({'type': 'avatar.set_skin', 'skin': skin}),
+      );
+      setState(() {
+        _error = null;
+        _skin = skin;
+      });
+      widget.onChanged();
+    } on ApiError catch (e) {
+      setState(() => _error = context.error(e));
+    }
+  }
+
+  /// The skin, one round swatch per look.
+  Widget _skinRow(L l) {
+    final p = Tokens.of(context);
+    return Row(
+      children: [
+        Text(l.bodySkin, style: ts(fontSize: 13.5)),
+        const SizedBox(width: Space.m),
+        for (final e in _skins.entries)
+          Tooltip(
+            message: _skinName(l, e.key),
+            child: InkWell(
+              key: Key('skin_${e.key}'),
+              customBorder: const CircleBorder(),
+              onTap: () => _setSkin(e.key),
+              child: Container(
+                width: 28,
+                height: 28,
+                margin: const EdgeInsets.only(right: Space.s),
+                decoration: BoxDecoration(
+                  color: e.value,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: e.key == _skin
+                        ? p.accent
+                        : p.textMuted.withValues(alpha: 0.3),
+                    width: e.key == _skin ? 2.5 : 1,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   bool get _isCustom =>
       _presets.any((p) => p['name'] == _preset && p['builtin'] == false);
 
@@ -572,6 +650,8 @@ class _BodyPanelState extends State<_BodyPanel> {
               style: ts(fontSize: 12.5, color: p.textMuted),
             ),
           ],
+          const SizedBox(height: Space.m),
+          _skinRow(l),
           if (_error != null) ...[
             const SizedBox(height: Space.m),
             Text(_error!, style: ts(fontSize: 13, color: p.danger)),

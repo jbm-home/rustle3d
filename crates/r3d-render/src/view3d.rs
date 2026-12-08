@@ -7,7 +7,7 @@ use crate::gpu::Gpu;
 use crate::mesh::Mesh;
 use crate::print::{PrintCache, Printed, ReliefMap};
 use crate::targets::{Attachments, DEPTH_FORMAT};
-use r3d_core::Fabric;
+use r3d_core::{Fabric, Skin};
 
 use crate::theme::{Rgba, Theme, hex, parse_hex};
 use crate::{MSAA_SAMPLES, Target};
@@ -89,9 +89,23 @@ impl Material {
         }
     }
 
-    /// The avatar: a matte dress form.
-    pub fn mannequin(theme: &Theme) -> Self {
-        Self::matte(theme.avatar, theme.avatar, 0.2)
+    /// The avatar: a matte dress form in the theme's tone, or skin: its
+    /// tone, a soft warm sheen and a faint gloss.
+    pub fn avatar(theme: &Theme, skin: Skin) -> Self {
+        match skin.rgb() {
+            None => Self::matte(theme.avatar, theme.avatar, 0.2),
+            Some(rgb) => {
+                let base = hex(rgb);
+                let lighter = |c: f32| c + (1.0 - c) * 0.35;
+                Self {
+                    base,
+                    sheen: [lighter(base[0]), lighter(base[1]), lighter(base[2]), 1.0],
+                    sheen_amount: 0.25,
+                    roughness: 0.6,
+                    specular: 0.15,
+                }
+            }
+        }
     }
 }
 

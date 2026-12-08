@@ -588,6 +588,7 @@ mod tests {
             preset: None,
             mesh: None,
             measures: crate::Measures::from([(Measure::Neck, 36.5)]),
+            skin: crate::Skin::Mannequin,
         }
     }
 

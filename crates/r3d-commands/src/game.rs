@@ -391,12 +391,19 @@ pub fn game_scene(
                 &f.positions,
                 &f.triangles,
                 Some((r.weights, shift)),
+                crate::drape::avatar_rgb(dressed.project),
             );
         }
     } else if s.avatar
         && let (Some(f), Some(body)) = (form, &posed_body)
     {
-        add_avatar(&mut scene, body, &f.triangles, None);
+        add_avatar(
+            &mut scene,
+            body,
+            &f.triangles,
+            None,
+            crate::drape::avatar_rgb(dressed.project),
+        );
     }
     let report = GameReport {
         lods: s.lods.iter().copied().zip(lod_triangles).collect(),
@@ -946,16 +953,17 @@ fn add_garment(
 }
 
 /// The avatar's body: at rest and skinned with its own weights (bones
-/// shifted by `shift`), or as it stands without a skeleton.
+/// shifted by `shift`), or as it stands without a skeleton; in `rgb`.
 fn add_avatar(
     scene: &mut GameScene,
     positions: &[Vec3],
     triangles: &[[u32; 3]],
     skin: Option<(&[Influences], u8)>,
+    rgb: u32,
 ) {
     scene.materials.push(GameMaterial {
         name: "Avatar".into(),
-        rgb: 0xC9C6C1,
+        rgb,
         sheen: 0.0,
         sheen_roughness: 0.0,
         roughness: 0.7,

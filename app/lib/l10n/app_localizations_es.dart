@@ -570,6 +570,30 @@ class LEs extends L {
   }
 
   @override
+  String get bodySkin => 'Piel';
+
+  @override
+  String get skinMannequin => 'Maniquí';
+
+  @override
+  String get skinVeryLight => 'Muy clara';
+
+  @override
+  String get skinLight => 'Clara';
+
+  @override
+  String get skinMedium => 'Media';
+
+  @override
+  String get skinTan => 'Trigueña';
+
+  @override
+  String get skinBrown => 'Morena';
+
+  @override
+  String get skinDark => 'Oscura';
+
+  @override
   String get bodyCup => 'Copa';
 
   @override
@@ -1935,6 +1959,7 @@ class LEs extends L {
       'project_rename': 'Renombrar proyecto',
       'project_set_display_unit': 'Cambiar unidades',
       'avatar_set': 'Cambiar cuerpo',
+      'avatar_set_skin': 'Cambiar la piel',
       'avatar_remove': 'Quitar cuerpo',
       'panel_create_rect': 'Añadir rectángulo',
       'panel_create_polygon': 'Añadir polígono',

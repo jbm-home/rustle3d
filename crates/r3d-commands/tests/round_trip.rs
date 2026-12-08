@@ -58,6 +58,7 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "avatar.set_measures",
         "measures": {"neck": 37.5, "arm_length": 58}}));
     h.round_trip(json!({"type": "avatar.set_measures", "measures": {"neck": null}}));
+    h.round_trip(json!({"type": "avatar.set_skin", "skin": "brown"}));
     h.round_trip(json!({"type": "avatar.remove"}));
 
     // An imported body: the built-in one written as an OBJ, read into

@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use r3d_core::{Avatar, AvatarMesh, Body, BodyPoint, Measure, Transaction, UpAxis};
+use r3d_core::{Avatar, AvatarMesh, Body, BodyPoint, Measure, Skin, Transaction, UpAxis};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -63,14 +63,17 @@ impl CommandSpec for AvatarSet {
         // An imported body stays: these measurements only size templates
         // and formulas then.
         // The measurements typed besides the four stay too.
+        // The skin too.
         let current = tx.project().avatar();
         let mesh = current.and_then(|a| a.mesh.clone());
         let measures = current.map(|a| a.measures.clone()).unwrap_or_default();
+        let skin = current.map(|a| a.skin).unwrap_or_default();
         tx.set_avatar(Some(Avatar {
             body: self.body,
             preset: self.preset.as_deref().map(str::trim).map(str::to_owned),
             mesh,
             measures,
+            skin,
         }));
         Ok(CommandOutput::default())
     }
@@ -124,6 +127,38 @@ impl CommandSpec for AvatarSetMeasures {
     }
 }
 
+/// Set how the avatar's body looks (spec 51).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AvatarSetSkin {
+    /// `mannequin` (the dress form's colour) or a skin tone: `very_light`,
+    /// `light`, `medium`, `tan`, `brown`, `dark`.
+    pub skin: Skin,
+}
+
+impl Described for AvatarSetSkin {
+    const SUMMARY: &'static str = "Set how the avatar's body looks: `mannequin` (a dress form's neutral colour, the default) or a skin tone, `very_light`, `light`, `medium`, `tan`, `brown` or `dark`. Shown in the 3D view, photos, the tech pack and the 3D exports; the body's shape does not change.";
+}
+
+impl CommandSpec for AvatarSetSkin {
+    fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
+        let avatar = tx
+            .project()
+            .avatar()
+            .cloned()
+            .ok_or_else(|| CommandError::invalid("skin", Invalid::NoBody))?;
+        tx.set_avatar(Some(Avatar {
+            skin: self.skin,
+            ..avatar
+        }));
+        Ok(CommandOutput::default())
+    }
+
+    fn merge_key(&self) -> Option<String> {
+        Some("avatar.set_skin".into())
+    }
+}
+
 /// Remove the avatar.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -168,16 +203,15 @@ fn use_mesh(tx: &mut Transaction<'_>, mut mesh: AvatarMesh) -> Result<(), Comman
     let placed = crate::bodies::placed(&mesh)?;
     mesh.points = crate::bodies::guess_points(&placed);
     let (body, _) = crate::bodies::measure(&placed, &mesh.points);
-    let measures = tx
-        .project()
-        .avatar()
-        .map(|a| a.measures.clone())
-        .unwrap_or_default();
+    let current = tx.project().avatar();
+    let measures = current.map(|a| a.measures.clone()).unwrap_or_default();
+    let skin = current.map(|a| a.skin).unwrap_or_default();
     tx.set_avatar(Some(Avatar {
         body,
         preset: None,
         mesh: Some(mesh),
         measures,
+        skin,
     }));
     Ok(())
 }

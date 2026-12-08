@@ -88,6 +88,15 @@ void main() {
     expect(neck()['estimated'], isTrue);
     expect(find.byKey(const Key('reset_neck')), findsNothing);
 
+    // A skin swatch shows the body in that tone at once.
+    final brown = find.byKey(const Key('skin_brown'));
+    await tester.ensureVisible(brown);
+    await frames();
+    await tester.tap(brown);
+    await frames();
+    final skin = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
+    expect(skin['skin'], 'brown');
+
     // A cup chosen types the underbust under the bust when applied, and
     // Apply closes the panel.
     final cup = find.byWidgetPredicate(

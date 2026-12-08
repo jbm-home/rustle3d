@@ -571,6 +571,30 @@ class LFr extends L {
   }
 
   @override
+  String get bodySkin => 'Peau';
+
+  @override
+  String get skinMannequin => 'Mannequin';
+
+  @override
+  String get skinVeryLight => 'Très claire';
+
+  @override
+  String get skinLight => 'Claire';
+
+  @override
+  String get skinMedium => 'Moyenne';
+
+  @override
+  String get skinTan => 'Mate';
+
+  @override
+  String get skinBrown => 'Brune';
+
+  @override
+  String get skinDark => 'Foncée';
+
+  @override
   String get bodyCup => 'Bonnet';
 
   @override
@@ -1939,6 +1963,7 @@ class LFr extends L {
       'project_rename': 'Renommer le projet',
       'project_set_display_unit': 'Changer d’unité',
       'avatar_set': 'Modifier le corps',
+      'avatar_set_skin': 'Changer la peau',
       'avatar_remove': 'Retirer le corps',
       'panel_create_rect': 'Ajouter un rectangle',
       'panel_create_polygon': 'Ajouter un polygone',

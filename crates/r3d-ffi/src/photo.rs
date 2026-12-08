@@ -108,6 +108,8 @@ pub(crate) struct Subject {
     /// Trims and stitches, each a mesh in a plain colour.
     pub trims: Vec<(Mesh, Surface)>,
     pub body: Option<Mesh>,
+    /// How the body looks.
+    pub skin: r3d_core::Skin,
     pub camera: OrbitCamera,
     /// The light around instead of the studio.
     pub environment: Option<Environment>,
@@ -129,7 +131,7 @@ impl Subject {
             })
             .collect();
         let extras: Vec<(&Mesh, Surface)> = self.trims.iter().map(|(m, s)| (m, *s)).collect();
-        let scene = PhotoScene::new(&cloth, &extras, self.body.as_ref());
+        let scene = PhotoScene::new(&cloth, &extras, self.body.as_ref().map(|b| (b, self.skin)));
         match self.environment {
             Some(env) => scene.with_environment(env),
             None => scene,

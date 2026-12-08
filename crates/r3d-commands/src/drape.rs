@@ -4064,6 +4064,14 @@ impl Latest {
 /// coordinates on its garment's print and relief (`looks`, see
 /// [`crate::prints::Prints`] and [`crate::reliefs::Reliefs`]); the avatar
 /// too when `avatar` (its surface and triangles) is given.
+/// The avatar's colour in exports: its skin tone, or a dress form's.
+pub(crate) fn avatar_rgb(project: &Project) -> u32 {
+    project
+        .avatar()
+        .and_then(|a| a.skin.rgb())
+        .unwrap_or(0xC9C6C1)
+}
+
 pub fn scene3d(
     project: &Project,
     drape: &Drape,
@@ -4149,7 +4157,7 @@ pub fn scene3d(
     let avatar = avatar.map(|(surface, triangles)| {
         materials.push(Material3d {
             name: "Avatar".into(),
-            rgb: 0xC9C6C1,
+            rgb: avatar_rgb(project),
             sheen: 0.0,
             sheen_roughness: 0.0,
             roughness: 0.7,

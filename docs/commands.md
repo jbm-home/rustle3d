@@ -207,6 +207,56 @@ Set the avatar's other measurements in cm by name: neck, shoulder_width, shoulde
 
 </details>
 
+### `avatar.set_skin`
+
+Set how the avatar's body looks: `mannequin` (a dress form's neutral colour, the default) or a skin tone, `very_light`, `light`, `medium`, `tan`, `brown` or `dark`. Shown in the 3D view, photos, the tech pack and the 3D exports; the body's shape does not change.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "Skin": {
+      "description": "How the avatar's body looks: a dress form, or a skin tone.",
+      "oneOf": [
+        {
+          "enum": [
+            "very_light",
+            "light",
+            "medium",
+            "tan",
+            "brown",
+            "dark"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "mannequin",
+          "description": "The dress form's neutral colour, as the views draw it.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Set how the avatar's body looks (spec 51).",
+  "properties": {
+    "skin": {
+      "$ref": "#/$defs/Skin",
+      "description": "`mannequin` (the dress form's colour) or a skin tone: `very_light`,\n`light`, `medium`, `tan`, `brown`, `dark`."
+    }
+  },
+  "required": [
+    "skin"
+  ],
+  "title": "AvatarSetSkin",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `avatar.remove`
 
 Remove the avatar from the project.
@@ -8135,7 +8185,7 @@ Length (mm) along a panel contour from one point to another, walking in contour 
 
 ### `avatar.get`
 
-The avatar's requested measurements, its preset, the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.
+The avatar's requested measurements, its preset, its `skin` (avatar.set_skin), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.
 
 <details><summary>Parameters (JSON schema)</summary>
 

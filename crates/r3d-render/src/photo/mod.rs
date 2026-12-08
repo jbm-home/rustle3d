@@ -237,15 +237,26 @@ impl Surface {
         }
     }
 
-    /// The avatar: a dress form with a satin finish.
-    pub fn mannequin() -> Self {
-        Self {
-            albedo: linear_rgb(0xCFCBC5),
-            sheen: [0.0; 3],
-            sheen_roughness: 0.5,
-            roughness: 0.45,
-            specular: 0.5,
-            translucency: 0.0,
+    /// The avatar: a dress form with a satin finish, or skin, its tone
+    /// with a soft gloss.
+    pub fn avatar(skin: r3d_core::Skin) -> Self {
+        match skin.rgb() {
+            None => Self {
+                albedo: linear_rgb(0xCFCBC5),
+                sheen: [0.0; 3],
+                sheen_roughness: 0.5,
+                roughness: 0.45,
+                specular: 0.5,
+                translucency: 0.0,
+            },
+            Some(rgb) => Self {
+                albedo: linear_rgb(rgb),
+                sheen: [0.0; 3],
+                sheen_roughness: 0.5,
+                roughness: 0.55,
+                specular: 0.35,
+                translucency: 0.0,
+            },
         }
     }
 
@@ -314,7 +325,11 @@ impl PhotoScene {
     /// (`extras`, drawn as they are), on the avatar's `body`. The coarse
     /// simulation meshes are cut into curved triangles; meshes without
     /// normals get them computed.
-    pub fn new(cloth: &[Cloth<'_>], extras: &[(&Mesh, Surface)], body: Option<&Mesh>) -> Self {
+    pub fn new(
+        cloth: &[Cloth<'_>],
+        extras: &[(&Mesh, Surface)],
+        body: Option<(&Mesh, r3d_core::Skin)>,
+    ) -> Self {
         let mut scene = Self {
             triangles: Vec::new(),
             surface_of: Vec::new(),
@@ -325,8 +340,8 @@ impl PhotoScene {
             images: Vec::new(),
             environment: None,
         };
-        if let Some(body) = body {
-            scene.add(&tessellate::closed(body), Surface::mannequin(), BODY_LEVEL);
+        if let Some((body, skin)) = body {
+            scene.add(&tessellate::closed(body), Surface::avatar(skin), BODY_LEVEL);
         }
         for c in cloth {
             let printed = c

@@ -19,6 +19,8 @@ pub(crate) struct Dressed {
     /// Buttons and zippers on the cloth.
     pub trims: Vec<(Mesh, Material)>,
     pub body: Option<Mesh>,
+    /// How the body looks.
+    pub skin: r3d_core::Skin,
 }
 
 /// The front and the back of `dressed`, framed on the cloth and captioned
@@ -41,7 +43,7 @@ pub(crate) fn views(
     if let Some(body) = &dressed.body {
         draws.push(Draw {
             mesh: body,
-            material: Material::mannequin(&theme),
+            material: Material::avatar(&theme, dressed.skin),
             print: None,
             relief: None,
         });

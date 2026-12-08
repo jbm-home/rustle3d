@@ -130,7 +130,7 @@ fn view3d_renders_the_avatar_and_the_cloth() {
         let draws = [
             Draw {
                 mesh: &avatar,
-                material: Material::mannequin(&theme),
+                material: Material::avatar(&theme, r3d_core::Skin::Mannequin),
                 print: None,
                 relief: None,
             },
@@ -255,7 +255,7 @@ fn view3d_shows_the_weave_close_up_and_the_satin_shines() {
         let draws = [
             Draw {
                 mesh: &avatar,
-                material: Material::mannequin(&theme),
+                material: Material::avatar(&theme, r3d_core::Skin::Mannequin),
                 print: None,
                 relief: None,
             },

@@ -504,7 +504,7 @@ pub fn fitted(
 pub struct AvatarGet {}
 
 impl Described for AvatarGet {
-    const SUMMARY: &'static str = "The avatar's requested measurements, its preset, the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.";
+    const SUMMARY: &'static str = "The avatar's requested measurements, its preset, its `skin` (avatar.set_skin), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.";
 }
 
 impl QuerySpec for AvatarGet {
@@ -538,6 +538,7 @@ impl QuerySpec for AvatarGet {
             return Ok(serde_json::json!({
                 "body": avatar.body,
                 "preset": avatar.preset,
+                "skin": avatar.skin,
                 "size": nearest_size(&avatar.body),
                 "achieved": avatar.body,
                 "heights_cm": {
@@ -559,6 +560,7 @@ impl QuerySpec for AvatarGet {
         Ok(serde_json::json!({
             "body": avatar.body,
             "preset": avatar.preset,
+            "skin": avatar.skin,
             "size": nearest_size(&avatar.body),
             "achieved": {
                 "height_cm": r1(a.height_cm),
