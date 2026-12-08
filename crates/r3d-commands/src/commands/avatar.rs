@@ -131,13 +131,13 @@ impl CommandSpec for AvatarSetMeasures {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AvatarSetSkin {
-    /// `mannequin` (the dress form's colour) or a skin tone: `very_light`,
-    /// `light`, `medium`, `tan`, `brown`, `dark`.
+    /// `mannequin` (the dress form's colour) or a skin tone: `light`,
+    /// `medium`, `tan`, `brown`, `dark`.
     pub skin: Skin,
 }
 
 impl Described for AvatarSetSkin {
-    const SUMMARY: &'static str = "Set how the avatar's body looks: `mannequin` (a dress form's neutral colour, the default) or a skin tone, `very_light`, `light`, `medium`, `tan`, `brown` or `dark`. Shown in the 3D view, photos, the tech pack and the 3D exports; the body's shape does not change.";
+    const SUMMARY: &'static str = "Set how the avatar's body looks: `mannequin` (a dress form's neutral colour, the default) or a skin tone, `light`, `medium`, `tan`, `brown` or `dark` (a realistic skin with eyes on the built-in body, the plain tone on an imported one). Shown in the 3D view, photos, the tech pack and the 3D exports (plain tone); the body's shape does not change.";
 }
 
 impl CommandSpec for AvatarSetSkin {

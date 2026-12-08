@@ -551,9 +551,6 @@ class LZh extends L {
   String get skinMannequin => '人台';
 
   @override
-  String get skinVeryLight => '很浅';
-
-  @override
   String get skinLight => '浅';
 
   @override
@@ -3109,7 +3106,7 @@ class LZh extends L {
   String get errOutsidePiece => '请放在衣片内。';
 
   @override
-  String get bodyMenuMeasurements => '尺寸…';
+  String get bodyMenuMeasurements => '身体设置…';
 
   @override
   String get bodyMenuImport => '导入人体…';

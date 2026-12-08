@@ -211,9 +211,8 @@ impl Image {
             }
         }
         let mut out = Vec::new();
-        let side16 = u16::try_from(side).map_err(|e| e.to_string())?;
-        jpeg_encoder::Encoder::new(&mut out, JPEG_QUALITY)
-            .encode(&rgb, side16, side16, jpeg_encoder::ColorType::Rgb)
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, JPEG_QUALITY)
+            .encode(&rgb, side, side, image::ExtendedColorType::Rgb8)
             .map_err(|e| e.to_string())?;
         Ok(out)
     }

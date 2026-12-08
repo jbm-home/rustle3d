@@ -217,7 +217,8 @@ file has it (an A or a T pose, its own proportions). So:
   arms are kept clear of the body as on the built-in one.
 
 ## UX
-- The top bar's **Body** button opens a menu: Measurements…, Import
+- The top bar's **Body** button opens a menu: Body settings… (named
+  Measurements… until 2026-12-08), Import
   body…, Check body…, Show arrangement points, Use the built-in body.
 - **Import body…** asks for an `.obj`, `.gltf`, `.glb`, `.ply` or `.stl`
   file, then

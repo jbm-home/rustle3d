@@ -36,8 +36,8 @@ pub fn skin_image(skin: Skin, masculine: bool) -> Option<Keyed> {
         return Some((key, t.clone()));
     }
     let bytes = match (skin, masculine) {
-        (Skin::VeryLight | Skin::Light, false) => CAUCASIAN_FEMALE,
-        (Skin::VeryLight | Skin::Light, true) => CAUCASIAN_MALE,
+        (Skin::Light, false) => CAUCASIAN_FEMALE,
+        (Skin::Light, true) => CAUCASIAN_MALE,
         (Skin::Medium | Skin::Tan, false) => ASIAN_FEMALE,
         (Skin::Medium | Skin::Tan, true) => ASIAN_MALE,
         (_, false) => AFRICAN_FEMALE,

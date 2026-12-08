@@ -577,9 +577,6 @@ class LFr extends L {
   String get skinMannequin => 'Mannequin';
 
   @override
-  String get skinVeryLight => 'Très claire';
-
-  @override
   String get skinLight => 'Claire';
 
   @override
@@ -3292,7 +3289,7 @@ class LFr extends L {
   String get errOutsidePiece => 'Placez-le à l’intérieur de la pièce.';
 
   @override
-  String get bodyMenuMeasurements => 'Mesures…';
+  String get bodyMenuMeasurements => 'Paramètres du corps…';
 
   @override
   String get bodyMenuImport => 'Importer un corps…';

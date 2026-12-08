@@ -3,14 +3,15 @@
 Provenance: maintainer's functional brief (2026-12-08: skin colours for
 the bodies, for more realism, not too many, the dress-form colour kept
 as the default; plain colours tried first and judged too flat: lips,
-blush and eyes were missing, so MakeHuman's skin textures); MakeHuman's
+blush and eyes were missing, so MakeHuman's skin textures; the lightest
+of six tones dropped the same day); MakeHuman's
 CC0 system assets (skin and eye images, eye mesh; see
 `assets/avatars/README.md`); general knowledge of human skin tones (the
 six colours are our own picks).
 
 ## Status (2026-12-08)
 
-Done: six skin tones besides the dress form, set from the Body panel or
+Done: five skin tones besides the dress form, set from the Body panel or
 `avatar.set_skin`. On the built-in body a tone is MakeHuman's skin image
 recoloured to it, with eyes; in the 3D view, photos and the tech pack.
 Project files: schema v35 (`avatar.skin`).
@@ -28,11 +29,11 @@ work.
 ## Behavior
 
 - **Looks**: `mannequin` (the default: each view's dress-form colour)
-  or a tone, `very_light` (#F2D6C6), `light` (#E1B899), `medium`
-  (#C69472), `tan` (#A87B5C), `brown` (#7A4E35), `dark` (#4A2E21). The
-  body's shape does not change.
+  or a tone, `light` (#E1B899), `medium` (#C69472), `tan` (#A87B5C),
+  `brown` (#7A4E35), `dark` (#4A2E21); `very_light`, dropped before any
+  release, is read as `light`. The body's shape does not change.
 - **The built-in body in a tone** wears a skin image: MakeHuman's young
-  caucasian skin for the two lightest tones, the asian one for medium
+  caucasian skin for the light tone, the asian one for medium
   and tan, the african one for brown and dark; a man's for a mostly
   masculine adult, else a woman's (children included). Each pixel is
   scaled, channel by channel in linear light, by the tone over the
@@ -69,7 +70,7 @@ work.
 
 ## UX
 
-- The Body panel, under the measurements: **Skin**, seven round swatches
+- The Body panel, under the measurements: **Skin**, six round swatches
   (the dress form first), the current one ringed; a tooltip names each.
   A click shows the body in that tone at once.
 

@@ -576,9 +576,6 @@ class LEn extends L {
   String get skinMannequin => 'Mannequin';
 
   @override
-  String get skinVeryLight => 'Very light';
-
-  @override
   String get skinLight => 'Light';
 
   @override
@@ -3268,7 +3265,7 @@ class LEn extends L {
   String get errOutsidePiece => 'Put it inside the piece.';
 
   @override
-  String get bodyMenuMeasurements => 'Measurements…';
+  String get bodyMenuMeasurements => 'Body settings…';
 
   @override
   String get bodyMenuImport => 'Import body…';

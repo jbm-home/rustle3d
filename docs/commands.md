@@ -209,7 +209,7 @@ Set the avatar's other measurements in cm by name: neck, shoulder_width, shoulde
 
 ### `avatar.set_skin`
 
-Set how the avatar's body looks: `mannequin` (a dress form's neutral colour, the default) or a skin tone, `very_light`, `light`, `medium`, `tan`, `brown` or `dark`. Shown in the 3D view, photos, the tech pack and the 3D exports; the body's shape does not change.
+Set how the avatar's body looks: `mannequin` (a dress form's neutral colour, the default) or a skin tone, `light`, `medium`, `tan`, `brown` or `dark` (a realistic skin with eyes on the built-in body, the plain tone on an imported one). Shown in the 3D view, photos, the tech pack and the 3D exports (plain tone); the body's shape does not change.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -221,8 +221,6 @@ Set how the avatar's body looks: `mannequin` (a dress form's neutral colour, the
       "oneOf": [
         {
           "enum": [
-            "very_light",
-            "light",
             "medium",
             "tan",
             "brown",
@@ -234,6 +232,11 @@ Set how the avatar's body looks: `mannequin` (a dress form's neutral colour, the
           "const": "mannequin",
           "description": "The dress form's neutral colour, as the views draw it.",
           "type": "string"
+        },
+        {
+          "const": "light",
+          "description": "Also read as `very_light`, a lighter tone dropped before any\nrelease.",
+          "type": "string"
         }
       ]
     }
@@ -244,7 +247,7 @@ Set how the avatar's body looks: `mannequin` (a dress form's neutral colour, the
   "properties": {
     "skin": {
       "$ref": "#/$defs/Skin",
-      "description": "`mannequin` (the dress form's colour) or a skin tone: `very_light`,\n`light`, `medium`, `tan`, `brown`, `dark`."
+      "description": "`mannequin` (the dress form's colour) or a skin tone: `light`,\n`medium`, `tan`, `brown`, `dark`."
     }
   },
   "required": [

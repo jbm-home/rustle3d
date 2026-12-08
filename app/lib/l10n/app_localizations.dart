@@ -1105,12 +1105,6 @@ abstract class L {
   /// **'Mannequin'**
   String get skinMannequin;
 
-  /// No description provided for @skinVeryLight.
-  ///
-  /// In en, this message translates to:
-  /// **'Very light'**
-  String get skinVeryLight;
-
   /// No description provided for @skinLight.
   ///
   /// In en, this message translates to:
@@ -5584,7 +5578,7 @@ abstract class L {
   /// No description provided for @bodyMenuMeasurements.
   ///
   /// In en, this message translates to:
-  /// **'Measurements…'**
+  /// **'Body settings…'**
   String get bodyMenuMeasurements;
 
   /// No description provided for @bodyMenuImport.

@@ -576,9 +576,6 @@ class LEs extends L {
   String get skinMannequin => 'Maniquí';
 
   @override
-  String get skinVeryLight => 'Muy clara';
-
-  @override
   String get skinLight => 'Clara';
 
   @override
@@ -3288,7 +3285,7 @@ class LEs extends L {
   String get errOutsidePiece => 'Ponlo dentro de la pieza.';
 
   @override
-  String get bodyMenuMeasurements => 'Medidas…';
+  String get bodyMenuMeasurements => 'Ajustes del cuerpo…';
 
   @override
   String get bodyMenuImport => 'Importar cuerpo…';

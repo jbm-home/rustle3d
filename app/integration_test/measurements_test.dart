@@ -65,7 +65,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Body'));
     await frames();
-    await tester.tap(find.text('Measurements…'));
+    await tester.tap(find.text('Body settings…'));
     await frames();
     await tester.tap(find.byKey(const Key('moreMeasurements')));
     await frames();

@@ -44,7 +44,6 @@ const _cups = {
 /// 3D view draws it).
 const _skins = {
   'mannequin': Color(0xFFD9DCE3),
-  'very_light': Color(0xFFF2D6C6),
   'light': Color(0xFFE1B899),
   'medium': Color(0xFFC69472),
   'tan': Color(0xFFA87B5C),
@@ -53,7 +52,6 @@ const _skins = {
 };
 
 String _skinName(L l, String skin) => switch (skin) {
-  'very_light' => l.skinVeryLight,
   'light' => l.skinLight,
   'medium' => l.skinMedium,
   'tan' => l.skinTan,

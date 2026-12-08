@@ -577,9 +577,6 @@ class LIt extends L {
   String get skinMannequin => 'Manichino';
 
   @override
-  String get skinVeryLight => 'Molto chiara';
-
-  @override
   String get skinLight => 'Chiara';
 
   @override
@@ -3282,7 +3279,7 @@ class LIt extends L {
   String get errOutsidePiece => 'Mettilo all’interno del pezzo.';
 
   @override
-  String get bodyMenuMeasurements => 'Misure…';
+  String get bodyMenuMeasurements => 'Impostazioni del corpo…';
 
   @override
   String get bodyMenuImport => 'Importa corpo…';
