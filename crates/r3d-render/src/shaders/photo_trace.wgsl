@@ -31,7 +31,7 @@ struct Triangle {
 struct Surface {
     base: vec4<f32>,   // linear albedo, translucency
     sheen: vec4<f32>,  // sheen colour, sheen roughness
-    spec: vec4<f32>,   // roughness, specular strength, print (image index + 1; 0: none)
+    spec: vec4<f32>,   // roughness, specular strength, print (image index + 1; 0: none), 1: cut out
     relief: vec4<f32>, // relief (image index + 1; 0: none), strength, roughness factor
 };
 
@@ -124,6 +124,17 @@ fn box_entry(lo: vec3<f32>, hi: vec3<f32>, o: vec3<f32>, inv_d: vec3<f32>, t_max
     return FAR;
 }
 
+// Whether the point (u, v) of `tri` is a transparent texel of a cut-out
+// surface's print (hair cards): rays pass there.
+fn cut_out(tri: Triangle, u: f32, v: f32) -> bool {
+    let s = surfaces[u32(tri.p0.w)];
+    if s.spec.w < 0.5 || s.spec.z < 0.5 {
+        return false;
+    }
+    let uv = tri.uv0.xy * (1.0 - u - v) + tri.uv1.xy * u + tri.uv2.xy * v;
+    return print_alpha(u32(s.spec.z), uv) < 0.5;
+}
+
 // Closest hit closer than `t_max` (Möller and Trumbore 1997); with `any`,
 // the first hit found (shadow rays).
 fn intersect(o: vec3<f32>, d: vec3<f32>, t_max: f32, any_hit: bool) -> Hit {
@@ -165,7 +176,7 @@ fn intersect(o: vec3<f32>, d: vec3<f32>, t_max: f32, any_hit: bool) -> Hit {
                     continue;
                 }
                 let t = dot(e2, qv) * inv;
-                if t > 0.0 && t < hit.t {
+                if t > 0.0 && t < hit.t && !cut_out(tri, u, v) {
                     hit.t = t;
                     hit.tri = k;
                     hit.u = u;
@@ -597,6 +608,18 @@ fn print_color(index: u32, uv: vec2<f32>) -> vec3<f32> {
     let top = mix(texel(base, w, h, x, y), texel(base, w, h, x + 1, y), f.x);
     let bottom = mix(texel(base, w, h, x, y + 1), texel(base, w, h, x + 1, y + 1), f.x);
     return mix(top, bottom, f.y);
+}
+
+// The coverage of print `index` (from 1) at `uv`: its nearest texel's
+// alpha.
+fn print_alpha(index: u32, uv: vec2<f32>) -> f32 {
+    let head = SHEEN_SIZE * SHEEN_SIZE;
+    let k = head + 1u + 3u * (index - 1u);
+    let base = head + sheen_table[k];
+    let w = max(sheen_table[k + 1u], 1u);
+    let h = max(sheen_table[k + 2u], 1u);
+    let p = (uv - floor(uv)) * vec2<f32>(f32(w), f32(h));
+    return raw_texel(base, w, h, i32(p.x), i32(p.y)).a;
 }
 
 fn raw_texel(base: u32, w: u32, h: u32, x: i32, y: i32) -> vec4<f32> {

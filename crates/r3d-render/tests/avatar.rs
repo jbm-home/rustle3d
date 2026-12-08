@@ -1,11 +1,12 @@
-//! The avatar's parts (spec 51): the dress form plain, the built-in body
-//! in a skin tone textured with its eyes in their sockets.
+//! The avatar's parts (specs 51 and 52): the dress form plain, the
+//! built-in body in a skin tone textured with its eyes in their sockets,
+//! its eyebrows and eyelashes, and its hair.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test code
 
 use glam::Vec3;
 use r3d_avatar::model::{BodyModel, BodyShape};
-use r3d_core::Skin;
+use r3d_core::{Hair, Skin};
 use r3d_render::Mesh;
 use r3d_render::avatar::{Appearance, Kind, parts};
 
@@ -31,11 +32,16 @@ fn the_built_in_body_wears_its_skin_and_has_eyes() {
         &body,
         Appearance {
             skin: Skin::Brown,
+            hair: Hair::default(),
             masculine: false,
         },
     );
+    // No hair: the eyebrows and eyelashes only.
     let kinds: Vec<Kind> = skin.iter().map(|p| p.kind).collect();
-    assert_eq!(kinds, [Kind::Skin, Kind::Eye, Kind::Eye]);
+    assert_eq!(
+        kinds,
+        [Kind::Skin, Kind::Eye, Kind::Eye, Kind::Hair, Kind::Hair]
+    );
     let textured = &skin[0].mesh;
     assert_eq!(textured.uvs.len(), textured.positions.len());
     assert_eq!(textured.normals.len(), textured.positions.len());
@@ -49,7 +55,7 @@ fn the_built_in_body_wears_its_skin_and_has_eyes() {
     // Each eye sits in the face: high up, in front, on its own side,
     // about 2.4 cm across.
     let height = body.positions.iter().map(|p| p.y).fold(0.0, f32::max);
-    for (eye, side) in skin[1..].iter().zip([1.0, -1.0]) {
+    for (eye, side) in skin[1..3].iter().zip([1.0, -1.0]) {
         let p = &eye.mesh.positions;
         let centre = p.iter().copied().sum::<Vec3>() / p.len() as f32;
         assert!(centre.y > 0.9 * height && centre.z > 0.0, "{centre}");
@@ -74,6 +80,10 @@ fn another_body_is_its_tone_plain() {
         &imported,
         Appearance {
             skin: Skin::Dark,
+            hair: Hair {
+                style: r3d_core::Hairstyle::Afro,
+                colour: r3d_core::HairColour::Black,
+            },
             masculine: true,
         },
     );

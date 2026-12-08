@@ -66,6 +66,56 @@ fn first_save_after_migration_keeps_a_backup() {
     assert!(Workspace::open(&dir).is_ok());
 }
 
+/// The avatar in a skin tone with hair exports as its parts, each with
+/// its image; the hair's alpha cuts its strands out (spec 52).
+#[test]
+fn the_avatar_exports_with_its_skin_face_and_hair() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mut ws = Workspace::create(&tmp.path().join("Skirt.r3d"), "Skirt").unwrap();
+    for s in [
+        json!({"type": "avatar.set",
+            "body": {"masculinity": 0, "height_cm": 168, "bust_cm": 90, "waist_cm": 73, "hips_cm": 98}}),
+        json!({"type": "avatar.set_skin", "skin": "medium"}),
+        json!({"type": "avatar.set_hair", "style": "ponytail", "colour": "black"}),
+        json!({"type": "template.apply", "template": "a_line_skirt"}),
+    ] {
+        ws.run_step(&step(s)).unwrap();
+    }
+    let out = ws
+        .run_step(&step(json!({"type": "export.gltf", "avatar": true})))
+        .unwrap();
+    let glb = std::fs::read(ws.dir().join(out["path"].as_str().unwrap())).unwrap();
+    let json_len = u32::from_le_bytes(glb[12..16].try_into().unwrap()) as usize;
+    let doc: Value = serde_json::from_slice(&glb[20..20 + json_len]).unwrap();
+    let nodes = doc["nodes"].as_array().unwrap();
+    let avatar = nodes.iter().find(|n| n["name"] == "Avatar").unwrap();
+    let parts: Vec<&str> = avatar["children"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| {
+            nodes[i.as_u64().unwrap() as usize]["name"]
+                .as_str()
+                .unwrap()
+        })
+        .collect();
+    assert_eq!(
+        parts,
+        ["Avatar", "Eye", "Eye", "Hair", "Eyebrows", "Eyelashes"]
+    );
+    let materials = doc["materials"].as_array().unwrap();
+    let hair = materials.iter().find(|m| m["name"] == "Hair").unwrap();
+    assert_eq!(hair["alphaMode"], "MASK");
+    assert!(hair["pbrMetallicRoughness"]["baseColorTexture"].is_object());
+    let skin = materials.iter().find(|m| m["name"] == "Avatar").unwrap();
+    assert!(skin["pbrMetallicRoughness"]["baseColorTexture"].is_object());
+    // The two eyes share their material.
+    assert_eq!(materials.iter().filter(|m| m["name"] == "Eye").count(), 1);
+    if let Some(keep) = std::env::var_os("R3D_KEEP_GLB") {
+        std::fs::write(keep, &glb).unwrap();
+    }
+}
+
 #[test]
 fn the_draped_garment_exports_as_glb_and_obj() {
     let tmp = tempfile::tempdir().unwrap();

@@ -60,6 +60,55 @@ String _skinName(L l, String skin) => switch (skin) {
   _ => l.skinMannequin,
 };
 
+/// The hairstyles, as `avatar.set_hair` names them.
+const _hairstyles = [
+  'none',
+  'afro',
+  'bob1',
+  'bob2',
+  'braid',
+  'long',
+  'ponytail',
+  'short1',
+  'short2',
+  'short3',
+  'short4',
+];
+
+String _hairstyleName(L l, String style) => switch (style) {
+  'afro' => l.hairAfro,
+  'bob1' => l.hairBob(1),
+  'bob2' => l.hairBob(2),
+  'braid' => l.hairBraid,
+  'long' => l.hairLong,
+  'ponytail' => l.hairPonytail,
+  'short1' => l.hairShort(1),
+  'short2' => l.hairShort(2),
+  'short3' => l.hairShort(3),
+  'short4' => l.hairShort(4),
+  _ => l.hairNone,
+};
+
+/// The hair colours, as `avatar.set_hair` names them, with their colour
+/// (`r3d_core::HairColour::rgb`).
+const _hairColours = {
+  'black': Color(0xFF231C18),
+  'dark_brown': Color(0xFF3E2A1E),
+  'brown': Color(0xFF6B4A33),
+  'auburn': Color(0xFF8A4527),
+  'blonde': Color(0xFFC8A46E),
+  'grey': Color(0xFFA8A39C),
+};
+
+String _hairColourName(L l, String colour) => switch (colour) {
+  'black' => l.hairBlack,
+  'brown' => l.hairBrown,
+  'auburn' => l.hairAuburn,
+  'blonde' => l.hairBlonde,
+  'grey' => l.hairGrey,
+  _ => l.hairDarkBrown,
+};
+
 /// The cup nearest the bust's excess over the underbust `cm`.
 String _cupOf(double cm) => _cups.entries
     .reduce((a, b) => (a.value - cm).abs() <= (b.value - cm).abs() ? a : b)
@@ -129,6 +178,10 @@ class _BodyPanelState extends State<_BodyPanel> {
 
   /// How the body looks (`avatar.get`'s `skin`).
   String _skin = 'mannequin';
+
+  /// Its hair (`avatar.get`'s `hair`): style and colour.
+  String _hairStyle = 'none';
+  String _hairColour = 'dark_brown';
   String? _error;
   bool _naming = false;
   final _name = TextEditingController();
@@ -170,6 +223,9 @@ class _BodyPanelState extends State<_BodyPanel> {
   void _show(Map<String, dynamic> got) {
     _achieved = got['achieved'] as Map<String, dynamic>?;
     _skin = got['skin'] as String? ?? 'mannequin';
+    final hair = got['hair'] as Map<String, dynamic>?;
+    _hairStyle = hair?['style'] as String? ?? 'none';
+    _hairColour = hair?['colour'] as String? ?? 'dark_brown';
     _measures = ((got['measures'] as List?) ?? const [])
         .cast<Map<String, dynamic>>();
   }
@@ -448,6 +504,83 @@ class _BodyPanelState extends State<_BodyPanel> {
     }
   }
 
+  /// Shows the body with this hair at once.
+  void _setHair({String? style, String? colour}) {
+    try {
+      widget.engine.run(
+        stepJson: jsonEncode({
+          'type': 'avatar.set_hair',
+          'style': style ?? _hairStyle,
+          'colour': colour ?? _hairColour,
+        }),
+      );
+      setState(() {
+        _error = null;
+        _hairStyle = style ?? _hairStyle;
+        _hairColour = colour ?? _hairColour;
+      });
+      widget.onChanged();
+    } on ApiError catch (e) {
+      setState(() => _error = context.error(e));
+    }
+  }
+
+  /// The hair (drawn on a skin, not on the dress form): its style, and
+  /// one round swatch per colour.
+  Widget _hairRow(L l) {
+    final p = Tokens.of(context);
+    return Row(
+      children: [
+        SizedBox(
+          width: 160,
+          child: DropdownButtonFormField<String>(
+            key: const Key('hairStyle'),
+            initialValue: _hairStyle,
+            decoration: InputDecoration(
+              labelText: l.bodyHair,
+              border: const OutlineInputBorder(),
+              isDense: true,
+            ),
+            items: [
+              for (final s in _hairstyles)
+                DropdownMenuItem(
+                  value: s,
+                  key: Key('hair_$s'),
+                  child: Text(_hairstyleName(l, s)),
+                ),
+            ],
+            onChanged: (s) => _setHair(style: s),
+          ),
+        ),
+        const SizedBox(width: Space.m),
+        for (final e in _hairColours.entries)
+          Tooltip(
+            message: _hairColourName(l, e.key),
+            child: InkWell(
+              key: Key('hairColour_${e.key}'),
+              customBorder: const CircleBorder(),
+              onTap: () => _setHair(colour: e.key),
+              child: Container(
+                width: 24,
+                height: 24,
+                margin: const EdgeInsets.only(right: Space.s),
+                decoration: BoxDecoration(
+                  color: e.value,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: e.key == _hairColour
+                        ? p.accent
+                        : p.textMuted.withValues(alpha: 0.3),
+                    width: e.key == _hairColour ? 2.5 : 1,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   /// The skin, one round swatch per look.
   Widget _skinRow(L l) {
     final p = Tokens.of(context);
@@ -552,6 +685,12 @@ class _BodyPanelState extends State<_BodyPanel> {
             onChanged: _choosePreset,
           ),
           const SizedBox(height: Space.l),
+          _skinRow(l),
+          if (_skin != 'mannequin') ...[
+            const SizedBox(height: Space.m),
+            _hairRow(l),
+          ],
+          const SizedBox(height: Space.l),
           Wrap(
             spacing: Space.m,
             runSpacing: Space.m,
@@ -648,8 +787,6 @@ class _BodyPanelState extends State<_BodyPanel> {
               style: ts(fontSize: 12.5, color: p.textMuted),
             ),
           ],
-          const SizedBox(height: Space.m),
-          _skinRow(l),
           if (_error != null) ...[
             const SizedBox(height: Space.m),
             Text(_error!, style: ts(fontSize: 13, color: p.danger)),

@@ -2,7 +2,9 @@
 //! `KHR_materials_sheen` extension for the fabric's sheen).
 //!
 //! One node and mesh per pattern piece, named after it, under a "garment"
-//! node; the avatar, if included, as its own node. Positions, normals and
+//! node; the avatar, if included, as its own node with a child per part
+//! (its body, eyes, eyebrows, eyelashes, hair: their images embedded,
+//! the hair's cut out by its alpha). Positions, normals and
 //! texture coordinates (from the pattern along the grainline, spec 25) per
 //! vertex; 32-bit indices. A garment's print is embedded as an image
 //! (PNG or JPEG) with a repeating sampler, its base colour texture; its
@@ -150,10 +152,15 @@ pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
     }
     nodes[0]["children"] = json!((1..nodes.len()).collect::<Vec<_>>());
     let mut roots = vec![0];
-    if let Some(avatar) = &scene.avatar {
-        meshes.push(b.mesh(avatar));
-        nodes.push(json!({ "name": avatar.name, "mesh": meshes.len() - 1 }));
-        roots.push(nodes.len() - 1);
+    if !scene.avatar.is_empty() {
+        let at = nodes.len();
+        nodes.push(json!({ "name": "Avatar", "children": [] }));
+        for part in &scene.avatar {
+            meshes.push(b.mesh(part));
+            nodes.push(json!({ "name": part.name, "mesh": meshes.len() - 1 }));
+        }
+        nodes[at]["children"] = json!((at + 1..nodes.len()).collect::<Vec<_>>());
+        roots.push(at);
     }
     let mut images = Vec::new();
     let materials: Vec<Value> = scene
@@ -170,6 +177,10 @@ pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
                 },
                 "doubleSided": m.double_sided,
             });
+            if m.alpha_mask {
+                material["alphaMode"] = json!("MASK");
+                material["alphaCutoff"] = json!(0.5);
+            }
             // One texture per image, all through the one sampler.
             let mut embed = |image: &Image3d| {
                 let view = b.view(&image.bytes, None);
@@ -286,12 +297,12 @@ pub(crate) mod tests {
             generator: "test".into(),
             name: "Skirt".into(),
             pieces: vec![square("Front", 0.0), square("Back", 2.0)],
-            avatar: Some(Mesh3d {
+            avatar: vec![Mesh3d {
                 uvs: Vec::new(),
                 relief_uvs: Vec::new(),
                 material: 1,
                 ..square("Avatar", 4.0)
-            }),
+            }],
             materials: vec![
                 Material3d {
                     name: "Cotton".into(),
@@ -300,6 +311,7 @@ pub(crate) mod tests {
                     sheen_roughness: 0.6,
                     roughness: 0.85,
                     double_sided: true,
+                    alpha_mask: false,
                     texture: Some(Image3d {
                         bytes: crate::texture::encode_png(&r3d_core::print::builtin(
                             r3d_core::BuiltinPrint::Stripes,
@@ -325,6 +337,7 @@ pub(crate) mod tests {
                     sheen_roughness: 0.0,
                     roughness: 0.7,
                     double_sided: false,
+                    alpha_mask: false,
                     texture: None,
                     relief: None,
                 },

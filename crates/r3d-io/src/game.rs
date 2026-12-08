@@ -48,6 +48,8 @@ pub struct GameMaterial {
     pub sheen_roughness: f32,
     pub roughness: f32,
     pub double_sided: bool,
+    /// Hair: the base colour's transparent texels are cut out.
+    pub alpha_mask: bool,
     pub base_colour: Option<usize>,
     pub normal_map: Option<usize>,
 }
@@ -121,6 +123,10 @@ fn material_json(m: &GameMaterial) -> Value {
         },
         "doubleSided": m.double_sided,
     });
+    if m.alpha_mask {
+        out["alphaMode"] = json!("MASK");
+        out["alphaCutoff"] = json!(0.5);
+    }
     if let Some(i) = m.base_colour {
         let pbr = &mut out["pbrMetallicRoughness"];
         pbr["baseColorFactor"] = json!([1.0, 1.0, 1.0, 1.0]);
@@ -332,6 +338,7 @@ mod tests {
                 sheen_roughness: 0.5,
                 roughness: 0.8,
                 double_sided: true,
+                alpha_mask: false,
                 base_colour: None,
                 normal_map: Some(0),
             }],

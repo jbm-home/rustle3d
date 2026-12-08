@@ -74,7 +74,10 @@ interactive tier:
   and the dress-form avatar stay matte (`Material::matte`); skin (spec
   51) has a faint gloss (specular 0.15, roughness 0.6) and a soft sheen
   (0.15 on the skin image, 0.25 of the lighter tone on a plain body),
-  the eyes a sharp one (specular 1, roughness 0.15);
+  the eyes a sharp one (specular 1, roughness 0.15); hair cards (spec
+  52) discard the texels whose alpha is under 0.5 and light their back
+  as their front (`params.w`), with a gloss (specular 0.3, roughness
+  0.45);
 - widens that lobe where the averaged normal is short, by Toksvig's
   factor (Toksvig, "Mipmapping Normal Maps", JGT 2005): with the
   Blinn-Phong exponent `s = 2/α² − 2` matching the GGX α, `f = |n̄| /
@@ -164,7 +167,13 @@ specular 0.35): the built-in body's skin image as its print (the
 renderer's print path, `avatar::parts`), an imported body its tone
 plain; the eyes wet (roughness 0.1, specular 1). No subsurface
 scattering. Holes are closed only on plain bodies: the textured body is
-closed already, and its image's seams are not holes.
+closed already, and its image's seams are not holes. Hair, eyebrows and
+eyelashes (spec 52) are cards with a soft gloss (roughness 0.4,
+specular 0.4), not curved between their corners; their image's
+transparent texels are cut out: a ray hitting one passes through
+(`cut_out` in the trace shader, the nearest texel's alpha under 0.5),
+camera and shadow rays alike. No hair-specific shading (Marschner
+lobes): later if the cards look flat.
 
 ### Studio
 - A seamless backdrop: a floor curving up into a round wall (a

@@ -20,7 +20,7 @@ use crate::model::Project;
 /// Identifies a Rustle3D project file.
 pub const FORMAT: &str = "rustle3d.project";
 /// Version written by this build.
-pub const SCHEMA_VERSION: u32 = 35;
+pub const SCHEMA_VERSION: u32 = 36;
 
 type Migration = fn(Value) -> Result<Value, FileError>;
 
@@ -60,6 +60,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v32_to_v33,
     migrate_v33_to_v34,
     migrate_v34_to_v35,
+    migrate_v35_to_v36,
 ];
 
 fn object<'a>(
@@ -69,6 +70,12 @@ fn object<'a>(
     value.as_object_mut().ok_or_else(|| FileError::Json {
         detail: format!("{what} is not an object"),
     })
+}
+
+/// v36 adds the avatar's hair (`hair`, absent: none, dark brown
+/// eyebrows). Nothing to convert.
+fn migrate_v35_to_v36(project: Value) -> Result<Value, FileError> {
+    Ok(project)
 }
 
 /// v35 adds the avatar's skin (`skin`, absent: the dress form). Nothing

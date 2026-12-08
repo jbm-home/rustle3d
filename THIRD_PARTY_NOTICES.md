@@ -36,10 +36,11 @@ repository (https://github.com/google/fonts, `ofl/notosanssc`), version
 2.004, © 2014–2021 Adobe, with Reserved Font Name 'Source', under the SIL
 Open Font License 1.1 (full text: `OFL-noto-sans-sc.txt`). Unchanged.
 
-### Avatar body — `assets/avatars/makehuman-body.r3dbody`, `assets/avatars/skins/`
+### Avatar body — `assets/avatars/makehuman-body.r3dbody`, `assets/avatars/skins/`, `assets/avatars/hair/`
 
-Derived from MakeHuman's assets (base mesh, morph targets, skin and eye
-images, eye mesh), CC0 1.0 Universal,
+Derived from MakeHuman's assets (base mesh, morph targets, face pose
+units, skin and eye images, eye mesh, hairstyles, eyebrows and
+eyelashes), CC0 1.0 Universal,
 https://github.com/makehumancommunity/makehuman and MakeHuman's system
 assets archive. Details and changes: `assets/avatars/README.md`. No
 MakeHuman code (AGPL) is used.

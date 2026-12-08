@@ -2001,6 +2001,7 @@ name = "r3d-avatar"
 version = "26.12.7"
 dependencies = [
  "glam",
+ "png",
  "r3d-core",
  "r3d-geom",
  "serde",

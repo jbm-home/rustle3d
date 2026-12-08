@@ -17,7 +17,9 @@ struct Material {
     base: vec4<f32>,
     sheen: vec4<f32>,
     // x: sheen amount; y: 1 to use the vertex colours (a fit map); z: 1
-    // to draw the print (its colours times the base)
+    // to draw the print (its colours times the base); w: 1 to cut out
+    // the print's transparent texels and light the back as the front
+    // (hair cards)
     params: vec4<f32>,
     // x: roughness (times the relief map's alpha); y: specular strength;
     // z: relief strength; w: 1 to draw the relief
@@ -146,12 +148,17 @@ fn smith_g1(a2: f32, nx: f32) -> f32 {
 @fragment
 fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     // Sampled before any branch (derivatives need uniform control flow).
-    let printed = textureSample(print_texture, print_sampler, i.uv).rgb;
+    let print = textureSample(print_texture, print_sampler, i.uv);
+    let printed = print.rgb;
     let relief = textureSample(relief_texture, relief_sampler, i.relief_uv);
     let dp1 = dpdx(i.world);
     let dp2 = dpdy(i.world);
     let duv1 = dpdx(i.relief_uv);
     let duv2 = dpdy(i.relief_uv);
+    let cutout = m.params.w > 0.5;
+    if cutout && print.a < 0.5 {
+        discard;
+    }
     var n = normalize(i.normal);
     if !front {
         n = -n;
@@ -203,7 +210,7 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
         let spec = ggx_d(a2, max(dot(n, h), 0.0)) * smith_g1(a2, nv) * smith_g1(a2, nl) * f / (4.0 * nv);
         c += vec3<f32>(spec * 1.25 * PI);
     }
-    if !front {
+    if !front && !cutout {
         c = c * 0.55;
     }
     // ACES-like filmic curve (Narkowicz fit).

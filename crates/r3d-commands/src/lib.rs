@@ -20,6 +20,7 @@
 //! See `docs/architecture.md` §4 and the generated `docs/commands.md`.
 
 pub mod actions;
+mod avatar_look;
 pub mod bodies;
 pub mod commands;
 pub mod diagnose;

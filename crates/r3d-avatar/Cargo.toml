@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 glam.workspace = true
+png.workspace = true
 r3d-core.workspace = true
 r3d-geom.workspace = true
 serde.workspace = true

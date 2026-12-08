@@ -34,6 +34,9 @@ pub struct Material {
     pub roughness: f32,
     /// Strength of the specular reflection (0 = none).
     pub specular: f32,
+    /// Strands drawn on cards (hair): the print's transparent texels are
+    /// cut out, and the back is lit as the front.
+    pub cutout: bool,
 }
 
 impl Material {
@@ -51,6 +54,7 @@ impl Material {
             sheen_amount,
             roughness: look.roughness,
             specular: look.specular,
+            cutout: false,
         }
     }
 
@@ -63,6 +67,7 @@ impl Material {
             sheen_amount,
             roughness: 1.0,
             specular: 0.0,
+            cutout: false,
         }
     }
 
@@ -103,6 +108,7 @@ impl Material {
                     sheen_amount: 0.25,
                     roughness: 0.6,
                     specular: 0.15,
+                    cutout: false,
                 }
             }
         }
@@ -441,7 +447,11 @@ impl ViewRenderer3d {
                     d.material.sheen_amount,
                     if painted { 1.0 } else { 0.0 },
                     if print.is_some() { 1.0 } else { 0.0 },
-                    0.0,
+                    if d.material.cutout && print.is_some() {
+                        1.0
+                    } else {
+                        0.0
+                    },
                 ],
                 surface: [
                     relief.map_or(d.material.roughness, |r| r.roughness),

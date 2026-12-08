@@ -3,7 +3,7 @@
 //!
 //! Layout (little endian):
 //! ```text
-//! "R3DBODY3"
+//! "R3DBODY4"
 //! u32 len, utf-8 provenance text
 //! u32 vertex count V, V × [f32; 3] positions (metres, Y up, feet at y = 0)
 //! u32 triangle count T, T × [u32; 3] indices
@@ -19,13 +19,18 @@
 //!   u32 eye count, per eye: u32 count R, R × u32 ring vertex,
 //!     [u32; 3] frame (indices into the ring), u32 count P,
 //!     P × ([f32; 3] point, [f32; 2] uv), u32 count, × [u32; 3]
+//!   [u32; 3] head frame vertices,
+//!   u32 count E, E × (u32 vertex, [f32; 3] offset): the expression,
+//!   u32 proxy count, per proxy: u32 len, utf-8 name, u32 count P,
+//!     P × ([u32; 3] anchor, [f32; 3] weights, [f32; 3] offset,
+//!     [f32; 2] uv), u32 count, × [u32; 3]
 //! ```
 //!
 //! Bones come parents first, at most [`MAX_BONES`] of them.
 
 use glam::Vec3;
 
-const MAGIC: &[u8; 8] = b"R3DBODY3";
+const MAGIC: &[u8; 8] = b"R3DBODY4";
 /// Most bones a pack may have: the cloth solver tells body parts apart
 /// with one bit per bone in a `u32`.
 pub const MAX_BONES: usize = 32;
@@ -72,7 +77,8 @@ pub struct Influences {
 }
 
 /// How the body is drawn in a skin tone: its surface with texture
-/// coordinates on the skin's image, and its eyes.
+/// coordinates on the skin's image, its eyes, a face's expression, and
+/// what can be worn on the head (hair, eyebrows, eyelashes).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Look {
     /// The textured surface's vertices: each one a body vertex, with its
@@ -83,6 +89,86 @@ pub struct Look {
     /// The body's triangles, indexing `vertices`.
     pub triangles: Vec<[u32; 3]>,
     pub eyes: Vec<Eye>,
+    /// The head's frame (see [`Look::head_frame`]): the left and right
+    /// temples and the crown, body vertices.
+    pub head: [u32; 3],
+    /// A relaxed face: body vertices and their offsets, in the head's
+    /// frame (see [`Look::express`]).
+    pub expression_vertices: Vec<u32>,
+    pub expression_offsets: Vec<Vec3>,
+    pub proxies: Vec<Proxy>,
+}
+
+impl Look {
+    /// The head's frame on a body with vertices `body`: its width (temple
+    /// to temple) and three orthonormal axes: to the left temple, up to
+    /// the crown, and forward.
+    pub fn head_frame(&self, body: &[Vec3]) -> Option<(f32, [Vec3; 3])> {
+        let [l, r, crown] = self.head.map(|i| body.get(i as usize).copied());
+        let (l, r, crown) = (l?, r?, crown?);
+        let width = l.distance(r);
+        let x = (l - r).try_normalize()?;
+        let y = (crown - (l + r) * 0.5)
+            .reject_from_normalized(x)
+            .try_normalize()?;
+        (width > 0.0).then_some((width, [x, y, x.cross(y)]))
+    }
+
+    /// Gives the face of `body` its expression: offsets in the head's
+    /// frame, so they turn and grow with the head.
+    pub fn express(&self, body: &mut [Vec3]) {
+        let Some((width, [x, y, z])) = self.head_frame(body) else {
+            return;
+        };
+        for (v, o) in self
+            .expression_vertices
+            .iter()
+            .zip(&self.expression_offsets)
+        {
+            if let Some(p) = body.get_mut(*v as usize) {
+                *p += (x * o.x + y * o.y + z * o.z) * width;
+            }
+        }
+    }
+
+    pub fn proxy(&self, name: &str) -> Option<&Proxy> {
+        self.proxies.iter().find(|p| p.name == name)
+    }
+}
+
+/// A mesh worn on the head (a hairstyle, eyebrows, eyelashes): each of
+/// its points on a body triangle (three body vertices and their
+/// weights), lifted by an offset in the head's frame, in head widths, so
+/// it follows the face's shape and the head's pose.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Proxy {
+    pub name: String,
+    pub anchors: Vec<[u32; 3]>,
+    pub weights: Vec<[f32; 3]>,
+    pub offsets: Vec<Vec3>,
+    /// Coordinates on its image, one per point.
+    pub uvs: Vec<[f32; 2]>,
+    pub triangles: Vec<[u32; 3]>,
+}
+
+impl Proxy {
+    /// Its points on a body with vertices `body`, whose head's frame is
+    /// `frame` (see [`Look::head_frame`]).
+    pub fn place(&self, body: &[Vec3], frame: (f32, [Vec3; 3])) -> Option<Vec<Vec3>> {
+        let (width, [x, y, z]) = frame;
+        self.anchors
+            .iter()
+            .zip(&self.weights)
+            .zip(&self.offsets)
+            .map(|((a, w), o)| {
+                let mut p = (x * o.x + y * o.y + z * o.z) * width;
+                for k in 0..3 {
+                    p += *body.get(a[k] as usize)? * w[k];
+                }
+                Some(p)
+            })
+            .collect()
+    }
 }
 
 /// An eyeball, carried by body vertices around it (its socket): its
@@ -219,6 +305,38 @@ impl BodyPack {
                 put_uv(&mut out, *uv);
             }
             put_triangles(&mut out, &eye.triangles);
+        }
+        for i in look.head {
+            out.extend_from_slice(&i.to_le_bytes());
+        }
+        put_u32(&mut out, look.expression_vertices.len());
+        for (v, o) in look
+            .expression_vertices
+            .iter()
+            .zip(&look.expression_offsets)
+        {
+            out.extend_from_slice(&v.to_le_bytes());
+            put_vec3(&mut out, *o);
+        }
+        put_u32(&mut out, look.proxies.len());
+        for proxy in &look.proxies {
+            put_str(&mut out, &proxy.name);
+            put_u32(&mut out, proxy.anchors.len());
+            for (((a, w), o), uv) in proxy
+                .anchors
+                .iter()
+                .zip(&proxy.weights)
+                .zip(&proxy.offsets)
+                .zip(&proxy.uvs)
+            {
+                for i in a {
+                    out.extend_from_slice(&i.to_le_bytes());
+                }
+                put_vec3(&mut out, Vec3::from_array(*w));
+                put_vec3(&mut out, *o);
+                put_uv(&mut out, *uv);
+            }
+            put_triangles(&mut out, &proxy.triangles);
         }
         out
     }
@@ -425,6 +543,34 @@ impl<'a> Reader<'a> {
         if eyes > 8 {
             return Err(PackError::Invalid("look: too many eyes".into()));
         }
+        look.head = [self.u32()?, self.u32()?, self.u32()?];
+        if look.head.iter().any(|i| *i as usize >= n) {
+            return Err(invalid());
+        }
+        (look.expression_vertices, look.expression_offsets) = self.sparse(n, "expression")?;
+        let proxies = self.u32()? as usize;
+        for _ in 0..proxies.min(64) {
+            let mut proxy = Proxy {
+                name: self.string()?,
+                ..Proxy::default()
+            };
+            let p = self.u32()? as usize;
+            for _ in 0..p {
+                let a = [self.u32()?, self.u32()?, self.u32()?];
+                if a.iter().any(|i| *i as usize >= n) {
+                    return Err(invalid());
+                }
+                proxy.anchors.push(a);
+                proxy.weights.push(self.vec3()?.to_array());
+                proxy.offsets.push(self.vec3()?);
+                proxy.uvs.push(self.uv()?);
+            }
+            proxy.triangles = self.triangles(p)?;
+            look.proxies.push(proxy);
+        }
+        if proxies > 64 {
+            return Err(PackError::Invalid("look: too many proxies".into()));
+        }
         Ok(look)
     }
 
@@ -473,6 +619,35 @@ mod tests {
     }
 
     #[test]
+    fn a_proxy_and_the_expression_follow_the_head() {
+        let look = Look {
+            head: [0, 1, 2],
+            expression_vertices: vec![3],
+            expression_offsets: vec![Vec3::new(0.0, 0.0, 0.1)],
+            ..Look::default()
+        };
+        // Temples 2 apart, the crown above their middle.
+        let head = [Vec3::X, -Vec3::X, Vec3::Y, Vec3::ZERO];
+        let (width, axes) = look.head_frame(&head).unwrap();
+        assert_eq!((width, axes), (2.0, [Vec3::X, Vec3::Y, Vec3::Z]));
+        let proxy = Proxy {
+            anchors: vec![[0, 1, 2]],
+            weights: vec![[0.5, 0.5, 0.0]],
+            offsets: vec![Vec3::new(0.0, 0.25, 0.0)],
+            ..Proxy::default()
+        };
+        assert_eq!(proxy.place(&head, (width, axes)).unwrap(), [Vec3::Y * 0.5]);
+        // The head turned and grown: the point and the face with it.
+        let turn = glam::Quat::from_rotation_y(0.7);
+        let mut moved: Vec<Vec3> = head.iter().map(|p| turn * (*p * 3.0)).collect();
+        let frame = look.head_frame(&moved).unwrap();
+        let at = proxy.place(&moved, frame).unwrap();
+        assert!(at[0].distance(turn * (Vec3::Y * 1.5)) < 1e-5, "{}", at[0]);
+        look.express(&mut moved);
+        assert!(moved[3].distance(turn * Vec3::new(0.0, 0.0, 0.6)) < 1e-5);
+    }
+
+    #[test]
     fn round_trip_and_validation() {
         let pack = BodyPack {
             provenance: "test".into(),
@@ -507,6 +682,17 @@ mod tests {
                     ring: vec![0, 1, 2],
                     frame: [0, 1, 2],
                     points: vec![Vec3::Z],
+                    uvs: vec![[0.5, 0.5]],
+                    triangles: vec![[0, 0, 0]],
+                }],
+                head: [0, 1, 2],
+                expression_vertices: vec![1],
+                expression_offsets: vec![Vec3::Y],
+                proxies: vec![Proxy {
+                    name: "hair".into(),
+                    anchors: vec![[0, 1, 2]],
+                    weights: vec![[0.5, 0.25, 0.25]],
+                    offsets: vec![Vec3::Z],
                     uvs: vec![[0.5, 0.5]],
                     triangles: vec![[0, 0, 0]],
                 }],

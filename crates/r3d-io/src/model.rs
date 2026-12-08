@@ -812,7 +812,7 @@ mod tests {
             generator: "test".into(),
             name: "t".into(),
             pieces: Vec::new(),
-            avatar: Some(tetra()),
+            avatar: vec![tetra()],
             materials: Vec::new(),
         };
         let glb = crate::gltf::to_glb(&scene);

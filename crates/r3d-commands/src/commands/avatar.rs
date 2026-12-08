@@ -1,6 +1,8 @@
 use std::collections::BTreeMap;
 
-use r3d_core::{Avatar, AvatarMesh, Body, BodyPoint, Measure, Skin, Transaction, UpAxis};
+use r3d_core::{
+    Avatar, AvatarMesh, Body, BodyPoint, HairColour, Hairstyle, Measure, Skin, Transaction, UpAxis,
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -68,12 +70,14 @@ impl CommandSpec for AvatarSet {
         let mesh = current.and_then(|a| a.mesh.clone());
         let measures = current.map(|a| a.measures.clone()).unwrap_or_default();
         let skin = current.map(|a| a.skin).unwrap_or_default();
+        let hair = current.map(|a| a.hair).unwrap_or_default();
         tx.set_avatar(Some(Avatar {
             body: self.body,
             preset: self.preset.as_deref().map(str::trim).map(str::to_owned),
             mesh,
             measures,
             skin,
+            hair,
         }));
         Ok(CommandOutput::default())
     }
@@ -159,6 +163,43 @@ impl CommandSpec for AvatarSetSkin {
     }
 }
 
+/// Set the avatar's hair (spec 52).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AvatarSetHair {
+    /// `none` or a hairstyle: `afro`, `bob1`, `bob2`, `braid`, `long`,
+    /// `ponytail`, `short1`, `short2`, `short3`, `short4`.
+    pub style: Hairstyle,
+    /// `black`, `dark_brown`, `brown`, `auburn`, `blonde` or `grey`; left
+    /// out, the current colour stays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<HairColour>,
+}
+
+impl Described for AvatarSetHair {
+    const SUMMARY: &'static str = "Set the avatar's hair: a `style` (`none`, `afro`, `bob1`, `bob2`, `braid`, `long`, `ponytail`, `short1` to `short4`) and a `colour` (`black`, `dark_brown`, `brown`, `auburn`, `blonde`, `grey`; left out, it stays), which the eyebrows take too. Shown on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; the hair is not simulated and garments pass through it.";
+}
+
+impl CommandSpec for AvatarSetHair {
+    fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
+        let avatar = tx
+            .project()
+            .avatar()
+            .cloned()
+            .ok_or_else(|| CommandError::invalid("hair", Invalid::NoBody))?;
+        let hair = r3d_core::Hair {
+            style: self.style,
+            colour: self.colour.unwrap_or(avatar.hair.colour),
+        };
+        tx.set_avatar(Some(Avatar { hair, ..avatar }));
+        Ok(CommandOutput::default())
+    }
+
+    fn merge_key(&self) -> Option<String> {
+        Some("avatar.set_hair".into())
+    }
+}
+
 /// Remove the avatar.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -206,12 +247,14 @@ fn use_mesh(tx: &mut Transaction<'_>, mut mesh: AvatarMesh) -> Result<(), Comman
     let current = tx.project().avatar();
     let measures = current.map(|a| a.measures.clone()).unwrap_or_default();
     let skin = current.map(|a| a.skin).unwrap_or_default();
+    let hair = current.map(|a| a.hair).unwrap_or_default();
     tx.set_avatar(Some(Avatar {
         body,
         preset: None,
         mesh: Some(mesh),
         measures,
         skin,
+        hair,
     }));
     Ok(())
 }

@@ -566,6 +566,52 @@ class LZh extends L {
   String get skinDark => '深';
 
   @override
+  String get bodyHair => '头发';
+
+  @override
+  String get hairNone => '无';
+
+  @override
+  String get hairAfro => '爆炸头';
+
+  @override
+  String hairBob(int n) {
+    return '波波头 $n';
+  }
+
+  @override
+  String get hairBraid => '辫子';
+
+  @override
+  String get hairLong => '长发';
+
+  @override
+  String get hairPonytail => '马尾';
+
+  @override
+  String hairShort(int n) {
+    return '短发 $n';
+  }
+
+  @override
+  String get hairBlack => '黑色';
+
+  @override
+  String get hairDarkBrown => '深棕色';
+
+  @override
+  String get hairBrown => '棕色';
+
+  @override
+  String get hairAuburn => '赤褐色';
+
+  @override
+  String get hairBlonde => '金色';
+
+  @override
+  String get hairGrey => '灰色';
+
+  @override
   String get bodyCup => '罩杯';
 
   @override
@@ -1847,6 +1893,7 @@ class LZh extends L {
       'project_set_display_unit': '更改单位',
       'avatar_set': '更改人体',
       'avatar_set_skin': '更改肤色',
+      'avatar_set_hair': '更改头发',
       'avatar_remove': '移除人体',
       'panel_create_rect': '添加矩形',
       'panel_create_polygon': '添加多边形',

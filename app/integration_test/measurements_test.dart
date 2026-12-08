@@ -97,6 +97,19 @@ void main() {
     final skin = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
     expect(skin['skin'], 'brown');
 
+    // On a skin, the hair: a style from the list and a colour swatch.
+    final style = find.byKey(const Key('hairStyle'));
+    await tester.ensureVisible(style);
+    await frames();
+    await tester.tap(style);
+    await frames();
+    await tester.tap(find.byKey(const Key('hair_bob1')).last);
+    await frames();
+    await tester.tap(find.byKey(const Key('hairColour_blonde')));
+    await frames();
+    final hair = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
+    expect(hair['hair'], {'style': 'bob1', 'colour': 'blonde'});
+
     // A cup chosen types the underbust under the bust when applied, and
     // Apply closes the panel.
     final cup = find.byWidgetPredicate(

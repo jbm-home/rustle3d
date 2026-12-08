@@ -349,6 +349,11 @@ fn sample() -> Project {
         .collect(),
         // A skin tone (v35).
         skin: r3d_core::Skin::Medium,
+        // Hair (v36).
+        hair: r3d_core::Hair {
+            style: r3d_core::Hairstyle::Ponytail,
+            colour: r3d_core::HairColour::Auburn,
+        },
     }));
     let size = |name: &str, bust_cm: f64| Size {
         name: name.into(),

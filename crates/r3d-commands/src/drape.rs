@@ -4104,6 +4104,7 @@ pub fn scene3d(
                 sheen_roughness: look.sheen_roughness,
                 roughness: relief.map_or(look.roughness, |r| r.roughness_factor),
                 double_sided: true,
+                alpha_mask: false,
                 texture: print.map(|p| Image3d {
                     bytes: p.file.clone(),
                     mime: p.mime,
@@ -4153,32 +4154,41 @@ pub fn scene3d(
             })
         })
         .collect();
-    let avatar_material = materials.len();
-    let avatar = avatar.map(|(surface, triangles)| {
-        materials.push(Material3d {
-            name: "Avatar".into(),
-            rgb: avatar_rgb(project),
+    let mut avatar_parts = Vec::new();
+    if let Some((surface, triangles)) = avatar {
+        let (parts, looks) = crate::avatar_look::export_look(project, surface, triangles);
+        let first = materials.len();
+        materials.extend(looks.into_iter().map(|m| Material3d {
+            name: m.name.into(),
+            rgb: m.rgb,
             sheen: 0.0,
             sheen_roughness: 0.0,
-            roughness: 0.7,
-            double_sided: false,
-            texture: None,
+            roughness: m.roughness,
+            double_sided: m.double_sided,
+            alpha_mask: m.alpha_mask,
+            texture: m.png.map(|bytes| Image3d {
+                bytes,
+                mime: "image/png",
+            }),
             relief: None,
-        });
-        Mesh3d {
-            name: "Avatar".into(),
-            positions: surface.iter().map(|p| p.to_array()).collect(),
-            uvs: Vec::new(),
-            relief_uvs: Vec::new(),
-            indices: triangles.iter().flatten().copied().collect(),
-            material: avatar_material,
-        }
-    });
+        }));
+        avatar_parts = parts
+            .into_iter()
+            .map(|(part, material)| Mesh3d {
+                name: part.name.into(),
+                positions: part.positions.iter().map(|p| p.to_array()).collect(),
+                uvs: part.uvs,
+                relief_uvs: Vec::new(),
+                indices: part.triangles.into_iter().flatten().collect(),
+                material: first + material,
+            })
+            .collect();
+    }
     Scene3d {
         generator: format!("Rustle3D {}", env!("CARGO_PKG_VERSION")),
         name: project.name().to_owned(),
         pieces,
-        avatar,
+        avatar: avatar_parts,
         materials,
     }
 }

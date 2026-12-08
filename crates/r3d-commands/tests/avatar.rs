@@ -66,3 +66,26 @@ fn the_skin_stays_with_new_measurements_and_needs_a_body() {
     run(&mut s, json!({"type": "avatar.set", "body": bigger})).unwrap();
     assert_eq!(s.project().avatar().unwrap().skin, r3d_core::Skin::Dark);
 }
+
+#[test]
+fn the_hair_stays_with_new_measurements_and_keeps_its_colour() {
+    let mut s = Session::new(Project::new("hair"));
+    let run = |s: &mut Session, v| s.run_step(&Step::from_value(v).unwrap());
+    assert!(run(&mut s, json!({"type": "avatar.set_hair", "style": "long"})).is_err());
+    let body =
+        json!({"masculinity": 0, "height_cm": 168, "bust_cm": 90, "waist_cm": 73, "hips_cm": 98});
+    run(&mut s, json!({"type": "avatar.set", "body": body})).unwrap();
+    run(
+        &mut s,
+        json!({"type": "avatar.set_hair", "style": "long", "colour": "blonde"}),
+    )
+    .unwrap();
+    // A new style without a colour keeps the colour.
+    run(&mut s, json!({"type": "avatar.set_hair", "style": "braid"})).unwrap();
+    let bigger =
+        json!({"masculinity": 0, "height_cm": 170, "bust_cm": 98, "waist_cm": 81, "hips_cm": 106});
+    run(&mut s, json!({"type": "avatar.set", "body": bigger})).unwrap();
+    let hair = s.project().avatar().unwrap().hair;
+    assert_eq!(hair.style, r3d_core::Hairstyle::Braid);
+    assert_eq!(hair.colour, r3d_core::HairColour::Blonde);
+}

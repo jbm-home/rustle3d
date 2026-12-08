@@ -591,6 +591,52 @@ class LEs extends L {
   String get skinDark => 'Oscura';
 
   @override
+  String get bodyHair => 'Pelo';
+
+  @override
+  String get hairNone => 'Ninguno';
+
+  @override
+  String get hairAfro => 'Afro';
+
+  @override
+  String hairBob(int n) {
+    return 'Bob $n';
+  }
+
+  @override
+  String get hairBraid => 'Trenza';
+
+  @override
+  String get hairLong => 'Largo';
+
+  @override
+  String get hairPonytail => 'Coleta';
+
+  @override
+  String hairShort(int n) {
+    return 'Corto $n';
+  }
+
+  @override
+  String get hairBlack => 'Negro';
+
+  @override
+  String get hairDarkBrown => 'Castaño oscuro';
+
+  @override
+  String get hairBrown => 'Castaño';
+
+  @override
+  String get hairAuburn => 'Caoba';
+
+  @override
+  String get hairBlonde => 'Rubio';
+
+  @override
+  String get hairGrey => 'Gris';
+
+  @override
   String get bodyCup => 'Copa';
 
   @override
@@ -1957,6 +2003,7 @@ class LEs extends L {
       'project_set_display_unit': 'Cambiar unidades',
       'avatar_set': 'Cambiar cuerpo',
       'avatar_set_skin': 'Cambiar la piel',
+      'avatar_set_hair': 'Cambiar el pelo',
       'avatar_remove': 'Quitar cuerpo',
       'panel_create_rect': 'Añadir rectángulo',
       'panel_create_polygon': 'Añadir polígono',

@@ -16,9 +16,10 @@ Done: five skin tones besides the dress form, set from the Body panel or
 recoloured to it, with eyes; in the 3D view, photos and the tech pack.
 Project files: schema v35 (`avatar.skin`).
 
-Open: the maintainer judges the textured look on screen. The 3D exports
-(GLB, game) still colour the avatar plain in its tone, without the
-image or the eyes. Palms and soles keep the image's lighter shade.
+Open: the maintainer judges the textured look on screen. Palms and
+soles keep the image's lighter shade. Since spec 52 (2026-12-08): a
+relaxed face, dark brown eyes, eyebrows, eyelashes and hair, and the
+3D exports carry the skin's and eyes' images.
 
 ## User story
 
@@ -40,20 +41,21 @@ work.
   image's median colour: the median becomes the tone, and lips, blush,
   nails, nipples and shading keep their contrast. The hair painted on
   the groin is filled with the skin around it (the body is smooth
-  there, like a dress form). It has **eyes** (brown irises), which
-  follow the body's shape and pose.
+  there, like a dress form). It has **eyes** (dark brown irises since
+  spec 52), which follow the body's shape and pose; its face, eyebrows,
+  eyelashes and hair: spec 52.
 - **An imported body** in a tone is that colour, plain.
 - **Saved** with the avatar (`skin`, left out for the dress form); kept
   when the measurements change, a body is imported or a size is shown.
 - **Drawn**: the 3D view lights the skin with a faint gloss and a soft
   sheen, the eyes glossy; photos give the skin a soft gloss (no
   subsurface scattering) and the eyes a wet one; the tech pack's views
-  are the 3D view's; the GLB and game exports colour the avatar's
-  material with the tone.
+  are the 3D view's; the GLB, OBJ and game exports carry the body's
+  skin image and its eyes (spec 52), an imported body its tone.
 
 ## Data
 
-- The body pack (`R3DBODY3`) carries the look: the body's texture
+- The body pack (`R3DBODY3`, `R3DBODY4` since spec 52) carries the look: the body's texture
   coordinates (vertices split along the image's seams, the body's own
   vertices unchanged for the simulation) and two eyes, each a mesh in
   the frame of the 24 body vertices nearest its centre (centre, mean

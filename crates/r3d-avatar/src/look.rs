@@ -1,11 +1,19 @@
-//! The built-in body's skin images (spec 51): MakeHuman's (CC0,
-//! `assets/avatars/skins`, written by `cargo xtask fetch-makehuman`),
-//! recoloured to a skin tone, and its eyes' image.
+//! How the avatar looks (specs 51 and 52): the dress form, or the
+//! built-in body in a skin tone with its face, eyes, eyebrows, eyelashes
+//! and hair; an imported body is the tone, plain.
+//!
+//! The images are MakeHuman's (CC0, `assets/avatars/skins` and
+//! `assets/avatars/hair`, written by `cargo xtask fetch-makehuman`),
+//! recoloured to the skin tone and the hair colour.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use r3d_core::{Skin, Texture};
+use glam::Vec3;
+use r3d_core::{Hair, HairColour, Skin, Texture};
+
+use crate::model::{BodyModel, vertex_normals};
+use crate::pack::{Look, Proxy};
 
 const AFRICAN_FEMALE: &[u8] = include_bytes!("../../../assets/avatars/skins/african-female.jpg");
 const AFRICAN_MALE: &[u8] = include_bytes!("../../../assets/avatars/skins/african-male.jpg");
@@ -16,8 +24,355 @@ const CAUCASIAN_FEMALE: &[u8] =
 const CAUCASIAN_MALE: &[u8] = include_bytes!("../../../assets/avatars/skins/caucasian-male.jpg");
 const EYE: &[u8] = include_bytes!("../../../assets/avatars/skins/eye.jpg");
 
+/// The hair, eyebrow and eyelash images: their brightness and coverage,
+/// tinted here. By their name in the body pack.
+const HAIR_IMAGES: [(&str, &[u8]); 13] = [
+    (
+        "hair-afro01",
+        include_bytes!("../../../assets/avatars/hair/hair-afro01.png"),
+    ),
+    (
+        "hair-bob01",
+        include_bytes!("../../../assets/avatars/hair/hair-bob01.png"),
+    ),
+    (
+        "hair-bob02",
+        include_bytes!("../../../assets/avatars/hair/hair-bob02.png"),
+    ),
+    (
+        "hair-braid01",
+        include_bytes!("../../../assets/avatars/hair/hair-braid01.png"),
+    ),
+    (
+        "hair-long01",
+        include_bytes!("../../../assets/avatars/hair/hair-long01.png"),
+    ),
+    (
+        "hair-ponytail01",
+        include_bytes!("../../../assets/avatars/hair/hair-ponytail01.png"),
+    ),
+    (
+        "hair-short01",
+        include_bytes!("../../../assets/avatars/hair/hair-short01.png"),
+    ),
+    (
+        "hair-short02",
+        include_bytes!("../../../assets/avatars/hair/hair-short02.png"),
+    ),
+    (
+        "hair-short03",
+        include_bytes!("../../../assets/avatars/hair/hair-short03.png"),
+    ),
+    (
+        "hair-short04",
+        include_bytes!("../../../assets/avatars/hair/hair-short04.png"),
+    ),
+    (
+        "eyebrows-feminine",
+        include_bytes!("../../../assets/avatars/hair/eyebrows-feminine.png"),
+    ),
+    (
+        "eyebrows-masculine",
+        include_bytes!("../../../assets/avatars/hair/eyebrows-masculine.png"),
+    ),
+    (
+        "eyelashes",
+        include_bytes!("../../../assets/avatars/hair/eyelashes.png"),
+    ),
+];
+
+/// The grey the hair images' median brightness is (the colour it
+/// becomes).
+const MID_GREY: u8 = 128;
+
+/// The eyelashes' colour (sRGB), whatever the hair's.
+const EYELASHES_RGB: u32 = 0x1A1412;
+
+/// How the project's avatar looks: its skin and hair, and whether it is
+/// a man's (an adult's, mostly masculine).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Appearance {
+    pub skin: Skin,
+    pub hair: Hair,
+    pub masculine: bool,
+}
+
+impl Appearance {
+    pub fn of(project: &r3d_core::Project) -> Self {
+        project.avatar().map_or_else(Self::default, |a| Self {
+            skin: a.skin,
+            hair: a.hair,
+            masculine: a.body.age_years.is_none() && a.body.masculinity >= 0.5,
+        })
+    }
+}
+
+/// What a part of the avatar is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// The dress form, or an imported body in a tone.
+    Plain(Skin),
+    /// The built-in body's skin.
+    Skin,
+    Eye,
+    /// Hair, eyebrows and eyelashes: strands drawn on cards, the image's
+    /// transparent texels cut out, seen from both sides.
+    Hair,
+}
+
+/// A part of the avatar: its surface, and the image on it (a key that
+/// changes with its pixels, and the pixels).
+#[derive(Debug, Clone)]
+pub struct Part {
+    pub kind: Kind,
+    /// Its name in exports.
+    pub name: &'static str,
+    pub positions: Vec<Vec3>,
+    pub normals: Vec<Vec3>,
+    /// Coordinates on the image, one per position, or none.
+    pub uvs: Vec<[f32; 2]>,
+    pub triangles: Vec<[u32; 3]>,
+    pub image: Option<Keyed>,
+    /// Whose skin weights its points take, for exports that skin it.
+    pub follows: Follows,
+}
+
+/// Which body vertex's skin weights a part's points take.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Follows {
+    /// Each point its own body vertex.
+    Body(Vec<u32>),
+    /// Every point the head's (a vertex the head bone alone carries).
+    Head(u32),
+}
+
+/// The avatar's parts: the body with vertices `body` and normals
+/// `normals` (as it stands; `triangles`), looking as `appearance` says.
+pub fn parts(
+    body: &[Vec3],
+    normals: &[Vec3],
+    triangles: &[[u32; 3]],
+    appearance: Appearance,
+) -> Vec<Part> {
+    let plain = || {
+        vec![Part {
+            kind: Kind::Plain(appearance.skin),
+            name: "Avatar",
+            positions: body.to_vec(),
+            normals: normals.to_vec(),
+            uvs: Vec::new(),
+            triangles: triangles.to_vec(),
+            image: None,
+            follows: Follows::Body((0..body.len() as u32).collect()),
+        }]
+    };
+    let Ok(model) = BodyModel::shared() else {
+        return plain();
+    };
+    let builtin = triangles == model.triangles();
+    let (Some(image), true) = (skin_image(appearance.skin, appearance.masculine), builtin) else {
+        return plain();
+    };
+    let look = model.look();
+    // The eyes sit in their sockets as the body stands; the face's
+    // expression moves the lids around them.
+    let crown = look.head[2];
+    let eyes = eye_image().map(|eye| eyes(body, look, eye, crown));
+    let mut face = body.to_vec();
+    look.express(&mut face);
+    let normals = vertex_normals(&face, triangles);
+    let mut out = vec![textured(&face, &normals, look, image)];
+    out.extend(eyes.into_iter().flatten());
+    let Some(frame) = look.head_frame(&face) else {
+        return out;
+    };
+    let brows = if appearance.masculine {
+        "eyebrows-masculine"
+    } else {
+        "eyebrows-feminine"
+    };
+    let hair = appearance.hair;
+    let worn = [
+        hair.style
+            .asset()
+            .map(|a| (format!("hair-{a}"), "Hair", hair.colour.rgb())),
+        Some((brows.to_owned(), "Eyebrows", eyebrow_rgb(hair.colour))),
+        Some(("eyelashes".to_owned(), "Eyelashes", EYELASHES_RGB)),
+    ];
+    for (name, label, rgb) in worn.into_iter().flatten() {
+        let (Some(proxy), Some(image)) = (look.proxy(&name), hair_image(&name, rgb)) else {
+            continue;
+        };
+        if let Some(part) = worn_part(proxy, &face, frame, label, image) {
+            out.push(part);
+        }
+    }
+    out
+}
+
+/// The eyebrows' colour for a hair colour: a little darker than the hair
+/// (they are thinner and shaded by the brow).
+fn eyebrow_rgb(colour: HairColour) -> u32 {
+    let rgb = colour.rgb();
+    let scale = |shift: u32| ((((rgb >> shift) & 0xFF) as f32) * 0.8) as u32;
+    (scale(16) << 16) | (scale(8) << 8) | scale(0)
+}
+
+/// The body on the look's vertices, with their texture coordinates.
+fn textured(body: &[Vec3], normals: &[Vec3], look: &Look, image: Keyed) -> Part {
+    let at = |v: &u32, of: &[Vec3]| of.get(*v as usize).copied().unwrap_or_default();
+    Part {
+        kind: Kind::Skin,
+        name: "Avatar",
+        positions: look.vertices.iter().map(|v| at(v, body)).collect(),
+        normals: look.vertices.iter().map(|v| at(v, normals)).collect(),
+        uvs: look.uvs.clone(),
+        triangles: look.triangles.clone(),
+        image: Some(image),
+        follows: Follows::Body(look.vertices.clone()),
+    }
+}
+
+fn eyes(body: &[Vec3], look: &Look, image: Keyed, crown: u32) -> Vec<Part> {
+    look.eyes
+        .iter()
+        .filter_map(|eye| {
+            let positions = eye.place(body)?;
+            // Smooth across the image's seams: the eyeball is round.
+            let centre = positions.iter().copied().sum::<Vec3>() / positions.len().max(1) as f32;
+            let normals = positions
+                .iter()
+                .map(|p| (*p - centre).normalize_or_zero())
+                .collect();
+            Some(Part {
+                kind: Kind::Eye,
+                name: "Eye",
+                positions,
+                normals,
+                uvs: eye.uvs.clone(),
+                triangles: eye.triangles.clone(),
+                image: Some(image.clone()),
+                follows: Follows::Head(crown),
+            })
+        })
+        .collect()
+}
+
+fn worn_part(
+    proxy: &Proxy,
+    face: &[Vec3],
+    frame: (f32, [Vec3; 3]),
+    name: &'static str,
+    image: Keyed,
+) -> Option<Part> {
+    let positions = proxy.place(face, frame)?;
+    let normals = vertex_normals(&positions, &proxy.triangles);
+    Some(Part {
+        kind: Kind::Hair,
+        name,
+        positions,
+        normals,
+        uvs: proxy.uvs.clone(),
+        triangles: proxy.triangles.clone(),
+        image: Some(image),
+        // Each point the body vertex it hangs from: hair on the back
+        // follows the back.
+        follows: Follows::Body(proxy.anchors.iter().map(|a| a[0]).collect()),
+    })
+}
+
+/// A hair, eyebrow or eyelash image (by its name in the body pack)
+/// tinted `rgb`: its mid-grey (the median of what its mesh shows, see
+/// `cargo xtask fetch-makehuman`) becomes the colour, the strands keep
+/// their contrast; decoded and tinted once.
+pub fn hair_image(name: &str, rgb: u32) -> Option<Keyed> {
+    static CACHE: OnceLock<Tinted> = OnceLock::new();
+    let key = 0x4a12_0000_0000_0000
+        ^ (u64::from(rgb) << 8)
+        ^ HAIR_IMAGES.iter().position(|(n, _)| *n == name)? as u64;
+    let cache = CACHE.get_or_init(Default::default);
+    if let Some(t) = cache.lock().ok()?.get(&(name.to_owned(), rgb)) {
+        return Some((key, t.clone()));
+    }
+    let bytes = HAIR_IMAGES.iter().find(|(n, _)| *n == name)?.1;
+    let texture = Arc::new(tint(&decode_grey_alpha(bytes)?, rgb));
+    cache
+        .lock()
+        .ok()?
+        .insert((name.to_owned(), rgb), texture.clone());
+    Some((key, texture))
+}
+
+/// One of our own grey and alpha PNG files, as (width, height, pixels).
+fn decode_grey_alpha(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = decoder.read_info().ok()?;
+    let mut buf = vec![0; reader.output_buffer_size()?];
+    let info = reader.next_frame(&mut buf).ok()?;
+    if info.color_type != png::ColorType::GrayscaleAlpha {
+        return None;
+    }
+    let (w, h) = (info.width, info.height);
+    let mut la = Vec::with_capacity((w * h * 2) as usize);
+    for row in buf.chunks(info.line_size).take(h as usize) {
+        la.extend_from_slice(row.get(..(w * 2) as usize)?);
+    }
+    Some((w, h, la))
+}
+
+fn to_linear(c: u8) -> f32 {
+    let c = f32::from(c) / 255.0;
+    if c <= 0.04045 {
+        c / 12.92
+    } else {
+        ((c + 0.055) / 1.055).powf(2.4)
+    }
+}
+
+fn to_srgb(c: f32) -> u8 {
+    let c = c.clamp(0.0, 1.0);
+    let s = if c <= 0.003_130_8 {
+        c * 12.92
+    } else {
+        1.055 * c.powf(1.0 / 2.4) - 0.055
+    };
+    (s * 255.0).round() as u8
+}
+
+/// Grey and alpha pixels as RGBA, mid-grey becoming `rgb` (each
+/// channel scaled in linear light).
+fn tint((width, height, la): &(u32, u32, Vec<u8>), rgb: u32) -> Texture {
+    let median = MID_GREY;
+    let target = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8];
+    let mut lut = [[0u8; 256]; 3];
+    for (c, lut) in lut.iter_mut().enumerate() {
+        let scale = to_linear(target[c]) / to_linear(median).max(1e-4);
+        for (v, out) in lut.iter_mut().enumerate() {
+            *out = to_srgb(to_linear(v as u8) * scale);
+        }
+    }
+    let mut rgba = Vec::with_capacity(la.len() * 2);
+    for px in la.as_chunks::<2>().0 {
+        rgba.extend_from_slice(&[
+            lut[0][px[0] as usize],
+            lut[1][px[0] as usize],
+            lut[2][px[0] as usize],
+            px[1],
+        ]);
+    }
+    Texture {
+        width: *width,
+        height: *height,
+        rgba,
+    }
+}
+
 /// An image with a key that changes with its pixels.
 pub type Keyed = (u64, Arc<Texture>);
+
+/// The tinted hair images made so far, by name and colour.
+type Tinted = Mutex<HashMap<(String, u32), Arc<Texture>>>;
 
 /// The recoloured skin images made so far, by tone and sex.
 type Made = Mutex<HashMap<(Skin, bool), Arc<Texture>>>;
@@ -80,23 +435,6 @@ fn decode(bytes: &[u8]) -> Option<Texture> {
 
 /// Scales every pixel so the image's median colour becomes `rgb`.
 fn recolour(texture: &mut Texture, rgb: u32) {
-    let to_linear = |c: u8| {
-        let c = f32::from(c) / 255.0;
-        if c <= 0.04045 {
-            c / 12.92
-        } else {
-            ((c + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    let to_srgb = |c: f32| {
-        let c = c.clamp(0.0, 1.0);
-        let s = if c <= 0.003_130_8 {
-            c * 12.92
-        } else {
-            1.055 * c.powf(1.0 / 2.4) - 0.055
-        };
-        (s * 255.0).round() as u8
-    };
     let target = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8];
     let mut lut = [[0u8; 256]; 3];
     for (c, lut) in lut.iter_mut().enumerate() {
@@ -128,6 +466,7 @@ fn recolour(texture: &mut Texture, rgb: u32) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use r3d_core::Hairstyle;
 
     #[test]
     fn every_tone_has_an_image_of_its_colour() {
@@ -145,5 +484,69 @@ mod tests {
             }
         }
         assert!(eye_image().is_some());
+    }
+
+    #[test]
+    fn hair_takes_its_colour_and_keeps_its_cut_out() {
+        for style in Hairstyle::ALL.iter().filter_map(|h| h.asset()) {
+            let (_, t) = hair_image(&format!("hair-{style}"), 0x6B4A33).unwrap();
+            let opaque: Vec<&[u8; 4]> = t
+                .rgba
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .filter(|p| p[3] >= 128)
+                .collect();
+            // The braid is a solid mesh; the others' strands are cut out.
+            let transparent = t.rgba.len() / 4 - opaque.len();
+            assert!(transparent > 0 || style == "braid01", "{style}");
+            assert!(!opaque.is_empty(), "{style}");
+        }
+        // Mid-grey becomes the colour.
+        let tinted = tint(&(1, 1, vec![MID_GREY, 255]), 0x6B4A33);
+        assert_eq!(tinted.rgba, [0x6B, 0x4A, 0x33, 255]);
+    }
+
+    /// The built-in body in a tone wears its eyes, eyebrows, eyelashes
+    /// and the hair chosen, on its head; the dress form only itself.
+    #[test]
+    fn the_face_and_hair_sit_on_the_head() {
+        let model = BodyModel::shared().unwrap();
+        let shape = crate::model::BodyShape::default();
+        let body = model.positions(&shape);
+        let normals = vertex_normals(&body, model.triangles());
+        let mannequin = parts(&body, &normals, model.triangles(), Appearance::default());
+        assert_eq!(mannequin.len(), 1);
+        let appearance = Appearance {
+            skin: Skin::Medium,
+            hair: Hair {
+                style: Hairstyle::Bob2,
+                colour: HairColour::Blonde,
+            },
+            masculine: false,
+        };
+        let dressed = parts(&body, &normals, model.triangles(), appearance);
+        let names: Vec<&str> = dressed.iter().map(|p| p.name).collect();
+        assert_eq!(
+            names,
+            ["Avatar", "Eye", "Eye", "Hair", "Eyebrows", "Eyelashes"]
+        );
+        let top = body.iter().map(|p| p.y).fold(0.0, f32::max);
+        for part in &dressed[3..] {
+            let low = part.positions.iter().map(|p| p.y).fold(f32::MAX, f32::min);
+            // A bob ends above the shoulders.
+            assert!(low > top - 0.35, "{}: {low} below {top}", part.name);
+            assert!(part.positions.iter().all(|p| p.is_finite()));
+        }
+        // The face smiles: some vertices moved, none far.
+        let face = &dressed[0];
+        let look = model.look();
+        let moved = look
+            .vertices
+            .iter()
+            .zip(&face.positions)
+            .map(|(v, p)| p.distance(body[*v as usize]))
+            .fold(0.0, f32::max);
+        assert!(moved > 0.001 && moved < 0.01, "{moved}");
     }
 }

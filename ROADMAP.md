@@ -329,6 +329,14 @@ back through the CPU every frame.
 
 ## Open points of closed milestones
 
+- **Avatar hair (spec 52, 2026-12-08)**: the braid keeps a large
+  dark patch on its side: its MakeHuman image is painted with its
+  lighting, and no rule found narrowed it without flattening the other
+  styles' strands (tried: a contrast cap on texels, then on blocks).
+  Take it up with the braid's image alone, or hair shading. Also not
+  checked: the hair in a walk, and the Hair row clicked by hand
+  (integration test written, not run).
+
 - **The night collection on today's drape (2026-12-04)**: of the 26
   patterns made with 26.12.1 (`Documents/Rustle3D-Collection`), drapes
   of 5 s with the current app: the striped Bermuda (a leg rolled up),

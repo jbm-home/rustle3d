@@ -592,6 +592,52 @@ class LFr extends L {
   String get skinDark => 'Foncée';
 
   @override
+  String get bodyHair => 'Cheveux';
+
+  @override
+  String get hairNone => 'Aucun';
+
+  @override
+  String get hairAfro => 'Afro';
+
+  @override
+  String hairBob(int n) {
+    return 'Carré $n';
+  }
+
+  @override
+  String get hairBraid => 'Tresse';
+
+  @override
+  String get hairLong => 'Longs';
+
+  @override
+  String get hairPonytail => 'Queue-de-cheval';
+
+  @override
+  String hairShort(int n) {
+    return 'Courts $n';
+  }
+
+  @override
+  String get hairBlack => 'Noirs';
+
+  @override
+  String get hairDarkBrown => 'Châtain foncé';
+
+  @override
+  String get hairBrown => 'Châtains';
+
+  @override
+  String get hairAuburn => 'Auburn';
+
+  @override
+  String get hairBlonde => 'Blonds';
+
+  @override
+  String get hairGrey => 'Gris';
+
+  @override
   String get bodyCup => 'Bonnet';
 
   @override
@@ -1961,6 +2007,7 @@ class LFr extends L {
       'project_set_display_unit': 'Changer d’unité',
       'avatar_set': 'Modifier le corps',
       'avatar_set_skin': 'Changer la peau',
+      'avatar_set_hair': 'Changer les cheveux',
       'avatar_remove': 'Retirer le corps',
       'panel_create_rect': 'Ajouter un rectangle',
       'panel_create_polygon': 'Ajouter un polygone',

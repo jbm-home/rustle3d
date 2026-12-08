@@ -260,6 +260,83 @@ Set how the avatar's body looks: `mannequin` (a dress form's neutral colour, the
 
 </details>
 
+### `avatar.set_hair`
+
+Set the avatar's hair: a `style` (`none`, `afro`, `bob1`, `bob2`, `braid`, `long`, `ponytail`, `short1` to `short4`) and a `colour` (`black`, `dark_brown`, `brown`, `auburn`, `blonde`, `grey`; left out, it stays), which the eyebrows take too. Shown on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; the hair is not simulated and garments pass through it.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "HairColour": {
+      "description": "A hair colour.",
+      "enum": [
+        "black",
+        "dark_brown",
+        "brown",
+        "auburn",
+        "blonde",
+        "grey"
+      ],
+      "type": "string"
+    },
+    "Hairstyle": {
+      "description": "A hairstyle: MakeHuman's (CC0), numbered where it has several of a\nkind.",
+      "oneOf": [
+        {
+          "enum": [
+            "afro",
+            "bob1",
+            "bob2",
+            "braid",
+            "long",
+            "ponytail",
+            "short1",
+            "short2",
+            "short3",
+            "short4"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "No hair.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Set the avatar's hair (spec 52).",
+  "properties": {
+    "colour": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/HairColour"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`black`, `dark_brown`, `brown`, `auburn`, `blonde` or `grey`; left\nout, the current colour stays."
+    },
+    "style": {
+      "$ref": "#/$defs/Hairstyle",
+      "description": "`none` or a hairstyle: `afro`, `bob1`, `bob2`, `braid`, `long`,\n`ponytail`, `short1`, `short2`, `short3`, `short4`."
+    }
+  },
+  "required": [
+    "style"
+  ],
+  "title": "AvatarSetHair",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `avatar.remove`
 
 Remove the avatar from the project.
@@ -8188,7 +8265,7 @@ Length (mm) along a panel contour from one point to another, walking in contour 
 
 ### `avatar.get`
 
-The avatar's requested measurements, its preset, its `skin` (avatar.set_skin), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.
+The avatar's requested measurements, its preset, its `skin` (avatar.set_skin) and `hair` (avatar.set_hair), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.
 
 <details><summary>Parameters (JSON schema)</summary>
 

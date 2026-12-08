@@ -468,21 +468,36 @@ pub fn run(root: &Path) -> Result<(), String> {
             files.push(format!("targets/measure/{name}.target"));
         }
     }
-    let (look, look_files) = crate::makehuman_look::run(
-        root,
-        &base.all,
-        base.floor,
-        &base.positions,
-        &base.triangles,
-        &base.corner_uvs,
-    )?;
+    let units = crate::makehuman_look::FaceUnits {
+        bvh: fetch("poseunits/face-poseunits.bvh")?,
+        json: serde_json::from_str(&fetch("poseunits/face-poseunits.json")?)
+            .map_err(|e| format!("face-poseunits.json: {e}"))?,
+    };
+    files.push("poseunits/face-poseunits.bvh".into());
+    files.push("poseunits/face-poseunits.json".into());
+    let head_bone = BONES
+        .iter()
+        .position(|b| b.0 == "head")
+        .ok_or("no head bone")? as u8;
+    let mut body = crate::makehuman_head::Body {
+        all: &base.all,
+        floor: base.floor,
+        remap: &base.remap,
+        positions: &base.positions,
+        triangles: &base.triangles,
+        weights: &weights,
+        head_bone,
+        eyes: [Vec3::ZERO; 2],
+    };
+    let (look, look_files) =
+        crate::makehuman_look::run(root, &mut body, &base.corner_uvs, (&skel, &skin), &units)?;
     let pack = BodyPack {
         provenance: format!(
             "MakeHuman assets, CC0 1.0 Universal (https://github.com/makehumancommunity/makehuman, \
              commit {COMMIT}). Body only, metres, feet at y = 0; gender targets are the average of \
              the african/asian/caucasian targets of each age (young, child, baby); the default skeleton reduced to {} bones \
              (fingers, toes, face and twist bones merged into the bone they hang from), four skin \
-             weights per vertex. Files: {}. The look (texture coordinates, eyes) and the images              in assets/avatars/skins from MakeHuman's CC0 system assets ({}): {}",
+             weights per vertex. Files: {}. The face's expression from poseunits/face-poseunits (weights our own). The look (texture coordinates, eyes, hair, eyebrows, eyelashes) and the images in assets/avatars/skins and assets/avatars/hair from MakeHuman's CC0 system assets ({}): {}",
             rig.bones.len(),
             files.join(", "),
             "makehuman_system_assets_cc0.zip",

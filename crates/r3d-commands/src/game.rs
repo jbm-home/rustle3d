@@ -18,6 +18,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use glam::{Mat3, Mat4, Quat, Vec2, Vec3};
+use r3d_avatar::look::Follows;
 use r3d_avatar::motion::{EASE_IN_S, Motion};
 use r3d_avatar::pack::Influences;
 use r3d_avatar::skeleton::Skeleton;
@@ -388,22 +389,16 @@ pub fn game_scene(
         {
             add_avatar(
                 &mut scene,
+                dressed.project,
                 &f.positions,
                 &f.triangles,
                 Some((r.weights, shift)),
-                crate::drape::avatar_rgb(dressed.project),
             );
         }
     } else if s.avatar
         && let (Some(f), Some(body)) = (form, &posed_body)
     {
-        add_avatar(
-            &mut scene,
-            body,
-            &f.triangles,
-            None,
-            crate::drape::avatar_rgb(dressed.project),
-        );
+        add_avatar(&mut scene, dressed.project, body, &f.triangles, None);
     }
     let report = GameReport {
         lods: s.lods.iter().copied().zip(lod_triangles).collect(),
@@ -936,6 +931,7 @@ fn add_garment(
             sheen_roughness: look.sheen_roughness,
             roughness: look.roughness,
             double_sided: shell.is_none(),
+            alpha_mask: false,
             base_colour,
             normal_map,
         });
@@ -952,49 +948,73 @@ fn add_garment(
     }
 }
 
-/// The avatar's body: at rest and skinned with its own weights (bones
-/// shifted by `shift`), or as it stands without a skeleton; in `rgb`.
+/// The avatar: at rest and skinned with its own weights (bones shifted
+/// by `shift`), or as it stands without a skeleton; one mesh per part
+/// (its body, eyes, hair…) with its image, the parts on the head skinned
+/// to it.
 fn add_avatar(
     scene: &mut GameScene,
+    project: &r3d_core::Project,
     positions: &[Vec3],
     triangles: &[[u32; 3]],
     skin: Option<(&[Influences], u8)>,
-    rgb: u32,
 ) {
-    scene.materials.push(GameMaterial {
-        name: "Avatar".into(),
-        rgb,
-        sheen: 0.0,
-        sheen_roughness: 0.0,
-        roughness: 0.7,
-        double_sided: false,
-        base_colour: None,
-        normal_map: None,
-    });
-    let (joints, weights) = match skin {
-        Some((w, shift)) if w.len() == positions.len() => (
-            w.iter()
-                .map(|i| i.bones.map(|b| b.saturating_add(shift)))
-                .collect(),
-            w.iter().map(|i| i.weights).collect::<Vec<_>>(),
-        ),
-        _ => (Vec::new(), Vec::new()),
-    };
-    let (joints, weights) = clean_slots(joints, weights);
-    scene.meshes.push(GameMesh {
-        name: "Avatar".into(),
-        positions: positions.iter().map(|p| p.to_array()).collect(),
-        normals: normals(positions, triangles)
-            .iter()
-            .map(|n| n.to_array())
-            .collect(),
-        tangents: Vec::new(),
-        uvs: Vec::new(),
-        joints,
-        weights,
-        indices: triangles.iter().flatten().copied().collect(),
-        material: scene.materials.len() - 1,
-    });
+    let (parts, looks) = crate::avatar_look::export_look(project, positions, triangles);
+    let first = scene.materials.len();
+    for m in looks {
+        let base_colour = m.png.map(|bytes| {
+            scene.images.push(GameImage {
+                name: m.name.to_owned(),
+                image: Image3d {
+                    bytes,
+                    mime: "image/png",
+                },
+            });
+            scene.images.len() - 1
+        });
+        scene.materials.push(GameMaterial {
+            name: m.name.into(),
+            rgb: m.rgb,
+            sheen: 0.0,
+            sheen_roughness: 0.0,
+            roughness: m.roughness,
+            double_sided: m.double_sided,
+            alpha_mask: m.alpha_mask,
+            base_colour,
+            normal_map: None,
+        });
+    }
+    for (part, material) in parts {
+        let (joints, weights) = match skin {
+            Some((w, shift)) if w.len() == positions.len() => {
+                let of = |v: u32| w.get(v as usize).copied().unwrap_or_default();
+                let influences: Vec<Influences> = match &part.follows {
+                    Follows::Body(vertices) => vertices.iter().map(|v| of(*v)).collect(),
+                    Follows::Head(v) => vec![of(*v); part.positions.len()],
+                };
+                (
+                    influences
+                        .iter()
+                        .map(|i| i.bones.map(|b| b.saturating_add(shift)))
+                        .collect(),
+                    influences.iter().map(|i| i.weights).collect::<Vec<_>>(),
+                )
+            }
+            _ => (Vec::new(), Vec::new()),
+        };
+        let (joints, weights) = clean_slots(joints, weights);
+        scene.meshes.push(GameMesh {
+            name: part.name.into(),
+            positions: part.positions.iter().map(|p| p.to_array()).collect(),
+            normals: part.normals.iter().map(|n| n.to_array()).collect(),
+            tangents: Vec::new(),
+            uvs: part.uvs,
+            joints,
+            weights,
+            indices: part.triangles.into_iter().flatten().collect(),
+            material: first + material,
+        });
+    }
 }
 
 /// Slots of zero weight on joint 0, and weights summing to exactly 1.

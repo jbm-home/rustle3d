@@ -1,12 +1,12 @@
 //! A draped garment as triangle meshes, ready to write as glTF or OBJ:
 //! metres, Y up, right-handed (the glTF convention, as in the simulation).
 
-/// A triangle mesh: one pattern piece, or the avatar.
+/// A triangle mesh: one pattern piece, or a part of the avatar.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Mesh3d {
     pub name: String,
     pub positions: Vec<[f32; 3]>,
-    /// Texture coordinates, one per position, or none (the avatar). For a
+    /// Texture coordinates, one per position, or none. For a
     /// piece they come from its pattern along its grainline (spec 25): in
     /// repeats of its garment's print, or 1 unit = 1 m of fabric without
     /// one, `v` pointing down the image, so a texture repeats at a fixed
@@ -36,6 +36,9 @@ pub struct Material3d {
     pub roughness: f32,
     /// Cloth is a single layer seen from both sides.
     pub double_sided: bool,
+    /// Hair: the texture's transparent texels are cut out (glTF's
+    /// `MASK` alpha mode).
+    pub alpha_mask: bool,
     /// The print, drawn over the whole surface (the colour above is then
     /// its average, for the sheen's tint).
     pub texture: Option<Image3d>,
@@ -90,7 +93,8 @@ pub struct Scene3d {
     pub generator: String,
     pub name: String,
     pub pieces: Vec<Mesh3d>,
-    pub avatar: Option<Mesh3d>,
+    /// The avatar's parts (its body, eyes, hair…), or none.
+    pub avatar: Vec<Mesh3d>,
     pub materials: Vec<Material3d>,
 }
 

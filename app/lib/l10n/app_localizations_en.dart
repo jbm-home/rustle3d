@@ -591,6 +591,52 @@ class LEn extends L {
   String get skinDark => 'Dark';
 
   @override
+  String get bodyHair => 'Hair';
+
+  @override
+  String get hairNone => 'None';
+
+  @override
+  String get hairAfro => 'Afro';
+
+  @override
+  String hairBob(int n) {
+    return 'Bob $n';
+  }
+
+  @override
+  String get hairBraid => 'Braid';
+
+  @override
+  String get hairLong => 'Long';
+
+  @override
+  String get hairPonytail => 'Ponytail';
+
+  @override
+  String hairShort(int n) {
+    return 'Short $n';
+  }
+
+  @override
+  String get hairBlack => 'Black';
+
+  @override
+  String get hairDarkBrown => 'Dark brown';
+
+  @override
+  String get hairBrown => 'Brown';
+
+  @override
+  String get hairAuburn => 'Auburn';
+
+  @override
+  String get hairBlonde => 'Blonde';
+
+  @override
+  String get hairGrey => 'Grey';
+
+  @override
   String get bodyCup => 'Cup';
 
   @override
@@ -1947,6 +1993,7 @@ class LEn extends L {
       'project_set_display_unit': 'Change units',
       'avatar_set': 'Change body',
       'avatar_set_skin': 'Change skin',
+      'avatar_set_hair': 'Change hair',
       'avatar_remove': 'Remove body',
       'panel_create_rect': 'Add rectangle',
       'panel_create_polygon': 'Add polygon',

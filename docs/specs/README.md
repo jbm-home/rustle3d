@@ -61,3 +61,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 49 | [The user's own fabric, measured](49-measured-fabric.md) | M62 |
 | 50 | [Spanish, Italian and Chinese](50-ui-languages.md) | M63 |
 | 51 | [The avatar's skin](51-skin.md) | — |
+| 52 | [The avatar's face and hair](52-face-and-hair.md) | — |

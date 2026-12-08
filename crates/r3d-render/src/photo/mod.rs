@@ -186,6 +186,9 @@ pub struct Surface {
     pub roughness: f32,
     pub specular: f32,
     pub translucency: f32,
+    /// Strands drawn on cards (hair): rays pass through the print's
+    /// transparent texels.
+    pub cutout: bool,
 }
 
 /// sRGB channel (0..1) to linear.
@@ -221,6 +224,7 @@ impl Surface {
             roughness: look.roughness,
             specular: look.specular,
             translucency: look.translucency,
+            cutout: false,
         }
     }
 
@@ -234,6 +238,7 @@ impl Surface {
             roughness: 0.6,
             specular: 0.3,
             translucency: 0.0,
+            cutout: false,
         }
     }
 
@@ -248,6 +253,7 @@ impl Surface {
                 roughness: 0.45,
                 specular: 0.5,
                 translucency: 0.0,
+                cutout: false,
             },
             Some(rgb) => Self {
                 albedo: linear_rgb(rgb),
@@ -256,6 +262,7 @@ impl Surface {
                 roughness: 0.55,
                 specular: 0.35,
                 translucency: 0.0,
+                cutout: false,
             },
         }
     }
@@ -268,6 +275,7 @@ impl Surface {
             roughness: 1.0,
             specular: 0.0,
             translucency: 0.0,
+            cutout: false,
         }
     }
 }
@@ -350,7 +358,13 @@ impl PhotoScene {
                         let at = scene.image(*key, texture);
                         scene.print_of.push((scene.surfaces.len() as u32, at));
                     }
-                    scene.add(&part.mesh, part.surface(), BODY_LEVEL);
+                    // Hair cards are flat: not curved between their
+                    // corners.
+                    let level = match part.kind {
+                        crate::avatar::Kind::Hair => 0,
+                        _ => BODY_LEVEL,
+                    };
+                    scene.add(&part.mesh, part.surface(), level);
                 }
             }
         }
@@ -472,7 +486,8 @@ struct GpuSurface {
     base: [f32; 4],
     /// Sheen colour and sheen roughness.
     sheen: [f32; 4],
-    /// Specular roughness, specular strength, print (index + 1; 0: none).
+    /// Specular roughness, specular strength, print (index + 1; 0: none),
+    /// 1 to cut out the print's transparent texels.
     spec: [f32; 4],
     /// Relief (image index + 1; 0: none), its strength, what multiplies
     /// its map's roughness.
@@ -490,7 +505,7 @@ impl From<&Surface> for GpuSurface {
                 s.roughness.clamp(0.0, 1.0),
                 s.specular.clamp(0.0, 1.0),
                 0.0,
-                0.0,
+                if s.cutout { 1.0 } else { 0.0 },
             ],
             relief: [0.0; 4],
         }

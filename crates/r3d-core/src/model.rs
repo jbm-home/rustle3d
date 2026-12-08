@@ -487,6 +487,10 @@ pub struct Avatar {
     /// How the body looks: the dress form, or a skin tone (spec 51).
     #[serde(default, skip_serializing_if = "crate::Skin::is_mannequin")]
     pub skin: crate::Skin,
+    /// The hair, and the eyebrows' colour, on the built-in body in a
+    /// skin tone (spec 52).
+    #[serde(default, skip_serializing_if = "crate::Hair::is_default")]
+    pub hair: crate::Hair,
 }
 
 impl Avatar {

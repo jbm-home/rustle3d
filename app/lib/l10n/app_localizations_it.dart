@@ -592,6 +592,52 @@ class LIt extends L {
   String get skinDark => 'Scura';
 
   @override
+  String get bodyHair => 'Capelli';
+
+  @override
+  String get hairNone => 'Nessuno';
+
+  @override
+  String get hairAfro => 'Afro';
+
+  @override
+  String hairBob(int n) {
+    return 'Caschetto $n';
+  }
+
+  @override
+  String get hairBraid => 'Treccia';
+
+  @override
+  String get hairLong => 'Lunghi';
+
+  @override
+  String get hairPonytail => 'Coda di cavallo';
+
+  @override
+  String hairShort(int n) {
+    return 'Corti $n';
+  }
+
+  @override
+  String get hairBlack => 'Neri';
+
+  @override
+  String get hairDarkBrown => 'Castano scuro';
+
+  @override
+  String get hairBrown => 'Castani';
+
+  @override
+  String get hairAuburn => 'Ramati';
+
+  @override
+  String get hairBlonde => 'Biondi';
+
+  @override
+  String get hairGrey => 'Grigi';
+
+  @override
   String get bodyCup => 'Coppa';
 
   @override
@@ -1956,6 +2002,7 @@ class LIt extends L {
       'project_set_display_unit': 'Cambia unità',
       'avatar_set': 'Cambia corpo',
       'avatar_set_skin': 'Cambia la pelle',
+      'avatar_set_hair': 'Cambiare i capelli',
       'avatar_remove': 'Rimuovi corpo',
       'panel_create_rect': 'Aggiungi rettangolo',
       'panel_create_polygon': 'Aggiungi poligono',
