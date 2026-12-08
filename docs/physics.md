@@ -973,7 +973,9 @@ particles that did, substep by substep:
 A shirt under trousers drapes tucked into them and a T-shirt over them
 hides them, on both solvers (`tests/garments.rs`: no shirt seen through
 the trousers from the front or the back, from the hips to under the
-waistband; the same on the GPU). Garments still start `LAYER_GAP_M`
+waistband; the same on the GPU, but for one point of the shirt's back
+since the women's body got its cup, 2026-12-08: it slips through the
+trousers' centre back seam as it closes, see ROADMAP). Garments still start `LAYER_GAP_M`
 (25 mm) apart: at 10 mm, more than twice as much of a tucked shirt
 started outside the trousers. Not done: edge–edge contacts (two edges
 crossing where no vertex is over the other cloth); contacts within a

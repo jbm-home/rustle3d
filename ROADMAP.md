@@ -329,6 +329,18 @@ back through the CPU every frame.
 
 ## Open points of closed milestones
 
+- **Tucked shirt on the GPU (2026-12-08)**: since the cup (30b17e8),
+  one point of the shirt's back goes through the trousers on the GPU
+  (`a_shirt_under_trousers_is_tucked_in_on_the_gpu` now allows one).
+  Traced: on the second frame, while the trousers' centre back seam
+  closes, the point is 1 mm from the trousers (5 mm on the CPU), crosses
+  a triangle on that seam and stays 6 mm out at any length of drape.
+  Not the 24 candidates' cap (64 changes nothing); the contact rules are
+  the CPU's. Lead: the GPU's averaged pushes while seams close fast.
+  Also, two elastic and trousers tests had their bounds widened by the
+  cup's body: a free sleeve hem at 0.95 of its elastic (0.997 before),
+  the trousers' hem 7 mm above the floor (12 before).
+
 - **Avatar hair (spec 52, 2026-12-08)**: the braid keeps a large
   dark patch on its side: its MakeHuman image is painted with its
   lighting, and no rule found narrowed it without flattening the other
