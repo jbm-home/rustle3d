@@ -127,7 +127,11 @@ fn skirt_scene_with(
             }),
         })
         .collect();
-    PhotoScene::new(&cloth, &[], Some((&avatar, r3d_core::Skin::Mannequin)))
+    PhotoScene::new(
+        &cloth,
+        &[],
+        &r3d_render::avatar::parts(&avatar, Default::default()),
+    )
 }
 
 #[test]
@@ -396,7 +400,7 @@ fn the_floor_catches_shadows_and_shows_the_environment() {
     let surface = Surface::fabric(Fabric::Cotton, Some("#808080"));
     let colour = [1.0, 0.5, 0.25];
     let env = Environment::new(64, 32, |_| colour).unwrap();
-    let scene = PhotoScene::new(&[], &[(&plate, surface)], None).with_environment(env);
+    let scene = PhotoScene::new(&[], &[(&plate, surface)], &[]).with_environment(env);
     // From the side, low: the floor under the plate shows below it.
     let camera = OrbitCamera {
         target: glam::Vec3::new(0.0, 0.15, 0.0),

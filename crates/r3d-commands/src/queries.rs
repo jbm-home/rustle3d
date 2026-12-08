@@ -446,12 +446,9 @@ impl QuerySpec for MeasureContourLength {
 
 /// The built-in body model, loaded once (it embeds a few MB of geometry).
 pub fn body_model() -> Result<&'static r3d_avatar::model::BodyModel, CommandError> {
-    static MODEL: std::sync::OnceLock<Result<r3d_avatar::model::BodyModel, String>> =
-        std::sync::OnceLock::new();
-    MODEL
-        .get_or_init(|| r3d_avatar::model::BodyModel::builtin().map_err(|e| e.to_string()))
-        .as_ref()
-        .map_err(|e| CommandError::Internal { detail: e.clone() })
+    r3d_avatar::model::BodyModel::shared().map_err(|e| CommandError::Internal {
+        detail: e.to_string(),
+    })
 }
 
 /// The built-in body fitted to `body` and the measurements typed besides

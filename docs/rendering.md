@@ -71,9 +71,10 @@ interactive tier:
   separable Smith, Schlick's Fresnel with F0 = 0.04 times the fabric's
   specular strength, as the photo's), the key's irradiance 1.25π like
   its diffuse, so a satin shines and cotton barely does; trims, lines
-  and the dress-form avatar stay matte (`Material::matte`); an avatar
-  in a skin tone (spec 51) has a faint gloss (specular 0.15, roughness
-  0.6) and a soft sheen of its lighter tone (0.25);
+  and the dress-form avatar stay matte (`Material::matte`); skin (spec
+  51) has a faint gloss (specular 0.15, roughness 0.6) and a soft sheen
+  (0.15 on the skin image, 0.25 of the lighter tone on a plain body),
+  the eyes a sharp one (specular 1, roughness 0.15);
 - widens that lobe where the averaged normal is short, by Toksvig's
   factor (Toksvig, "Mipmapping Normal Maps", JGT 2005): with the
   Blinn-Phong exponent `s = 2/α² − 2` matching the GGX α, `f = |n̄| /
@@ -158,9 +159,12 @@ glTF export use `sheen / 1.6` times the fibres' lighter tint as the sheen
 colour.
 
 The avatar: a dress form in satin (albedo #CFCBC5, roughness 0.45,
-specular 0.5), or skin (spec 51) in its tone with a soft gloss
-(roughness 0.55, specular 0.35); no subsurface scattering, a plain
-colour without texture.
+specular 0.5), or skin (spec 51) with a soft gloss (roughness 0.55,
+specular 0.35): the built-in body's skin image as its print (the
+renderer's print path, `avatar::parts`), an imported body its tone
+plain; the eyes wet (roughness 0.1, specular 1). No subsurface
+scattering. Holes are closed only on plain bodies: the textured body is
+closed already, and its image's seams are not holes.
 
 ### Studio
 - A seamless backdrop: a floor curving up into a round wall (a

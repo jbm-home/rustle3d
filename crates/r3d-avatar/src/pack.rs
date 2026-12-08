@@ -3,7 +3,7 @@
 //!
 //! Layout (little endian):
 //! ```text
-//! "R3DBODY2"
+//! "R3DBODY3"
 //! u32 len, utf-8 provenance text
 //! u32 vertex count V, V × [f32; 3] positions (metres, Y up, feet at y = 0)
 //! u32 triangle count T, T × [u32; 3] indices
@@ -14,20 +14,25 @@
 //! u32 target count, then per target:
 //!   u32 len, utf-8 name, u32 count N, N × (u32 vertex, [f32; 3] offset),
 //!   u32 count M, M × (u32 joint, [f32; 3] offset)
+//! the look (see [`Look`]):
+//!   u32 count U, U × (u32 vertex, [f32; 2] uv), u32 count, × [u32; 3]
+//!   u32 eye count, per eye: u32 count R, R × u32 ring vertex,
+//!     [u32; 3] frame (indices into the ring), u32 count P,
+//!     P × ([f32; 3] point, [f32; 2] uv), u32 count, × [u32; 3]
 //! ```
 //!
 //! Bones come parents first, at most [`MAX_BONES`] of them.
 
 use glam::Vec3;
 
-const MAGIC: &[u8; 8] = b"R3DBODY2";
+const MAGIC: &[u8; 8] = b"R3DBODY3";
 /// Most bones a pack may have: the cloth solver tells body parts apart
 /// with one bit per bone in a `u32`.
 pub const MAX_BONES: usize = 32;
 const NO_PARENT: u32 = u32::MAX;
 
 /// Errors reading a pack.
-#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+#[derive(Debug, Clone, thiserror::Error, PartialEq, Eq)]
 pub enum PackError {
     #[error("not a body pack")]
     BadMagic,
@@ -66,6 +71,71 @@ pub struct Influences {
     pub weights: [f32; 4],
 }
 
+/// How the body is drawn in a skin tone: its surface with texture
+/// coordinates on the skin's image, and its eyes.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Look {
+    /// The textured surface's vertices: each one a body vertex, with its
+    /// coordinates on the skin image (0..1, v down). A body vertex on a
+    /// seam of the image appears more than once.
+    pub vertices: Vec<u32>,
+    pub uvs: Vec<[f32; 2]>,
+    /// The body's triangles, indexing `vertices`.
+    pub triangles: Vec<[u32; 3]>,
+    pub eyes: Vec<Eye>,
+}
+
+/// An eyeball, carried by body vertices around it (its socket): its
+/// points are in the frame they give (see [`Eye::frame_of`]), so the eye
+/// follows the body's shape and pose.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Eye {
+    /// The socket: body vertices.
+    pub ring: Vec<u32>,
+    /// Three of the socket's vertices (indices into `ring`) giving its
+    /// axes.
+    pub frame: [u32; 3],
+    pub points: Vec<Vec3>,
+    /// Coordinates on the eye image, one per point.
+    pub uvs: Vec<[f32; 2]>,
+    pub triangles: Vec<[u32; 3]>,
+}
+
+impl Eye {
+    /// The socket's frame on a body with vertices `body`: its centre, its
+    /// mean radius and three orthonormal axes (along the first frame
+    /// edge, across it in the frame's plane, and out of that plane).
+    pub fn frame_of(&self, body: &[Vec3]) -> Option<(Vec3, f32, [Vec3; 3])> {
+        let rim: Vec<Vec3> = self
+            .ring
+            .iter()
+            .map(|i| body.get(*i as usize).copied())
+            .collect::<Option<_>>()?;
+        if rim.is_empty() {
+            return None;
+        }
+        let centre = rim.iter().copied().sum::<Vec3>() / rim.len() as f32;
+        let radius = rim.iter().map(|p| p.distance(centre)).sum::<f32>() / rim.len() as f32;
+        let [a, b, c] = self.frame.map(|k| rim.get(k as usize).copied());
+        let (a, b, c) = (a?, b?, c?);
+        let x = (b - a).try_normalize()?;
+        let z = x.cross(c - a).try_normalize()?;
+        let y = z.cross(x);
+        (radius > 0.0).then_some((centre, radius, [x, y, z]))
+    }
+
+    /// The eye's points on a body with vertices `body`.
+    pub fn place(&self, body: &[Vec3]) -> Option<Vec<Vec3>> {
+        let (centre, radius, [x, y, z]) = self.frame_of(body)?;
+        Some(
+            self.points
+                .iter()
+                .map(|p| centre + (x * p.x + y * p.y + z * p.z) * radius)
+                .collect(),
+        )
+    }
+}
+
 /// Base mesh, skeleton and morph targets.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BodyPack {
@@ -77,6 +147,7 @@ pub struct BodyPack {
     /// One per vertex.
     pub weights: Vec<Influences>,
     pub targets: Vec<Target>,
+    pub look: Look,
 }
 
 impl BodyPack {
@@ -128,6 +199,26 @@ impl BodyPack {
                 out.extend_from_slice(&j.to_le_bytes());
                 put_vec3(&mut out, *o);
             }
+        }
+        let look = &self.look;
+        put_u32(&mut out, look.vertices.len());
+        for (v, uv) in look.vertices.iter().zip(&look.uvs) {
+            out.extend_from_slice(&v.to_le_bytes());
+            put_uv(&mut out, *uv);
+        }
+        put_triangles(&mut out, &look.triangles);
+        put_u32(&mut out, look.eyes.len());
+        for eye in &look.eyes {
+            put_u32(&mut out, eye.ring.len());
+            for i in eye.ring.iter().chain(&eye.frame) {
+                out.extend_from_slice(&i.to_le_bytes());
+            }
+            put_u32(&mut out, eye.points.len());
+            for (p, uv) in eye.points.iter().zip(&eye.uvs) {
+                put_vec3(&mut out, *p);
+                put_uv(&mut out, *uv);
+            }
+            put_triangles(&mut out, &eye.triangles);
         }
         out
     }
@@ -201,6 +292,7 @@ impl BodyPack {
                 joint_offsets,
             });
         }
+        let look = r.look(n)?;
         if r.at != bytes.len() {
             return Err(invalid("trailing bytes"));
         }
@@ -212,7 +304,21 @@ impl BodyPack {
             bones,
             weights,
             targets,
+            look,
         })
+    }
+}
+
+fn put_uv(out: &mut Vec<u8>, uv: [f32; 2]) {
+    for c in uv {
+        out.extend_from_slice(&c.to_le_bytes());
+    }
+}
+
+fn put_triangles(out: &mut Vec<u8>, triangles: &[[u32; 3]]) {
+    put_u32(out, triangles.len());
+    for i in triangles.iter().flatten() {
+        out.extend_from_slice(&i.to_le_bytes());
     }
 }
 
@@ -263,6 +369,65 @@ impl<'a> Reader<'a> {
             .map_err(|_| PackError::Invalid("non-utf8 text".into()))
     }
 
+    fn uv(&mut self) -> Result<[f32; 2], PackError> {
+        Ok([self.f32()?, self.f32()?])
+    }
+
+    /// A count, then triangles indexing below `limit`.
+    fn triangles(&mut self, limit: usize) -> Result<Vec<[u32; 3]>, PackError> {
+        let n = self.u32()? as usize;
+        let mut out = Vec::with_capacity(n.min(self.bytes.len() / 12));
+        for _ in 0..n {
+            let t = [self.u32()?, self.u32()?, self.u32()?];
+            if t.iter().any(|i| *i as usize >= limit) {
+                return Err(PackError::Invalid("look: index out of range".into()));
+            }
+            out.push(t);
+        }
+        Ok(out)
+    }
+
+    /// The look, on a body of `n` vertices.
+    fn look(&mut self, n: usize) -> Result<Look, PackError> {
+        let invalid = || PackError::Invalid("look: index out of range".into());
+        let u = self.u32()? as usize;
+        let mut look = Look::default();
+        for _ in 0..u {
+            let v = self.u32()?;
+            if v as usize >= n {
+                return Err(invalid());
+            }
+            look.vertices.push(v);
+            look.uvs.push(self.uv()?);
+        }
+        look.triangles = self.triangles(u)?;
+        let eyes = self.u32()? as usize;
+        for _ in 0..eyes.min(8) {
+            let r = self.u32()? as usize;
+            let ring = (0..r).map(|_| self.u32()).collect::<Result<Vec<_>, _>>()?;
+            let frame = [self.u32()?, self.u32()?, self.u32()?];
+            if ring.iter().any(|i| *i as usize >= n) || frame.iter().any(|i| *i as usize >= r) {
+                return Err(invalid());
+            }
+            let p = self.u32()? as usize;
+            let mut eye = Eye {
+                ring,
+                frame,
+                ..Eye::default()
+            };
+            for _ in 0..p {
+                eye.points.push(self.vec3()?);
+                eye.uvs.push(self.uv()?);
+            }
+            eye.triangles = self.triangles(p)?;
+            look.eyes.push(eye);
+        }
+        if eyes > 8 {
+            return Err(PackError::Invalid("look: too many eyes".into()));
+        }
+        Ok(look)
+    }
+
     /// A count, then (index below `limit`, offset) pairs.
     fn sparse(&mut self, limit: usize, name: &str) -> Result<(Vec<u32>, Vec<Vec3>), PackError> {
         let m = self.u32()? as usize;
@@ -283,6 +448,29 @@ impl<'a> Reader<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_eye_follows_its_socket() {
+        let eye = Eye {
+            ring: vec![0, 1, 2, 3],
+            frame: [0, 1, 2],
+            points: vec![Vec3::new(0.0, 0.0, 0.5)],
+            ..Eye::default()
+        };
+        let socket = [Vec3::X, Vec3::Y, -Vec3::X, -Vec3::Y];
+        let at = eye.place(&socket).unwrap();
+        // Out of the socket's plane, half its radius away.
+        assert!(at[0].distance(Vec3::new(0.0, 0.0, 0.5)) < 1e-6, "{}", at[0]);
+        // The socket moved, turned and grown: the eye with it.
+        let turn = glam::Quat::from_rotation_y(0.7);
+        let moved: Vec<Vec3> = socket
+            .iter()
+            .map(|p| turn * (*p * 2.0) + Vec3::ONE)
+            .collect();
+        let again = eye.place(&moved).unwrap();
+        assert!(again[0].distance(turn * (at[0] * 2.0) + Vec3::ONE) < 1e-5);
+        assert_eq!(eye.place(&socket[..2]), None);
+    }
 
     #[test]
     fn round_trip_and_validation() {
@@ -311,6 +499,18 @@ mod tests {
                 joints: vec![1],
                 joint_offsets: vec![Vec3::X],
             }],
+            look: Look {
+                vertices: vec![0, 1, 2, 2],
+                uvs: vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]],
+                triangles: vec![[0, 1, 3]],
+                eyes: vec![Eye {
+                    ring: vec![0, 1, 2],
+                    frame: [0, 1, 2],
+                    points: vec![Vec3::Z],
+                    uvs: vec![[0.5, 0.5]],
+                    triangles: vec![[0, 0, 0]],
+                }],
+            },
         };
         let bytes = pack.to_bytes();
         assert_eq!(BodyPack::from_bytes(&bytes), Ok(pack.clone()));

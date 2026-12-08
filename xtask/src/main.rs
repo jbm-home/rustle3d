@@ -19,6 +19,7 @@
 mod corpus;
 mod dev;
 mod makehuman;
+mod makehuman_look;
 mod online;
 mod version;
 

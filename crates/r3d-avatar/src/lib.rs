@@ -25,6 +25,7 @@ pub mod captured;
 pub mod fit;
 mod gait;
 mod legs;
+pub mod look;
 pub mod measure;
 pub mod model;
 pub mod motion;

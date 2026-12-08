@@ -33,13 +33,14 @@ use r3d_core::{
     BodyPoint, EdgeId, Fabric, GuideId, InternalLineId, Localizable, Message, NotchId, PanelId,
     PointId, SeamSide,
 };
+use r3d_render::avatar::Appearance;
 use r3d_render::board::BoardView;
 use r3d_render::fitmap;
 use r3d_render::photo::{Lighting, Quality, Settings};
 use r3d_render::theme::PIECE_COLORS;
 use r3d_render::{
-    BoardRenderer, BoardScene, Draw, Gpu, ImageBlit, Material, Mesh, OrbitCamera, Target, Theme,
-    ViewRenderer3d,
+    BoardRenderer, BoardScene, Draw, Gpu, ImageBlit, Material, Mesh, OrbitCamera, Printed, Target,
+    Theme, ViewRenderer3d,
 };
 
 /// A structured, translatable error (see `docs/architecture.md` §7.7).
@@ -1742,7 +1743,7 @@ impl Engine {
             mesh.recompute_normals();
             mesh
         });
-        let skin = project.avatar().map(|a| a.skin).unwrap_or_default();
+        let appearance = Appearance::of(&project);
         Ok((
             project,
             crate::techpack::Dressed {
@@ -1750,7 +1751,7 @@ impl Engine {
                 lines,
                 trims,
                 body,
-                skin,
+                appearance,
             },
         ))
     }
@@ -2514,18 +2515,23 @@ impl Engine {
             g.framed_object = false;
         }
         let moving = self.moving_avatar(project, published.time)?;
-        let mut draws = Vec::with_capacity(pieces.len() + 1);
-        if let Some(avatar) = moving.as_ref().or(g.avatar.as_ref().map(|(_, m)| m)) {
-            draws.push(Draw {
-                mesh: avatar,
-                material: Material::avatar(
-                    &theme,
-                    project.avatar().map(|a| a.skin).unwrap_or_default(),
-                ),
-                print: None,
+        let avatar = moving
+            .as_ref()
+            .or(g.avatar.as_ref().map(|(_, m)| m))
+            .map(|m| r3d_render::avatar::parts(m, Appearance::of(project)))
+            .unwrap_or_default();
+        let mut draws = Vec::with_capacity(pieces.len() + avatar.len());
+        draws.extend(avatar.iter().map(|part| {
+            Draw {
+                mesh: &part.mesh,
+                material: part.material(&theme),
+                print: part
+                    .image
+                    .as_ref()
+                    .map(|(key, texture)| Printed { key: *key, texture }),
                 relief: None,
-            });
-        }
+            }
+        }));
         for piece in &pieces {
             let (material, print, relief) = if !piece.mesh.colors.is_empty() {
                 // A fit map: its colours, no sheen, print nor relief over
@@ -2845,7 +2851,7 @@ impl Engine {
                 })
                 .collect(),
             body,
-            skin: project.avatar().map(|a| a.skin).unwrap_or_default(),
+            appearance: Appearance::of(project),
             camera: g.camera,
             environment,
         })

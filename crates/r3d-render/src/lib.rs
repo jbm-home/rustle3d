@@ -9,6 +9,7 @@
 //! Shaders write sRGB-encoded colours into non-sRGB targets (`Bgra8Unorm`
 //! for the UI texture, `Rgba8Unorm` for PNG), so both look identical.
 
+pub mod avatar;
 pub mod blit;
 pub mod board;
 pub mod camera;

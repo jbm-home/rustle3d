@@ -316,19 +316,19 @@ pub struct PhotoScene {
 impl Default for PhotoScene {
     /// An empty studio.
     fn default() -> Self {
-        Self::new(&[], &[], None)
+        Self::new(&[], &[], &[])
     }
 }
 
 impl PhotoScene {
     /// The garment's pieces with their surfaces, its trims and stitches
-    /// (`extras`, drawn as they are), on the avatar's `body`. The coarse
+    /// (`extras`, drawn as they are), on the avatar (its parts). The coarse
     /// simulation meshes are cut into curved triangles; meshes without
     /// normals get them computed.
     pub fn new(
         cloth: &[Cloth<'_>],
         extras: &[(&Mesh, Surface)],
-        body: Option<(&Mesh, r3d_core::Skin)>,
+        avatar: &[crate::avatar::Part],
     ) -> Self {
         let mut scene = Self {
             triangles: Vec::new(),
@@ -340,8 +340,19 @@ impl PhotoScene {
             images: Vec::new(),
             environment: None,
         };
-        if let Some((body, skin)) = body {
-            scene.add(&tessellate::closed(body), Surface::avatar(skin), BODY_LEVEL);
+        for part in avatar {
+            match &part.image {
+                // A body's holes are closed; a textured one has none, only
+                // the image's seams.
+                None => scene.add(&tessellate::closed(&part.mesh), part.surface(), BODY_LEVEL),
+                Some((key, texture)) => {
+                    if part.mesh.uvs.len() == part.mesh.positions.len() {
+                        let at = scene.image(*key, texture);
+                        scene.print_of.push((scene.surfaces.len() as u32, at));
+                    }
+                    scene.add(&part.mesh, part.surface(), BODY_LEVEL);
+                }
+            }
         }
         for c in cloth {
             let printed = c

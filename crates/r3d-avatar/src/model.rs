@@ -160,6 +160,17 @@ impl BodyModel {
         Self::from_pack(BodyPack::from_bytes(BUILTIN_PACK)?)
     }
 
+    /// The built-in body, loaded once and shared (it embeds a few MB of
+    /// geometry).
+    pub fn shared() -> Result<&'static Self, PackError> {
+        static MODEL: std::sync::OnceLock<Result<BodyModel, PackError>> =
+            std::sync::OnceLock::new();
+        MODEL
+            .get_or_init(Self::builtin)
+            .as_ref()
+            .map_err(Clone::clone)
+    }
+
     pub fn from_pack(pack: BodyPack) -> Result<Self, PackError> {
         let mut required = Vec::new();
         for sex in ["female", "male"] {
@@ -242,6 +253,11 @@ impl BodyModel {
 
     pub fn triangles(&self) -> &[[u32; 3]] {
         &self.pack.triangles
+    }
+
+    /// How the body is drawn in a skin tone: texture coordinates, eyes.
+    pub fn look(&self) -> &crate::pack::Look {
+        &self.pack.look
     }
 
     /// The skeleton's bones, parents first; their joints are in

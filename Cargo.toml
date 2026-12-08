@@ -61,6 +61,7 @@ serde_json = "1"
 tempfile = "3"
 thiserror = "2"
 ureq = "3"
+jpeg-encoder = "0.6"
 sha2 = "0.11"
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 wgpu = "30"

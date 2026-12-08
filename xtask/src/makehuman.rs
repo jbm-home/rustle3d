@@ -123,6 +123,8 @@ fn fetch(path: &str) -> Result<String, String> {
 struct Base {
     /// Every OBJ vertex, helpers included (metres, before the floor shift).
     all: Vec<Vec3>,
+    /// Each triangle's corners on the skin image (0..1, v down).
+    corner_uvs: Vec<[[f32; 2]; 3]>,
     /// Height of the body's lowest vertex, subtracted from everything.
     floor: f32,
     positions: Vec<Vec3>,
@@ -133,7 +135,8 @@ struct Base {
 
 fn parse_base(obj: &str) -> Result<Base, String> {
     let mut all = Vec::new();
-    let mut faces: Vec<Vec<u32>> = Vec::new();
+    let mut texcoords: Vec<[f32; 2]> = Vec::new();
+    let mut faces: Vec<Vec<(u32, u32)>> = Vec::new();
     let mut group = "";
     for line in obj.lines() {
         let mut parts = line.split_whitespace();
@@ -145,18 +148,30 @@ fn parse_base(obj: &str) -> Result<Base, String> {
                 }
                 all.push(Vec3::new(c[0], c[1], c[2]) * TO_METRES);
             }
+            Some("vt") => {
+                let c: Vec<f32> = parts.take(2).filter_map(|v| v.parse().ok()).collect();
+                if c.len() != 2 {
+                    return Err(format!("bad texture line: {line}"));
+                }
+                texcoords.push([c[0], 1.0 - c[1]]);
+            }
             Some("g") => group = parts.next().unwrap_or(""),
             Some("f") if group == "body" => {
                 let face = parts
-                    .filter_map(|t| t.split('/').next()?.parse::<u32>().ok())
-                    .map(|i| i - 1)
-                    .collect();
+                    .map(|t| {
+                        let mut ids = t.split('/').map(|i| i.parse::<u32>().ok());
+                        match (ids.next().flatten(), ids.next().flatten()) {
+                            (Some(v), Some(vt)) if v > 0 && vt > 0 => Ok((v - 1, vt - 1)),
+                            _ => Err(format!("bad face corner {t}")),
+                        }
+                    })
+                    .collect::<Result<_, _>>()?;
                 faces.push(face);
             }
             _ => {}
         }
     }
-    let used: BTreeSet<u32> = faces.iter().flatten().copied().collect();
+    let used: BTreeSet<u32> = faces.iter().flatten().map(|c| c.0).collect();
     let remap: BTreeMap<u32, u32> = used
         .iter()
         .enumerate()
@@ -168,14 +183,23 @@ fn parse_base(obj: &str) -> Result<Base, String> {
         p.y -= floor;
     }
     let mut triangles = Vec::new();
+    let mut corner_uvs = Vec::new();
     for f in &faces {
-        let idx: Vec<u32> = f.iter().map(|o| remap[o]).collect();
+        let idx: Vec<u32> = f.iter().map(|o| remap[&o.0]).collect();
+        let uv = |k: usize| -> Result<[f32; 2], String> {
+            texcoords
+                .get(f[k].1 as usize)
+                .copied()
+                .ok_or("texture index out of range".to_owned())
+        };
         for k in 1..idx.len().saturating_sub(1) {
             triangles.push([idx[0], idx[k], idx[k + 1]]);
+            corner_uvs.push([uv(0)?, uv(k)?, uv(k + 1)?]);
         }
     }
     Ok(Base {
         all,
+        corner_uvs,
         floor,
         positions,
         triangles,
@@ -444,15 +468,25 @@ pub fn run(root: &Path) -> Result<(), String> {
             files.push(format!("targets/measure/{name}.target"));
         }
     }
+    let (look, look_files) = crate::makehuman_look::run(
+        root,
+        &base.all,
+        base.floor,
+        &base.positions,
+        &base.triangles,
+        &base.corner_uvs,
+    )?;
     let pack = BodyPack {
         provenance: format!(
             "MakeHuman assets, CC0 1.0 Universal (https://github.com/makehumancommunity/makehuman, \
              commit {COMMIT}). Body only, metres, feet at y = 0; gender targets are the average of \
              the african/asian/caucasian targets of each age (young, child, baby); the default skeleton reduced to {} bones \
              (fingers, toes, face and twist bones merged into the bone they hang from), four skin \
-             weights per vertex. Files: {}",
+             weights per vertex. Files: {}. The look (texture coordinates, eyes) and the images              in assets/avatars/skins from MakeHuman's CC0 system assets ({}): {}",
             rig.bones.len(),
-            files.join(", ")
+            files.join(", "),
+            "makehuman_system_assets_cc0.zip",
+            look_files.join(", ")
         ),
         positions: base.positions,
         triangles: base.triangles,
@@ -460,6 +494,7 @@ pub fn run(root: &Path) -> Result<(), String> {
         bones: rig.bones,
         weights,
         targets,
+        look,
     };
     let out = root.join("assets/avatars/makehuman-body.r3dbody");
     let bytes = pack.to_bytes();

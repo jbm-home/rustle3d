@@ -189,8 +189,10 @@ the sizes of the chart), and under it how much the bust exceeds the
 underbust. **Apply** fits the body and
 closes the panel. Under the measurements, **Skin** shows the body as a
 grey dress form (the default) or in one of six skin tones, from very
-light to dark: click a swatch and the 3D view, photos, the tech pack and
-the 3D exports show it; the body's shape stays. Save your own presets. The garment drapes on the new body: changing the body (or the
+light to dark, with a realistic skin (lips, blush) and eyes: click a
+swatch and the 3D view, photos and the tech pack show it (the 3D
+exports colour the body in the tone); the body's shape stays. An
+imported body takes the tone as a plain colour. Save your own presets. The garment drapes on the new body: changing the body (or the
 size shown, see Sizes) while the garment drapes starts the drape again
 around it. Under the measurements, the panel says the size they make on
 the size chart (**Nearest size: 40 (Women)**), in your size system;

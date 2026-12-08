@@ -392,7 +392,7 @@ impl DressedPiece {
 struct Dressed {
     avatar: Option<Mesh>,
     /// How the avatar looks.
-    skin: r3d_core::Skin,
+    appearance: r3d_render::avatar::Appearance,
     /// Each piece with its garment's fabric, colour and print.
     pieces: Vec<DressedPiece>,
     /// Style lines on the cloth.
@@ -406,6 +406,14 @@ struct Dressed {
 }
 
 impl Dressed {
+    /// The avatar as drawn: its parts (none without one).
+    fn avatar_parts(&self) -> Vec<r3d_render::avatar::Part> {
+        self.avatar
+            .as_ref()
+            .map(|a| r3d_render::avatar::parts(a, self.appearance))
+            .unwrap_or_default()
+    }
+
     /// How tall the avatar stands (m); 0 without one.
     fn body_height(&self) -> f32 {
         self.avatar
@@ -512,7 +520,7 @@ impl Dressed {
         });
         Ok(Self {
             avatar,
-            skin: project.avatar().map(|a| a.skin).unwrap_or_default(),
+            appearance: r3d_render::avatar::Appearance::of(project),
             pieces,
             lines,
             trims,
@@ -554,15 +562,19 @@ fn garment_png(
     height: u32,
 ) -> Result<Vec<u8>, RenderError> {
     let theme = Theme::LIGHT;
-    let mut draws: Vec<Draw<'_>> = Vec::with_capacity(dressed.pieces.len() + 1);
-    if let Some(a) = &dressed.avatar {
-        draws.push(Draw {
-            mesh: a,
-            material: Material::avatar(&theme, dressed.skin),
-            print: None,
+    let avatar = dressed.avatar_parts();
+    let mut draws: Vec<Draw<'_>> = Vec::with_capacity(dressed.pieces.len() + avatar.len());
+    draws.extend(avatar.iter().map(|part| {
+        Draw {
+            mesh: &part.mesh,
+            material: part.material(&theme),
+            print: part
+                .image
+                .as_ref()
+                .map(|(key, texture)| Printed { key: *key, texture }),
             relief: None,
-        });
-    }
+        }
+    }));
     draws.extend(dressed.pieces.iter().map(|p| {
         match p.mesh.colors.is_empty() {
             true => Draw {
@@ -760,11 +772,8 @@ pub fn render(
                 .iter()
                 .map(|(mesh, material)| (mesh, Surface::plain(material.base)))
                 .collect();
-            let mut scene = PhotoScene::new(
-                &cloth,
-                &extras,
-                dressed.avatar.as_ref().map(|a| (a, dressed.skin)),
-            );
+            let avatar = dressed.avatar_parts();
+            let mut scene = PhotoScene::new(&cloth, &extras, &avatar);
             if let Some(name) = &options.environment {
                 scene = scene.with_environment(environment(ws, name)?);
             }

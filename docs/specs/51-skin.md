@@ -2,19 +2,22 @@
 
 Provenance: maintainer's functional brief (2026-12-08: skin colours for
 the bodies, for more realism, not too many, the dress-form colour kept
-as the default; plain colours first, to be validated before MakeHuman's
-skin textures are considered); general knowledge of human skin tones
-(the six colours are our own picks).
+as the default; plain colours tried first and judged too flat: lips,
+blush and eyes were missing, so MakeHuman's skin textures); MakeHuman's
+CC0 system assets (skin and eye images, eye mesh; see
+`assets/avatars/README.md`); general knowledge of human skin tones (the
+six colours are our own picks).
 
 ## Status (2026-12-08)
 
 Done: six skin tones besides the dress form, set from the Body panel or
-`avatar.set_skin`, shown in the 3D view, photos, the tech pack and the
-3D exports. Project files: schema v35 (`avatar.skin`).
+`avatar.set_skin`. On the built-in body a tone is MakeHuman's skin image
+recoloured to it, with eyes; in the 3D view, photos and the tech pack.
+Project files: schema v35 (`avatar.skin`).
 
-Open: the maintainer validates the plain tones; if they are not enough,
-MakeHuman's CC0 skin textures (their assets repository, not the one the
-body comes from) would need the body's texture coordinates in the pack.
+Open: the maintainer judges the textured look on screen. The 3D exports
+(GLB, game) still colour the avatar plain in its tone, without the
+image or the eyes. Palms and soles keep the image's lighter shade.
 
 ## User story
 
@@ -28,12 +31,35 @@ work.
   or a tone, `very_light` (#F2D6C6), `light` (#E1B899), `medium`
   (#C69472), `tan` (#A87B5C), `brown` (#7A4E35), `dark` (#4A2E21). The
   body's shape does not change.
+- **The built-in body in a tone** wears a skin image: MakeHuman's young
+  caucasian skin for the two lightest tones, the asian one for medium
+  and tan, the african one for brown and dark; a man's for a mostly
+  masculine adult, else a woman's (children included). Each pixel is
+  scaled, channel by channel in linear light, by the tone over the
+  image's median colour: the median becomes the tone, and lips, blush,
+  nails, nipples and shading keep their contrast. The hair painted on
+  the groin is filled with the skin around it (the body is smooth
+  there, like a dress form). It has **eyes** (brown irises), which
+  follow the body's shape and pose.
+- **An imported body** in a tone is that colour, plain.
 - **Saved** with the avatar (`skin`, left out for the dress form); kept
   when the measurements change, a body is imported or a size is shown.
-- **Drawn**: in the 3D view the tone with a soft sheen and a faint
-  gloss (the dress form stays matte); in photos the tone with a soft
-  gloss (the dress form satin); the tech pack's views like the 3D view;
-  the GLB and game exports colour the avatar's material with it.
+- **Drawn**: the 3D view lights the skin with a faint gloss and a soft
+  sheen, the eyes glossy; photos give the skin a soft gloss (no
+  subsurface scattering) and the eyes a wet one; the tech pack's views
+  are the 3D view's; the GLB and game exports colour the avatar's
+  material with the tone.
+
+## Data
+
+- The body pack (`R3DBODY3`) carries the look: the body's texture
+  coordinates (vertices split along the image's seams, the body's own
+  vertices unchanged for the simulation) and two eyes, each a mesh in
+  the frame of the 24 body vertices nearest its centre (centre, mean
+  radius, three axes), so it moves, turns and grows with the head.
+- `assets/avatars/skins/`: six skin images (1024 pixels) and the eye's
+  (512), JPEG, written by `cargo xtask fetch-makehuman` from the pinned
+  archive.
 
 ## Commands
 
@@ -50,7 +76,8 @@ work.
 ## Acceptance criteria
 
 - A new project's body is the dress form; a swatch clicked turns it to
-  that tone in the 3D view and in a photo; undo brings the dress form
-  back.
+  that tone, with lips, blush and eyes, in the 3D view and in a photo;
+  undo brings the dress form back.
+- Walking or raising the arms, the eyes stay in their sockets.
 - Changing the measurements keeps the tone; files of v34 open with the
   dress form; the v35 golden file loads.

@@ -12,8 +12,12 @@ ctrlc.workspace = true
 r3d-avatar.workspace = true
 r3d-commands.workspace = true
 glam.workspace = true
+jpeg-encoder.workspace = true
+png.workspace = true
+sha2.workspace = true
 serde_json.workspace = true
 ureq.workspace = true
+zip.workspace = true
 
 [lints]
 workspace = true

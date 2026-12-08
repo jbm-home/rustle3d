@@ -19,8 +19,7 @@ pub(crate) struct Dressed {
     /// Buttons and zippers on the cloth.
     pub trims: Vec<(Mesh, Material)>,
     pub body: Option<Mesh>,
-    /// How the body looks.
-    pub skin: r3d_core::Skin,
+    pub appearance: r3d_render::avatar::Appearance,
 }
 
 /// The front and the back of `dressed`, framed on the cloth and captioned
@@ -39,15 +38,23 @@ pub(crate) fn views(
     };
     let (lo, hi) = points.fold((*first, *first), |(lo, hi), p| (lo.min(*p), hi.max(*p)));
     let theme = Theme::LIGHT;
-    let mut draws: Vec<Draw<'_>> = Vec::new();
-    if let Some(body) = &dressed.body {
-        draws.push(Draw {
-            mesh: body,
-            material: Material::avatar(&theme, dressed.skin),
-            print: None,
+    let avatar = dressed
+        .body
+        .as_ref()
+        .map(|body| r3d_render::avatar::parts(body, dressed.appearance))
+        .unwrap_or_default();
+    let mut draws: Vec<Draw<'_>> = avatar
+        .iter()
+        .map(|part| Draw {
+            mesh: &part.mesh,
+            material: part.material(&theme),
+            print: part
+                .image
+                .as_ref()
+                .map(|(key, texture)| r3d_render::print::Printed { key: *key, texture }),
             relief: None,
-        });
-    }
+        })
+        .collect();
     draws.extend(dressed.cloth.iter().map(|(piece, material)| Draw {
         mesh: &piece.mesh,
         material: *material,
