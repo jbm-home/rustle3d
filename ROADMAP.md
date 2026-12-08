@@ -145,7 +145,10 @@ papers (ETH Zurich IGL):
   Physically-Based Garment Pattern Refitting" (Chen et al., SCA 2025)
   and "Digital Garment Alteration" (Eggler et al., Pacific Graphics
   2024); neither publishes code, we reimplement from the papers. A spec
-  first, with a go/no-go gate on cost.
+  first, with a go/no-go gate on cost. Spec 54 proposed 2026-12-08:
+  a target drape carried to the new body, then a simulate-and-flatten
+  loop (Bartle et al., SIGGRAPH 2016) under smooth per-piece
+  deformations; gate on the T-shirt, skirt and shirt, 60 s on the GPU.
 
 Proposed 2026-12-03 by the maintainer:
 

@@ -62,3 +62,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 50 | [Spanish, Italian and Chinese](50-ui-languages.md) | M63 |
 | 51 | [The avatar's skin](51-skin.md) | — |
 | 52 | [The avatar's face and hair](52-face-and-hair.md) | — |
+| 54 | [Refitting a pattern to another body](54-pattern-refit.md) | M52 |
