@@ -11,6 +11,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/jbm-home/rustle3d/releases/latest/download/Rustle3D-windows-x64-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-0078D4?style=for-the-badge"></a>
+  <a href="https://github.com/jbm-home/rustle3d/releases/latest/download/Rustle3D-macos-universal.dmg"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS-555555?style=for-the-badge"></a>
+  <a href="https://github.com/jbm-home/rustle3d/releases/latest/download/Rustle3D-linux-x64.tar.gz"><img alt="Download for Linux" src="https://img.shields.io/badge/Download-Linux-E95420?style=for-the-badge"></a>
+</p>
+
+<p align="center">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-blue"></a>
   <img alt="Platforms: Windows, macOS, Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey">
   <img alt="Rust stable" src="https://img.shields.io/badge/rust-stable-orange">

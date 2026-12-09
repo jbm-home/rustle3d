@@ -74,6 +74,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M61 | Self-collision 2: pieces that start apart, spec 48 ⏸ (closed 2026-12-07: step 1 and two fixes kept; steps 2–3 measured, may come back in this or another form) | A folded skirt's layers lie 3 mm apart and a hoodie drapes with no cloth through itself, its seams closed, at a cost mid-range PCs can take |
 | M62 | The user's own fabric, measured, spec 49 (done 2026-12-07) | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
 | M63 | Spanish, Italian and Chinese, spec 50 (done 2026-12-07; translations to reread by native speakers) | A user picks Español, Italiano or 中文 in the language menu; every screen, error and number of the app reads in that language, nothing cut off or missing |
+| M64 | In the app stores and package managers | A user installs Rustle3D with `winget install`, `brew install --cask`, from Flathub or AppImageHub, and gets each new version the usual way |
 
 Next: M58 and M52.
 
@@ -285,6 +286,36 @@ Proposed 2026-12-07 by the maintainer:
   Chinese (the locale formatting already in place).
   Not in this milestone: Chinese garment sizes (GB/T 1335, e.g.
   160/84A) in the size systems of M48.
+
+Proposed 2026-12-09 by the maintainer:
+
+- **M64 — In the app stores and package managers**: Rustle3D listed on
+  AppImageHub, Flathub, winget and Homebrew (cask), each new release
+  reaching them without hand work. The packaging files and the release
+  workflow live in this repo; the site's download page then shows each
+  install command (rustle3dweb, with the maintainer's OK). What each
+  needs, to check against their current rules before starting:
+  - Linux, both: an AppStream metainfo file (id `com.rustle3d.Rustle3D`,
+    description, screenshots, releases), a `.desktop` file and icons.
+  - AppImageHub: an AppImage built by `scripts/release.sh` beside the
+    `.tar.gz`, then a pull request to AppImageHub's catalogue pointing
+    at the latest release.
+  - Flathub: a manifest built from source on Flathub's builders, offline
+    (the Rust crates vendored, the Flutter SDK as a source), in a
+    `flathub/com.rustle3d.Rustle3D` repo, the app id's domain verified;
+    each release updates the manifest (pull request on that repo).
+  - winget: a manifest (installer URL, SHA-256, Inno Setup's silent
+    switches) sent to `microsoft/winget-pkgs` at each release, from the
+    release workflow (e.g. `wingetcreate`).
+  - Homebrew cask: a cask in `Homebrew/homebrew-cask` (the universal
+    `.dmg`), bumped at each release. Homebrew is dropping casks that
+    fail Gatekeeper, and asks for some notability: likely the
+    Developer ID signing and notarization first.
+- **GitHub page** (done 2026-12-09): download buttons for Windows,
+  macOS and Linux at the top of the README, pointing at the latest
+  release's packages under names without the version (the release
+  workflow adds those copies); topics to set by hand in the
+  repository's About (`gh` is not used here).
 
 ## Test report 2026-11-24 (open points: to take up next)
 
