@@ -68,15 +68,16 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M55 | Fitting and arranging the board ✅ (2026-12-03) | One button shows every piece on the board; another lays them out neatly in a square, the window's shape or an A4 page |
 | M56 | Flared pieces start as cones, spec 45 ✅ (2026-12-03) | A circle skirt starts around the waist in folds, clear of the hands; the corpus's dresses of flounces drape instead of being thrown up |
 | M57 | Sleeves of several pieces start as one tube, spec 46 ✅ (2026-12-04) | A sleeve cut in a front and a back starts round the arm as one tube, its cuff under its hem; on the corpus, seams open at a sleeve or a cuff on 13 patterns instead of 21 |
-| M58 | A waist that holds | Skirts and trousers without a fitted waist stay on the hips |
+| M58 | A waist that holds, spec 53 ✅ (2026-12-09: closed seams welded; a waist ring under load moves to M65) | Skirts and trousers without a fitted waist stay on the hips |
 | M59 | Self-crossings in the corpus report, spec 43 (done 2026-12-04) | Each corpus row says how much cloth went through itself |
 | M60 | The online pattern library, spec 47 (done 2026-12-04, released in v26.12.4; catalogue of 8 patterns on the site) | The library's Online tab lists the site's patterns; one click adds the Robe Asym to the project, and it stays in My patterns offline |
 | M61 | Self-collision 2: pieces that start apart, spec 48 ⏸ (closed 2026-12-07: step 1 and two fixes kept; steps 2–3 measured, may come back in this or another form) | A folded skirt's layers lie 3 mm apart and a hoodie drapes with no cloth through itself, its seams closed, at a cost mid-range PCs can take |
 | M62 | The user's own fabric, measured, spec 49 (done 2026-12-07) | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
 | M63 | Spanish, Italian and Chinese, spec 50 (done 2026-12-07; translations to reread by native speakers) | A user picks Español, Italiano or 中文 in the language menu; every screen, error and number of the app reads in that language, nothing cut off or missing |
 | M64 | In the app stores and package managers | A user installs Rustle3D with `winget install`, `brew install --cask`, from Flathub or AppImageHub, and gets each new version the usual way |
+| M65 | Cloth that holds without folding through itself | Trousers stay on the hips and a hoodie drapes with no cloth through itself, as many crossings as before M58 or fewer |
 
-Next: M58 and M52.
+Next: M65 and M52.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -210,6 +211,11 @@ on the same 100 patterns (35 clean today):
 - **M58 — A waist that holds**: 19 of 100 slid down the body (skirts
   and trousers without a fitted waist), the weak hold also seen on our
   templates (open points of M12, M18, M22).
+  Done 2026-12-09 (spec 53): the stiff seams, solved after the
+  membranes, stretched the waist again at every substep; closed seams
+  are now welded into one particle. Corpus: 12 sliding (16), 23 seams
+  open (29), 39 clean (38), same cost. Open: a waist ring under load
+  stays about 10 % long with one membrane pass (M65).
 - **M59 — Self-crossings in the corpus report**: M50's measure of
   cloth pulled through itself in each row, which the diagnostic report
   cannot give today (it does not build the drape's model). It measures
@@ -316,6 +322,20 @@ Proposed 2026-12-09 by the maintainer:
   release's packages under names without the version (the release
   workflow adds those copies); topics to set by hand in the
   repository's About (`gh` is not used here).
+- **M65 — Cloth that holds without folding through itself**: two open
+  points of M58 that turned out to be one. A waist ring under load (a
+  trousers' waist on the hips, held by the body and the garment's
+  weight) stays about 10 % longer than on the pattern: one Gauss–Seidel
+  membrane pass a substep does not bring a ring of a hundred triangles
+  back. Every change tried that holds it (a second pass, a pass in
+  tension only, a rigid stretch limit, stiffer bending while sewing)
+  also made the cloth fold through itself while it is sewn: the
+  corpus's median crossings per garment went from 26 (38 with the
+  welds) to 50–60. The maintainer's leads: cloth stiffer while it is
+  sewn (bending ×10 over 0.3 s brought the crossings back to 29 but cut
+  a shirt into the body), and fabrics that may be too thin or too soft
+  (to check). Measurements in docs/physics.md, "Welded seams"; the
+  tried code is kept as a patch outside the repo, to redo cleanly.
 
 ## Test report 2026-11-24 (open points: to take up next)
 

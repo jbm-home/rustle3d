@@ -87,7 +87,7 @@ element's rest area or length as each method prescribes.
 | Stretch warp/weft, shear | Triangle **strain-based** constraint in the material frame (warp = u, weft = v) | Strain Based Dynamics [4] | Gives three independent stiffnesses: warp, weft, shear. Essential for woven vs knit behavior. |
 | Stretch limit (wovens) | Unilateral strain limit (inequality constraint) | [4], [15] | Woven fabrics are nearly inextensible past a small strain. Keeps the main stiffness low enough for good wrinkles. |
 | Bending | **Isometric quadratic bending** on interior edges (4-point stencil) | Bergou et al. [5] | Constant Hessian, cheap and stable. Anisotropy approximated by weighting each hinge by the angle between the edge and the grain. Dihedral bending [1] is the fallback. |
-| Seams | Zero-rest-length distance constraints between paired seam vertices, compliance ramped from soft to stiff during "sewing" | [2] | When a seam gap goes under a threshold, the pair can be **welded** into one particle (more stable, fewer constraints). |
+| Seams | Zero-rest-length distance constraints between paired seam vertices, compliance ramped from soft to stiff during "sewing" | [2] | Once closed (within 1 mm, after the first frame), the pair is **welded** into one particle: see "Welded seams" below. |
 | Pins / grab | Attachment constraint to a world target, with its own compliance | [2] | The mouse grab uses a soft compliance, so cloth follows the cursor without exploding. |
 | Closures (buttons, zippers) | Stiff distance constraint whose rest length shrinks to zero at a bounded speed | [2] | See "Closures" below: fastened at any time without snapping. |
 | Elastic | Tension-only distance constraints along a side, rest length shortened by the elastic's ratio | [2] | See "Elastic" below; the cloth along it buckles instead of resisting compression [25]. |
@@ -97,6 +97,89 @@ element's rest area or length as each method prescribes.
 | Friction | Position-based Coulomb friction (static/kinetic) on contacts | [7] | Separate cloth–body and cloth–cloth coefficients. |
 | Damping | XPBD constraint damping plus light global velocity damping | [2] | Air drag later. |
 | Stuffing (objects) | Pressure force along each closed triangle's area-weighted normal | [1], [27] | Weightless scenes only; see "Objects" in §5. |
+
+### Welded seams (M58)
+
+A seam solved as a stiff zero-length distance after the membranes undid
+their work every substep. The membrane shortens each panel's stretched
+edge, which opens the seam at its corners a little; the seam, nearly
+rigid, then closes it in one projection by moving its two points alone,
+which stretches the triangles at the corners again. Measured on a
+straight skirt 19 cm too wide at the waist (local probes, 2026-12-09):
+the waist's ring of edges was 3 % longer than on the pattern after the
+membranes and 12 % after the seams (46 % next to them), enough to pass
+the hips (+11 %); it slid to the knees. A woven waist does not stretch
+that much: the hold was lost to the order of the constraints, not to
+friction. Solving the membranes and the seams twice in turn held the
+skirt (+31 % time); two membrane passes before the seams did not.
+
+Now a sewn pair closed to within `WELD_GAP` (1 mm) is welded at the
+start of a frame (`r3d_sim::weld`): the two particles become one for
+the cloth's constraints (membranes, bending, elastics, seams, closures,
+buttoned bands), which act on the group's lowest particle with the
+group's summed mass. Contacts (the body, the ground, self-collision,
+garments in layers, untangling, the grab) still see every particle with
+its own mass. Per substep: predict every particle, bring each group to
+its centre of mass, solve the constraints on the groups, put the others
+of each group where it is, solve the contacts, bring each group to its
+centre of mass again, update velocities. The membrane then pulls on
+both panels at once at a seam, as on one piece of cloth, and the seam
+constraint has nothing left to fight. It costs nothing measurable: a
+few cheap passes over the particles, fewer seam constraints (the
+corpus in 1 409 s against 1 410 s).
+
+- Not in the start pose: pairs closed at time 0 are welded after the
+  first frame, with the others. The start pose is stretched (§4);
+  welded at once, the seams that start closed kept its stretch and the
+  joggers hung 6.6 cm lower, the hems on the floor. Welding later than
+  that loses most of the gain: from 0.15 s or 0.3 s the corpus's
+  trousers slid while their seams were still distances.
+- Which pairs may be welded is decided once per scene, in the seams'
+  order: not a pair that would make two corners of a triangle, a hinge,
+  an elastic segment, a closure or a buttoned band one particle (the
+  triangle would collapse), nor one with a pinned particle. Welds at
+  run time only make groups among these, so the GPU colours its
+  constraints once on the groups every allowed weld would make, and a
+  colour still shares no particle whatever has been welded.
+- Seams not closed yet stay distances, with the sewing ramp, the
+  elastics solved before them and the shared friction at their ends
+  (§5, "Friction on a seam"). A welded pair no longer needs the shared
+  friction: it is one particle.
+- A welded seam never opens again, as a sewn one; the step's widest
+  seam gap measures the pairs not welded.
+- On the GPU the constraints' buffers are rewritten when a frame
+  welds new pairs (a few times while the garment closes); one buffer
+  holds per particle the inverse mass the constraints use and each
+  group's other particles, read by two kernels (`weld_fold`,
+  `weld_spread`), one invocation per group.
+
+Checked by a straight skirt 19 cm too wide at the waist on both
+backends (`a_skirt_loose_at_the_waist_stays_on_the_hips`, top at
+0.91 m, hips at 0.81 m; 0.58 m before). On the GarmentCode corpus
+(spec 43, 100 patterns, 300 frames, CPU): 39 clean against 38, 12
+sliding against 16, 23 seams open over 10 mm against 29, median widest
+seam gap 4.6 mm against 6.7; the median crossings per garment rose from
+26 to 38.
+
+**Still open: a waist ring under load.** Welded, some trousers still
+slide (one of the corpus's: a waist ring 10 % longer than on the
+pattern on the hips, from 0.15 s to the end). One Gauss–Seidel pass of
+the membranes per substep does not bring a ring of a hundred triangles
+pulled by the body and the garment's weight back to its length. Tried
+(2026-12-09, corpus and reference scenes):
+
+| Change, on top of the welds | Clean | Sliding | Open seams | Median crossings | Why not kept |
+|---|---|---|---|---|---|
+| A second membrane pass (welded from 0 s) | 43 | 12 | 27 | 60 | crossings ×2, +22 % time |
+| A second pass, in tension only | 38 | 9 | 31 | 62 | a weightless cushion creased 97°, an elastic gathered 8 % short, a hanging sheet on the GPU never at rest |
+| That pass only past 3 % strain, rigid (the stretch limit of §3, never written) | 31 | 12 | 32 | 54 | crossings ×2, fewer clean |
+| Gravity ramped over 1.2 s | 36 | 9 | 34 | 42 | the trousers still slid |
+| Bending ×10 while sewing (0.3 s) | 31–42 | 6–9 | 24–32 | 29 | a shirt cut 1.8 cm into the body, joggers on the floor |
+| Collision thickness 2 mm (1 mm) | 43 | 7 | 28 | 61 | crossings |
+
+Every change that holds the ring stiffens the cloth in its plane, and
+the cloth then folds through itself while it is sewn: holding the ring
+and the crossings are one problem (ROADMAP, M65).
 
 ### Closures (M20)
 

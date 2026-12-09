@@ -32,6 +32,37 @@ fn garment(template: &str) -> SimScene {
         .scene
 }
 
+/// A skirt 19 cm too wide at the waist stays on the hips on the GPU too
+/// (`r3d-commands` `a_skirt_loose_at_the_waist_stays_on_the_hips`).
+#[test]
+fn a_skirt_loose_at_the_waist_stays_on_the_hips_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    let mut s = Session::new(Project::new("Untitled"));
+    common::women_m(&mut s);
+    s.run_step(
+        &Step::from_value(
+            json!({"type": "template.apply", "template": "straight_skirt",
+            "sizes": {"waist_cm": 92}}),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let got = s
+        .run_step(&Step::from_value(json!({"type": "avatar.get"})).unwrap())
+        .unwrap();
+    let hips = got["heights_cm"]["hips"].as_f64().unwrap() as f32 / 100.0;
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let scene = build(s.project(), Some(&form), DEFAULT_SPACING_MM)
+        .unwrap()
+        .scene;
+    let mut solver = GpuSolver::new(gpu, scene.clone()).unwrap();
+    let (_, high) = drape(&mut solver, &scene, 180);
+    eprintln!("loose skirt on the GPU: top at {high:.3}, hips at {hips:.3}");
+    assert!(high > hips + 0.08, "slid: top at {high}, hips at {hips}");
+}
+
 /// Lowest and highest point after `frames` frames, after the checks.
 fn drape(solver: &mut dyn Solver, scene: &SimScene, frames: u32) -> (f32, f32) {
     for _ in 0..frames {

@@ -10,7 +10,8 @@
 //!   from Bridson et al. 2003, stiffness from the bending rigidity as in
 //!   discrete shells (Grinspun et al. 2003);
 //! - seams: zero-length distances whose compliance ramps down while the
-//!   garment closes;
+//!   garment closes; closed, a pair is welded into one particle
+//!   ([`crate::weld`]);
 //! - closures (buttons, zippers): stiff zero-length distances that close
 //!   at a bounded speed, so they can be fastened at any time;
 //! - contacts with the body and the ground, with friction; mesh edges
@@ -36,6 +37,7 @@ use crate::solver::{
     stuffing,
 };
 use crate::untangle::{self, Tangles, Untangling};
+use crate::weld::Welds;
 
 /// A patch of cloth held by the user.
 #[derive(Debug, Clone)]
@@ -80,6 +82,9 @@ pub struct CpuSolver {
     grab: Option<Grab>,
     /// Untangling, and the tangles found at the start of the frame.
     untangling: Untangling,
+    /// Sewn pairs welded so far; the model's constraints are on their
+    /// groups' particles.
+    welds: Welds,
     tangles: Tangles,
     time: f32,
     stats: StepStats,
@@ -120,6 +125,7 @@ impl CpuSolver {
             start: model.positions.clone(),
             grab: None,
             untangling: Untangling::new(&model),
+            welds: Welds::new(&model.inv_mass),
             tangles: Tangles::default(),
             time: 0.0,
             stats: StepStats::default(),
@@ -161,18 +167,22 @@ impl CpuSolver {
                 self.x[i] += self.v[i] * h;
             }
         }
+        // The cloth's constraints act on each welded group's particle,
+        // with the group's mass; contacts on every particle.
+        self.welds.fold(&mut self.x);
+        let joined = self.welds.inv_mass();
         let h2 = h * h;
         for m in &self.model.membranes {
-            membrane(&mut self.x, w, m, h2);
+            membrane(&mut self.x, joined, m, h2);
         }
         for hinge in &self.model.hinges {
-            bend(&mut self.x, w, hinge, h2);
+            bend(&mut self.x, joined, hinge, h2);
         }
         self.press.fill(Vec3::ZERO);
         for link in &self.model.elastics {
             stretch(
                 &mut self.x,
-                w,
+                joined,
                 &mut self.press,
                 link,
                 elastic_target(link, self.time),
@@ -188,15 +198,22 @@ impl CpuSolver {
             let len = d.length();
             if len > 1e-9 {
                 let n = d / len;
-                project(&mut self.x, w, &[a, b], &[-n, n], len, seam_alpha / h2);
+                project(&mut self.x, joined, &[a, b], &[-n, n], len, seam_alpha / h2);
             }
         }
         for [a, b] in &self.model.closures {
-            close(&mut self.x, &self.prev, w, [*a as usize, *b as usize], h);
+            close(
+                &mut self.x,
+                &self.prev,
+                joined,
+                [*a as usize, *b as usize],
+                h,
+            );
         }
         for s in &self.model.stacks {
-            stack(&mut self.x, &self.prev, w, &self.model.thickness, s, h);
+            stack(&mut self.x, &self.prev, joined, &self.model.thickness, s, h);
         }
+        self.welds.spread(&mut self.x);
         self.model.self_contact.solve(&self.pairs, &mut self.x, w);
         untangle::solve(
             &self.tangles.fixes,
@@ -230,10 +247,35 @@ impl CpuSolver {
         }
         self.share_sliding();
         self.collide(posed.as_ref(), h);
+        self.welds.fold(&mut self.x);
         for i in 0..self.x.len() {
             self.v[i] = (self.x[i] - self.prev[i]) / h;
             self.v[i] *= (1.0 - self.model.damping[i] * h).max(0.0);
         }
+    }
+
+    /// Put the cloth's constraints on the welded groups' particles.
+    fn join(&mut self) {
+        let welds = &self.welds;
+        let rep = |i: u32| welds.rep(i);
+        let m = &mut self.model;
+        for c in &mut m.membranes {
+            c.v = c.v.map(rep);
+        }
+        for c in &mut m.hinges {
+            c.v = c.v.map(rep);
+        }
+        for c in &mut m.elastics {
+            c.v = c.v.map(rep);
+        }
+        for c in m.seams.iter_mut().chain(&mut m.closures) {
+            *c = c.map(rep);
+        }
+        for s in &mut m.stacks {
+            s.particle = rep(s.particle);
+            s.triangle = s.triangle.map(rep);
+        }
+        m.partner = welds.partners(&m.partner);
     }
 
     /// What friction adds to each particle's own motion this substep.
@@ -421,6 +463,12 @@ impl Solver for CpuSolver {
             }
         }
         self.start.clone_from(&self.x);
+        if self
+            .welds
+            .update(&self.model.seams, &self.model.weldable, &self.x, self.time)
+        {
+            self.join();
+        }
         self.tangles = self
             .untangling
             .frame(&self.x, self.time)

@@ -108,6 +108,9 @@ pub struct Model {
     /// [`UNSEWN`]: friction holds a sewn pair by its common motion
     /// (docs/physics.md §5, "Friction on a seam").
     pub partner: Vec<u32>,
+    /// Per seam, whether its pair may be welded once closed
+    /// ([`crate::weld::weldable`]).
+    pub weldable: Vec<bool>,
     /// Vertex pairs held by closures (buttons, closed zippers).
     pub closures: Vec<[u32; 2]>,
     /// Buttoned bands kept in order ([`SimScene::stacks`]).
@@ -297,7 +300,7 @@ impl Model {
                 *d = d.max(WEIGHTLESS_DAMPING);
             }
         }
-        let inv_mass = scene
+        let inv_mass: Vec<f32> = scene
             .particles
             .iter()
             .zip(&mass)
@@ -366,6 +369,24 @@ impl Model {
             longest,
             thickness.iter().copied().fold(0.0, f32::max),
         );
+        let weldable = {
+            let mut cells: Vec<&[u32]> = Vec::new();
+            cells.extend(membranes.iter().map(|m| &m.v[..]));
+            cells.extend(hinges.iter().map(|h| &h.v[..]));
+            cells.extend(elastics.iter().map(|l| &l.v[..]));
+            cells.extend(closures.iter().map(|c| &c.pair[..]));
+            let stacked: Vec<[u32; 4]> = stacks
+                .iter()
+                .map(|s| [s.particle, s.triangle[0], s.triangle[1], s.triangle[2]])
+                .collect();
+            cells.extend(stacked.iter().map(|s| &s[..]));
+            crate::weld::weldable(
+                n,
+                &seams,
+                |i| inv_mass.get(i).is_none_or(|w: &f32| *w == 0.0),
+                &cells,
+            )
+        };
         let inflated = if scene.pressure > 0.0 {
             closed(n, &corners, &ties, &layers.free)
         } else {
@@ -383,6 +404,7 @@ impl Model {
             membranes,
             hinges,
             partner: partners(n, &seams),
+            weldable,
             seams,
             closures: closures.iter().map(|c| c.pair).collect(),
             stacks,

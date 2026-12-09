@@ -263,6 +263,27 @@ fn trousers_fit_a_mens_body() {
     assert!(low > 0.0 && low < 0.05, "hem at {low}");
 }
 
+/// A skirt 19 cm too wide at the waist, as many imported ones: it drops
+/// to where the body is as wide as its waist and stays on the hips. It
+/// slid to the knees (top at 0.58 m) while its side seams, solved after
+/// the membranes, stretched the waist 12 % every substep; welded, they
+/// no longer do (docs/physics.md, "Welded seams").
+#[test]
+fn a_skirt_loose_at_the_waist_stays_on_the_hips() {
+    let mut s = Session::new(Project::new("Untitled"));
+    common::women_m(&mut s);
+    run(
+        &mut s,
+        json!({"type": "template.apply", "template": "straight_skirt",
+            "sizes": {"waist_cm": 92}}),
+    );
+    let got = run(&mut s, json!({"type": "avatar.get"}));
+    let hips = got["heights_cm"]["hips"].as_f64().unwrap() as f32 / 100.0;
+    let (_, high) = drape(&s, 180);
+    eprintln!("loose skirt: top at {high:.3}, hips at {hips:.3}");
+    assert!(high > hips + 0.08, "slid: top at {high}, hips at {hips}");
+}
+
 #[test]
 fn a_shirt_fits_a_mens_body() {
     // A men's sleeve started open at the elbow (outside the arm's reach)

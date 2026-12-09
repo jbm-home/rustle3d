@@ -15,6 +15,10 @@
 //! flag the hash kernels read), and push a triangle's corners through
 //! integer atomics, whose sums do not depend on their order.
 //!
+//! Sewn pairs welded once closed (`r3d_sim::weld`) rewrite the
+//! constraints' particles between frames; their colours are made on the
+//! groups every allowed weld would make, so they stay valid.
+//!
 //! A frame is one command buffer (about thirty dispatches per substep);
 //! positions and velocities are read back at its end. A moving body's
 //! parts (`r3d_sim::motion`) are uploaded with each frame, three rigid
@@ -39,6 +43,7 @@ use r3d_sim::solver::{
     SKIN, SUBSTEPS, StepError, StepStats, gathering, grabbed, inflation, sewing,
 };
 use r3d_sim::untangle::{Tangles, UNTANGLE_GAP, Untangling};
+use r3d_sim::weld::{Welds, all_welded};
 use r3d_sim::{SimScene, Solver};
 
 /// Self-collision candidates kept per particle; past this the highest
@@ -202,10 +207,13 @@ mod bind {
     pub const LOOSE: u32 = 32;
     pub const FIXES: u32 = 33;
     pub const STACKS: u32 = 34;
+    /// The welded groups (see `weld_words`).
+    pub const WELDS: u32 = 35;
     /// Bindings the kernels only read.
-    pub const READ_ONLY: [u32; 20] = [
+    pub const READ_ONLY: [u32; 21] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
         BODY, CLOSURES, GARMENT, INCIDENT, TRIANGLES, ELASTICS, PARTNER, LOOSE, FIXES, STACKS,
+        WELDS,
     ];
 }
 
@@ -244,12 +252,14 @@ mod kernel {
     pub const INFLATE: usize = 27;
     pub const UNTANGLE: usize = 28;
     pub const STACK: usize = 29;
+    pub const WELD_FOLD: usize = 30;
+    pub const WELD_SPREAD: usize = 31;
 
-    pub const ALL: [(&str, &[u32]); 30] = [
+    pub const ALL: [(&str, &[u32]); 32] = [
         ("predict", &[X, PREV, VEL, PDATA]),
-        ("membrane", &[X, PDATA, MEMBRANES]),
-        ("hinge", &[X, PDATA, HINGES]),
-        ("seam", &[X, PDATA, SEAMS]),
+        ("membrane", &[X, MEMBRANES, WELDS]),
+        ("hinge", &[X, HINGES, WELDS]),
+        ("seam", &[X, SEAMS, WELDS]),
         ("pull", &[X, PDATA, GRAB]),
         (
             "collide",
@@ -298,7 +308,7 @@ mod kernel {
             ],
         ),
         ("self_apply", &[X, DELTA, SEWN]),
-        ("closure", &[X, PREV, PDATA, CLOSURES]),
+        ("closure", &[X, PREV, CLOSURES, WELDS]),
         ("layer_mark", &[TOUCHES]),
         ("layer_reset", &[TOUCHES]),
         ("layer_moved", &[X, TOUCHES, GATHERED]),
@@ -326,11 +336,13 @@ mod kernel {
             &[X, TRIANGLES, TOUCHES, SDF_SLOTS, SDF_VALUES, BODY],
         ),
         ("layer_average", &[X, LAYER_DELTA, DELTA, SEWN]),
-        ("elastic", &[X, PDATA, ELASTICS, PRESS]),
+        ("elastic", &[X, ELASTICS, PRESS, WELDS]),
         ("share", &[X, PREV, PRESS, PARTNER]),
         ("inflate", &[X, VEL, PDATA, INCIDENT, TRIANGLES]),
         ("untangle", &[X, PDATA, DELTA, SEWN, FIXES]),
-        ("stack", &[X, PREV, PDATA, STACKS]),
+        ("stack", &[X, PREV, PDATA, STACKS, WELDS]),
+        ("weld_fold", &[X, PDATA, WELDS]),
+        ("weld_spread", &[X, WELDS]),
     ];
 }
 
@@ -570,6 +582,7 @@ pub struct GpuSolver {
     fixes_buffer: wgpu::Buffer,
     rows_written: bool,
     scene: SceneUniform,
+    joins: Joins,
     inv_mass: Vec<f32>,
     seams: Vec<[u32; 2]>,
     closures: Vec<[u32; 2]>,
@@ -595,6 +608,104 @@ impl std::fmt::Debug for GpuSolver {
             .field("time", &self.time)
             .finish()
     }
+}
+
+/// What welding rewrites: the constraints as built (in colour order, on
+/// the pattern's particles) and their buffers.
+struct Joins {
+    welds: Welds,
+    weldable: Vec<bool>,
+    membranes: Vec<GpuMembrane>,
+    hinges: Vec<GpuHinge>,
+    seams: Vec<[u32; 2]>,
+    closures: Vec<[u32; 2]>,
+    stacks: Vec<GpuStack>,
+    elastics: Vec<GpuElastic>,
+    partner: Vec<u32>,
+    /// By binding.
+    buffers: HashMap<u32, wgpu::Buffer>,
+}
+
+impl Joins {
+    /// Write the constraints on the welded groups' particles.
+    fn write(&self, queue: &wgpu::Queue) {
+        let rep = |v: u32| self.welds.rep(v);
+        let pairs =
+            |list: &[[u32; 2]]| -> Vec<[u32; 2]> { list.iter().map(|p| p.map(rep)).collect() };
+        let membranes: Vec<GpuMembrane> = self
+            .membranes
+            .iter()
+            .map(|m| GpuMembrane {
+                v: [rep(m.v[0]), rep(m.v[1]), rep(m.v[2]), 0],
+                ..*m
+            })
+            .collect();
+        let hinges: Vec<GpuHinge> = self
+            .hinges
+            .iter()
+            .map(|h| GpuHinge {
+                v: h.v.map(rep),
+                ..*h
+            })
+            .collect();
+        let stacks: Vec<GpuStack> = self
+            .stacks
+            .iter()
+            .map(|s| GpuStack {
+                v: s.v.map(rep),
+                ..*s
+            })
+            .collect();
+        let elastics: Vec<GpuElastic> = self
+            .elastics
+            .iter()
+            .map(|e| GpuElastic {
+                v: e.v.map(rep),
+                ..*e
+            })
+            .collect();
+        let n = self.partner.len();
+        let words: [(u32, Vec<u8>); 8] = [
+            (bind::MEMBRANES, bytemuck::cast_slice(&membranes).to_vec()),
+            (bind::HINGES, bytemuck::cast_slice(&hinges).to_vec()),
+            (
+                bind::SEAMS,
+                bytemuck::cast_slice(&pairs(&self.seams)).to_vec(),
+            ),
+            (
+                bind::CLOSURES,
+                bytemuck::cast_slice(&pairs(&self.closures)).to_vec(),
+            ),
+            (bind::STACKS, bytemuck::cast_slice(&stacks).to_vec()),
+            (bind::ELASTICS, bytemuck::cast_slice(&elastics).to_vec()),
+            (
+                bind::PARTNER,
+                bytemuck::cast_slice(&self.welds.partners(&self.partner)).to_vec(),
+            ),
+            (
+                bind::WELDS,
+                bytemuck::cast_slice(&weld_words(&self.welds, n)).to_vec(),
+            ),
+        ];
+        for (b, bytes) in words {
+            if let Some(buffer) = self.buffers.get(&b)
+                && !bytes.is_empty()
+            {
+                queue.write_buffer(buffer, 0, &bytes);
+            }
+        }
+    }
+}
+
+/// The welded groups of `n` particles for the kernels: per particle the
+/// inverse mass the constraints use (f32 bits), then rows (see [`csr`])
+/// of each group's other particles, padded to `3n + 1` words (the most
+/// rows can take: each particle is in at most one).
+fn weld_words(welds: &Welds, n: usize) -> Vec<u32> {
+    let mut words: Vec<u32> = welds.inv_mass().iter().map(|w| w.to_bits()).collect();
+    words.extend(csr(welds.others().iter().map(Vec::as_slice)));
+    words.resize(3 * n + 1, 0);
+    words
 }
 
 /// Greedy colouring of constraints over `n` particles: no two constraints
@@ -722,9 +833,18 @@ impl GpuSolver {
         let n = model.positions.len();
         let n32 = u32::try_from(n).map_err(|_| GpuSimError::Setup("too many particles".into()))?;
 
-        // Constraints, reordered by colour.
-        let (membrane_order, membrane_ranges) =
-            colour(&model.membranes.iter().map(|m| m.v).collect::<Vec<_>>(), n);
+        // Constraints, reordered by colour, the colours made on the
+        // groups every allowed weld would make.
+        let fixed = all_welded(n, &model.seams, &model.weldable);
+        let f = |v: u32| fixed.get(v as usize).copied().unwrap_or(v);
+        let (membrane_order, membrane_ranges) = colour(
+            &model
+                .membranes
+                .iter()
+                .map(|m| m.v.map(f))
+                .collect::<Vec<_>>(),
+            n,
+        );
         let membranes: Vec<GpuMembrane> = membrane_order
             .iter()
             .filter_map(|k| model.membranes.get(*k))
@@ -739,8 +859,10 @@ impl GpuSolver {
                 ],
             })
             .collect();
-        let (hinge_order, hinge_ranges) =
-            colour(&model.hinges.iter().map(|h| h.v).collect::<Vec<_>>(), n);
+        let (hinge_order, hinge_ranges) = colour(
+            &model.hinges.iter().map(|h| h.v.map(f)).collect::<Vec<_>>(),
+            n,
+        );
         let hinges: Vec<GpuHinge> = hinge_order
             .iter()
             .filter_map(|k| model.hinges.get(*k))
@@ -749,13 +871,17 @@ impl GpuSolver {
                 alpha: [h.alpha, 0.0, 0.0, 0.0],
             })
             .collect();
-        let (seam_order, seam_ranges) = colour(&model.seams, n);
+        let (seam_order, seam_ranges) =
+            colour(&model.seams.iter().map(|s| s.map(f)).collect::<Vec<_>>(), n);
         let seams: Vec<[u32; 2]> = seam_order
             .iter()
             .filter_map(|k| model.seams.get(*k))
             .copied()
             .collect();
-        let (closure_order, closure_ranges) = colour(&model.closures, n);
+        let (closure_order, closure_ranges) = colour(
+            &model.closures.iter().map(|c| c.map(f)).collect::<Vec<_>>(),
+            n,
+        );
         let closures: Vec<[u32; 2]> = closure_order
             .iter()
             .filter_map(|k| model.closures.get(*k))
@@ -765,7 +891,7 @@ impl GpuSolver {
             &model
                 .stacks
                 .iter()
-                .map(|s| [s.particle, s.triangle[0], s.triangle[1], s.triangle[2]])
+                .map(|s| [s.particle, s.triangle[0], s.triangle[1], s.triangle[2]].map(f))
                 .collect::<Vec<_>>(),
             n,
         );
@@ -782,8 +908,14 @@ impl GpuSolver {
                 ],
             })
             .collect();
-        let (elastic_order, elastic_ranges) =
-            colour(&model.elastics.iter().map(|e| e.v).collect::<Vec<_>>(), n);
+        let (elastic_order, elastic_ranges) = colour(
+            &model
+                .elastics
+                .iter()
+                .map(|e| e.v.map(f))
+                .collect::<Vec<_>>(),
+            n,
+        );
         let elastics: Vec<GpuElastic> = elastic_order
             .iter()
             .filter_map(|k| model.elastics.get(*k))
@@ -932,59 +1064,73 @@ impl GpuSolver {
             bytemuck::cast_slice(&vec![[0f32; 4]; n]),
             U::empty(),
         );
-        let buffers: HashMap<u32, wgpu::Buffer> = [
-            (
-                bind::PDATA,
-                storage("cloth pdata", bytemuck::cast_slice(&pdata), U::empty()),
-            ),
+        let welds = Welds::new(&model.inv_mass);
+        // Rewritten as seams are welded.
+        let joined: HashMap<u32, wgpu::Buffer> = [
             (
                 bind::MEMBRANES,
                 storage(
                     "cloth membranes",
                     bytemuck::cast_slice(&membranes),
-                    U::empty(),
+                    U::COPY_DST,
                 ),
             ),
             (
                 bind::HINGES,
-                storage("cloth hinges", bytemuck::cast_slice(&hinges), U::empty()),
+                storage("cloth hinges", bytemuck::cast_slice(&hinges), U::COPY_DST),
             ),
             (
                 bind::SEAMS,
-                storage("cloth seams", bytemuck::cast_slice(&seams), U::empty()),
+                storage("cloth seams", bytemuck::cast_slice(&seams), U::COPY_DST),
             ),
             (
                 bind::CLOSURES,
                 storage(
                     "cloth closures",
                     bytemuck::cast_slice(&closures),
-                    U::empty(),
+                    U::COPY_DST,
                 ),
             ),
             (
                 bind::STACKS,
-                storage("cloth stacks", bytemuck::cast_slice(&stacks), U::empty()),
+                storage("cloth stacks", bytemuck::cast_slice(&stacks), U::COPY_DST),
             ),
             (
                 bind::ELASTICS,
                 storage(
                     "cloth elastics",
                     bytemuck::cast_slice(&elastics),
-                    U::empty(),
+                    U::COPY_DST,
                 ),
             ),
-            (bind::NEARBY, zeroed("cloth near", 4 * n as u64)),
-            (bind::DELTA, zeroed("cloth delta", 16 * n as u64)),
-            // Per particle: the elastics' pull and the seam's sliding share.
-            (bind::PRESS, zeroed("cloth press", 32 * n as u64)),
             (
                 bind::PARTNER,
                 storage(
                     "cloth partner",
                     bytemuck::cast_slice(&model.partner),
-                    U::empty(),
+                    U::COPY_DST,
                 ),
             ),
+            (
+                bind::WELDS,
+                storage(
+                    "cloth welds",
+                    bytemuck::cast_slice(&weld_words(&welds, n)),
+                    U::COPY_DST,
+                ),
+            ),
+        ]
+        .into_iter()
+        .collect();
+        let buffers: HashMap<u32, wgpu::Buffer> = [
+            (
+                bind::PDATA,
+                storage("cloth pdata", bytemuck::cast_slice(&pdata), U::empty()),
+            ),
+            (bind::NEARBY, zeroed("cloth near", 4 * n as u64)),
+            (bind::DELTA, zeroed("cloth delta", 16 * n as u64)),
+            // Per particle: the elastics' pull and the seam's sliding share.
+            (bind::PRESS, zeroed("cloth press", 32 * n as u64)),
             (
                 bind::EDGE_ROWS,
                 storage("cloth edges", bytemuck::cast_slice(&edge_csr), U::empty()),
@@ -1070,6 +1216,7 @@ impl GpuSolver {
             ),
         ]
         .into_iter()
+        .chain(joined.clone())
         .collect();
         let grab_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("cloth grab"),
@@ -1213,6 +1360,12 @@ impl GpuSolver {
             substep_passes.push(all(INFLATE));
         }
         substep_passes.push(all(PREDICT));
+        // The cloth's constraints act on each welded group's particle,
+        // contacts on every particle (as on the CPU).
+        let welding = model.weldable.iter().any(|w| *w);
+        if welding {
+            substep_passes.push(all(WELD_FOLD));
+        }
         // Gather the candidates again if the cloth has moved.
         let mut regather_passes = Vec::new();
         if layered {
@@ -1239,6 +1392,9 @@ impl GpuSolver {
         substep_passes.extend(coloured(SEAM, &seam_slots));
         substep_passes.extend(coloured(CLOSURE, &closure_slots));
         substep_passes.extend(coloured(STACK, &stack_slots));
+        if welding {
+            substep_passes.push(all(WELD_SPREAD));
+        }
         if layered {
             frame_passes.push(all(LAYER_MOVED));
         }
@@ -1270,8 +1426,23 @@ impl GpuSolver {
             substep_passes.push(all(EDGES));
             substep_passes.push(all(APPLY));
         }
+        if welding {
+            substep_passes.push(all(WELD_FOLD));
+        }
         substep_passes.push(all(VELOCITY));
 
+        let joins = Joins {
+            welds,
+            weldable: model.weldable.clone(),
+            membranes,
+            hinges,
+            seams: seams.clone(),
+            closures: closures.clone(),
+            stacks,
+            elastics,
+            partner: model.partner.clone(),
+            buffers: joined,
+        };
         let untangling = Untangling::new(&model);
         Ok(Self {
             context: context.clone(),
@@ -1299,6 +1470,7 @@ impl GpuSolver {
             fixes_buffer,
             rows_written: false,
             scene,
+            joins,
             inv_mass: model.inv_mass,
             seams: model.seams,
             closures: model.closures,
@@ -1494,6 +1666,13 @@ impl Solver for GpuSolver {
         if self.x.is_empty() {
             self.time += frame_dt;
             return Ok(());
+        }
+        if self
+            .joins
+            .welds
+            .update(&self.seams, &self.joins.weldable, &self.x, self.time)
+        {
+            self.joins.write(&self.context.queue);
         }
         let h = frame_dt / SUBSTEPS as f32;
         let mut bytes = vec![0u8; (SLOT * u64::from(SUBSTEPS)) as usize];

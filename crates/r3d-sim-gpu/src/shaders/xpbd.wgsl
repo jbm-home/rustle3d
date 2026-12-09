@@ -176,6 +176,14 @@ struct Stack {
     w: vec4f,
 }
 @group(1) @binding(34) var<storage, read> stacks: array<Stack>;
+// Welded groups (r3d-sim `weld`; Rust `weld_words`): per particle the
+// inverse mass the cloth's constraints use (f32 bits), then compressed rows
+// (offsets from scene.counts.x) of each group's other particles.
+@group(1) @binding(35) var<storage, read> welds: array<u32>;
+
+fn joined_w(i: u32) -> f32 {
+    return bitcast<f32>(welds[i]);
+}
 const UNSEWN: u32 = 0xffffffffu;
 
 const WG: u32 = 64u;
@@ -242,6 +250,50 @@ fn velocity(@builtin(global_invocation_id) id: vec3u) {
 }
 
 // ---------------------------------------------------------------------------
+// Welded groups (r3d-sim `Welds::fold` and `Welds::spread`): one invocation
+// per group's particle writes the whole group, so none race
+
+@compute @workgroup_size(WG)
+fn weld_fold(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    let n = scene.counts.x;
+    if i >= n {
+        return;
+    }
+    let first = welds[n + i] + n;
+    let end = welds[n + i + 1u] + n;
+    if first >= end {
+        return;
+    }
+    var mass = 1.0 / pdata[i].x;
+    var sum = x[i].xyz * mass;
+    for (var k = first; k < end; k++) {
+        let o = welds[k];
+        let m = 1.0 / pdata[o].x;
+        sum += x[o].xyz * m;
+        mass += m;
+    }
+    let centre = vec4f(sum / mass, 0.0);
+    x[i] = centre;
+    for (var k = first; k < end; k++) {
+        x[welds[k]] = centre;
+    }
+}
+
+@compute @workgroup_size(WG)
+fn weld_spread(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    let n = scene.counts.x;
+    if i >= n {
+        return;
+    }
+    let p = x[i];
+    for (var k = welds[n + i] + n; k < welds[n + i + 1u] + n; k++) {
+        x[welds[k]] = p;
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Membranes (Strain Based Dynamics, Müller et al. 2014)
 
 // One XPBD update on three particles; returns the multiplier step (0 if
@@ -260,7 +312,7 @@ fn membrane(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     let m = membranes[range.start + id.x];
-    let w = vec3f(pdata[m.v.x].x, pdata[m.v.y].x, pdata[m.v.z].x);
+    let w = vec3f(joined_w(m.v.x), joined_w(m.v.y), joined_w(m.v.z));
     var p0 = x[m.v.x].xyz;
     var p1 = x[m.v.y].xyz;
     var p2 = x[m.v.z].xyz;
@@ -332,7 +384,7 @@ fn hinge(@builtin(global_invocation_id) id: vec3u) {
     let u1 = q2 * le;
     let u2 = q1 * (dot(p0 - p3, e) / le) + q2 * (dot(p1 - p3, e) / le);
     let u3 = -q1 * (dot(p0 - p2, e) / le) - q2 * (dot(p1 - p2, e) / le);
-    let w = vec4f(pdata[hg.v.x].x, pdata[hg.v.y].x, pdata[hg.v.z].x, pdata[hg.v.w].x);
+    let w = vec4f(joined_w(hg.v.x), joined_w(hg.v.y), joined_w(hg.v.z), joined_w(hg.v.w));
     let denom = w.x * dot(u0, u0) + w.y * dot(u1, u1) + w.z * dot(u2, u2) + w.w * dot(u3, u3)
         + hg.alpha.x * step.params.z;
     if denom <= 1e-12 || !finite(theta) {
@@ -358,8 +410,8 @@ fn seam(@builtin(global_invocation_id) id: vec3u) {
     let pb = x[s.y].xyz;
     let d = pb - pa;
     let len = length(d);
-    let wa = pdata[s.x].x;
-    let wb = pdata[s.y].x;
+    let wa = joined_w(s.x);
+    let wb = joined_w(s.y);
     let denom = wa + wb + step.params.x;
     if len <= 1e-9 || denom <= 1e-12 {
         return;
@@ -385,8 +437,8 @@ fn closure(@builtin(global_invocation_id) id: vec3u) {
     let pb = x[s.y].xyz;
     let d = pb - pa;
     let len = length(d);
-    let wa = pdata[s.x].x;
-    let wb = pdata[s.y].x;
+    let wa = joined_w(s.x);
+    let wb = joined_w(s.y);
     let denom = wa + wb + CLOSURE_COMPLIANCE * step.params.z;
     if len <= 1e-9 || denom <= 1e-12 {
         return;
@@ -415,8 +467,8 @@ fn stack(@builtin(global_invocation_id) id: vec3u) {
     }
     let s = stacks[range.start + id.x];
     let wt = s.w;
-    let wp = pdata[s.v.x].x;
-    let wc = vec3f(pdata[s.v.y].x, pdata[s.v.z].x, pdata[s.v.w].x);
+    let wp = joined_w(s.v.x);
+    let wc = vec3f(joined_w(s.v.y), joined_w(s.v.z), joined_w(s.v.w));
     let wq = dot(wt.xyz * wt.xyz, wc);
     var c = array<vec3f, 3>(x[s.v.y].xyz, x[s.v.z].xyz, x[s.v.w].xyz);
     var p = x[s.v.x].xyz;
@@ -477,8 +529,8 @@ fn elastic(@builtin(global_invocation_id) id: vec3u) {
     if len <= goal || len <= 1e-9 {
         return;
     }
-    let wa = pdata[e.v.x].x;
-    let wb = pdata[e.v.y].x;
+    let wa = joined_w(e.v.x);
+    let wb = joined_w(e.v.y);
     let denom = wa + wb + goal * e.inv_stiffness * step.params.z;
     if denom <= 1e-12 {
         return;
