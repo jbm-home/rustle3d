@@ -27,14 +27,24 @@ Future<void> showAgents(
   );
 }
 
-/// `r3d`, the command-line tool the packages ship next to the app; `null`
-/// when it is not there (a build from source).
-String? _r3dPath() {
+/// How to start `r3d`, the command-line tool: a program and the arguments
+/// before r3d's own.
+typedef _R3d = ({String program, List<String> before});
+
+/// `r3d` as the packages ship it, next to the app; `null` when it is not
+/// there (a build from source). In an AppImage the app's folder is only
+/// mounted while it runs, so r3d is reached through the AppImage itself,
+/// whose first argument `r3d` starts it (packaging/linux/AppRun).
+_R3d? _r3dCommand() {
+  final appImage = Platform.environment['APPIMAGE'];
+  if (appImage != null && File(appImage).existsSync()) {
+    return (program: appImage, before: const ['r3d']);
+  }
   final name = Platform.isWindows ? 'r3d.exe' : 'r3d';
   final path = File(Platform.resolvedExecutable).parent.uri
       .resolve(name)
       .toFilePath();
-  return File(path).existsSync() ? path : null;
+  return File(path).existsSync() ? (program: path, before: const []) : null;
 }
 
 /// How an agent's configuration names the server: settings to copy, or an
@@ -57,7 +67,7 @@ class _Agents extends StatefulWidget {
 }
 
 class _AgentsState extends State<_Agents> {
-  final String? _r3d = _r3dPath();
+  final _R3d? _r3d = _r3dCommand();
   _Client _client = _Client.json;
   AgentStatus _status = AgentStatus.off;
   bool _copied = false;
@@ -91,7 +101,9 @@ class _AgentsState extends State<_Agents> {
   }
 
   String _config() {
-    final command = _r3d ?? 'r3d';
+    final command = _r3d?.program ?? 'r3d';
+    final args = [...?_r3d?.before, 'mcp', '--attach'];
+    final argsJson = '[${args.map(jsonEncode).join(', ')}]';
     return switch (_client) {
       // Laid out by hand: the encoder puts each argument on its own line.
       _Client.json =>
@@ -99,16 +111,16 @@ class _AgentsState extends State<_Agents> {
             '  "mcpServers": {\n'
             '    "rustle3d": {\n'
             '      "command": ${jsonEncode(command)},\n'
-            '      "args": ["mcp", "--attach"]\n'
+            '      "args": $argsJson\n'
             '    }\n'
             '  }\n'
             '}',
       _Client.claudeCode =>
-        'claude mcp add rustle3d -- ${_quoted(command)} mcp --attach',
+        'claude mcp add rustle3d -- ${[command, ...args].map(_quoted).join(' ')}',
       _Client.codex =>
         '[mcp_servers.rustle3d]\n'
             'command = ${jsonEncode(command)}\n'
-            'args = ["mcp", "--attach"]',
+            'args = $argsJson',
       _Client.extension => '',
     };
   }
@@ -252,9 +264,12 @@ class _AgentsState extends State<_Agents> {
                       key: const ValueKey('agentsSaveExtension'),
                       icon: const Icon(Icons.download, size: 18),
                       label: Text(l.agentsSaveExtension),
+                      // The extension names r3d alone: not from an AppImage
+                      // (desktop assistants with extensions are not on Linux).
                       onPressed: switch (_r3d) {
-                        final r3d? => () => _saveExtension(r3d),
-                        null => null,
+                        (program: final r3d, before: []) =>
+                          () => _saveExtension(r3d),
+                        _ => null,
                       },
                     ),
                   ),

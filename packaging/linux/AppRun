@@ -1,0 +1,11 @@
+#!/bin/sh
+# Entry point of the AppImage (scripts/release.sh). The app and r3d are in
+# usr/lib/rustle3d. `Rustle3D.AppImage r3d <args>` runs the command-line
+# tool, so agents can start it from the AppImage (app/lib/src/agents.dart);
+# any other arguments go to the app.
+here="$(dirname "$(readlink -f "$0")")"
+if [ "${1:-}" = "r3d" ]; then
+  shift
+  exec "$here/usr/lib/rustle3d/r3d" "$@"
+fi
+exec "$here/usr/lib/rustle3d/rustle3d" "$@"

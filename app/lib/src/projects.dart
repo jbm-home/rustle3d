@@ -33,6 +33,7 @@ class ProjectStore {
   final String libraryDir;
 
   static Future<ProjectStore> open() async {
+    if (Platform.isLinux) await _moveOldSupport();
     final docs = await getApplicationDocumentsDirectory();
     final support = await getApplicationSupportDirectory();
     final projects = Directory(
@@ -40,6 +41,32 @@ class ProjectStore {
     );
     await projects.create(recursive: true);
     return ProjectStore(projectsDir: projects.path, libraryDir: support.path);
+  }
+
+  /// On Linux the support folder is named after the app id, which became
+  /// com.rustle3d.Rustle3D for the app stores (M64): the folder of the old
+  /// id moves to the new name, once, so the user keeps their library and
+  /// settings. Inside a Flatpak both live in its own data folder, the old
+  /// one absent. Any error leaves things as they are.
+  static Future<void> _moveOldSupport() async {
+    final env = Platform.environment;
+    final xdg = env['XDG_DATA_HOME'];
+    final home = env['HOME'];
+    final data = xdg != null && xdg.isNotEmpty
+        ? xdg
+        : home == null
+        ? null
+        : '$home/.local/share';
+    if (data == null) return;
+    final old = Directory('$data/dev.rustle3d.rustle3d');
+    final now = Directory('$data/com.rustle3d.Rustle3D');
+    try {
+      if (await old.exists() && !await now.exists()) {
+        await old.rename(now.path);
+      }
+    } on FileSystemException {
+      return;
+    }
   }
 
   /// [path] spelled one way only, so that one folder is one entry: on

@@ -412,7 +412,10 @@ pub fn support_dirs() -> Vec<PathBuf> {
             .map(PathBuf::from)
             .or_else(|| home.as_ref().map(|h| h.join(".local/share")));
         if let Some(data) = data {
+            // The folder of the app id before M64, until the app moves
+            // it, then the one of today's id.
             found.push(data.join("dev.rustle3d.rustle3d"));
+            found.push(data.join("com.rustle3d.Rustle3D"));
         }
     }
     found

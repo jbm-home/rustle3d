@@ -5,9 +5,11 @@ project(runner LANGUAGES CXX)
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
 set(BINARY_NAME "rustle3d")
-# The unique GTK application identifier for this application. See:
-# https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "dev.rustle3d.rustle3d")
+# The unique GTK application identifier: the name of the desktop entry and
+# AppStream metainfo in packaging/linux/, and the Flathub id. It also names
+# the support folder (~/.local/share/<id>); app/lib/src/projects.dart moves
+# the folder of the old id, dev.rustle3d.rustle3d, to it.
+set(APPLICATION_ID "com.rustle3d.Rustle3D")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.

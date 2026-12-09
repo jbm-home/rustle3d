@@ -11,6 +11,9 @@
 #           dist/Rustle3D-<version>-windows-x64.zip       (portable: the same
 #           folder, to unpack and run without installing)
 #   Linux   dist/Rustle3D-<version>-linux-x64.tar.gz      (app bundle + r3d)
+#           dist/Rustle3D-<version>-linux-x86_64.AppImage  (the same, as one
+#           file, with the desktop entry and AppStream metainfo of
+#           packaging/linux; .zsync beside it for AppImage updaters)
 # Each package also holds what the GPL and the dependencies' licences ask
 # for: LICENSE, THIRD_PARTY_NOTICES.md, the licences of the Rust crates
 # (LICENSES-rust.html, by cargo-about) and of the Flutter packages
@@ -18,7 +21,8 @@
 # (inside Rustle3D.app/Contents/Resources on macOS).
 # Needs Rust, Flutter, cargo-about (cargo install cargo-about --locked
 # --features cli), Python 3 and the platform toolchain (see
-# docs/building.md); on macOS the x86_64 and aarch64 Rust targets (added with
+# docs/building.md); on Linux curl, and zsyncmake for the .zsync (the
+# AppImage is made without it); on macOS the x86_64 and aarch64 Rust targets (added with
 # rustup when missing); on Windows Inno Setup 6 (ISCC on PATH or in its
 # default folder).
 set -euo pipefail
@@ -145,8 +149,36 @@ case "$os" in
   Linux)
     cp -R "$built/." "$stage/"
     cp "$r3d" "$legal"/* "$stage/"
-    out="dist/Rustle3D-$version-linux-x64.tar.gz"
-    tar -C "$work" -czf "$out" "$(basename "$stage")"
+    tar -C "$work" -czf "dist/Rustle3D-$version-linux-x64.tar.gz" "$(basename "$stage")"
+    echo "dist/Rustle3D-$version-linux-x64.tar.gz"
+    # The AppImage (spec 55): the same folder in usr/lib/rustle3d, started
+    # by AppRun, with the desktop entry, the icon and the metainfo, this
+    # version's release added. appimagetool is pinned and checked.
+    id=com.rustle3d.Rustle3D
+    appdir="$work/Rustle3D.AppDir"
+    mkdir -p "$appdir/usr/lib/rustle3d" "$appdir/usr/share/applications" "$appdir/usr/share/metainfo" \
+      "$appdir/usr/share/icons/hicolor/scalable/apps"
+    cp -R "$stage/." "$appdir/usr/lib/rustle3d/"
+    cp packaging/linux/AppRun "$appdir/AppRun"
+    chmod +x "$appdir/AppRun"
+    cp "packaging/linux/$id.desktop" "$appdir/"
+    cp "packaging/linux/$id.desktop" "$appdir/usr/share/applications/"
+    cp "packaging/linux/$id.svg" "$appdir/"
+    cp "packaging/linux/$id.svg" "$appdir/usr/share/icons/hicolor/scalable/apps/"
+    cp app/linux/runner/resources/app_icon.png "$appdir/.DirIcon"
+    release="  <releases>\n    <release version=\"$version\" date=\"$(date -u +%F)\">\n      <url>https://github.com/jbm-home/rustle3d/releases/tag/v$version</url>\n    </release>\n  </releases>"
+    sed "s|^</component>|$release\n</component>|" "packaging/linux/$id.metainfo.xml" \
+      > "$appdir/usr/share/metainfo/$id.metainfo.xml"
+    tool="$work/appimagetool"
+    curl -fsSL -o "$tool" https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+    echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $tool" | sha256sum -c -
+    chmod +x "$tool"
+    out="Rustle3D-$version-linux-x86_64.AppImage"
+    # Run from dist/, where it writes the .zsync; extracted, as CI has no FUSE.
+    (cd dist && rm -f "$out" "$out.zsync" &&
+      APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 "$tool" \
+        -u "gh-releases-zsync|jbm-home|rustle3d|latest|Rustle3D-*-linux-x86_64.AppImage.zsync" "$appdir" "$out")
+    out="dist/$out"
     ;;
   *)
     cp -R "$built/." "$stage/"

@@ -3,8 +3,9 @@ name: Release
 # Push a tag v<version> (the workspace version in Cargo.toml, e.g.
 # v26.11.19): builds the app and the CLI on each OS with
 # scripts/release.sh (a .dmg and a portable .zip on macOS, an installer and
-# a portable .zip on Windows, a .tar.gz on Linux), then publishes a GitHub Release with the packages and
-# SHA256SUMS.txt (unsigned). Run by hand (Actions tab > Release > Run
+# a portable .zip on Windows, a .tar.gz and an AppImage on Linux), then
+# publishes a GitHub Release with the packages and SHA256SUMS.txt
+# (unsigned), and sends the new version to winget (spec 55). Run by hand (Actions tab > Release > Run
 # workflow), it only builds and keeps the packages as artifacts.
 on:
   push:
@@ -17,7 +18,9 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        os: [macos-latest, ubuntu-latest, windows-latest]
+        # Linux on the oldest Ubuntu LTS still supported, so the AppImage
+        # runs on it (its glibc), as AppImageHub checks.
+        os: [macos-latest, ubuntu-22.04, windows-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -41,7 +44,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev zsync
       - name: Windows installer tool
         if: runner.os == 'Windows'
         run: command -v iscc || [ -f "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" ] || choco install innosetup -y --no-progress
@@ -68,7 +71,7 @@ jobs:
       - name: Latest names
         run: |
           version="${GITHUB_REF_NAME#v}"
-          for suffix in macos-universal.dmg windows-x64-setup.exe linux-x64.tar.gz; do
+          for suffix in macos-universal.dmg windows-x64-setup.exe linux-x64.tar.gz linux-x86_64.AppImage; do
             cp "dist/Rustle3D-${version}-${suffix}" "dist/Rustle3D-${suffix}"
           done
       - name: Checksums
@@ -80,4 +83,32 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" dist/* \
             --repo "${GITHUB_REPOSITORY}" --verify-tag \
             --title "Rustle3D ${GITHUB_REF_NAME#v}" \
-            --notes "Rustle3D ${GITHUB_REF_NAME#v} for macOS (one disk image for Intel and Apple silicon), Windows (installer, x64; Windows on Arm runs it too) and Linux (x64). The .zip files for macOS and Windows are portable: unpack and run, nothing to install. The packages are not signed yet: see Installing in the user guide, https://app.rustle3d.com/en/guide/. Check a download against SHA256SUMS.txt. Source code: the archives below, or https://github.com/${GITHUB_REPOSITORY}/tree/${GITHUB_REF_NAME}."
+            --notes "Rustle3D ${GITHUB_REF_NAME#v} for macOS (one disk image for Intel and Apple silicon), Windows (installer, x64; Windows on Arm runs it too) and Linux (x64, an AppImage or a .tar.gz). The .zip files for macOS and Windows are portable: unpack and run, nothing to install. The packages are not signed yet: see Installing in the user guide, https://app.rustle3d.com/en/guide/. Check a download against SHA256SUMS.txt. Source code: the archives below, or https://github.com/${GITHUB_REPOSITORY}/tree/${GITHUB_REF_NAME}."
+
+  # The new version to winget: its manifests (packaging/winget) sent as a
+  # pull request to microsoft/winget-pkgs by wingetcreate, with the
+  # WINGET_TOKEN secret (a classic token with public_repo, of the account
+  # that holds the fork). Skipped while the secret is not set.
+  winget:
+    needs: publish
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        if: env.WINGET_TOKEN != ''
+      - name: Manifests and pull request
+        if: env.WINGET_TOKEN != ''
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          name="Rustle3D-${version}-windows-x64-setup.exe"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${name}"
+          curl -fsSL -o "$RUNNER_TEMP/$name" "$url"
+          sha="$(sha256sum "$RUNNER_TEMP/$name" | cut -d' ' -f1)"
+          ./packaging/winget/manifests.sh "$version" "$url" "$sha" "$RUNNER_TEMP/manifests"
+          curl -fsSL -o "$RUNNER_TEMP/wingetcreate.exe" https://github.com/microsoft/winget-create/releases/download/v1.28.1.0/wingetcreate.exe
+          "$RUNNER_TEMP/wingetcreate.exe" submit --no-open --token "$WINGET_TOKEN" \
+            --prtitle "New version: Rustle3D.Rustle3D version ${version}" "$(cygpath -w "$RUNNER_TEMP/manifests")"

@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Rustle3D
+GenericName=Garment Design
+Comment=Draft sewing patterns, sew them and drape them on a body in 3D
+Exec=rustle3d
+Icon=com.rustle3d.Rustle3D
+Terminal=false
+Categories=Graphics;3DGraphics;
+Keywords=sewing;pattern;garment;clothing;fashion;cloth;drape;3D;
+StartupWMClass=com.rustle3d.Rustle3D
