@@ -5517,11 +5517,11 @@ fn wire__crate__api__engine__set_ui_adapter_impl(
             };
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_luid = <i64>::sse_decode(&mut deserializer);
+            let api_adapter = <i64>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let output_ok = Ok::<_, ()>({
-                    crate::api::engine::set_ui_adapter(api_luid);
+                    crate::api::engine::set_ui_adapter(api_adapter);
                 })?;
                 std::result::Result::Ok(output_ok)
             })())

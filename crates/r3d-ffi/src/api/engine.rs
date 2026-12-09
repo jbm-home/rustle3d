@@ -405,12 +405,13 @@ impl Graphics {
     }
 }
 
-/// The GPU adapter the UI composites on (Windows: its LUID), so the views
-/// render on it and share their textures without a copy. Call it before
-/// the first view; the views of an engine stay on the GPU they started on.
+/// The GPU adapter the UI composites on (Windows: its LUID; Linux: the
+/// device number of its DRM render node), so the views render on it and
+/// share their textures without a copy. Call it before the first view; the
+/// views of an engine stay on the GPU they started on.
 #[frb(sync)]
-pub fn set_ui_adapter(luid: i64) {
-    crate::surface::set_ui_adapter(luid);
+pub fn set_ui_adapter(adapter: i64) {
+    crate::surface::set_ui_adapter(adapter);
 }
 
 /// Save to `out` an MCP Bundle (`.mcpb`) that desktop assistants install
@@ -2038,7 +2039,8 @@ impl Engine {
 
     /// Attach a view rendering into a UI texture (`surface`: platform handle
     /// from the UI side, an `IOSurfaceRef` pointer on macOS, a shared NT
-    /// handle on Windows), or without
+    /// handle on Windows, a pointer to the runner's dma-buf descriptor on
+    /// Linux), or without
     /// one into a texture of its own, read back with `read_view`. Returns
     /// the view id.
     #[frb(sync)]

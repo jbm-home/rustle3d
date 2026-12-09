@@ -24,7 +24,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M12 | Drafting tools 2: curve family, cut ✅ (2026-11-16) | Draw a curved piece in one go, cut a bodice along a princess line into two sewn pieces |
 | M13 | Pattern interchange: DXF, SVG and PDF ✅ (2026-11-16) | A pattern drawn elsewhere is imported, edited, sewn and exported back |
 | M14 | Photorealistic rendering ✅ (2026-11-17) | A path-traced studio image of the draped garment |
-| M16 | Zero-copy views on Windows ✅ and Linux | The garment drapes as smoothly on Windows and Linux as on macOS |
+| M16 | Zero-copy views on Windows and Linux ✅ (2026-12-09) | The garment drapes as smoothly on Windows and Linux as on macOS |
 | M17 | GPU cloth solver ✅ (2026-11-17) | A T-shirt drapes at 60 fps; a dress stays interactive |
 | M18 | Trousers and shirt templates ✅ (2026-11-17) | A first-time user makes trousers and a shirt from templates |
 | M19 | Layers and multiple garments ✅ (2026-11-19) | A shirt tucked into trousers, each in its own fabric and colour |
@@ -75,8 +75,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M62 | The user's own fabric, measured, spec 49 (done 2026-12-07) | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
 | M63 | Spanish, Italian and Chinese, spec 50 (done 2026-12-07; translations to reread by native speakers) | A user picks Español, Italiano or 中文 in the language menu; every screen, error and number of the app reads in that language, nothing cut off or missing |
 
-Next: M58 and M52; M16's Linux part when the work moves
-to Linux.
+Next: M58 and M52.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -316,22 +315,14 @@ used the app.
   - Done: a garment taken out of the drape and put back
     (`garment.set_draped`, spec 17).
 
-## M16 — Zero-copy views on Linux (open)
-
-macOS shares the views' texture with Flutter (IOSurface), Windows through
-a shared D3D11 texture (done 2026-11-17: UI at 59.9 fps against 36 fps
-read back). Linux still renders into a texture of its own and reads it
-back through the CPU every frame.
-
-- Linux: a Vulkan texture exported as a dma-buf, imported by the GTK
-  runner as an EGL image behind an `FlTextureGL`.
-- `unsafe` kept to the sharing code in `r3d-ffi`, as for the IOSurface;
-  the readback stays as the fallback (WSL, software GPUs).
-- Pass: in release builds, 60 fps with the 3D view draping and UI
-  animations running, input latency under one frame, on native Linux.
-
 ## Open points of closed milestones
 
+- **T-shirt at rest on an Intel GPU (2026-12-09)**: on an Intel Iris Xe
+  (Mesa, Linux) `a_t_shirt_comes_to_rest_on_the_gpu` fails: after 3 s
+  the T-shirt keeps a jitter of 0.007–0.011 m/s on average, around the
+  test's 0.01 m/s, and never settles below it (passes on macOS). To
+  trace: where the residual motion comes from (contacts, the drift of
+  float reductions on this GPU), rather than raising the threshold.
 - **Tucked shirt on the GPU (2026-12-08)**: since the cup (30b17e8),
   one point of the shirt's back goes through the trousers on the GPU
   (`a_shirt_under_trousers_is_tucked_in_on_the_gpu` now allows one).

@@ -39,10 +39,12 @@ impl Gpu {
     /// A device on a given adapter (e.g. the one the UI texture lives on),
     /// with buffers as large as the adapter allows: the cloth solver's
     /// self-collision lists outgrow wgpu's default 128 MiB on a smocked
-    /// top.
+    /// top. Where Vulkan can import dma-bufs, that too: the Linux app
+    /// renders its views into buffers shared with the UI.
     pub fn from_adapter(adapter: &wgpu::Adapter) -> Result<Self, RenderError> {
         let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
             label: Some("rustle3d"),
+            required_features: adapter.features() & wgpu::Features::VULKAN_EXTERNAL_MEMORY_DMA_BUF,
             required_limits: large_buffers(adapter),
             ..Default::default()
         }))

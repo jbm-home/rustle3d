@@ -628,7 +628,7 @@ abstract class RustLibApi extends BaseApi {
     required String bodyJson,
   });
 
-  void crateApiEngineSetUiAdapter({required PlatformInt64 luid});
+  void crateApiEngineSetUiAdapter({required PlatformInt64 adapter});
 
   String crateApiTemplatesSizeBody({
     required String chart,
@@ -4574,12 +4574,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  void crateApiEngineSetUiAdapter({required PlatformInt64 luid}) {
+  void crateApiEngineSetUiAdapter({required PlatformInt64 adapter}) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_i_64(luid, serializer);
+          sse_encode_i_64(adapter, serializer);
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -4591,14 +4591,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiEngineSetUiAdapterConstMeta,
-        argValues: [luid],
+        argValues: [adapter],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiEngineSetUiAdapterConstMeta =>
-      const TaskConstMeta(debugName: "set_ui_adapter", argNames: ["luid"]);
+      const TaskConstMeta(debugName: "set_ui_adapter", argNames: ["adapter"]);
 
   @override
   String crateApiTemplatesSizeBody({
@@ -6995,7 +6995,8 @@ class EngineImpl extends RustOpaque implements Engine {
 
   /// Attach a view rendering into a UI texture (`surface`: platform handle
   /// from the UI side, an `IOSurfaceRef` pointer on macOS, a shared NT
-  /// handle on Windows), or without
+  /// handle on Windows, a pointer to the runner's dma-buf descriptor on
+  /// Linux), or without
   /// one into a texture of its own, read back with `read_view`. Returns
   /// the view id.
   int attachView({

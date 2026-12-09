@@ -1,7 +1,7 @@
 // A view rendered by the Rust core into a GPU texture shared with Flutter
-// (no copy: macOS, Windows), or elsewhere into a texture of its own whose
-// pixels are read back and shown as an image (Linux for now, or when the
-// texture cannot be shared). The widget re-renders it every frame and
+// (no copy: macOS, Windows, Linux), or into a texture of its own whose
+// pixels are read back and shown as an image when the texture cannot be
+// shared (WSL, software GPUs). The widget re-renders it every frame and
 // forwards pointer input to the engine.
 
 import 'dart:io';
@@ -19,13 +19,14 @@ import '../rust/api/engine.dart';
 
 const _channel = MethodChannel('dev.rustle3d/texture');
 
-/// Tell the engine which GPU the UI composites on (Windows), so the views
-/// render on it and share their textures. Call before the first view.
+/// Tell the engine which GPU the UI composites on (Windows: its LUID;
+/// Linux: its DRM render node), so the views render on it and share their
+/// textures. Call before the first view.
 Future<void> prepareSharedTextures() async {
-  if (!Platform.isWindows) return;
+  if (!Platform.isWindows && !Platform.isLinux) return;
   try {
-    final luid = await _channel.invokeMethod<int>('adapter');
-    if (luid != null) setUiAdapter(luid: luid);
+    final adapter = await _channel.invokeMethod<int>('adapter');
+    if (adapter != null) setUiAdapter(adapter: adapter);
   } on PlatformException {
     // No adapter: the views read their pixels back.
   }
@@ -144,12 +145,13 @@ class _RustViewState extends State<RustView>
   /// after a resize the one it switches to at its first frame.
   int? _surface;
 
-  /// Shared textures (macOS, Windows); otherwise the pixels are copied.
+  /// Shared textures (macOS, Windows, Linux); otherwise the pixels are
+  /// copied.
   /// `--dart-define=R3D_COPY_PIXELS=true` tries the copied path there.
   /// Turned off for the session when a texture cannot be shared (e.g.
   /// the engine's GPU is not the one the UI composites on).
   static bool _shared =
-      (Platform.isMacOS || Platform.isWindows) &&
+      (Platform.isMacOS || Platform.isWindows || Platform.isLinux) &&
       !const bool.fromEnvironment('R3D_COPY_PIXELS');
 
   /// The last frame read back (copied mode), and a read in flight.

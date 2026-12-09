@@ -99,11 +99,13 @@ inside WSL.
 
 ### Linux (Ubuntu, Debian and derivatives)
 
-1. **System packages** (compiler, make, GTK, Vulkan):
+1. **System packages** (compiler, make, GTK, Vulkan, and GBM, EGL and
+   libdrm to share the views with the interface without a copy):
 
    ```sh
    sudo apt install git curl unzip xz-utils zip build-essential clang cmake \
-     ninja-build pkg-config libgtk-3-dev mesa-vulkan-drivers libvulkan1
+     ninja-build pkg-config libgtk-3-dev mesa-vulkan-drivers libvulkan1 \
+     libgbm-dev libepoxy-dev libdrm-dev
    ```
 
 2. **Rust**:
@@ -121,6 +123,10 @@ inside WSL.
    source ~/.bashrc
    flutter doctor
    ```
+
+   With zsh (Kali's default shell, for example), write both to
+   `~/.zshrc` instead: `echo 'source "$HOME/.cargo/env"' >> ~/.zshrc`
+   for Rust, and the Flutter line above.
 
    Only the **Linux toolchain** line needs a ✓.
 
@@ -199,6 +205,7 @@ see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 | Windows: `make check` runs in WSL | Fixed in the `Makefile`, which uses Git Bash; make sure Git for Windows is installed. |
 | The 3D view is slow | Use `make run-release`; debug builds are much slower. |
 | Linux: no 3D view, Vulkan errors | Install your GPU's Vulkan driver (`mesa-vulkan-drivers` for AMD and Intel, the proprietary driver for NVIDIA). |
+| Linux: the views are less smooth than expected | They may be copied through the processor instead of shared: `vulkaninfo` (package `vulkan-tools`) must list `VK_EXT_external_memory_dma_buf` and `VK_EXT_image_drm_format_modifier`, and `eglinfo` (`mesa-utils`) `EGL_EXT_image_dma_buf_import`. |
 
 ## Project layout and documentation
 
