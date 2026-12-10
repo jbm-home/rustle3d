@@ -94,8 +94,10 @@ way, without the maintainer doing anything by hand at each release.
 - winget: the `WINGET_TOKEN` secret in the repository (Settings >
   Secrets and variables > Actions), from the account that will hold the
   fork of winget-pkgs. A moderator approves the first pull request.
-- The site's download page shows the install commands (rustle3dweb,
-  with the maintainer's OK).
+- The site (rustle3dweb, done 2026-12-10) offers the AppImage of each
+  release that has one; its winget command shows once `site.winget` in
+  `site/src/lib/site.ts` is set to `Rustle3D.Rustle3D`, after winget-pkgs
+  has accepted the package.
 
 ## Paused (the maintainer, 2026-12-10)
 
