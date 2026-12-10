@@ -37,6 +37,11 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-about
+      # The Windows image dropped unzip, which flutter-action needs
+      # (subosito/flutter-action#408, 2026-12-10).
+      - name: unzip for flutter-action
+        if: runner.os == 'Windows'
+        run: command -v unzip || choco install unzip -y --no-progress
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
