@@ -113,7 +113,10 @@ jobs:
           name="Rustle3D-${version}-windows-x64-setup.exe"
           url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${name}"
           curl -fsSL -o "$RUNNER_TEMP/$name" "$url"
-          sha="$(sha256sum "$RUNNER_TEMP/$name" | cut -d' ' -f1)"
+          # Through stdin: with a backslash in the path (RUNNER_TEMP is
+          # D:\a\_temp), sha256sum puts a "\" before the hash.
+          sha="$(sha256sum < "$RUNNER_TEMP/$name" | cut -d' ' -f1)"
+          [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo "bad sha256: $sha" >&2; exit 1; }
           ./packaging/winget/manifests.sh "$version" "$url" "$sha" "$RUNNER_TEMP/manifests"
           curl -fsSL -o "$RUNNER_TEMP/wingetcreate.exe" https://github.com/microsoft/winget-create/releases/download/v1.28.1.0/wingetcreate.exe
           "$RUNNER_TEMP/wingetcreate.exe" submit --no-open --token "$WINGET_TOKEN" \
