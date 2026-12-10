@@ -74,7 +74,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M61 | Self-collision 2: pieces that start apart, spec 48 ⏸ (closed 2026-12-07: step 1 and two fixes kept; steps 2–3 measured, may come back in this or another form) | A folded skirt's layers lie 3 mm apart and a hoodie drapes with no cloth through itself, its seams closed, at a cost mid-range PCs can take |
 | M62 | The user's own fabric, measured, spec 49 (done 2026-12-07) | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
 | M63 | Spanish, Italian and Chinese, spec 50 (done 2026-12-07; translations to reread by native speakers) | A user picks Español, Italiano or 中文 in the language menu; every screen, error and number of the app reads in that language, nothing cut off or missing |
-| M64 | In the app stores and package managers, spec 55 (step 1 done 2026-12-09: AppImage and winget ready, each waiting on one step of the maintainer; Flathub and Homebrew wait on decisions) | A user installs Rustle3D with `winget install`, `brew install --cask`, from Flathub or AppImageHub, and gets each new version the usual way |
+| M64 | In the app stores and package managers, spec 55 (step 1 done 2026-12-09: AppImage and winget ready, each waiting on one step of the maintainer; Flathub and Homebrew paused 2026-12-10) | A user installs Rustle3D with `winget install`, `brew install --cask`, from Flathub or AppImageHub, and gets each new version the usual way |
 | M65 | Cloth that holds without folding through itself | Trousers stay on the hips and a hoodie drapes with no cloth through itself, as many crossings as before M58 or fewer |
 
 Next: M65 and M52.
@@ -327,7 +327,8 @@ Proposed 2026-12-09 by the maintainer:
   AI-written manifests and AI-opened submissions, so its manifest is the
   maintainer's to write (or Flathub dropped); homebrew/cask refuses apps
   failing Gatekeeper and asks 75 stars, so a cask waits for notarization,
-  or goes to a tap of our own.
+  or goes to a tap of our own. Both paused by the maintainer
+  (2026-12-10).
 - **GitHub page** (done 2026-12-09): download buttons for Windows,
   macOS and Linux at the top of the README, pointing at the latest
   release's packages under names without the version (the release

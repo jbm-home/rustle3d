@@ -16,8 +16,8 @@ Done in this repo: the Linux app id, the desktop entry, the AppStream
 metainfo and the icon; an AppImage built with each release, with
 update information; winget manifests made and sent at each release by
 the release workflow, once its token is set. Each needs one step only
-the maintainer can take (see "What is left"). Flathub and Homebrew wait
-on decisions (below).
+the maintainer can take (see "What is left"). Flathub and Homebrew are
+paused (2026-12-10, below).
 
 ## User story
 
@@ -97,7 +97,9 @@ way, without the maintainer doing anything by hand at each release.
 - The site's download page shows the install commands (rustle3dweb,
   with the maintainer's OK).
 
-## Waiting on decisions
+## Paused (the maintainer, 2026-12-10)
+
+Flathub and Homebrew are on pause, for the reasons below.
 
 - **Flathub.** Its rules (2026-12-09) say that manifests must not
   contain AI-generated or AI-assisted content and that AI tools must not
