@@ -901,10 +901,11 @@ class LIt extends L {
   String get toolRectangleHint => 'Aggiungi un pezzo rettangolare';
 
   @override
-  String get toolPolygon => 'Poligono';
+  String get toolLine => 'Linea';
 
   @override
-  String get toolPolygonHint => 'Clicca gli angoli di un nuovo pezzo';
+  String get toolLineHint =>
+      'Disegna un pezzo a bordi dritti: clicca gli angoli, trascina dall’ultimo per un arco';
 
   @override
   String get toolCurve => 'Curva';
@@ -973,12 +974,21 @@ class LIt extends L {
   String get view3d => '3D';
 
   @override
-  String get hintPolygon =>
-      'Poligono: clicca gli angoli; clicca il primo o premi Invio per chiudere · Esc annulla · V per uscire';
+  String get hintLine =>
+      'Linea: clicca gli angoli, trascina dall’ultimo per un arco · Tab: lunghezza esatta · Backspace: un punto in meno · primo punto o Invio: chiudi';
 
   @override
   String get hintCurve =>
-      'Curva: clicca per un angolo, trascina per un punto curvo; clicca il primo punto o premi Invio per chiudere · Esc annulla · V per uscire';
+      'Curva: clicca per un angolo, trascina per un punto curvo · Tab: lunghezza esatta · Backspace: un punto in meno · primo punto o Invio: chiudi';
+
+  @override
+  String get snapClose => 'Chiudi';
+
+  @override
+  String get nextPointLength => 'Lunghezza';
+
+  @override
+  String get nextPointAngle => 'Angolo';
 
   @override
   String get hintBend =>
@@ -2573,6 +2583,8 @@ class LIt extends L {
   @override
   String snapKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
+      'perpendicular': 'In squadra',
+      'parallel': 'Parallelo',
       'point': 'Punto',
       'midpoint': 'Metà',
       'crossing': 'Incrocio',

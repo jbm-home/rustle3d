@@ -868,10 +868,10 @@ class LZh extends L {
   String get toolRectangleHint => '添加矩形衣片';
 
   @override
-  String get toolPolygon => '多边形';
+  String get toolLine => '直线';
 
   @override
-  String get toolPolygonHint => '单击新衣片的各个角点';
+  String get toolLineHint => '绘制直边衣片：单击各角点，从最后一个点拖动画圆弧';
 
   @override
   String get toolCurve => '曲线';
@@ -934,10 +934,21 @@ class LZh extends L {
   String get view3d => '3D';
 
   @override
-  String get hintPolygon => '多边形：单击各角点；单击第一个点或按 Enter 闭合 · Esc 取消 · V 退出';
+  String get hintLine =>
+      '直线：单击各角点，从最后一个点拖动画圆弧 · Tab：精确长度 · Backspace：撤回一个点 · 第一个点或 Enter：闭合';
 
   @override
-  String get hintCurve => '曲线：单击添加角点，拖动添加平滑点；单击第一个点或按 Enter 闭合 · Esc 取消 · V 退出';
+  String get hintCurve =>
+      '曲线：单击添加角点，拖动添加平滑点 · Tab：精确长度 · Backspace：撤回一个点 · 第一个点或 Enter：闭合';
+
+  @override
+  String get snapClose => '闭合';
+
+  @override
+  String get nextPointLength => '长度';
+
+  @override
+  String get nextPointAngle => '角度';
 
   @override
   String get hintBend => '弯曲：单击一条边，然后拖动其手柄 · V 退出';
@@ -2429,6 +2440,8 @@ class LZh extends L {
   @override
   String snapKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
+      'perpendicular': '垂直',
+      'parallel': '平行',
       'point': '点',
       'midpoint': '中点',
       'crossing': '交点',

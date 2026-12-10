@@ -1,4 +1,4 @@
-// Sketching on the board (specs 19, 30): a half piece drawn with Polygon
+// Sketching on the board (specs 19, 30): a half piece drawn with Line
 // and Half piece is unfolded; edges picked with a click and a Ctrl-click
 // get a constraint from the action bar; a dimension added from the bar
 // opens its value field on the board, and the value typed there redraws
@@ -56,16 +56,17 @@ void main() {
     Offset at(double fx, double fy) =>
         board.topLeft + Offset(board.width * fx, board.height * fy);
 
-    // A half piece: Polygon with Half piece on, four corners, Enter.
+    // A half piece: Line with Half piece on, four corners, Enter.
     await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
     await frames(2);
     await tester.tap(find.widgetWithText(FilterChip, 'Half piece'));
     await frames(2);
     for (final f in const [
+      // Off level and upright: nothing is constrained as it is drawn.
       Offset(0.5, 0.3),
-      Offset(0.5, 0.7),
+      Offset(0.55, 0.7),
       Offset(0.7, 0.65),
-      Offset(0.68, 0.32),
+      Offset(0.66, 0.34),
     ]) {
       await tester.tapAt(at(f.dx, f.dy));
       await frames(2);

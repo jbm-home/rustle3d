@@ -781,6 +781,123 @@ Create a panel from a closed path of straight and cubic Bézier edges (mm), like
 ```json
 {
   "$defs": {
+    "DrawnConstraint": {
+      "description": "A constraint on a path being drawn, by segment and point index.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "The segment's ends level.",
+          "properties": {
+            "kind": {
+              "const": "horizontal",
+              "type": "string"
+            },
+            "segment": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "segment"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The segment's ends one above the other.",
+          "properties": {
+            "kind": {
+              "const": "vertical",
+              "type": "string"
+            },
+            "segment": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "segment"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The two segments' chords parallel.",
+          "properties": {
+            "a": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "b": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "parallel",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "a",
+            "b"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "The two segments' chords square.",
+          "properties": {
+            "a": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "b": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "const": "perpendicular",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "a",
+            "b"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A smooth joint at the point where segment `point` starts.",
+          "properties": {
+            "kind": {
+              "const": "tangent",
+              "type": "string"
+            },
+            "point": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "kind",
+            "point"
+          ],
+          "type": "object"
+        }
+      ]
+    },
     "SegmentSpec": {
       "description": "One segment of an internal line, starting where the previous one ended.",
       "oneOf": [
@@ -857,6 +974,13 @@ Create a panel from a closed path of straight and cubic Bézier edges (mm), like
   "additionalProperties": false,
   "description": "Create a panel from a closed path of straight and curved edges.",
   "properties": {
+    "constraints": {
+      "description": "Constraints the drawing shows, added with the piece: segment `i`\nruns from point `i` to point `i + 1` (point 0 is `start`, point\n`i + 1` the end of segment `i`). Each must hold as drawn.",
+      "items": {
+        "$ref": "#/$defs/DrawnConstraint"
+      },
+      "type": "array"
+    },
     "grain_angle_deg": {
       "default": 90.0,
       "description": "Grainline angle in degrees from +X. Defaults to 90 (vertical).",

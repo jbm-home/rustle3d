@@ -900,10 +900,11 @@ class LEn extends L {
   String get toolRectangleHint => 'Add a rectangular piece';
 
   @override
-  String get toolPolygon => 'Polygon';
+  String get toolLine => 'Line';
 
   @override
-  String get toolPolygonHint => 'Click the corners of a new piece';
+  String get toolLineHint =>
+      'Draw a piece with straight edges: click the corners, drag from the last one for an arc';
 
   @override
   String get toolCurve => 'Curve';
@@ -971,12 +972,21 @@ class LEn extends L {
   String get view3d => '3D';
 
   @override
-  String get hintPolygon =>
-      'Polygon: click the corners; click the first one or press Enter to close · Esc cancels · V to stop';
+  String get hintLine =>
+      'Line: click the corners, drag from the last for an arc · Tab: exact length · Backspace: undo a point · first point or Enter: close';
 
   @override
   String get hintCurve =>
-      'Curve: click for a corner, drag for a smooth point; click the first point or press Enter to close · Esc cancels · V to stop';
+      'Curve: click for a corner, drag for a smooth point · Tab: exact length · Backspace: undo a point · first point or Enter: close';
+
+  @override
+  String get snapClose => 'Close';
+
+  @override
+  String get nextPointLength => 'Length';
+
+  @override
+  String get nextPointAngle => 'Angle';
 
   @override
   String get hintBend =>
@@ -2561,6 +2571,8 @@ class LEn extends L {
   @override
   String snapKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
+      'perpendicular': 'Square',
+      'parallel': 'Parallel',
       'point': 'Point',
       'midpoint': 'Middle',
       'crossing': 'Crossing',

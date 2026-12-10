@@ -101,6 +101,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Snap dco_decode_box_autoadd_snap(dynamic raw);
 
   @protected
+  SnapAim dco_decode_box_autoadd_snap_aim(dynamic raw);
+
+  @protected
   StepProgress dco_decode_box_autoadd_step_progress(dynamic raw);
 
   @protected
@@ -242,6 +245,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Snap dco_decode_snap(dynamic raw);
 
   @protected
+  SnapAim dco_decode_snap_aim(dynamic raw);
+
+  @protected
   StepProgress dco_decode_step_progress(dynamic raw);
 
   @protected
@@ -346,6 +352,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Snap sse_decode_box_autoadd_snap(SseDeserializer deserializer);
+
+  @protected
+  SnapAim sse_decode_box_autoadd_snap_aim(SseDeserializer deserializer);
 
   @protected
   StepProgress sse_decode_box_autoadd_step_progress(
@@ -513,6 +522,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Snap sse_decode_snap(SseDeserializer deserializer);
 
   @protected
+  SnapAim sse_decode_snap_aim(SseDeserializer deserializer);
+
+  @protected
   StepProgress sse_decode_step_progress(SseDeserializer deserializer);
 
   @protected
@@ -637,6 +649,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_snap(Snap self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_snap_aim(SnapAim self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_step_progress(
@@ -838,6 +853,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_snap(Snap self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_snap_aim(SnapAim self, SseSerializer serializer);
 
   @protected
   void sse_encode_step_progress(StepProgress self, SseSerializer serializer);

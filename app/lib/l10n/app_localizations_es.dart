@@ -900,10 +900,11 @@ class LEs extends L {
   String get toolRectangleHint => 'Añadir una pieza rectangular';
 
   @override
-  String get toolPolygon => 'Polígono';
+  String get toolLine => 'Línea';
 
   @override
-  String get toolPolygonHint => 'Haz clic en las esquinas de una nueva pieza';
+  String get toolLineHint =>
+      'Dibuja una pieza de bordes rectos: haz clic en las esquinas, arrastra desde la última para un arco';
 
   @override
   String get toolCurve => 'Curva';
@@ -973,12 +974,21 @@ class LEs extends L {
   String get view3d => '3D';
 
   @override
-  String get hintPolygon =>
-      'Polígono: haz clic en las esquinas; clic en la primera o Intro para cerrar · Esc cancela · V para terminar';
+  String get hintLine =>
+      'Línea: clic en las esquinas, arrastra desde la última para un arco · Tab: longitud exacta · Retroceso: un punto menos · primer punto o Intro: cerrar';
 
   @override
   String get hintCurve =>
-      'Curva: clic para una esquina, arrastra para un punto suave; clic en el primer punto o Intro para cerrar · Esc cancela · V para terminar';
+      'Curva: clic para una esquina, arrastra para un punto suave · Tab: longitud exacta · Retroceso: un punto menos · primer punto o Intro: cerrar';
+
+  @override
+  String get snapClose => 'Cerrar';
+
+  @override
+  String get nextPointLength => 'Longitud';
+
+  @override
+  String get nextPointAngle => 'Ángulo';
 
   @override
   String get hintBend =>
@@ -2575,6 +2585,8 @@ class LEs extends L {
   @override
   String snapKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
+      'perpendicular': 'En escuadra',
+      'parallel': 'Paralelo',
       'point': 'Punto',
       'midpoint': 'Centro',
       'crossing': 'Cruce',

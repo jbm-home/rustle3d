@@ -249,15 +249,17 @@ pub enum Gesture {
 }
 
 /// Where a pointer lands on the board, and why: `kind` is `point`,
-/// `midpoint`, `edge`, `guide`, `axis`, `horizontal`, `vertical` or
-/// `free`; for `horizontal` and `vertical`, `from` is the point it is
-/// level with (`[x, y]` mm).
+/// `midpoint`, `crossing`, `edge`, `guide`, `axis`, `horizontal`,
+/// `vertical`, `perpendicular`, `parallel` or `free`; `from` the points
+/// it is level or upright with (`[x0, y0, x1, y1]` mm, one or two);
+/// `reference` the edge it is square or parallel to (`[x0, y0, x1, y1]`).
 #[derive(Debug, Clone)]
 pub struct Snap {
     pub x_mm: f64,
     pub y_mm: f64,
     pub kind: String,
-    pub from: Option<Vec<f64>>,
+    pub from: Vec<f64>,
+    pub reference: Option<Vec<f64>>,
 }
 
 impl From<crate::snap::Landing> for Snap {
@@ -266,9 +268,23 @@ impl From<crate::snap::Landing> for Snap {
             x_mm: l.at.x,
             y_mm: l.at.y,
             kind: l.kind.to_owned(),
-            from: l.from.map(|f| vec![f.x, f.y]),
+            from: l.from.iter().flat_map(|f| [f.x, f.y]).collect(),
+            reference: l.reference.map(|(a, b)| vec![a.x, a.y, b.x, b.y]),
         }
     }
+}
+
+/// What a point being drawn lines up with (mm): `points` to land on like
+/// corners (the outline so far), `align` points to stay level or upright
+/// with, `from` (`[x, y]`) the point the new edge leaves, and `refs` the
+/// straight edges it may be square (the first) or parallel to
+/// (`[x0, y0, x1, y1, …]`).
+#[derive(Debug, Clone)]
+pub struct SnapAim {
+    pub points: Vec<f64>,
+    pub align: Vec<f64>,
+    pub from: Option<Vec<f64>>,
+    pub refs: Vec<f64>,
 }
 
 /// A place on an edge: the edge, how far along it (mm), its length (mm).
@@ -3753,29 +3769,43 @@ impl Engine {
     }
 
     /// Where a pointer at pattern point (`x_mm`, `y_mm`) lands within
-    /// `max_mm`: on a corner, an edge's middle, an edge, a construction
-    /// line or a symmetry axis, or level with one of `align` (points
-    /// given as `[x0, y0, x1, y1, …]`, e.g. the points drawn so far).
+    /// `max_mm`: on a corner or one of `aim.points`, an edge's middle,
+    /// where lines cross, level or upright with one of `aim.align` (or
+    /// two), square or parallel to one of `aim.refs` from `aim.from`, on
+    /// an edge, a construction line or a symmetry axis.
     #[frb(sync)]
-    pub fn snap(
-        &self,
-        x_mm: f64,
-        y_mm: f64,
-        max_mm: f64,
-        align: Vec<f64>,
-    ) -> Result<Snap, ApiError> {
+    pub fn snap(&self, x_mm: f64, y_mm: f64, max_mm: f64, aim: SnapAim) -> Result<Snap, ApiError> {
         let ws = self.workspace()?;
-        let align: Vec<r3d_geom::DVec2> = align
-            .chunks_exact(2)
-            .map(|c| r3d_geom::DVec2::new(c[0], c[1]))
+        let pts = |v: &[f64]| -> Vec<r3d_geom::DVec2> {
+            v.chunks_exact(2)
+                .map(|c| r3d_geom::DVec2::new(c[0], c[1]))
+                .collect()
+        };
+        let (points, align) = (pts(&aim.points), pts(&aim.align));
+        let refs: Vec<(r3d_geom::DVec2, r3d_geom::DVec2)> = aim
+            .refs
+            .chunks_exact(4)
+            .map(|c| {
+                (
+                    r3d_geom::DVec2::new(c[0], c[1]),
+                    r3d_geom::DVec2::new(c[2], c[3]),
+                )
+            })
             .collect();
+        let from = aim.from.as_deref().and_then(|f| pts(f).first().copied());
         let at = r3d_geom::DVec2::new(x_mm, y_mm);
+        let aim = crate::snap::Aim {
+            points: &points,
+            align: &align,
+            from,
+            refs: &refs,
+            skip: None,
+        };
         Ok(Snap::from(crate::snap::land(
             ws.session().project(),
             at,
             max_mm,
-            &align,
-            None,
+            &aim,
         )))
     }
 
@@ -4188,7 +4218,7 @@ impl Engine {
             Tool::Corner { point, from, grab } => {
                 let landing = self.corner_landing(view, point, from + (at - grab))?;
                 // Whole millimetres, unless it landed on something.
-                let to = match landing {
+                let to = match &landing {
                     Some(l) => l.at,
                     None => from + (at - grab).round(),
                 };
@@ -4283,7 +4313,12 @@ impl Engine {
                 project.point(other).map(|p| p.pos)
             })
             .collect();
-        let l = crate::snap::land(project, to, max_mm, &neighbours, Some(point));
+        let aim = crate::snap::Aim {
+            align: &neighbours,
+            skip: Some(point),
+            ..Default::default()
+        };
+        let l = crate::snap::land(project, to, max_mm, &aim);
         Ok((l.kind != "free").then_some(l))
     }
 

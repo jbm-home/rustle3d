@@ -65,3 +65,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 53 | [A waist that holds](53-waist-hold.md) | M58 |
 | 54 | [Refitting a pattern to another body](54-pattern-refit.md) | M52 |
 | 55 | [In the app stores and package managers](55-app-stores.md) | M64 |
+| 56 | [Drawing pieces: lines, curves and inference](56-drawing-pieces.md) | M66 |

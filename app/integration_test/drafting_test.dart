@@ -1,4 +1,4 @@
-// The drafting tools on the board: Polygon and Curve draw pieces, Notch
+// The drafting tools on the board: Line and Curve draw pieces, Notch
 // adds a notch where an edge is clicked, Cut cuts a piece in two sewn
 // pieces, and the Edit curves tools bend an edge, straighten it (from the
 // group's menu) and add a point on it.
@@ -19,7 +19,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async => await RustLib.init());
 
-  testWidgets('polygon, notch and curve on the board', (tester) async {
+  testWidgets('line, notch and curve on the board', (tester) async {
     final dir = Directory.systemTemp.createTempSync('r3d').path;
     final store = ProjectStore(projectsDir: dir, libraryDir: dir);
     File('$dir/tour-seen').createSync();
@@ -54,7 +54,7 @@ void main() {
       find.byWidgetPredicate((w) => w is RustView && w.kind == ViewKind.board),
     );
 
-    // Polygon: three corners, then Enter.
+    // Line: three corners, then Enter.
     final pieces = panels().length;
     await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
     await tester.pump();
@@ -107,7 +107,7 @@ void main() {
       isNotEmpty,
     );
 
-    // Cut: a line across the polygon drawn first, then Enter.
+    // Cut: a line across the triangle drawn first, then Enter.
     final seams = (query({'type': 'seam.list'}) as List).length;
     await tester.sendKeyEvent(LogicalKeyboardKey.keyK);
     await tester.pump();

@@ -455,3 +455,93 @@ fn a_half_drawn_symmetric_is_unfolded_on_its_closing_edge() {
     .unwrap_err();
     assert_eq!(err.message().code, "invalid.not_straight");
 }
+
+#[test]
+fn a_drawn_rectangle_keeps_its_constraints() {
+    let mut s = Session::new(Project::new("t"));
+    // Drawn clockwise: stored the other way round, the constraints still
+    // land on the segments drawn.
+    let out = ok(
+        &mut s,
+        json!({"type": "panel.create_path", "start": [0, 0], "segments": [
+            {"kind": "line", "to": [0, 300]},
+            {"kind": "line", "to": [200, 300]},
+            {"kind": "line", "to": [200, 0]},
+            {"kind": "line", "to": [0, 0]}],
+        "constraints": [
+            {"kind": "vertical", "segment": 0},
+            {"kind": "horizontal", "segment": 1},
+            {"kind": "vertical", "segment": 2},
+            {"kind": "horizontal", "segment": 3}]}),
+    );
+    assert_eq!(out["created"].as_array().unwrap().len(), 1 + 4 + 4 + 4);
+    // Dragging the top right corner keeps it a rectangle.
+    let corner = (1..=4)
+        .map(|k| id(&out, k))
+        .find(|p| close(pos(&s, p), [200.0, 300.0]))
+        .unwrap();
+    ok(
+        &mut s,
+        json!({"type": "point.move", "point": corner, "to": [260, 350]}),
+    );
+    let mut ys: Vec<f64> = (1..=4).map(|k| pos(&s, &id(&out, k))[1]).collect();
+    ys.sort_by(f64::total_cmp);
+    assert!(
+        (ys[0] - ys[1]).abs() < 1e-4 && (ys[2] - ys[3]).abs() < 1e-4,
+        "{ys:?}"
+    );
+    let mut xs: Vec<f64> = (1..=4).map(|k| pos(&s, &id(&out, k))[0]).collect();
+    xs.sort_by(f64::total_cmp);
+    assert!(
+        (xs[0] - xs[1]).abs() < 1e-4 && (xs[2] - xs[3]).abs() < 1e-4,
+        "{xs:?}"
+    );
+}
+
+#[test]
+fn drawn_constraints_must_hold_and_be_on_the_piece() {
+    let mut s = Session::new(Project::new("t"));
+    let square = |c: Value, symmetric: bool| {
+        json!({"type": "panel.create_path", "symmetric": symmetric,
+        "start": [0, 0], "segments": [
+            {"kind": "line", "to": [100, 0]},
+            {"kind": "line", "to": [120, 100]},
+            {"kind": "line", "to": [0, 100]},
+            {"kind": "line", "to": [0, 0]}],
+        "constraints": [c]})
+    };
+    // Not level as drawn.
+    let err = run(
+        &mut s,
+        square(json!({"kind": "horizontal", "segment": 1}), false),
+    )
+    .unwrap_err();
+    assert_eq!(err.message().code, "invalid.not_as_drawn");
+    // The axis of a half piece is not on it.
+    let err = run(
+        &mut s,
+        square(json!({"kind": "vertical", "segment": 3}), true),
+    )
+    .unwrap_err();
+    assert_eq!(err.message().code, "invalid.not_joined");
+    // Out of range.
+    let err = run(
+        &mut s,
+        square(json!({"kind": "vertical", "segment": 9}), false),
+    )
+    .unwrap_err();
+    assert_eq!(err.message().code, "invalid.not_joined");
+    let summary = ok(&mut s, json!({"type": "project.summary"}));
+    assert_eq!(summary["panels"].as_array().unwrap().len(), 0);
+    // On the drawn half of a half piece: kept.
+    let out = ok(
+        &mut s,
+        square(json!({"kind": "horizontal", "segment": 0}), true),
+    );
+    let list = ok(&mut s, json!({"type": "constraint.list"}));
+    assert_eq!(
+        list["constraints"].as_array().map(Vec::len),
+        Some(1),
+        "{list} {out}"
+    );
+}

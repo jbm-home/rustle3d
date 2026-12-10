@@ -1,7 +1,8 @@
+use r3d_core::constraints::holds;
 use r3d_core::measure::FLATTEN_TOLERANCE_MM;
 use r3d_core::{
-    AnyId, Around, Edge, EdgeCurve, MirrorLink, Panel, PanelId, PathSegment, Placement, Point,
-    Transaction,
+    AnyId, Around, Constraint, Edge, EdgeCurve, EdgeId, MirrorLink, Panel, PanelId, PathSegment,
+    Placement, Point, Transaction,
 };
 use r3d_geom::{CubicBez, DVec2, polygon};
 use schemars::JsonSchema;
@@ -278,6 +279,27 @@ pub struct PanelCreatePath {
     /// does).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub symmetric: bool,
+    /// Constraints the drawing shows, added with the piece: segment `i`
+    /// runs from point `i` to point `i + 1` (point 0 is `start`, point
+    /// `i + 1` the end of segment `i`). Each must hold as drawn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub constraints: Vec<DrawnConstraint>,
+}
+
+/// A constraint on a path being drawn, by segment and point index.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum DrawnConstraint {
+    /// The segment's ends level.
+    Horizontal { segment: usize },
+    /// The segment's ends one above the other.
+    Vertical { segment: usize },
+    /// The two segments' chords parallel.
+    Parallel { a: usize, b: usize },
+    /// The two segments' chords square.
+    Perpendicular { a: usize, b: usize },
+    /// A smooth joint at the point where segment `point` starts.
+    Tangent { point: usize },
 }
 
 impl Described for PanelCreatePath {
@@ -306,12 +328,98 @@ impl CommandSpec for PanelCreatePath {
             outline.push((at, EdgeCurve::Line));
         }
         let out = create_panel(tx, self.name.as_deref(), outline, self.grain_angle_deg)?;
-        if self.symmetric {
-            unfold_closing(tx, out)
+        let mut out = if self.symmetric {
+            unfold_closing(tx, out)?
         } else {
-            Ok(out)
+            out
+        };
+        if !self.constraints.is_empty() {
+            let mut drawn = vec![start];
+            drawn.extend(segments.iter().map(PathSegment::end));
+            let added = add_drawn(tx, &out, &drawn, &self.constraints)?;
+            out.created.extend(added);
         }
+        Ok(out)
     }
+}
+
+/// The new piece's edge (not a derived one) from `a` to `b`, either way
+/// round, among `out.created`.
+fn drawn_edge(tx: &Transaction<'_>, out: &CommandOutput, a: DVec2, b: DVec2) -> Option<EdgeId> {
+    let p = tx.project();
+    let at = |id| p.point(id).map(|pt| pt.pos);
+    out.created.iter().find_map(|id| match id {
+        AnyId::Edge(e) if !p.is_derived_edge(*e) => {
+            let edge = p.edge(*e)?;
+            let (s, t) = (at(edge.start)?, at(edge.end)?);
+            let same = |x: DVec2, y: DVec2| x.distance(y) <= SAME_POINT_MM;
+            ((same(s, a) && same(t, b)) || (same(s, b) && same(t, a))).then_some(*e)
+        }
+        _ => None,
+    })
+}
+
+/// Add the constraints of a path just drawn (`drawn`: its points, the
+/// last one `start` again when it closes), each holding as drawn.
+fn add_drawn(
+    tx: &mut Transaction<'_>,
+    out: &CommandOutput,
+    drawn: &[DVec2],
+    constraints: &[DrawnConstraint],
+) -> Result<Vec<AnyId>, CommandError> {
+    let segment = |tx: &Transaction<'_>, i: usize| {
+        let (a, b) = (drawn.get(i), drawn.get(i + 1));
+        a.zip(b)
+            .and_then(|(a, b)| drawn_edge(tx, out, *a, *b))
+            .ok_or_else(|| CommandError::invalid("constraints", Invalid::NotJoined))
+    };
+    let mut created = Vec::new();
+    for c in constraints {
+        let constraint = match *c {
+            DrawnConstraint::Horizontal { segment: i } => Constraint::Horizontal {
+                edge: segment(tx, i)?,
+            },
+            DrawnConstraint::Vertical { segment: i } => Constraint::Vertical {
+                edge: segment(tx, i)?,
+            },
+            DrawnConstraint::Parallel { a, b } => Constraint::Parallel {
+                a: segment(tx, a)?,
+                b: segment(tx, b)?,
+            },
+            DrawnConstraint::Perpendicular { a, b } => Constraint::Perpendicular {
+                a: segment(tx, a)?,
+                b: segment(tx, b)?,
+            },
+            DrawnConstraint::Tangent { point } => {
+                let leaving = segment(tx, point)?;
+                let edge = tx
+                    .project()
+                    .edge(leaving)
+                    .ok_or_else(|| CommandError::not_found(leaving))?;
+                let at = drawn.get(point).copied().unwrap_or_default();
+                let start = tx.project().point(edge.start).map(|p| p.pos);
+                let id = match start {
+                    Some(s) if s.distance(at) <= SAME_POINT_MM => edge.start,
+                    _ => edge.end,
+                };
+                Constraint::Tangent { point: id }
+            }
+        };
+        let added = super::ConstraintAdd {
+            constraint,
+            measure: false,
+        }
+        .apply(tx)?;
+        for id in &added.created {
+            if let AnyId::Constraint(c) = id
+                && !holds(tx.project(), *c)
+            {
+                return Err(CommandError::invalid("constraints", Invalid::NotAsDrawn));
+            }
+        }
+        created.extend(added.created);
+    }
+    Ok(created)
 }
 
 /// Rename a panel.

@@ -76,6 +76,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M63 | Spanish, Italian and Chinese, spec 50 (done 2026-12-07; translations to reread by native speakers) | A user picks Español, Italiano or 中文 in the language menu; every screen, error and number of the app reads in that language, nothing cut off or missing |
 | M64 | In the app stores and package managers, spec 55 (step 1 done 2026-12-09: AppImage and winget ready, each waiting on one step of the maintainer; Flathub and Homebrew paused 2026-12-10) | A user installs Rustle3D with `winget install`, `brew install --cask`, from Flathub or AppImageHub, and gets each new version the usual way |
 | M65 | Cloth that holds without folding through itself | Trousers stay on the hips and a hoodie drapes with no cloth through itself, as many crossings as before M58 or fewer |
+| M66 | Drawing pieces with ease, spec 56 (done 2026-12-10; not yet tried by hand) | A yoke drawn with Line and Curve lines up with the other pieces' corners, takes a typed length, an arc dragged from a corner, closes on its first point and keeps its level sides when a corner is dragged |
 
 Next: M65 and M52.
 
@@ -334,6 +335,14 @@ Proposed 2026-12-09 by the maintainer:
   release's packages under names without the version (the release
   workflow adds those copies); topics to set by hand in the
   repository's About (`gh` is not used here).
+- **M66 — Drawing pieces with ease** (maintainer, 2026-12-10: drawing
+  a piece was not pleasant in use; the ease of a mechanical CAD
+  sketcher wanted): Line (replacing Polygon) and Curve on one outline,
+  the pointer drawn to the outline's points, dotted lines level or
+  upright with the corners passed over, square and parallel edges,
+  length and angle shown and typed with Tab, Backspace, tangent arcs,
+  the closing shown, and the constraints the drawing showed kept on the
+  piece (spec 56).
 - **M65 — Cloth that holds without folding through itself**: two open
   points of M58 that turned out to be one. A waist ring under load (a
   trousers' waist on the hips, held by the body and the garment's

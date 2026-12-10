@@ -3,7 +3,8 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' show atan2, max, min, pi;
+import 'dart:math' show atan2, cos, max, min, pi, sin, tan;
+import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/scheduler.dart';
@@ -923,7 +924,7 @@ class _ShellState extends State<Shell> {
   /// Where the pointer last went down on the board (board pixels).
   Offset _boardDown = Offset.zero;
 
-  /// The Polygon tool's corners so far (mm).
+  /// The Hole tool's corners so far (mm).
   final List<Offset> _polygon = [];
 
   /// Corners picked on the board (one, or two to measure between).
@@ -936,8 +937,8 @@ class _ShellState extends State<Shell> {
   /// The selected piece being turned or scaled by its frame's handles.
   _FrameDrag? _frameDrag;
 
-  /// The points placed so far with Curve (a closed piece) or Cut (an open
-  /// line), in mm.
+  /// The points placed so far with Line and Curve (a closed piece, both
+  /// tools adding to it) or Cut (an open line), in mm.
   final List<_Anchor> _path = [];
 
   /// The tool of each rail group last used, shown on its button.
@@ -948,6 +949,24 @@ class _ShellState extends State<Shell> {
 
   /// Where the pointer is over the board while drawing, snapped.
   Snap? _hover;
+
+  /// The points the pointer last passed over while drawing (two at most):
+  /// the next point may line up with them.
+  final List<Offset> _picked = [];
+
+  /// Millimetres per pixel where the drawing was last pressed: a drag
+  /// snaps with it.
+  double _drawMmPerPx = 1;
+
+  /// With Line, the arc being dragged from the last point: where it ends.
+  Offset? _arcTo;
+
+  /// Where the pointer is over the board (board pixels): Tab's fields
+  /// open there.
+  Offset _boardPointer = Offset.zero;
+
+  /// Tab's fields are open: the next point's length and angle typed.
+  bool _typing = false;
 
   /// The construction line's first point, once clicked.
   Offset? _guideStart;
@@ -983,6 +1002,8 @@ class _ShellState extends State<Shell> {
 
   void _setTool(String tool) => setState(() {
     if (_tool == 'tape' && tool != 'tape') _clearTape();
+    // Line and Curve draw the same outline: switching keeps it.
+    final keep = _outlining && (tool == 'line' || tool == 'curve');
     _tool = tool;
     for (final (group, tools) in _ToolRail.groups) {
       if (tools.contains(tool)) _groupShown[group] = tool;
@@ -995,55 +1016,161 @@ class _ShellState extends State<Shell> {
     _dimHover = null;
     _dimPointer = null;
     _polygon.clear();
-    _path.clear();
+    // Line and Curve draw the same outline.
+    if (!keep) {
+      _path.clear();
+      _picked.clear();
+    }
+    _arcTo = null;
+    _typing = false;
     _guideStart = null;
     _hover = null;
     _buttonFirst = null;
     _zipFirst = null;
   });
 
-  /// The points a new point may line up with: the first and the last
-  /// placed so far.
-  List<double> get _alignWith {
-    final placed = [..._polygon, for (final a in _path) a.at, ?_guideStart];
-    return [
-      if (placed.isNotEmpty) ...[placed.last.dx, placed.last.dy],
-      if (placed.length > 2) ...[placed.first.dx, placed.first.dy],
-    ];
+  /// The points placed so far by the tool drawing.
+  List<Offset> get _placed => [
+    ..._polygon,
+    for (final a in _path) a.at,
+    ?_guideStart,
+  ];
+
+  /// Line and Curve draw a piece's outline.
+  bool get _outlining => _tool == 'line' || _tool == 'curve';
+
+  /// The straight edges of the outline drawn so far, the one arriving at
+  /// the last point first: their segment index and ends.
+  List<(int, Offset, Offset)> get _straights => [
+    for (var i = _path.length - 2; i >= 0; i--)
+      if (_isStraight(_path, i)) (i, _path[i].at, _path[i + 1].at),
+  ];
+
+  /// What a new point lines up with: the points placed (it lands on
+  /// them), the last and the first placed and those picked up (level or
+  /// upright with them), and with Line and Curve the outline's straight
+  /// edges (square to the last one, parallel to any).
+  SnapAim get _aim {
+    final placed = _placed;
+    Float64List flat(Iterable<Offset> pts) => Float64List.fromList([
+      for (final p in pts) ...[p.dx, p.dy],
+    ]);
+    return SnapAim(
+      points: flat(placed),
+      align: flat([
+        if (placed.isNotEmpty) placed.last,
+        if (placed.length > 2) placed.first,
+        ..._picked,
+      ]),
+      from: _outlining && placed.isNotEmpty ? flat([placed.last]) : null,
+      refs: Float64List.fromList([
+        if (_outlining)
+          for (final (_, a, b) in _straights) ...[a.dx, a.dy, b.dx, b.dy],
+      ]),
+    );
   }
 
-  /// Where a point placed at `mm` lands: on a corner, an edge's middle,
-  /// an edge, a construction line or an axis, or level with the points
-  /// placed so far.
+  /// Where a point placed at `mm` lands (see [_aim]).
+  Snap? _land(Offset mm, double mmPerPx) => _guard(
+    () => widget.engine.snap(
+      xMm: mm.dx,
+      yMm: mm.dy,
+      maxMm: _pickPx * mmPerPx,
+      aim: _aim,
+    ),
+  );
+
   Offset _snapped(Offset mm, double mmPerPx) {
-    final s = _guard(
-      () => widget.engine.snap(
-        xMm: mm.dx,
-        yMm: mm.dy,
-        maxMm: _pickPx * mmPerPx,
-        align: _alignWith,
-      ),
-    );
+    final s = _land(mm, mmPerPx);
     return s == null ? mm : Offset(s.xMm, s.yMm);
   }
 
   /// The pointer moved over the board while drawing: show where a click
-  /// would land.
+  /// would land. A point passed over is picked up.
   void _hoverAt(Offset mm, double mmPerPx) {
-    final s = _guard(
-      () => widget.engine.snap(
-        xMm: mm.dx,
-        yMm: mm.dy,
-        maxMm: _pickPx * mmPerPx,
-        align: _alignWith,
-      ),
-    );
-    setState(() => _hover = s);
+    final s = _land(mm, mmPerPx);
+    setState(() {
+      _hover = s;
+      if (s == null || s.kind != 'point') return;
+      final at = Offset(s.xMm, s.yMm);
+      _picked.removeWhere((p) => (p - at).distance < 1e-6);
+      _picked.insert(0, at);
+      if (_picked.length > 2) _picked.removeLast();
+    });
+  }
+
+  /// The segment of the outline a landing is square or parallel to.
+  int? _refIndex(Snap? s) {
+    final r = s?.reference;
+    if (r == null || r.length != 4) return null;
+    for (final (i, a, b) in _straights) {
+      if ((a - Offset(r[0], r[1])).distance < 1e-9 &&
+          (b - Offset(r[2], r[3])).distance < 1e-9) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  /// Whether Tab may type the next point: a drawing is going on.
+  bool get _canType =>
+      _placed.isNotEmpty &&
+      const {'line', 'curve', 'cut', 'hole', 'guide'}.contains(_tool);
+
+  /// Tab: type the next point's length and angle from the last one.
+  void _typeNext() => setState(() => _typing = true);
+
+  /// Tab's fields closed: the keys go back to the board's tools.
+  void _typed() {
+    setState(() => _typing = false);
+    _keys.requestFocus();
+  }
+
+  /// The next point typed: `mm` from the last one, at `deg`
+  /// counter-clockwise from the right.
+  void _placeTyped(double mm, double deg) {
+    final from = _placed.last;
+    // On the axes exactly, so a level edge is level.
+    final quarter = (deg / 90).round();
+    final dir = (deg - quarter * 90).abs() < 1e-9
+        ? const [
+            Offset(1, 0),
+            Offset(0, 1),
+            Offset(-1, 0),
+            Offset(0, -1),
+          ][quarter % 4]
+        : Offset(cos(deg * pi / 180), sin(deg * pi / 180));
+    final at = from + dir * mm;
+    _typed();
+    switch (_tool) {
+      case 'hole':
+        setState(() => _polygon.add(at));
+      case 'guide':
+        _guidePlace(at);
+      default:
+        setState(() => _path.add(_Anchor(at)));
+    }
+  }
+
+  /// Backspace: while drawing, the last point placed goes; otherwise the
+  /// selection is deleted.
+  void _backspace() {
+    if (_path.isNotEmpty) {
+      return setState(() {
+        _path.removeLast();
+        _arcTo = null;
+      });
+    }
+    if (_polygon.isNotEmpty) return setState(_polygon.removeLast);
+    if (_guideStart != null) return setState(() => _guideStart = null);
+    unawaited(_deleteSelected());
   }
 
   /// Construction line: the first click starts it, the second ends it.
-  void _guideTap(Offset mm, double mmPerPx) {
-    final at = _snapped(mm, mmPerPx);
+  void _guideTap(Offset mm, double mmPerPx) =>
+      _guidePlace(_snapped(mm, mmPerPx));
+
+  void _guidePlace(Offset at) {
     final start = _guideStart;
     if (start == null) {
       setState(() => _guideStart = at);
@@ -1062,6 +1189,7 @@ class _ShellState extends State<Shell> {
 
   /// Hole: the corners clicked cut a hole in the selected piece.
   void _finishHole() {
+    if (_polygon.length < 3) return;
     final l = context.l;
     final pts = List.of(_polygon);
     setState(_polygon.clear);
@@ -1316,31 +1444,14 @@ class _ShellState extends State<Shell> {
   /// Board pick tolerance (logical pixels).
   static const _pickPx = 12.0;
 
-  void _polygonTap(Offset mm, double mmPerPx) {
+  void _holeTap(Offset mm, double mmPerPx) {
     if (_polygon.length >= 3 &&
         (mm - _polygon.first).distance < _pickPx * mmPerPx) {
-      _finishPolygon();
+      _finishHole();
       return;
     }
     final at = _snapped(mm, mmPerPx);
     setState(() => _polygon.add(at));
-  }
-
-  void _finishPolygon() {
-    if (_polygon.length < 3) return;
-    if (_tool == 'hole') return _finishHole();
-    final panels = (_summary['panels'] as List<dynamic>? ?? const []);
-    final out = _run({
-      'type': 'panel.create_polygon',
-      'name': context.l.pieceNew(panels.length + 1),
-      'points': [
-        for (final p in _polygon) [p.dx, p.dy],
-      ],
-      if (_symmetric) 'symmetric': true,
-    });
-    setState(_polygon.clear);
-    _refresh();
-    if (out != null) _toast(context.l.toastPieceAdded);
   }
 
   void _notchTap(Offset mm, double mmPerPx) {
@@ -1366,24 +1477,75 @@ class _ShellState extends State<Shell> {
   static Offset _at(Object? pos) =>
       Offset(((pos as List)[0] as num).toDouble(), (pos[1] as num).toDouble());
 
-  /// Curve and Cut: a press places a point; dragging pulls its handle out
-  /// (a smooth point, the curve leaving it towards the pointer). With
-  /// Curve, a press on the first point closes the piece.
+  /// Whether the outline drawn so far can close: three points, or two
+  /// with a curve between them.
+  bool get _canClose =>
+      _path.length >= 3 ||
+      (_path.length == 2 && !(_isStraight(_path, 0) && _isStraight(_path, 1)));
+
+  /// Line, Curve and Cut: a press places a point. With Curve and Cut,
+  /// dragging pulls its handle out (a smooth point, the curve leaving it
+  /// towards the pointer); with Line, a press on the last point drags an
+  /// arc from it. With Line and Curve, a press on the first point closes
+  /// the piece.
   bool _pathPress(Offset mm, double mmPerPx) {
-    if (_tool == 'curve' &&
-        _path.length >= 2 &&
-        (mm - _path.first.at).distance < _pickPx * mmPerPx) {
+    _drawMmPerPx = mmPerPx;
+    final reach = _pickPx * mmPerPx;
+    if (_outlining && _canClose && (mm - _path.first.at).distance < reach) {
       _finishPath();
       return true;
     }
-    final at = _snapped(mm, mmPerPx);
-    setState(() => _path.add(_Anchor(at)));
+    if (_tool == 'line' &&
+        _path.isNotEmpty &&
+        (mm - _path.last.at).distance < reach) {
+      if (_tangentOut(_path) != null) setState(() => _arcTo = _path.last.at);
+      return true;
+    }
+    final land = _land(mm, mmPerPx);
+    final at = land == null ? mm : Offset(land.xMm, land.yMm);
+    final ref = _outlining ? _refIndex(land) : null;
+    setState(
+      () => _path.add(
+        _Anchor(
+          at,
+          square: land?.kind == 'perpendicular' ? ref : null,
+          parallel: land?.kind == 'parallel' ? ref : null,
+        ),
+      ),
+    );
     return true;
   }
 
   void _pathDrag(Offset mm) {
     if (_path.isEmpty) return;
-    setState(() => _path.last = _Anchor(_path.last.at, handle: mm));
+    if (_arcTo != null) {
+      setState(() => _arcTo = _snapped(mm, _drawMmPerPx));
+      return;
+    }
+    if (_tool == 'line') return;
+    setState(() => _path.last = _path.last.withHandle(mm));
+  }
+
+  /// Line: the arc dragged from the last point ends where it is let go.
+  void _pathRelease() {
+    final to = _arcTo;
+    if (to == null) return;
+    final arc = _arcFromLast(to);
+    setState(() {
+      _arcTo = null;
+      if (arc != null) _path.add(_Anchor(to, arcIn: arc));
+    });
+  }
+
+  /// The arc from the last point to `to`, leaving along the outline: its
+  /// two handles, or null when it is too short or would turn more than
+  /// half a turn.
+  (Offset, Offset)? _arcFromLast(Offset to) {
+    final t = _tangentOut(_path);
+    if (t == null || (to - _path.last.at).distance < _pickPx * _drawMmPerPx) {
+      return null;
+    }
+    return _tangentArc(_path.last.at, t, to);
   }
 
   /// The path's segments (`panel.create_path`, `panel.cut`); `closed`
@@ -1396,8 +1558,15 @@ class _ShellState extends State<Shell> {
     final n = pts.length;
     return [
       for (var i = 0; i < (closed ? n : n - 1); i++)
-        if ((pts[i].handle, pts[(i + 1) % n].handleIn) case (final c1, final c2)
-            when c1 != null || c2 != null)
+        if (pts[(i + 1) % n].arcIn case (final c1, final c2))
+          {
+            'kind': 'cubic',
+            'c1': xy(c1),
+            'c2': xy(c2),
+            'to': xy(pts[(i + 1) % n].at),
+          }
+        else if ((pts[i].handle, pts[(i + 1) % n].handleIn)
+            case (final c1, final c2) when c1 != null || c2 != null)
           {
             'kind': 'cubic',
             'c1': xy(c1 ?? pts[i].at),
@@ -1411,19 +1580,19 @@ class _ShellState extends State<Shell> {
 
   /// Enter: close the polygon or the curved piece, or make the cut.
   void _finish() {
-    if (_tool == 'polygon' || _tool == 'hole') return _finishPolygon();
+    if (_tool == 'hole') return _finishHole();
     if (_tool == 'sew' && _sewChain.isNotEmpty) {
       return _sewRun(List.of(_sewChain));
     }
-    if (_tool == 'curve' || _tool == 'cut') return _finishPath();
+    if (_outlining || _tool == 'cut') return _finishPath();
   }
 
   void _finishPath() {
-    if (_path.length < 2) return;
+    if (_outlining ? !_canClose : _path.length < 2) return;
     final l = context.l;
     final start = [_path.first.at.dx, _path.first.at.dy];
     final Map<String, Object> step;
-    if (_tool == 'curve') {
+    if (_outlining) {
       final panels = (_summary['panels'] as List<dynamic>? ?? const []);
       step = {
         'type': 'panel.create_path',
@@ -1431,6 +1600,7 @@ class _ShellState extends State<Shell> {
         'start': start,
         'segments': _segments(_path, closed: true),
         if (_symmetric) 'symmetric': true,
+        'constraints': _drawnConstraints(_path, symmetric: _symmetric),
       };
     } else {
       step = {
@@ -1440,10 +1610,13 @@ class _ShellState extends State<Shell> {
       };
     }
     final out = _run(step);
-    setState(_path.clear);
+    setState(() {
+      _path.clear();
+      _picked.clear();
+    });
     _refresh();
     if (out != null) {
-      _toast(_tool == 'curve' ? l.toastPieceAdded : l.toastCut);
+      _toast(_outlining ? l.toastPieceAdded : l.toastCut);
     }
   }
 
@@ -1690,6 +1863,33 @@ class _ShellState extends State<Shell> {
     _guard(widget.engine.release);
   }
 
+  /// The outline drawn so far on the screen, `closed` back to its first
+  /// point.
+  Path _outlinePath(
+    Offset Function(Offset mm) toScreen, {
+    required bool closed,
+  }) {
+    final path = Path();
+    final first = toScreen(_path.first.at);
+    path.moveTo(first.dx, first.dy);
+    for (final s in _segments(_path, closed: closed)) {
+      Offset at(String key) {
+        final v = s[key]! as List<double>;
+        return toScreen(Offset(v[0], v[1]));
+      }
+
+      final to = at('to');
+      if (s['kind'] == 'cubic') {
+        final (c1, c2) = (at('c1'), at('c2'));
+        path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, to.dx, to.dy);
+      } else {
+        path.lineTo(to.dx, to.dy);
+      }
+    }
+    if (closed) path.close();
+    return path;
+  }
+
   /// What the board tools draw over the pattern.
   void _boardOverlay(
     Canvas canvas,
@@ -1724,30 +1924,46 @@ class _ShellState extends State<Shell> {
         point(q, i == 0 ? 6 : 4);
       }
     }
+    // The outline being drawn closes on its first point: shown filled.
+    final closing =
+        _hover != null &&
+        _outlining &&
+        _canClose &&
+        (Offset(_hover!.xMm, _hover!.yMm) - _path.first.at).distance < 1e-6;
+    if (closing) {
+      canvas.drawPath(
+        _outlinePath(toScreen, closed: true),
+        Paint()..color = p.accent.withValues(alpha: 0.15),
+      );
+    }
     if (_path.isNotEmpty) {
       final cut = _tool == 'cut';
       final pen = Paint()
         ..color = cut ? p.danger : p.accent
         ..strokeWidth = 1.5
         ..style = PaintingStyle.stroke;
-      final path = Path();
-      final first = toScreen(_path.first.at);
-      path.moveTo(first.dx, first.dy);
-      for (final s in _segments(_path, closed: false)) {
-        Offset at(String key) {
-          final v = s[key]! as List<double>;
-          return toScreen(Offset(v[0], v[1]));
-        }
-
-        final to = at('to');
-        if (s['kind'] == 'cubic') {
-          final (c1, c2) = (at('c1'), at('c2'));
-          path.cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, to.dx, to.dy);
+      canvas.drawPath(_outlinePath(toScreen, closed: false), pen);
+      // The arc being dragged from the last point.
+      if (_arcTo case final to?) {
+        final arc = _arcFromLast(to);
+        final from = toScreen(_path.last.at);
+        final end = toScreen(to);
+        final preview = Path()..moveTo(from.dx, from.dy);
+        if (arc case (final c1, final c2)) {
+          final (a, b) = (toScreen(c1), toScreen(c2));
+          preview.cubicTo(a.dx, a.dy, b.dx, b.dy, end.dx, end.dy);
         } else {
-          path.lineTo(to.dx, to.dy);
+          preview.lineTo(end.dx, end.dy);
         }
+        canvas.drawPath(
+          preview,
+          Paint()
+            ..color = arc == null ? p.danger : p.accent
+            ..strokeWidth = 1.5
+            ..style = PaintingStyle.stroke,
+        );
+        point(end, 4);
       }
-      canvas.drawPath(path, pen);
       for (final (i, a) in _path.indexed) {
         if (a.handle case final h?) {
           final (o, hi) = (toScreen(h), toScreen(a.handleIn!));
@@ -1755,7 +1971,7 @@ class _ShellState extends State<Shell> {
           point(o, 3);
           point(hi, 3);
         }
-        point(toScreen(a.at), i == 0 && !cut ? 6 : 4);
+        point(toScreen(a.at), i == 0 && !cut ? (closing ? 8 : 6) : 4);
       }
     }
     // The selected piece's frame: corners to scale it, a handle on a
@@ -1787,17 +2003,27 @@ class _ShellState extends State<Shell> {
       point(h, 5);
     }
     // The line or edge being drawn follows the pointer.
-    if (_hover case final h?) {
-      final placed = [..._polygon, for (final a in _path) a.at, ?_guideStart];
+    if (_hover case final h? when _arcTo == null) {
+      final placed = _placed;
+      final to = Offset(h.xMm, h.yMm);
       if (placed.isNotEmpty) {
         canvas.drawLine(
           toScreen(placed.last),
-          toScreen(Offset(h.xMm, h.yMm)),
+          toScreen(to),
           line..color = p.accent.withValues(alpha: 0.5),
         );
         line.color = p.accent;
+        if (!closing) _paintRun(context, canvas, toScreen, placed.last, to, p);
       }
-      _paintSnap(context, canvas, toScreen, h, p);
+      _paintSnap(
+        context,
+        canvas,
+        toScreen,
+        h,
+        p,
+        last: placed.isEmpty ? null : placed.last,
+        label: closing ? context.l.snapClose : null,
+      );
     }
     if (_guideStart case final g?) point(toScreen(g), 4);
     if (_tool == 'select') {
@@ -2648,8 +2874,7 @@ class _ShellState extends State<Shell> {
             _setTool('select'),
         const SingleActivator(LogicalKeyboardKey.keyD): () => _setTool('draw'),
         const SingleActivator(LogicalKeyboardKey.keyS): () => _setTool('sew'),
-        const SingleActivator(LogicalKeyboardKey.keyP): () =>
-            _setTool('polygon'),
+        const SingleActivator(LogicalKeyboardKey.keyP): () => _setTool('line'),
         const SingleActivator(LogicalKeyboardKey.keyC): () => _setTool('curve'),
         const SingleActivator(LogicalKeyboardKey.keyN): () => _setTool('notch'),
         const SingleActivator(LogicalKeyboardKey.keyB): () => _setTool('bend'),
@@ -2663,15 +2888,19 @@ class _ShellState extends State<Shell> {
             _setTool('dimension'),
         const SingleActivator(LogicalKeyboardKey.keyE): _addEllipse,
         const SingleActivator(LogicalKeyboardKey.enter): _finish,
+        // Only while drawing: elsewhere Tab moves between fields.
+        if (_canType) const SingleActivator(LogicalKeyboardKey.tab): _typeNext,
         const SingleActivator(LogicalKeyboardKey.escape): () => setState(() {
           _polygon.clear();
           _path.clear();
+          _picked.clear();
+          _arcTo = null;
           _guideStart = null;
           _sewFirst = null;
           _sewChain.clear();
           _dimPicks.clear();
         }),
-        const SingleActivator(LogicalKeyboardKey.backspace): _deleteSelected,
+        const SingleActivator(LogicalKeyboardKey.backspace): _backspace,
         const SingleActivator(LogicalKeyboardKey.delete): _deleteSelected,
         const SingleActivator(LogicalKeyboardKey.digit1): () =>
             _look(CameraSide.front),
@@ -2781,6 +3010,8 @@ class _ShellState extends State<Shell> {
                                         // Where a dimension's value is typed.
                                         onPointerDown: (e) =>
                                             _boardDown = e.localPosition,
+                                        onPointerHover: (e) =>
+                                            _boardPointer = e.localPosition,
                                         child: RustView(
                                           engine: widget.engine,
                                           kind: ViewKind.board,
@@ -2792,10 +3023,6 @@ class _ShellState extends State<Shell> {
                                             _toast(l.toastLineAdded);
                                           },
                                           pattern: switch (_tool) {
-                                            'polygon' => PatternPointer(
-                                              onTap: _polygonTap,
-                                              onHover: _hoverAt,
-                                            ),
                                             'guide' => PatternPointer(
                                               onTap: _guideTap,
                                               onHover: _hoverAt,
@@ -2816,15 +3043,18 @@ class _ShellState extends State<Shell> {
                                               onTap: _zipperTap,
                                             ),
                                             'hole' => PatternPointer(
-                                              onTap: _polygonTap,
+                                              onTap: _holeTap,
                                               onHover: _hoverAt,
                                             ),
                                             'notch' => PatternPointer(
                                               onTap: _notchTap,
                                             ),
-                                            'curve' || 'cut' => PatternPointer(
+                                            'line' ||
+                                            'curve' ||
+                                            'cut' => PatternPointer(
                                               onPress: _pathPress,
                                               onDrag: _pathDrag,
+                                              onRelease: _pathRelease,
                                               onHover: _hoverAt,
                                             ),
                                             'bend' => PatternPointer(
@@ -2901,6 +3131,23 @@ class _ShellState extends State<Shell> {
                                         ),
                                       ),
                                     ),
+                                    if (_typing && _placed.isNotEmpty)
+                                      Positioned(
+                                        left: _boardPointer.dx + 16,
+                                        top: _boardPointer.dy + 16,
+                                        width: 220,
+                                        child: _NextPointField(
+                                          from: _placed.last,
+                                          to: _hover == null
+                                              ? _placed.last
+                                              : Offset(
+                                                  _hover!.xMm,
+                                                  _hover!.yMm,
+                                                ),
+                                          onPlace: _placeTyped,
+                                          onDone: _typed,
+                                        ),
+                                      ),
                                     if (_dimField case (final c, final at))
                                       Positioned(
                                         left: at.dx - 55,
@@ -2928,7 +3175,7 @@ class _ShellState extends State<Shell> {
                                         ),
                                       ),
                                     // Top right: the view's title is top left.
-                                    if (_tool == 'polygon' || _tool == 'curve')
+                                    if (_outlining)
                                       Positioned(
                                         right: Space.m,
                                         top: Space.m,
@@ -3190,7 +3437,7 @@ class _ShellState extends State<Shell> {
                   'sew' => context.keys(l.hintSewSecond),
                   'draw' => l.hintDraw,
                   'tape' => l.hintTape,
-                  'polygon' => l.hintPolygon,
+                  'line' => l.hintLine,
                   'curve' => l.hintCurve,
                   'bend' => l.hintBend,
                   'straighten' => l.hintStraighten,
@@ -3760,12 +4007,27 @@ class _IconAction extends StatelessWidget {
 /// A point of a Curve or Cut path (mm): a corner, or a smooth point whose
 /// curve leaves towards [handle] (and arrives from its mirror image).
 class _Anchor {
-  _Anchor(this.at, {Offset? handle})
+  _Anchor(this.at, {Offset? handle, this.arcIn, this.square, this.parallel})
     : handle = handle == null || (handle - at).distance < 1 ? null : handle;
 
   final Offset at;
+
+  /// The handle of the curve leaving a smooth point (the one arriving is
+  /// its mirror).
   final Offset? handle;
   Offset? get handleIn => handle == null ? null : at * 2 - handle!;
+
+  /// The handles of the arc arriving here, dragged with Line.
+  final (Offset, Offset)? arcIn;
+
+  /// The edge arriving here landed square or parallel to the outline's
+  /// segment of that index.
+  final int? square;
+  final int? parallel;
+
+  /// The same point, its handle pulled out to `h`.
+  _Anchor withHandle(Offset h) =>
+      _Anchor(at, handle: h, arcIn: arcIn, square: square, parallel: parallel);
 }
 
 /// A rail tool's tip: to the right of the button, centred on it, kept on
@@ -3865,13 +4127,7 @@ class _ToolRail extends StatelessWidget {
     [
       ('select', Icons.near_me_outlined, l.toolSelect, 'V', l.toolSelectHint),
       ('shapes', l.toolShapes, _shapes(l)),
-      (
-        'polygon',
-        Icons.pentagon_outlined,
-        l.toolPolygon,
-        'P',
-        l.toolPolygonHint,
-      ),
+      ('line', Icons.polyline_outlined, l.toolLine, 'P', l.toolLineHint),
       ('curve', Icons.draw_outlined, l.toolCurve, 'C', l.toolCurveHint),
       ('curves', l.toolEditCurve, _curveEdits(l)),
       ('cut', Icons.content_cut_rounded, l.toolCut, 'K', l.toolCutHint),

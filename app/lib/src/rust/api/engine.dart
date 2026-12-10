@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_to`, `extend_stroke`, `fall_back_if_failed`, `field_of_view`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `import_from`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `moving_avatar`, `new`, `new`, `offset_along`, `parse_track`, `pick_cloth`, `piece_meshes`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `sim`, `solver`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `workspace`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Graphics`, `View`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// The GPU adapter the UI composites on (Windows: its LUID; Linux: the
 /// device number of its DRM render node), so the views render on it and
@@ -503,14 +503,15 @@ abstract class Engine implements RustOpaqueInterface {
   SimStatus simulationStatus();
 
   /// Where a pointer at pattern point (`x_mm`, `y_mm`) lands within
-  /// `max_mm`: on a corner, an edge's middle, an edge, a construction
-  /// line or a symmetry axis, or level with one of `align` (points
-  /// given as `[x0, y0, x1, y1, …]`, e.g. the points drawn so far).
+  /// `max_mm`: on a corner or one of `aim.points`, an edge's middle,
+  /// where lines cross, level or upright with one of `aim.align` (or
+  /// two), square or parallel to one of `aim.refs` from `aim.from`, on
+  /// an edge, a construction line or a symmetry axis.
   Snap snap({
     required double xMm,
     required double yMm,
     required double maxMm,
-    required List<double> align,
+    required SnapAim aim,
   });
 
   /// Start a photo of the garment as the 3D view shows it now (camera,
@@ -1249,25 +1250,32 @@ class SimStatus {
 }
 
 /// Where a pointer lands on the board, and why: `kind` is `point`,
-/// `midpoint`, `edge`, `guide`, `axis`, `horizontal`, `vertical` or
-/// `free`; for `horizontal` and `vertical`, `from` is the point it is
-/// level with (`[x, y]` mm).
+/// `midpoint`, `crossing`, `edge`, `guide`, `axis`, `horizontal`,
+/// `vertical`, `perpendicular`, `parallel` or `free`; `from` the points
+/// it is level or upright with (`[x0, y0, x1, y1]` mm, one or two);
+/// `reference` the edge it is square or parallel to (`[x0, y0, x1, y1]`).
 class Snap {
   final double xMm;
   final double yMm;
   final String kind;
-  final Float64List? from;
+  final Float64List from;
+  final Float64List? reference;
 
   const Snap({
     required this.xMm,
     required this.yMm,
     required this.kind,
-    this.from,
+    required this.from,
+    this.reference,
   });
 
   @override
   int get hashCode =>
-      xMm.hashCode ^ yMm.hashCode ^ kind.hashCode ^ from.hashCode;
+      xMm.hashCode ^
+      yMm.hashCode ^
+      kind.hashCode ^
+      from.hashCode ^
+      reference.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1277,7 +1285,41 @@ class Snap {
           xMm == other.xMm &&
           yMm == other.yMm &&
           kind == other.kind &&
-          from == other.from;
+          from == other.from &&
+          reference == other.reference;
+}
+
+/// What a point being drawn lines up with (mm): `points` to land on like
+/// corners (the outline so far), `align` points to stay level or upright
+/// with, `from` (`[x, y]`) the point the new edge leaves, and `refs` the
+/// straight edges it may be square (the first) or parallel to
+/// (`[x0, y0, x1, y1, …]`).
+class SnapAim {
+  final Float64List points;
+  final Float64List align;
+  final Float64List? from;
+  final Float64List refs;
+
+  const SnapAim({
+    required this.points,
+    required this.align,
+    this.from,
+    required this.refs,
+  });
+
+  @override
+  int get hashCode =>
+      points.hashCode ^ align.hashCode ^ from.hashCode ^ refs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SnapAim &&
+          runtimeType == other.runtimeType &&
+          points == other.points &&
+          align == other.align &&
+          from == other.from &&
+          refs == other.refs;
 }
 
 /// Where a long step is, for the UI: `task` is a stable code

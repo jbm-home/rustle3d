@@ -514,40 +514,309 @@ List<(Map<String, dynamic>, Rect)> _paintConstraints(
   return labels;
 }
 
-// Where the pointer snaps: a ring on the spot, what it snapped to, and a
-/// dashed line to the point it is level with.
+/// Where a drawing tool's pointer landed: a ring, a pill saying on what
+/// ([label] instead, e.g. "Close"), a dotted line from each point it is
+/// level or upright with, and, square or parallel to an edge from [last]
+/// (the point the new edge leaves), a small square in the corner or two
+/// ticks on both edges.
 void _paintSnap(
   BuildContext context,
   Canvas canvas,
   Offset Function(Offset mm) toScreen,
   Snap s,
-  Palette p,
-) {
+  Palette p, {
+  Offset? last,
+  String? label,
+}) {
   if (s.kind == 'free') return;
   final at = toScreen(Offset(s.xMm, s.yMm));
   final pen = Paint()
     ..color = p.accent
-    ..strokeWidth = 1.5
+    ..strokeWidth = 1
     ..style = PaintingStyle.stroke;
-  if (s.from case final f? when f.length == 2) {
-    final from = toScreen(Offset(f[0], f[1]));
-    final n = ((at - from).distance / 6).floor();
+  void dotted(Offset from, Offset to) {
+    final n = ((to - from).distance / 6).floor();
     for (var i = 0; i < n; i += 2) {
       canvas.drawLine(
-        Offset.lerp(from, at, i / n)!,
-        Offset.lerp(from, at, (i + 1) / n)!,
-        pen..strokeWidth = 1,
+        Offset.lerp(from, to, i / n)!,
+        Offset.lerp(from, to, (i + 1) / n)!,
+        pen,
       );
+    }
+  }
+
+  final f = s.from;
+  for (var i = 0; i + 1 < f.length; i += 2) {
+    dotted(toScreen(Offset(f[i], f[i + 1])), at);
+  }
+  if ((s.reference, last) case (final r?, final l?) when r.length == 4) {
+    final (a, b) = (toScreen(Offset(r[0], r[1])), toScreen(Offset(r[2], r[3])));
+    final from = toScreen(l);
+    Offset unit(Offset v) => v.distance > 0 ? v / v.distance : Offset.zero;
+    if (s.kind == 'perpendicular') {
+      // A small square in the corner the two edges make.
+      final (u, v) = (unit(a - b) * 9, unit(at - from) * 9);
+      canvas.drawPath(
+        Path()
+          ..moveTo((from + u).dx, (from + u).dy)
+          ..lineTo((from + u + v).dx, (from + u + v).dy)
+          ..lineTo((from + v).dx, (from + v).dy),
+        pen,
+      );
+    } else if (s.kind == 'parallel') {
+      // Two ticks across the middle of each edge.
+      for (final (x, y) in [(a, b), (from, at)]) {
+        final (m, d) = (Offset.lerp(x, y, 0.5)!, unit(y - x));
+        final n = Offset(-d.dy, d.dx) * 5;
+        for (final k in const [-2.5, 2.5]) {
+          final c = m + d * k;
+          canvas.drawLine(c - n, c + n, pen);
+        }
+      }
     }
   }
   canvas.drawCircle(at, 7, pen..strokeWidth = 1.5);
   _pill(
     canvas,
     at + const Offset(0, 22),
-    context.l.snapKind(s.kind),
+    label ?? context.l.snapKind(s.kind),
     p.surface,
     p.accent,
   );
+}
+
+/// The edge being drawn, from `from` to `to` (mm): its length and its
+/// angle (counter-clockwise from the right) in a pill above the pointer
+/// (what it landed on is said below it).
+void _paintRun(
+  BuildContext context,
+  Canvas canvas,
+  Offset Function(Offset mm) toScreen,
+  Offset from,
+  Offset to,
+  Palette p,
+) {
+  final d = to - from;
+  if (d.distance < 1e-6) return;
+  _pill(
+    canvas,
+    toScreen(to) - const Offset(0, 24),
+    '${context.length(d.distance)}  ${context.measure(Quantity.degrees, _degrees(d))}',
+    p.surface,
+    p.accent,
+  );
+}
+
+/// The direction of `d` in degrees, counter-clockwise from the right,
+/// in (−180, 180].
+double _degrees(Offset d) => atan2(d.dy, d.dx) * 180 / pi;
+
+/// Whether segment `i` of an outline (from point `i` to the next, the
+/// last one back to the first) is straight.
+bool _isStraight(List<_Anchor> pts, int i) {
+  final n = pts.length;
+  final next = pts[(i + 1) % n];
+  return pts[i].handle == null && next.handle == null && next.arcIn == null;
+}
+
+/// The direction the outline leaves its last point in, for an arc from
+/// it: along its smooth handle, the straight edge or the arc arriving
+/// there; null after a curve (or with one point).
+Offset? _tangentOut(List<_Anchor> pts) {
+  if (pts.isEmpty) return null;
+  final last = pts.last;
+  Offset? unit(Offset v) => v.distance > 1e-9 ? v / v.distance : null;
+  if (last.handle case final h?) return unit(h - last.at);
+  if (pts.length < 2) return null;
+  if (last.arcIn case (_, final c2)) return unit(last.at - c2);
+  return _isStraight(pts, pts.length - 2)
+      ? unit(last.at - pts[pts.length - 2].at)
+      : null;
+}
+
+/// A circular arc leaving `p` along the unit direction `t` and ending at
+/// `q`, as the handles of one cubic Bézier (Riškus 2006: handles
+/// 4/3·tan(φ/4)·r long for a turn φ on a circle of radius r); null when
+/// it would turn more than half a turn.
+(Offset, Offset)? _tangentArc(Offset p, Offset t, Offset q) {
+  final d = q - p;
+  final dot = t.dx * d.dx + t.dy * d.dy;
+  if (dot < 0) return null;
+  // Half the turn, signed (counter-clockwise positive, in mm).
+  final half = atan2(t.dx * d.dy - t.dy * d.dx, dot);
+  if (half.abs() < 1e-9) return (p + d / 3, p + d * (2 / 3));
+  final r = d.distance / (2 * sin(half.abs()));
+  final k = 4 / 3 * tan(half.abs() / 2) * r;
+  final (c, s) = (cos(2 * half), sin(2 * half));
+  final end = Offset(t.dx * c - t.dy * s, t.dx * s + t.dy * c);
+  return (p + t * k, q - end * k);
+}
+
+/// The constraints a closed outline's drawing shows (spec 56), as
+/// `panel.create_path` takes them: its straight edges drawn level or
+/// upright, those that landed square or parallel to another straight edge
+/// (neither level nor upright), its smooth points and the starts of its
+/// arcs. With `symmetric`, nothing on the axis (the closing edge) or at
+/// its ends.
+List<Map<String, Object>> _drawnConstraints(
+  List<_Anchor> pts, {
+  required bool symmetric,
+}) {
+  final n = pts.length;
+  final axis = symmetric ? n - 1 : -1;
+  String? level(int i) {
+    if (i == axis || !_isStraight(pts, i)) return null;
+    final d = pts[(i + 1) % n].at - pts[i].at;
+    if (d.dy.abs() < 1e-9) return 'horizontal';
+    if (d.dx.abs() < 1e-9) return 'vertical';
+    return null;
+  }
+
+  bool free(int i) => i != axis && _isStraight(pts, i) && level(i) == null;
+  return [
+    for (var i = 0; i < n; i++)
+      if (level(i) case final kind?) {'kind': kind, 'segment': i},
+    for (var j = 1; j < n; j++)
+      for (final (kind, r) in [
+        ('perpendicular', pts[j].square),
+        ('parallel', pts[j].parallel),
+      ])
+        if (r != null && r != j - 1 && free(r) && free(j - 1))
+          {'kind': kind, 'a': r, 'b': j - 1},
+    for (var i = 0; i < n; i++)
+      if ((pts[i].handle != null || pts[(i + 1) % n].arcIn != null) &&
+          !(symmetric && (i == 0 || i == n - 1)))
+        {'kind': 'tangent', 'point': i},
+  ];
+}
+
+/// Tab's fields while drawing: the next point's length and angle from
+/// the last one, filled with those of the pointer. Enter places it, Tab
+/// goes from one field to the other, Esc closes them.
+class _NextPointField extends StatefulWidget {
+  const _NextPointField({
+    required this.from,
+    required this.to,
+    required this.onPlace,
+    required this.onDone,
+  });
+
+  /// The last point placed and where the pointer is (mm).
+  final Offset from;
+  final Offset to;
+
+  /// Called with the length (mm) and the angle (degrees).
+  final void Function(double mm, double deg) onPlace;
+  final VoidCallback onDone;
+
+  @override
+  State<_NextPointField> createState() => _NextPointFieldState();
+}
+
+class _NextPointFieldState extends State<_NextPointField> {
+  final _length = TextEditingController();
+  final _angle = TextEditingController();
+  final _lengthFocus = FocusNode();
+  final _angleFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // Autofocus would leave the focus where it is (the board's keys):
+    // taken, with the length selected to be typed over.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _lengthFocus.requestFocus();
+      _length.selection = TextSelection(
+        baseOffset: 0,
+        extentOffset: _length.text.length,
+      );
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_length.text.isNotEmpty) return;
+    final d = widget.to - widget.from;
+    _length.text = context.fieldText(Quantity.cm, d.distance / 10, 1);
+    _angle.text = context.fieldText(Quantity.degrees, _degrees(d), 1);
+  }
+
+  @override
+  void dispose() {
+    _length.dispose();
+    _angle.dispose();
+    _lengthFocus.dispose();
+    _angleFocus.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final cm = context.fieldValue(Quantity.cm, _length.text);
+    final deg = context.fieldValue(Quantity.degrees, _angle.text);
+    if (cm == null || cm <= 0 || deg == null) return;
+    widget.onPlace(cm * 10, deg);
+  }
+
+  void _swap() =>
+      (_lengthFocus.hasFocus ? _angleFocus : _lengthFocus).requestFocus();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final p = Tokens.of(context);
+    Widget field(String name, Widget child) => Row(
+      children: [
+        SizedBox(
+          width: 72,
+          child: Text(name, style: ts(fontSize: 12, color: p.textMuted)),
+        ),
+        Expanded(child: child),
+      ],
+    );
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): widget.onDone,
+        const SingleActivator(LogicalKeyboardKey.tab): _swap,
+      },
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(Space.s),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              field(
+                l.nextPointLength,
+                _NumberField(
+                  key: const ValueKey('next_length'),
+                  controller: _length,
+                  focus: _lengthFocus,
+                  unit: context.unitOf(Quantity.cm),
+                  onSubmitted: _submit,
+                ),
+              ),
+              field(
+                l.nextPointAngle,
+                _NumberField(
+                  key: const ValueKey('next_angle'),
+                  controller: _angle,
+                  focus: _angleFocus,
+                  signed: true,
+                  unit: context.unitOf(Quantity.degrees),
+                  onSubmitted: _submit,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Ask for numbers (and maybe one choice among a few): a small dialog with

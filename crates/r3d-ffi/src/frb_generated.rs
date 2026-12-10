@@ -4060,7 +4060,7 @@ fn wire__crate__api__engine__Engine_snap_impl(
             let api_x_mm = <f64>::sse_decode(&mut deserializer);
             let api_y_mm = <f64>::sse_decode(&mut deserializer);
             let api_max_mm = <f64>::sse_decode(&mut deserializer);
-            let api_align = <Vec<f64>>::sse_decode(&mut deserializer);
+            let api_aim = <crate::api::engine::SnapAim>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, crate::api::engine::ApiError>((move || {
                 let mut api_that_guard = None;
@@ -4082,7 +4082,7 @@ fn wire__crate__api__engine__Engine_snap_impl(
                     api_x_mm,
                     api_y_mm,
                     api_max_mm,
-                    api_align,
+                    api_aim,
                 )?;
                 std::result::Result::Ok(output_ok)
             })())
@@ -6348,12 +6348,30 @@ impl SseDecode for crate::api::engine::Snap {
         let mut var_xMm = <f64>::sse_decode(deserializer);
         let mut var_yMm = <f64>::sse_decode(deserializer);
         let mut var_kind = <String>::sse_decode(deserializer);
-        let mut var_from = <Option<Vec<f64>>>::sse_decode(deserializer);
+        let mut var_from = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_reference = <Option<Vec<f64>>>::sse_decode(deserializer);
         return crate::api::engine::Snap {
             x_mm: var_xMm,
             y_mm: var_yMm,
             kind: var_kind,
             from: var_from,
+            reference: var_reference,
+        };
+    }
+}
+
+impl SseDecode for crate::api::engine::SnapAim {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_points = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_align = <Vec<f64>>::sse_decode(deserializer);
+        let mut var_from = <Option<Vec<f64>>>::sse_decode(deserializer);
+        let mut var_refs = <Vec<f64>>::sse_decode(deserializer);
+        return crate::api::engine::SnapAim {
+            points: var_points,
+            align: var_align,
+            from: var_from,
+            refs: var_refs,
         };
     }
 }
@@ -7115,6 +7133,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::engine::Snap {
             self.y_mm.into_into_dart().into_dart(),
             self.kind.into_into_dart().into_dart(),
             self.from.into_into_dart().into_dart(),
+            self.reference.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -7122,6 +7141,26 @@ impl flutter_rust_bridge::IntoDart for crate::api::engine::Snap {
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::engine::Snap {}
 impl flutter_rust_bridge::IntoIntoDart<crate::api::engine::Snap> for crate::api::engine::Snap {
     fn into_into_dart(self) -> crate::api::engine::Snap {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::engine::SnapAim {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.points.into_into_dart().into_dart(),
+            self.align.into_into_dart().into_dart(),
+            self.from.into_into_dart().into_dart(),
+            self.refs.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::engine::SnapAim {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::engine::SnapAim>
+    for crate::api::engine::SnapAim
+{
+    fn into_into_dart(self) -> crate::api::engine::SnapAim {
         self
     }
 }
@@ -7728,7 +7767,18 @@ impl SseEncode for crate::api::engine::Snap {
         <f64>::sse_encode(self.x_mm, serializer);
         <f64>::sse_encode(self.y_mm, serializer);
         <String>::sse_encode(self.kind, serializer);
+        <Vec<f64>>::sse_encode(self.from, serializer);
+        <Option<Vec<f64>>>::sse_encode(self.reference, serializer);
+    }
+}
+
+impl SseEncode for crate::api::engine::SnapAim {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<f64>>::sse_encode(self.points, serializer);
+        <Vec<f64>>::sse_encode(self.align, serializer);
         <Option<Vec<f64>>>::sse_encode(self.from, serializer);
+        <Vec<f64>>::sse_encode(self.refs, serializer);
     }
 }
 

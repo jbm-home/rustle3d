@@ -205,6 +205,7 @@ impl CommandSpec for PatternImport {
                 segments: moved_segments(&piece.segments),
                 grain_angle_deg: piece.grain_angle_deg,
                 symmetric: false,
+                constraints: Vec::new(),
             }
             .apply(tx)?;
             let Some(AnyId::Panel(panel)) = out.created.first().copied() else {

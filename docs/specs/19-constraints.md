@@ -109,7 +109,9 @@ previous point.
 - Drawing tools snap within a few pixels to corners, middles of edges,
   edges, construction lines and axes, and level with the previous point
   (or the first one), with a hint naming what was snapped to; a dragged
-  corner snaps to the same, level with its neighbours.
+  corner snaps to the same, level with its neighbours. Since M66 (spec
+  56): level and upright with the corners passed over, square and
+  parallel, and the constraints a drawing shows kept on the piece.
 - Delete with a single corner picked removes the point; with a
   construction line picked, the line.
 

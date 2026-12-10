@@ -452,7 +452,7 @@ abstract class RustLibApi extends BaseApi {
     required double xMm,
     required double yMm,
     required double maxMm,
-    required List<double> align,
+    required SnapAim aim,
   });
 
   PhotoStatus crateApiEngineEngineStartPhoto({
@@ -3351,7 +3351,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required double xMm,
     required double yMm,
     required double maxMm,
-    required List<double> align,
+    required SnapAim aim,
   }) {
     return handler.executeSync(
       SyncTask(
@@ -3364,7 +3364,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_f_64(xMm, serializer);
           sse_encode_f_64(yMm, serializer);
           sse_encode_f_64(maxMm, serializer);
-          sse_encode_list_prim_f_64_loose(align, serializer);
+          sse_encode_box_autoadd_snap_aim(aim, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 82)!;
         },
         codec: SseCodec(
@@ -3372,7 +3372,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_api_error,
         ),
         constMeta: kCrateApiEngineEngineSnapConstMeta,
-        argValues: [that, xMm, yMm, maxMm, align],
+        argValues: [that, xMm, yMm, maxMm, aim],
         apiImpl: this,
       ),
     );
@@ -3380,7 +3380,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiEngineEngineSnapConstMeta => const TaskConstMeta(
     debugName: "Engine_snap",
-    argNames: ["that", "xMm", "yMm", "maxMm", "align"],
+    argNames: ["that", "xMm", "yMm", "maxMm", "aim"],
   );
 
   @override
@@ -4899,6 +4899,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SnapAim dco_decode_box_autoadd_snap_aim(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_snap_aim(raw);
+  }
+
+  @protected
   StepProgress dco_decode_box_autoadd_step_progress(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_step_progress(raw);
@@ -5301,13 +5307,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Snap dco_decode_snap(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return Snap(
       xMm: dco_decode_f_64(arr[0]),
       yMm: dco_decode_f_64(arr[1]),
       kind: dco_decode_String(arr[2]),
-      from: dco_decode_opt_list_prim_f_64_strict(arr[3]),
+      from: dco_decode_list_prim_f_64_strict(arr[3]),
+      reference: dco_decode_opt_list_prim_f_64_strict(arr[4]),
+    );
+  }
+
+  @protected
+  SnapAim dco_decode_snap_aim(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SnapAim(
+      points: dco_decode_list_prim_f_64_strict(arr[0]),
+      align: dco_decode_list_prim_f_64_strict(arr[1]),
+      from: dco_decode_opt_list_prim_f_64_strict(arr[2]),
+      refs: dco_decode_list_prim_f_64_strict(arr[3]),
     );
   }
 
@@ -5549,6 +5570,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Snap sse_decode_box_autoadd_snap(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_snap(deserializer));
+  }
+
+  @protected
+  SnapAim sse_decode_box_autoadd_snap_aim(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_snap_aim(deserializer));
   }
 
   @protected
@@ -6112,8 +6139,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_xMm = sse_decode_f_64(deserializer);
     var var_yMm = sse_decode_f_64(deserializer);
     var var_kind = sse_decode_String(deserializer);
+    var var_from = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_reference = sse_decode_opt_list_prim_f_64_strict(deserializer);
+    return Snap(
+      xMm: var_xMm,
+      yMm: var_yMm,
+      kind: var_kind,
+      from: var_from,
+      reference: var_reference,
+    );
+  }
+
+  @protected
+  SnapAim sse_decode_snap_aim(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_points = sse_decode_list_prim_f_64_strict(deserializer);
+    var var_align = sse_decode_list_prim_f_64_strict(deserializer);
     var var_from = sse_decode_opt_list_prim_f_64_strict(deserializer);
-    return Snap(xMm: var_xMm, yMm: var_yMm, kind: var_kind, from: var_from);
+    var var_refs = sse_decode_list_prim_f_64_strict(deserializer);
+    return SnapAim(
+      points: var_points,
+      align: var_align,
+      from: var_from,
+      refs: var_refs,
+    );
   }
 
   @protected
@@ -6371,6 +6420,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_snap(Snap self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_snap(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_snap_aim(SnapAim self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_snap_aim(self, serializer);
   }
 
   @protected
@@ -6852,7 +6907,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.xMm, serializer);
     sse_encode_f_64(self.yMm, serializer);
     sse_encode_String(self.kind, serializer);
+    sse_encode_list_prim_f_64_strict(self.from, serializer);
+    sse_encode_opt_list_prim_f_64_strict(self.reference, serializer);
+  }
+
+  @protected
+  void sse_encode_snap_aim(SnapAim self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_f_64_strict(self.points, serializer);
+    sse_encode_list_prim_f_64_strict(self.align, serializer);
     sse_encode_opt_list_prim_f_64_strict(self.from, serializer);
+    sse_encode_list_prim_f_64_strict(self.refs, serializer);
   }
 
   @protected
@@ -7585,20 +7650,21 @@ class EngineImpl extends RustOpaque implements Engine {
       RustLib.instance.api.crateApiEngineEngineSimulationStatus(that: this);
 
   /// Where a pointer at pattern point (`x_mm`, `y_mm`) lands within
-  /// `max_mm`: on a corner, an edge's middle, an edge, a construction
-  /// line or a symmetry axis, or level with one of `align` (points
-  /// given as `[x0, y0, x1, y1, …]`, e.g. the points drawn so far).
+  /// `max_mm`: on a corner or one of `aim.points`, an edge's middle,
+  /// where lines cross, level or upright with one of `aim.align` (or
+  /// two), square or parallel to one of `aim.refs` from `aim.from`, on
+  /// an edge, a construction line or a symmetry axis.
   Snap snap({
     required double xMm,
     required double yMm,
     required double maxMm,
-    required List<double> align,
+    required SnapAim aim,
   }) => RustLib.instance.api.crateApiEngineEngineSnap(
     that: this,
     xMm: xMm,
     yMm: yMm,
     maxMm: maxMm,
-    align: align,
+    aim: aim,
   );
 
   /// Start a photo of the garment as the 3D view shows it now (camera,

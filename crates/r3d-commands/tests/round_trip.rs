@@ -272,6 +272,22 @@ fn every_command_round_trips() {
     }));
     // The closing edge back to the start is added.
     assert_eq!(path.created.len(), 1 + 4 + 4);
+    // Drawn with the constraints its drawing showed (spec 56).
+    let drawn = h.round_trip(json!({
+        "type": "panel.create_path", "start": [3000, 0], "segments": [
+            {"kind": "line", "to": [3300, 0]},
+            {"kind": "line", "to": [3300, 400]},
+            {"kind": "cubic", "c1": [3300, 500], "c2": [3100, 500], "to": [3000, 400]},
+            {"kind": "line", "to": [3000, 0]}
+        ],
+        "constraints": [
+            {"kind": "horizontal", "segment": 0},
+            {"kind": "vertical", "segment": 1},
+            {"kind": "parallel", "a": 1, "b": 3},
+            {"kind": "tangent", "point": 2}
+        ]
+    }));
+    assert_eq!(drawn.created.len(), 1 + 4 + 4 + 4);
     let cut = h.round_trip(json!({"type": "panel.cut", "panel": path.created[0],
         "start": [2150, 650], "segments": [{"kind": "cubic", "c1": [2100, 400], "c2": [2200, 200], "to": [2150, -50]}]}));
     assert_eq!(cut.created.len(), 2);

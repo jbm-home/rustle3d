@@ -902,10 +902,11 @@ class LFr extends L {
   String get toolRectangleHint => 'Ajouter une pièce rectangulaire';
 
   @override
-  String get toolPolygon => 'Polygone';
+  String get toolLine => 'Ligne';
 
   @override
-  String get toolPolygonHint => 'Cliquez les coins d’une nouvelle pièce';
+  String get toolLineHint =>
+      'Tracez une pièce à bords droits : cliquez les coins, glissez depuis le dernier pour un arc';
 
   @override
   String get toolCurve => 'Courbe';
@@ -975,12 +976,21 @@ class LFr extends L {
   String get view3d => '3D';
 
   @override
-  String get hintPolygon =>
-      'Polygone : cliquez les coins ; cliquez le premier ou Entrée pour fermer · Échap annule · V pour arrêter';
+  String get hintLine =>
+      'Ligne : cliquez les coins, glissez depuis le dernier pour un arc · Tab : longueur exacte · Retour arrière : un point de moins · premier point ou Entrée : fermer';
 
   @override
   String get hintCurve =>
-      'Courbe : cliquez pour un coin, glissez pour un point arrondi ; cliquez le premier point ou Entrée pour fermer · Échap annule · V pour arrêter';
+      'Courbe : cliquez pour un coin, glissez pour un point arrondi · Tab : longueur exacte · Retour arrière : un point de moins · premier point ou Entrée : fermer';
+
+  @override
+  String get snapClose => 'Fermer';
+
+  @override
+  String get nextPointLength => 'Longueur';
+
+  @override
+  String get nextPointAngle => 'Angle';
 
   @override
   String get hintBend =>
@@ -2582,6 +2592,8 @@ class LFr extends L {
   @override
   String snapKind(String kind) {
     String _temp0 = intl.Intl.selectLogic(kind, {
+      'perpendicular': 'D’équerre',
+      'parallel': 'Parallèle',
       'point': 'Point',
       'midpoint': 'Milieu',
       'crossing': 'Croisement',

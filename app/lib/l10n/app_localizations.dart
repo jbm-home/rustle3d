@@ -1651,17 +1651,17 @@ abstract class L {
   /// **'Add a rectangular piece'**
   String get toolRectangleHint;
 
-  /// No description provided for @toolPolygon.
+  /// No description provided for @toolLine.
   ///
   /// In en, this message translates to:
-  /// **'Polygon'**
-  String get toolPolygon;
+  /// **'Line'**
+  String get toolLine;
 
-  /// No description provided for @toolPolygonHint.
+  /// No description provided for @toolLineHint.
   ///
   /// In en, this message translates to:
-  /// **'Click the corners of a new piece'**
-  String get toolPolygonHint;
+  /// **'Draw a piece with straight edges: click the corners, drag from the last one for an arc'**
+  String get toolLineHint;
 
   /// No description provided for @toolCurve.
   ///
@@ -1783,17 +1783,35 @@ abstract class L {
   /// **'3D'**
   String get view3d;
 
-  /// No description provided for @hintPolygon.
+  /// No description provided for @hintLine.
   ///
   /// In en, this message translates to:
-  /// **'Polygon: click the corners; click the first one or press Enter to close · Esc cancels · V to stop'**
-  String get hintPolygon;
+  /// **'Line: click the corners, drag from the last for an arc · Tab: exact length · Backspace: undo a point · first point or Enter: close'**
+  String get hintLine;
 
   /// No description provided for @hintCurve.
   ///
   /// In en, this message translates to:
-  /// **'Curve: click for a corner, drag for a smooth point; click the first point or press Enter to close · Esc cancels · V to stop'**
+  /// **'Curve: click for a corner, drag for a smooth point · Tab: exact length · Backspace: undo a point · first point or Enter: close'**
   String get hintCurve;
+
+  /// No description provided for @snapClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get snapClose;
+
+  /// No description provided for @nextPointLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get nextPointLength;
+
+  /// No description provided for @nextPointAngle.
+  ///
+  /// In en, this message translates to:
+  /// **'Angle'**
+  String get nextPointAngle;
 
   /// No description provided for @hintBend.
   ///
@@ -4294,7 +4312,7 @@ abstract class L {
   /// What a point snapped to on the board.
   ///
   /// In en, this message translates to:
-  /// **'{kind, select, point{Point} midpoint{Middle} crossing{Crossing} edge{On edge} guide{On line} axis{On axis} horizontal{Level} vertical{Aligned} other{{kind}}}'**
+  /// **'{kind, select, perpendicular{Square} parallel{Parallel} point{Point} midpoint{Middle} crossing{Crossing} edge{On edge} guide{On line} axis{On axis} horizontal{Level} vertical{Aligned} other{{kind}}}'**
   String snapKind(String kind);
 
   /// No description provided for @errDerived.
