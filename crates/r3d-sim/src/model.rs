@@ -12,7 +12,7 @@ use crate::layers::LayerContact;
 use crate::motion::BodyMotion;
 use crate::scene::{SimScene, Stack};
 use crate::selfcollide::SelfContact;
-use crate::solver::{WEIGHTLESS_DAMPING, WEIGHTLESS_INERTIA};
+use crate::solver::{SEWING_STIFFENING, WEIGHTLESS_DAMPING, WEIGHTLESS_INERTIA, WOVEN_STRETCH};
 
 /// Strain-based membrane on one triangle (Müller et al. 2014): stretch
 /// `|F·u| − 1`, `|F·v| − 1` and shear `F·u · F·v` in the material frame.
@@ -66,6 +66,10 @@ pub struct Hinge {
     pub v: [u32; 4],
     /// Compliance (1/(N·m)).
     pub alpha: f32,
+    /// Compliance while the garment is sewn: woven cloth bends
+    /// [`SEWING_STIFFENING`] times stiffer then, except where an elastic
+    /// gathers it (docs/physics.md, "Stiffer while sewn").
+    pub alpha_sewing: f32,
 }
 
 /// No seam partner (in [`Model::partner`]).
@@ -281,9 +285,15 @@ impl Model {
                     let areas = rest_area[tj] + rest_area[ti];
                     if areas > 1e-10 && bending > 0.0 {
                         let k = bending * 6.0 * e2 / areas;
+                        let woven = [fabric_a, fabric_b]
+                            .iter()
+                            .all(|f| f.stretch_warp.min(f.stretch_weft) >= WOVEN_STRETCH);
+                        let stiffens = woven && !gathers(&triangles[tj]) && !gathers(t);
+                        let sewing = if stiffens { SEWING_STIFFENING } else { 1.0 };
                         hinges.push(Hinge {
                             v: [opp0, opp, a0, b0],
                             alpha: 1.0 / k,
+                            alpha_sewing: 1.0 / (k * sewing),
                         });
                     }
                 } else {

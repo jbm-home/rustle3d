@@ -54,6 +54,39 @@ pub fn closure_target(before: f32, h: f32) -> f32 {
     (before - CLOSING_SPEED * h).max(0.0)
 }
 
+/// Woven cloth bends this many times stiffer while it is sewn: the seams
+/// pull hard then, and cloth that is stiff in its plane but supple in
+/// bending folds flat through itself instead of stretching (the corpus's
+/// waistband corners, puffed sleeves, crotches; docs/physics.md, "Stiffer
+/// while sewn"). Outcomes flip with it on chaotic scenes (a shirt tucked
+/// into trousers on the GPU showed through at 8–10, not at 4–6 or
+/// 11–16): this is the middle of a range where every test passes.
+pub const SEWING_STIFFENING: f32 = 12.0;
+/// Cloth at least this stiff in its plane, warp and weft (N/m), counts as
+/// woven for [`SEWING_STIFFENING`]. Knits, far softer (a jersey's 150–300
+/// N/m), take the seams' pull by stretching; stiffened they gathered less
+/// at their elastics (joggers' cuffs on the floor).
+pub const WOVEN_STRETCH: f32 = 2000.0;
+/// Time over which the cloth's bending comes back from its sewing
+/// stiffness to its own, after the sewing (s).
+pub const RELAXING_TIME: f32 = 0.4;
+
+/// How stiff the cloth still is for sewing at `time`: 1 while it is sewn,
+/// down to 0 over [`RELAXING_TIME`] after; 0 without seams.
+pub fn stiffening(time: f32, has_seams: bool) -> f32 {
+    if !has_seams {
+        return 0.0;
+    }
+    (1.0 - (time - SEWING_TIME) / RELAXING_TIME).clamp(0.0, 1.0)
+}
+
+/// A hinge's compliance at `stiffening` (from [`stiffening`]): its
+/// stiffness goes linearly from its sewing one to its own.
+pub fn hinge_compliance(hinge: &crate::model::Hinge, stiffening: f32) -> f32 {
+    let (k, k_sewing) = (1.0 / hinge.alpha, 1.0 / hinge.alpha_sewing);
+    1.0 / (k + (k_sewing - k) * stiffening)
+}
+
 /// How far the sewing phase has gone at `time` (0 → 1).
 pub fn sewing_ramp(time: f32) -> f32 {
     (time / SEWING_TIME).clamp(0.0, 1.0)
@@ -354,6 +387,23 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn woven_cloth_is_stiffer_while_sewn_then_its_own() {
+        let hinge = crate::model::Hinge {
+            v: [0, 1, 2, 3],
+            alpha: 1.0,
+            alpha_sewing: 1.0 / SEWING_STIFFENING,
+        };
+        let at = |t: f32| hinge_compliance(&hinge, stiffening(t, true));
+        assert!((at(0.0) - 1.0 / SEWING_STIFFENING).abs() < 1e-6);
+        assert!((at(SEWING_TIME) - 1.0 / SEWING_STIFFENING).abs() < 1e-6);
+        let half = at(SEWING_TIME + RELAXING_TIME / 2.0);
+        assert!(half > 1.0 / SEWING_STIFFENING && half < 1.0);
+        assert!((at(SEWING_TIME + RELAXING_TIME) - 1.0).abs() < 1e-6);
+        // Nothing is sewn without seams.
+        assert_eq!(stiffening(0.0, false), 0.0);
     }
 
     #[test]

@@ -33,8 +33,8 @@ use crate::motion::{Posed, touch};
 use crate::scene::{SimScene, Stack};
 use crate::solver::{
     BAND_COMPLIANCE, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, SUBSTEPS, Solver,
-    StepError, StepStats, closure_target, dihedral, elastic_target, grabbed, inflation, sewing,
-    stuffing,
+    StepError, StepStats, closure_target, dihedral, elastic_target, grabbed, hinge_compliance,
+    inflation, sewing, stiffening, stuffing,
 };
 use crate::untangle::{self, Tangles, Untangling};
 use crate::weld::Welds;
@@ -175,8 +175,15 @@ impl CpuSolver {
         for m in &self.model.membranes {
             membrane(&mut self.x, joined, m, h2);
         }
+        let stiff = stiffening(self.time, !self.model.seams.is_empty());
         for hinge in &self.model.hinges {
-            bend(&mut self.x, joined, hinge, h2);
+            bend(
+                &mut self.x,
+                joined,
+                hinge,
+                hinge_compliance(hinge, stiff),
+                h2,
+            );
         }
         self.press.fill(Vec3::ZERO);
         for link in &self.model.elastics {
@@ -718,10 +725,10 @@ fn membrane(x: &mut [Vec3], w: &[f32], m: &Membrane, h2: f32) {
     );
 }
 
-fn bend(x: &mut [Vec3], w: &[f32], hinge: &Hinge, h2: f32) {
+fn bend(x: &mut [Vec3], w: &[f32], hinge: &Hinge, alpha: f32, h2: f32) {
     let idx = hinge.v.map(|i| i as usize);
     let Some((theta, grads)) = dihedral(idx.map(|i| x[i])) else {
         return;
     };
-    project(x, w, &idx, &grads, theta, hinge.alpha / h2);
+    project(x, w, &idx, &grads, theta, alpha / h2);
 }

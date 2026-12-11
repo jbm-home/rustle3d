@@ -40,7 +40,7 @@ use r3d_sim::motion::{BodyMotion, ITERATIONS, ON_SKIN};
 use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
     BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SEWING_TIME,
-    SKIN, SUBSTEPS, StepError, StepStats, gathering, grabbed, inflation, sewing,
+    SKIN, SUBSTEPS, StepError, StepStats, gathering, grabbed, inflation, sewing, stiffening,
 };
 use r3d_sim::untangle::{Tangles, UNTANGLE_GAP, Untangling};
 use r3d_sim::weld::{Welds, all_welded};
@@ -91,7 +91,8 @@ struct StepUniform {
     params: [f32; 4],
     grab_target: [f32; 4],
     /// x: how far the elastics have gathered (0–1), y: the stuffing's
-    /// pressure (Pa).
+    /// pressure (Pa), z: how stiff the cloth still is for sewing (0–1,
+    /// `r3d_sim::solver::stiffening`).
     sewing: [f32; 4],
     /// The rigid motion `predict` takes off the first substep's
     /// velocities (r3d-sim `Drift`): velocity, spin, centre.
@@ -868,7 +869,7 @@ impl GpuSolver {
             .filter_map(|k| model.hinges.get(*k))
             .map(|h| GpuHinge {
                 v: h.v,
-                alpha: [h.alpha, 0.0, 0.0, 0.0],
+                alpha: [h.alpha, h.alpha_sewing, 0.0, 0.0],
             })
             .collect();
         let (seam_order, seam_ranges) =
@@ -1708,7 +1709,12 @@ impl Solver for GpuSolver {
                     s as f32,
                 ],
                 grab_target: [target.x, target.y, target.z, 0.0],
-                sewing: [gathering(t), self.pressure * inflation(t), 0.0, 0.0],
+                sewing: [
+                    gathering(t),
+                    self.pressure * inflation(t),
+                    stiffening(t, self.has_seams),
+                    0.0,
+                ],
                 drift: if s == 0 { drift } else { [[0.0; 4]; 3] },
             };
             let at = s * SLOT as usize;

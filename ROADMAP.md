@@ -75,10 +75,10 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M62 | The user's own fabric, measured, spec 49 (done 2026-12-07) | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
 | M63 | Spanish, Italian and Chinese, spec 50 (done 2026-12-07; translations to reread by native speakers) | A user picks Español, Italiano or 中文 in the language menu; every screen, error and number of the app reads in that language, nothing cut off or missing |
 | M64 | In the app stores and package managers, spec 55 (step 1 done 2026-12-09; on AppImageHub since 2026-12-11; winget submitted, awaiting review; Flathub and Homebrew paused 2026-12-10) | A user installs Rustle3D with `winget install`, `brew install --cask`, from Flathub or AppImageHub, and gets each new version the usual way |
-| M65 | Cloth that holds without folding through itself | Trousers stay on the hips and a hoodie drapes with no cloth through itself, as many crossings as before M58 or fewer |
+| M65 | Cloth that holds without folding through itself, spec 57 (done 2026-12-11: woven cloth stiffer while sewn; the sliding left is mostly physical; knits such as the hoodie unchanged) | Trousers stay on the hips and a hoodie drapes with no cloth through itself, as many crossings as before M58 or fewer |
 | M66 | Drawing pieces with ease, spec 56 (done 2026-12-10; not yet tried by hand) | A yoke drawn with Line and Curve lines up with the other pieces' corners, takes a typed length, an arc dragged from a corner, closes on its first point and keeps its level sides when a corner is dragged |
 
-Next: M65 and M52.
+Next: M52.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -357,6 +357,12 @@ Proposed 2026-12-09 by the maintainer:
   a shirt into the body), and fabrics that may be too thin or too soft
   (to check). Measurements in docs/physics.md, "Welded seams"; the
   tried code is kept as a patch outside the repo, to redo cleanly.
+  Done 2026-12-11 (spec 57): the trousers still sliding drop to where
+  the body is as wide as their waist (physical); the crossings lay in
+  tight folds made while the seams pull the garment shut, which
+  untangling no longer undid. Woven cloth now bends twelve times stiffer
+  while it is sewn, then eases back to its own. Open: knits (the hoodie
+  keeps its ~50 crossings).
 
 ## Test report 2026-11-24 (open points: to take up next)
 

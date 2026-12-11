@@ -86,7 +86,7 @@ element's rest area or length as each method prescribes.
 |---|---|---|---|
 | Stretch warp/weft, shear | Triangle **strain-based** constraint in the material frame (warp = u, weft = v) | Strain Based Dynamics [4] | Gives three independent stiffnesses: warp, weft, shear. Essential for woven vs knit behavior. |
 | Stretch limit (wovens) | Unilateral strain limit (inequality constraint) | [4], [15] | Woven fabrics are nearly inextensible past a small strain. Keeps the main stiffness low enough for good wrinkles. |
-| Bending | **Isometric quadratic bending** on interior edges (4-point stencil) | Bergou et al. [5] | Constant Hessian, cheap and stable. Anisotropy approximated by weighting each hinge by the angle between the edge and the grain. Dihedral bending [1] is the fallback. |
+| Bending | **Isometric quadratic bending** on interior edges (4-point stencil) | Bergou et al. [5] | Constant Hessian, cheap and stable. Anisotropy approximated by weighting each hinge by the angle between the edge and the grain. Dihedral bending [1] is the fallback. Woven cloth bends ×12 stiffer while sewn: see "Stiffer while sewn". |
 | Seams | Zero-rest-length distance constraints between paired seam vertices, compliance ramped from soft to stiff during "sewing" | [2] | Once closed (within 1 mm, after the first frame), the pair is **welded** into one particle: see "Welded seams" below. |
 | Pins / grab | Attachment constraint to a world target, with its own compliance | [2] | The mouse grab uses a soft compliance, so cloth follows the cursor without exploding. |
 | Closures (buttons, zippers) | Stiff distance constraint whose rest length shrinks to zero at a bounded speed | [2] | See "Closures" below: fastened at any time without snapping. |
@@ -180,6 +180,57 @@ pulled by the body and the garment's weight back to its length. Tried
 Every change that holds the ring stiffens the cloth in its plane, and
 the cloth then folds through itself while it is sewn: holding the ring
 and the crossings are one problem (ROADMAP, M65).
+
+Measured again on 2026-12-11 (spec 57), the trousers still sliding are
+mostly right to: a 92.8 cm waist on the corpus body's 84.3 cm waist and
+103.5 cm hips drops 11–12 cm, to where the body is as wide. What M65
+took up is the crossings, below.
+
+### Stiffer while sewn (M65)
+
+The welds raised the corpus's median crossings per garment from 26 to
+39. Drawn on the drape, they lie in a few tight folds of cloth in excess
+folded flat on itself (a high waistband's corners turned down, puffed
+sleeves, a crotch), formed in the first 0.3 s while the seams pull the
+garment shut; untangling (below) then no longer undid them. Woven cloth
+is stiff in its plane and supple in bending: pulled hard, it folds
+sharply rather than stretching, and the folds pass through each other
+between the particles' spheres.
+
+So while the garment is sewn (`SEWING_TIME`), woven cloth bends
+`SEWING_STIFFENING` (12) times stiffer, back to its own bending over
+`RELAXING_TIME` (0.4 s) after; each hinge keeps both compliances and the
+solver interpolates the stiffness (`solver::hinge_compliance`; on the
+GPU the step uniform carries how far, `sewing.z`). The drape at rest is
+the fabric's: only how the garment closes changes.
+
+- Woven means at least `WOVEN_STRETCH` (2 000 N/m) warp and weft. A
+  knit takes the seams' pull by stretching: stiffened, joggers gathered
+  less at their elastics and hung 2 cm lower, cuffs on the floor, and a
+  hoodie's crossings did not drop.
+- Cloth gathered by an elastic (the buckling band, "Elastic") keeps its
+  bending: stiffened it could not gather.
+- Not in scenes without seams.
+- Chaotic scenes flip with the factor: a shirt tucked into trousers
+  showed two points through them on the GPU at 8–10 and none at 4–6 or
+  11–16; 12 is the middle of a range where every test passes.
+- M58 had tried bending ×10 for 0.3 s on every fabric (table above):
+  joggers on the floor, which the knits' exclusion answers, and a shirt
+  cut 1.8 cm into the body, which did not come back here (the template
+  and fit tests pass, triangles within 1 mm of the body); with the
+  stiffness held through the whole sewing and eased back over 0.4 s
+  rather than dropped at 0.3 s. Why it cut in then was not traced.
+
+On the corpus (spec 43, 100 patterns, 300 frames, CPU), against main the
+same day: median crossings per garment 39 → 15 (8 at ×10), garments with
+any 80 → 62, the total 9 797 → 7 424; clean 39 (39), seams open 23 (23),
+same cost. Sliding 17 (12): the stiffened garments close sooner, so the
+report takes their start at the first frame, a few centimetres higher;
+of the rows newly flagged, the drape ends at the same height or higher
+but for two already tangled ones (−2 and −10 cm). Tried and dropped (spec 57): free edges
+held at their length, hinges across welded seams, the stiffening only
+after the sewing while untangling (half the gain), every fabric
+stiffened, rest lengths shortened 1–3 % to pull the cloth taut.
 
 ### Closures (M20)
 

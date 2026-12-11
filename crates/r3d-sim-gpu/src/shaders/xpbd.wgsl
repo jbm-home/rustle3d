@@ -21,7 +21,7 @@ struct Step {
     // xyz: where the grab pulls its particle.
     grab_target: vec4f,
     // x: how far the elastics have gathered (0–1), y: the stuffing's
-    // pressure (Pa).
+    // pressure (Pa), z: how stiff the cloth still is for sewing (0–1).
     sewing: vec4f,
     // The rigid motion taken off the velocities (r3d-sim `Drift`, zero
     // but at a weightless frame's first substep): velocity, spin, centre.
@@ -80,6 +80,7 @@ struct Membrane {
 
 struct Hinge {
     v: vec4u,
+    // x: compliance, y: compliance while sewn (r3d-sim `Hinge`).
     alpha: vec4f,
 }
 
@@ -385,8 +386,12 @@ fn hinge(@builtin(global_invocation_id) id: vec3u) {
     let u2 = q1 * (dot(p0 - p3, e) / le) + q2 * (dot(p1 - p3, e) / le);
     let u3 = -q1 * (dot(p0 - p2, e) / le) - q2 * (dot(p1 - p2, e) / le);
     let w = vec4f(joined_w(hg.v.x), joined_w(hg.v.y), joined_w(hg.v.z), joined_w(hg.v.w));
+    // Stiffness from the sewing one to the hinge's own (r3d-sim
+    // `hinge_compliance`).
+    let k = 1.0 / hg.alpha.x;
+    let alpha = 1.0 / (k + (1.0 / hg.alpha.y - k) * step.sewing.z);
     let denom = w.x * dot(u0, u0) + w.y * dot(u1, u1) + w.z * dot(u2, u2) + w.w * dot(u3, u3)
-        + hg.alpha.x * step.params.z;
+        + alpha * step.params.z;
     if denom <= 1e-12 || !finite(theta) {
         return;
     }
