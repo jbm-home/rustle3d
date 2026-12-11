@@ -647,9 +647,10 @@ class _BodyPanelState extends State<_BodyPanel> {
     final shown = _underwear['shown'] as bool? ?? true;
     final colour = _underwear['colour'] as String? ?? 'charcoal';
     Widget pieces(String field, String label, List<String> choices) => SizedBox(
-      width: 140,
+      width: 160,
       child: DropdownButtonFormField<String>(
         key: Key('underwear_$field'),
+        isExpanded: true,
         initialValue: _underwear[field] as String? ?? 'auto',
         decoration: InputDecoration(
           labelText: label,
@@ -661,7 +662,10 @@ class _BodyPanelState extends State<_BodyPanel> {
             DropdownMenuItem(
               value: c,
               key: Key('underwear_${field}_$c'),
-              child: Text(_underwearName(l, c)),
+              child: Text(
+                _underwearName(l, c),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
         ],
         onChanged: shown

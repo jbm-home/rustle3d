@@ -120,7 +120,10 @@ void main() {
     await frames();
     await tester.tap(find.byKey(const Key('underwearColour_navy')));
     await frames();
-    await tester.tap(find.byKey(const Key('underwearShown')));
+    final shown = find.byKey(const Key('underwearShown'));
+    await tester.ensureVisible(shown);
+    await frames();
+    await tester.tap(shown);
     await frames();
     final worn = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
     expect(worn['underwear']['bottom'], 'boxers');
