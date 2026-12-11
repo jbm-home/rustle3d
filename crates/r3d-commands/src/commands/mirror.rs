@@ -6,6 +6,9 @@
 //! entity IDs when the source topology is unchanged so that unchanged copies
 //! record no change at all.
 
+use std::collections::BTreeMap;
+
+use r3d_core::edit::Change;
 use r3d_core::{
     AnyId, Edge, EdgeCurve, EdgeId, InternalLineId, MirrorLink, Notch, NotchId, Panel, PanelId,
     Point, PointId, Project, Transaction,
@@ -71,6 +74,19 @@ impl CommandSpec for PanelMirror {
                 DVec2::new(max_x + DEFAULT_MIRROR_GAP_MM / 2.0, 0.0)
             }
         };
+        // The copy's placement abscissa is the source's, reflected (at the
+        // source's middle height).
+        let mut placement = source.placement;
+        if let Some(place) = &mut placement
+            && let Some(x) = place.centre_x_mm
+            && let Some(m) = Mirror::new(origin, dir)
+        {
+            let middle_y = tx
+                .project()
+                .panel_bounding_box(self.panel)
+                .map_or(0.0, |b| (b.min.y + b.max.y) / 2.0);
+            place.centre_x_mm = Some(m.apply(DVec2::new(x, middle_y)).x);
+        }
         let copy = tx.new_panel_id();
         tx.put_panel(
             copy,
@@ -91,6 +107,7 @@ impl CommandSpec for PanelMirror {
                 // A piece of its own (a template's mirror is ranked as it
                 // is drafted).
                 template_piece: None,
+                placement,
                 ..source
             },
         );
@@ -215,6 +232,64 @@ fn derived_ids(
     (notches, lines)
 }
 
+/// After the source's outline changed topology: for each point and edge
+/// of the copy to come (copy edge `i` mirrors source edge `n-1-i`, copy
+/// point `i` the start of source edge `n-i`), the copy's existing entity
+/// mirroring the same source entity, if any. The copy mirrors the source
+/// as it was when the transaction began.
+fn kept_ids(
+    tx: &Transaction<'_>,
+    copy: &Panel,
+    source: PanelId,
+    contour: &[EdgeId],
+) -> (Vec<Option<PointId>>, Vec<Option<EdgeId>>) {
+    let n = contour.len();
+    let changes = tx.changes();
+    let p = tx.project();
+    let old_contour = changes.iter().find_map(|c| match c {
+        Change::Panel(c) if c.id == source => Some(c.before.as_ref().map(|s| s.contour.clone())),
+        _ => None,
+    });
+    let Some(old) = old_contour
+        .flatten()
+        .filter(|o| o.len() == copy.contour.len())
+    else {
+        return (vec![None; n], vec![None; n]);
+    };
+    let start_before = |e: EdgeId| {
+        changes
+            .iter()
+            .find_map(|c| match c {
+                Change::Edge(c) if c.id == e => Some(c.before.as_ref().map(|e| e.start)),
+                _ => None,
+            })
+            .unwrap_or_else(|| p.edge(e).map(|e| e.start))
+    };
+    let m = old.len();
+    let mut edge_of = BTreeMap::new();
+    let mut point_of = BTreeMap::new();
+    for (k, c) in copy.contour.iter().enumerate() {
+        let Some(j) = old.get(m - 1 - k) else {
+            continue;
+        };
+        edge_of.insert(*j, *c);
+        // The copy's edge ends where its source edge starts.
+        if let (Some(s), Some(ce)) = (start_before(*j), p.edge(*c)) {
+            point_of.insert(s, ce.end);
+        }
+    }
+    let edges = (0..n)
+        .map(|i| edge_of.get(&contour[n - 1 - i]).copied())
+        .collect();
+    let points = (0..n)
+        .map(|i| {
+            p.edge(contour[(n - i) % n])
+                .and_then(|e| point_of.get(&e.start).copied())
+        })
+        .collect();
+    (points, edges)
+}
+
 fn sync_panel(tx: &mut Transaction<'_>, copy_id: PanelId) -> Result<(), CommandError> {
     let copy = get_panel(tx.project(), copy_id)?;
     let Some(link) = copy.mirror_of.clone() else {
@@ -288,8 +363,9 @@ fn sync_panel(tx: &mut Transaction<'_>, copy_id: PanelId) -> Result<(), CommandE
         .map(|l| super::internal_line::mapped(l, f))
         .collect();
 
-    // 2. IDs: reuse the copy's entities when the topology is unchanged,
-    //    otherwise replace them.
+    // 2. IDs: reuse the copy's entities when the topology is unchanged;
+    //    otherwise keep those whose source edge or point is still there (so
+    //    seams on them stay) and replace the rest.
     let (point_ids, edge_ids): (Vec<PointId>, Vec<EdgeId>) = if copy.contour.len() == n {
         let starts = copy
             .contour
@@ -302,13 +378,32 @@ fn sync_panel(tx: &mut Transaction<'_>, copy_id: PanelId) -> Result<(), CommandE
             .collect::<Result<_, _>>()?;
         (starts, copy.contour.clone())
     } else {
-        let (old_notches, _) = derived_ids(p, copy_id, &copy.contour);
-        // The copy's edges are replaced: seams on them cannot follow.
+        let (kept_points, kept_edges) = kept_ids(tx, &copy, link.source, &source.contour);
+        let p = tx.project();
+        let gone = |e: &EdgeId| !kept_edges.contains(&Some(*e));
+        let old_notches: Vec<NotchId> = p
+            .notches()
+            .iter()
+            .filter(|(_, nt)| copy.contour.contains(&nt.edge) && gone(&nt.edge))
+            .map(|(id, _)| *id)
+            .collect();
+        // Seams on a replaced edge cannot follow.
         let old_seams: Vec<_> = p
             .seams()
             .iter()
-            .filter(|(_, s)| copy.contour.iter().any(|e| s.touches(*e)))
+            .filter(|(_, s)| {
+                copy.contour
+                    .iter()
+                    .filter(|e| gone(e))
+                    .any(|e| s.touches(*e))
+            })
             .map(|(id, _)| *id)
+            .collect();
+        let old_points: Vec<PointId> = copy
+            .contour
+            .iter()
+            .filter_map(|e| p.edge(*e).map(|e| e.start))
+            .filter(|pt| !kept_points.contains(&Some(*pt)))
             .collect();
         for id in old_notches {
             tx.remove_notch(id);
@@ -316,13 +411,20 @@ fn sync_panel(tx: &mut Transaction<'_>, copy_id: PanelId) -> Result<(), CommandE
         for id in old_seams {
             tx.remove_seam(id);
         }
-        for e in &copy.contour {
-            if let Some(edge) = tx.remove_edge(*e) {
-                tx.remove_point(edge.start);
-            }
+        for e in copy.contour.iter().filter(|e| gone(e)) {
+            tx.remove_edge(*e);
         }
-        let pts = (0..n).map(|_| tx.new_point_id()).collect();
-        let edges = (0..n).map(|_| tx.new_edge_id()).collect();
+        for pt in old_points {
+            tx.remove_point(pt);
+        }
+        let pts = kept_points
+            .into_iter()
+            .map(|k| k.unwrap_or_else(|| tx.new_point_id()))
+            .collect();
+        let edges = kept_edges
+            .into_iter()
+            .map(|k| k.unwrap_or_else(|| tx.new_edge_id()))
+            .collect();
         (pts, edges)
     };
 

@@ -117,14 +117,33 @@ pub(crate) fn editable_panel(tx: &Transaction<'_>, id: PanelId) -> Result<Panel,
 }
 
 /// Refuse to change the shape of a sewn edge (seams are whole edges).
+/// Also refused when the edge mirroring it on a linked mirror copy is
+/// sewn: the copy's edge changes with it.
 pub(crate) fn not_sewn(tx: &Transaction<'_>, edge: EdgeId) -> Result<(), CommandError> {
-    match tx.project().seam_of(edge) {
-        Some(seam) => Err(CommandError::Sewn {
-            edge: edge.into(),
-            seam: seam.into(),
-        }),
-        None => Ok(()),
+    let p = tx.project();
+    let owner = p.edge(edge).map(|e| e.panel);
+    let at = owner
+        .and_then(|id| p.panel(id))
+        .and_then(|panel| panel.contour.iter().position(|e| *e == edge));
+    // Copy edge i mirrors source edge n-1-i.
+    let twins: Vec<EdgeId> = p
+        .panels()
+        .values()
+        .filter(|c| c.mirror_of.as_ref().map(|l| l.source) == owner)
+        .filter_map(|c| {
+            let k = c.contour.len().checked_sub(1 + at?)?;
+            c.contour.get(k).copied()
+        })
+        .collect();
+    for e in std::iter::once(edge).chain(twins) {
+        if let Some(seam) = p.seam_of(e) {
+            return Err(CommandError::Sewn {
+                edge: e.into(),
+                seam: seam.into(),
+            });
+        }
     }
+    Ok(())
 }
 
 /// The panel owning `edge`, if editable.

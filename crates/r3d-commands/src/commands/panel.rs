@@ -455,29 +455,42 @@ pub struct PanelTranslate {
 }
 
 impl Described for PanelTranslate {
-    const SUMMARY: &'static str = "Move a whole panel on the board by a displacement in mm. Works on linked mirror copies too (only the copy moves).";
+    const SUMMARY: &'static str = "Move a whole panel on the board by a displacement in mm, with its buttons, pins and placement. Only that piece moves: a linked mirror copy moves without its source, and a source without its copies.";
 }
 
 impl CommandSpec for PanelTranslate {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
         finite("delta", &self.delta)?;
         let d = v(self.delta);
-        let panel = get_panel(tx.project(), self.panel)?;
-        // A linked copy is placed by its link's offset; the sync pass then
-        // moves its geometry.
+        let mut panel = get_panel(tx.project(), self.panel)?;
+        // A linked copy is placed by its link's offset (the sync pass
+        // redraws its outline); its buttons, pins and placement move as
+        // any piece's.
         if let Some(link) = &panel.mirror_of {
-            let mut moved = panel.clone();
-            moved.mirror_of = Some(MirrorLink {
+            panel.mirror_of = Some(MirrorLink {
                 offset: link.offset + d,
                 ..link.clone()
             });
-            if let Some(place) = &mut moved.placement {
-                place.centre_x_mm = place.centre_x_mm.map(|x| x + d.x);
-            }
-            tx.put_panel(self.panel, moved);
-            return Ok(CommandOutput::default());
+            tx.put_panel(self.panel, panel.clone());
         }
         super::transform::map_panel(tx, self.panel, panel, glam::DAffine2::from_translation(d))?;
+        // Only this piece moves: its copies' offsets take back the move
+        // the reflection would give them.
+        let copies: Vec<(PanelId, Panel)> = tx
+            .project()
+            .panels()
+            .iter()
+            .filter(|(_, c)| c.mirror_of.as_ref().is_some_and(|l| l.source == self.panel))
+            .map(|(id, c)| (*id, c.clone()))
+            .collect();
+        for (id, mut copy) in copies {
+            if let Some(link) = &mut copy.mirror_of
+                && let Some(m) = r3d_geom::Mirror::new(link.origin, link.dir)
+            {
+                link.offset -= m.apply_vector(d);
+                tx.put_panel(id, copy);
+            }
+        }
         Ok(CommandOutput::default())
     }
 

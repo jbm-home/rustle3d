@@ -7,8 +7,8 @@
 
 use std::collections::BTreeMap;
 
-use r3d_core::{PanelId, Project, Transaction};
-use r3d_geom::{Aabb, DVec2, Mirror};
+use r3d_core::{PanelId, Transaction};
+use r3d_geom::{Aabb, DVec2};
 use r3d_io::drawing::{cut_boxes, shelf_pack};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -86,10 +86,9 @@ impl CommandSpec for PatternArrange {
             .into_iter()
             .map(|(id, by)| (id, by + corner))
             .collect();
+        // Each piece moves alone (a source without its copies), with its
+        // buttons, pins and placement.
         for (id, by) in &moves {
-            // A linked copy follows its source's move, mirrored, when the
-            // copies are synced: only the rest is its own.
-            let by = *by - inherited(tx.project(), *id, &moves);
             if by.length() > STILL_MM {
                 PanelTranslate {
                     panel: *id,
@@ -100,16 +99,6 @@ impl CommandSpec for PatternArrange {
         }
         Ok(CommandOutput::default())
     }
-}
-
-/// The move a linked mirror copy gets from its source's, given every
-/// piece's move.
-fn inherited(p: &Project, id: PanelId, moves: &BTreeMap<PanelId, DVec2>) -> DVec2 {
-    let Some(link) = p.panel(id).and_then(|pn| pn.mirror_of.as_ref()) else {
-        return DVec2::ZERO;
-    };
-    let by = moves.get(&link.source).copied().unwrap_or(DVec2::ZERO);
-    Mirror::new(link.origin, link.dir).map_or(DVec2::ZERO, |m| m.apply(by) - m.apply(DVec2::ZERO))
 }
 
 fn union(boxes: impl Iterator<Item = Aabb>) -> Option<Aabb> {
