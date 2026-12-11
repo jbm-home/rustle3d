@@ -87,7 +87,7 @@ way, without the maintainer doing anything by hand at each release.
 
 ## What is left (the maintainer)
 
-- AppImageHub: one pull request to AppImage/appimage.github.io adding
+- AppImageHub (done, merged 2026-12-11): one pull request to AppImage/appimage.github.io adding
   `data/Rustle3D` with the line `https://github.com/jbm-home/rustle3d`,
   after the first release with an AppImage. Their bot launches it
   without network and takes a screenshot.
