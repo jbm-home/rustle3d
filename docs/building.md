@@ -223,7 +223,7 @@ The core is a Rust workspace (`crates/`); the desktop app is Flutter
 | `crates/r3d-cli`, `r3d-mcp` | The `r3d` command-line tool and the MCP server |
 | `crates/r3d-ffi`, `app/` | The bridge and the Flutter desktop app |
 
-- [`docs/user-guide.md`](user-guide.md): the user guide.
+- [`docs/user-guide.md`](user-guide.md): the user guide, and its French translation [`docs/user-guide.fr.md`](user-guide.fr.md).
 - [`docs/architecture.md`](architecture.md): crates, data flow, threading.
 - [`docs/physics.md`](physics.md) and [`docs/rendering.md`](rendering.md): cloth solver and photo renderer.
 - [`docs/commands.md`](commands.md): every command, for scripts and agents.
