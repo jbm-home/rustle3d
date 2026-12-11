@@ -5,15 +5,18 @@
   </picture>
 </p>
 
+<h1 align="center">Rustle3D: free, open-source 3D clothing design software</h1>
+
 <p align="center">
-  <strong>3D garment design and cloth simulation, written in Rust.</strong><br>
-  Draft sewing patterns in 2D, sew them, and drape them on an avatar with real-time cloth physics.
+  Draft sewing patterns in 2D, sew them, and drape them on an avatar with real-time cloth simulation.<br>
+  For Windows, macOS and Linux. Written in Rust.
 </p>
 
 <p align="center">
   <a href="https://github.com/jbm-home/rustle3d/releases/latest/download/Rustle3D-windows-x64-setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Download-Windows-0078D4?style=for-the-badge"></a>
   <a href="https://github.com/jbm-home/rustle3d/releases/latest/download/Rustle3D-macos-universal.dmg"><img alt="Download for macOS" src="https://img.shields.io/badge/Download-macOS-555555?style=for-the-badge"></a>
   <a href="https://github.com/jbm-home/rustle3d/releases/latest/download/Rustle3D-linux-x64.tar.gz"><img alt="Download for Linux" src="https://img.shields.io/badge/Download-Linux-E95420?style=for-the-badge"></a>
+  <a href="https://youtu.be/Lezg00HkFMI"><img alt="Watch the video" src="https://img.shields.io/badge/Watch-the%20video-FF0000?style=for-the-badge&logo=youtube&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -25,20 +28,64 @@
 ---
 
 <p align="center">
-  <img src="assets/screenshots/demo.gif" alt="Rustle3D in use: an AI agent connected over MCP drafts jeans and a shirt that drape on the avatar, the shirt gets a blue gingham print; the avatar walks; then the photo scene lights the outfit with a neon-lit place and refines the photo in the 3D view" width="900">
+  <a href="https://youtu.be/Lezg00HkFMI"><img src="https://img.youtube.com/vi/Lezg00HkFMI/maxresdefault.jpg" alt="Rustle3D video: design your own clothes in 3D, free and open source" width="900"></a>
+  <br><em>Watch the video: design your own clothes in 3D with Rustle3D</em>
 </p>
 
-Rustle3D is a free desktop app for making clothes: draft the pattern in
-2D, sew the pieces together, and watch the garment drape on a body in 3D,
-with a cloth simulation in real time. It covers the core workflow of
-professional 3D fashion tools with a simpler, more approachable
-interface, on macOS, Windows and Linux.
+Rustle3D is a free 3D fashion design app. You draw the sewing pattern
+in 2D, sew the pieces together, and watch the garment drape on a body
+in 3D, with a cloth simulation that runs in real time. Change a seam,
+a measurement or the fabric, and the garment on the avatar follows.
 
+It covers the core workflow of professional 3D fashion tools (pattern
+making, virtual sewing, draping, fitting, grading, tech packs and
+studio photos) with a simpler, more approachable interface. No account,
+no subscription: download it and start from a template.
+
+- [Who is it for](#who-is-it-for)
+- [Screenshots](#screenshots)
 - [Download](#download)
 - [Features](#features)
 - [Scripts and AI agents](#scripts-and-ai-agents)
+- [FAQ](#faq)
 - [Building from source and contributing](#building-from-source-and-contributing)
 - [License](#license)
+
+## Who is it for
+
+- **Fashion students and teachers**: learn pattern making and see right
+  away how a change in 2D shows on the body.
+- **Independent designers and small brands**: prototype a garment, check
+  the fit over a size range, and send a tech pack and markers to
+  production, with fewer physical samples.
+- **Home sewists and cosplayers**: try a pattern on your own measurements
+  before cutting the fabric, then print it at 1:1 or on tiled pages.
+- **3D artists and game developers**: make real garments for your
+  characters and export them to glTF or OBJ, with LODs, normal maps and
+  skinning.
+- **Developers and AI agents**: drive everything from scripts, the `r3d`
+  command line or an MCP server.
+
+<p align="center">
+  <img src="assets/screenshots/demo.gif" alt="Rustle3D in use: an AI agent connected over MCP drafts jeans and a shirt that drape on the avatar, the shirt gets a blue gingham print; the avatar walks; then the photo scene lights the outfit with a neon-lit place and refines the photo in the 3D view" width="900">
+</p>
+
+## Screenshots
+
+<p align="center">
+  <img src="assets/screenshots/screen2.png" alt="An asymmetric dress: its two pattern pieces with smocking in 2D, and a path-traced studio photo of the dress draped on the avatar" width="900">
+  <br><em>Pattern and studio photo of an asymmetric dress with smocking</em>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/screen3.png" alt="A jogging suit: the pattern pieces of the sweatshirt and the joggers in 2D, and the outfit draped on the avatar in the live 3D view, in jersey" width="900">
+  <br><em>A jogging suit in jersey, draped live in 3D</em>
+</p>
+
+<p align="center">
+  <img src="assets/screenshots/screen1.png" alt="The 2D pattern board with the pieces of a fitted bodice, sleeves and cuffs, with darts, seam directions and the piece inspector showing area, perimeter, seam allowance, grainline and fabric" width="900">
+  <br><em>The pattern board: darts, seams, seam allowance, grainline and fabric for each piece</em>
+</p>
 
 ## Download
 
@@ -92,6 +139,33 @@ The app can also let an agent work on the project open on screen: its
 **Agents** button walks you through it (off by default) and gives the
 settings to copy into your agent. Every command and its parameters:
 [`docs/commands.md`](docs/commands.md).
+
+## FAQ
+
+**Is Rustle3D really free, also for commercial work?**
+Yes. It is free to use for any purpose, and the patterns, garments and
+images you make are yours. See [License](#license).
+
+**Can I print my patterns?**
+Yes: export them to PDF at 1:1 or on tiled pages, to SVG, or to
+DXF-AAMA for cutting software and plotters. A projector mode also
+shows the pattern on the cutting table.
+
+**Can I use my existing patterns and measurements?**
+Rustle3D imports DXF, SVG and PDF patterns, and Seamly2D and Valentina
+patterns and measurement files.
+
+**Do I need a powerful computer?**
+No: any graphics card from the last ten years should do (Metal on
+macOS, Direct3D 12 on Windows, Vulkan on Linux).
+
+**Can I dress my own character or a 3D body scan?**
+Yes: import it as an avatar (OBJ, glTF, PLY or STL) and drape the
+garment on it.
+
+**Where do I learn to use it?**
+The [user guide](docs/user-guide.md) walks from the first template to
+the photo of the finished garment.
 
 ## Building from source and contributing
 
