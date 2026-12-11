@@ -393,6 +393,40 @@ used the app.
   - Done: a garment taken out of the drape and put back
     (`garment.set_draped`, spec 17).
 
+## Test report 2026-12-11 (open points: to take up next)
+
+An agent built a demo outfit over MCP in the app (a wrap top held by two
+buttons over a mid-calf pantacourt; the wrap fronts are a piece and its
+linked mirror copy).
+
+- **Bugs**:
+  - `pattern.arrange` breaks the drape: after it, the buttons open
+    (closure gap 334 mm), a trouser leg tears open, 261 crossings;
+    undone, the same project drapes clean (20 crossings). It should only
+    move the pieces on the board.
+  - `panel.translate` on a linked mirror copy leaves its buttons behind
+    (`at` sewn on it, `hole_at` cut in it stay at the old board
+    coordinates) and sets a wrong `placement.centre_x_mm` (-718 instead
+    of the piece's centre, 850): the drape opens the closures. Probably
+    the cause of the arrange bug above.
+  - `panel.translate` on a source also moves its linked mirror copy, the
+    other way (mirrored about the moved axis). Expected: only the source
+    moves on the board, or the pair moves together the same way.
+  - `edge.split` on a source rebuilds its linked mirror copy with new
+    point and edge IDs, and the copy's seams (side, shoulder, armhole)
+    are silently dropped. The copy's seams should follow, as its edges
+    do.
+- **Wanted** (maintainer, after the demo):
+  - Number the seams on the 2D view (each seam's two sides carry the
+    same number), shown or hidden by a button of the 2D view.
+  - In the right-hand panel, a garment's options can be collapsed and
+    each garment is set apart more clearly; its move up / move down
+    (layer) controls stay visible when it is collapsed.
+- **Tooling**: the `r3d.exe` in the Windows release build folder was
+  older than the app (its scripts knew neither `pattern.arrange` nor
+  `avatar.set_skin` nor `garment.set_relief`), so a headless prototype
+  drapes with another solver than the app.
+
 ## Open points of closed milestones
 
 - **T-shirt at rest on an Intel GPU (2026-12-09)**: on an Intel Iris Xe
