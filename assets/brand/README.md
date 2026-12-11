@@ -16,7 +16,8 @@ Same license as the code (GPL-3.0-or-later). The wordmark is set in Manrope Extr
 | `mark-small.svg` | Simplified for 32 px and down: no folds, three bold stitches, cloth slightly larger. The app's in-window logo and the site's header and favicon use it. |
 | `app-icon-macos.svg`, `app-icon-macos-small.svg` | The same two on Apple's icon grid (824 px tile on a 1024 px canvas, with a shadow). |
 | `logo.svg`, `logo-dark.svg` | Mark and wordmark side by side, for light and dark backgrounds. |
-| `social-preview.svg`, `.png` | GitHub social preview, 1280 × 640 (repository Settings > Social preview). |
+| `social-preview.svg`, `.png` | GitHub social preview, 1280 × 640 (repository Settings > Social preview): the logo, the tagline (Manrope in outlines) and an app screenshot. |
+| `social-preview-shot.png` | The screenshot the preview draws: the pattern and photo panels of `assets/screenshots/screen2.png`, at twice their size in the preview. |
 
 ## Colours
 

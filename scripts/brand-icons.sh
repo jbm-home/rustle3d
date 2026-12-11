@@ -37,7 +37,9 @@ magick "${ico[@]}" app/windows/runner/resources/app_icon.ico
 mkdir -p app/linux/runner/resources
 png "$B/mark.svg" 256 app/linux/runner/resources/app_icon.png
 
-# GitHub social preview (Settings > Social preview).
+# GitHub social preview (Settings > Social preview). The SVG draws the app
+# screenshot social-preview-shot.png, which must stay next to it: rsvg-convert
+# loads no image from outside the SVG's folder.
 rsvg-convert -w 1280 -h 640 "$B/social-preview.svg" -o "$B/social-preview.png"
 
 if [ $# -ge 1 ]; then
