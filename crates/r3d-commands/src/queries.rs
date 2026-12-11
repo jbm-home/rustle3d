@@ -657,7 +657,7 @@ impl QuerySpec for AvatarPresets {
 pub struct SeamList {}
 
 impl Described for SeamList {
-    const SUMMARY: &'static str = "Every seam: its two sides (an `edge`, or `edges` / a `line` with `from_mm` and `to_mm` for part of a path; with their panels, lengths in mm and direction), the length mismatch in mm beyond its ease, its ease, whether it is gathered and its gathering ratio (longer side / shorter side).";
+    const SUMMARY: &'static str = "Every seam: its two sides (an `edge`, or `edges` / a `line` with `from_mm` and `to_mm` for part of a path; with their panels, lengths in mm and direction), the length mismatch in mm beyond its ease, its ease, whether it is gathered and its gathering ratio (longer side / shorter side). Each side also gives its middle on the board (`mid`, mm) and the unit direction into its piece there (`inward`).";
 }
 
 impl QuerySpec for SeamList {
@@ -672,6 +672,19 @@ impl QuerySpec for SeamList {
                 "reversed": s.reversed,
                 "length_mm": r3(p.side_length(s).unwrap_or_default()),
             });
+            // Its middle on the board, and the way into its piece (where
+            // the app writes the seam's number).
+            if let Some(pts) = p.side_polyline(s).filter(|pts| pts.len() >= 2) {
+                let (mid, dir) =
+                    r3d_core::seam::point_along(&pts, r3d_core::seam::polyline_length(&pts) / 2.0);
+                let left = dir.perp();
+                let inward = match p.panel_outline(panel) {
+                    Some(o) if !r3d_geom::polygon::contains(&o, mid + left) => -left,
+                    _ => left,
+                };
+                out["mid"] = serde_json::json!([r3(mid.x), r3(mid.y)]);
+                out["inward"] = serde_json::json!([r3(inward.x), r3(inward.y)]);
+            }
             // A whole edge is named as before; other paths as stored.
             match s.whole_edge() {
                 Some(e) => out["edge"] = serde_json::json!(e),

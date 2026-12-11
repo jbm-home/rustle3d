@@ -1164,6 +1164,18 @@ class LFr extends L {
   String get arrangeBoardTip => 'Ranger les pièces';
 
   @override
+  String get showSeamNumbersTip => 'Afficher les numéros des coutures';
+
+  @override
+  String get hideSeamNumbersTip => 'Masquer les numéros des coutures';
+
+  @override
+  String get garmentFold => 'Replier';
+
+  @override
+  String get garmentUnfold => 'Déplier';
+
+  @override
   String get arrangeSquare => 'En carré';
 
   @override

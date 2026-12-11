@@ -1067,7 +1067,7 @@ Rename a panel.
 
 ### `panel.translate`
 
-Move a whole panel on the board by a displacement in mm. Works on linked mirror copies too (only the copy moves).
+Move a whole panel on the board by a displacement in mm, with its buttons, pins and placement. Only that piece moves: a linked mirror copy moves without its source, and a source without its copies.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -8560,7 +8560,7 @@ Check the imported body before draping: `ready` (no error), triangle and vertex 
 
 ### `seam.list`
 
-Every seam: its two sides (an `edge`, or `edges` / a `line` with `from_mm` and `to_mm` for part of a path; with their panels, lengths in mm and direction), the length mismatch in mm beyond its ease, its ease, whether it is gathered and its gathering ratio (longer side / shorter side).
+Every seam: its two sides (an `edge`, or `edges` / a `line` with `from_mm` and `to_mm` for part of a path; with their panels, lengths in mm and direction), the length mismatch in mm beyond its ease, its ease, whether it is gathered and its gathering ratio (longer side / shorter side). Each side also gives its middle on the board (`mid`, mm) and the unit direction into its piece there (`inward`).
 
 <details><summary>Parameters (JSON schema)</summary>
 

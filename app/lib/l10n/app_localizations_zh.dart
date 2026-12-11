@@ -1109,6 +1109,18 @@ class LZh extends L {
   String get arrangeBoardTip => '排列衣片';
 
   @override
+  String get showSeamNumbersTip => '显示缝线编号';
+
+  @override
+  String get hideSeamNumbersTip => '隐藏缝线编号';
+
+  @override
+  String get garmentFold => '收起';
+
+  @override
+  String get garmentUnfold => '展开';
+
+  @override
   String get arrangeSquare => '排成正方形';
 
   @override

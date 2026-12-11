@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: b9c6aed7b1173e9d
+source-sha256: 8aeba34a43e004cb
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -322,7 +322,9 @@ et **Ranger les pièces** les dispose côte à côte en rangées, sans
 chevauchement, au plus serré dans la forme choisie : un carré, la forme de
 la fenêtre ou celle d’une page A4, en portrait ou en paysage. Ranger ne fait
 que mettre de l’ordre sur le plan : le vêtement tombe de la même façon, et
-**Annuler** remet les pièces en place.
+**Annuler** remet les pièces en place. Le bouton **#** à côté écrit le
+numéro de chaque couture, dans sa couleur, près de ses deux côtés (le même
+numéro sur les deux), et les masque à nouveau.
 La barre d’outils est sur sa
 gauche, en quatre sections séparées par un trait : dessin, mesure, couture
 et fournitures. Un bouton avec un petit coin ouvre un menu d’outils
@@ -407,7 +409,9 @@ angle ou des pourcentages en largeur et en hauteur ; **Symétrique** y
 ajoute une copie symétrique qui suit la pièce, et **Supprimer** la
 supprime. Les lignes, épingles, boutons, trous et le droit-fil suivent la
 pièce, et chaque modification est une étape que vous pouvez annuler. Une
-copie symétrique liée pivote et se met à l’échelle avec sa source. Une
+copie symétrique liée pivote et se met à l’échelle avec sa source, mais se
+déplace seule : déplacer une pièce n’en déplace jamais une autre, et une
+copie déplacée emporte ses boutons et ses boutonnières. Une
 pièce dont les cotes ou les contraintes ne pourraient pas suivre (un bord
 horizontal tourné de 30°, une cote à formule lors d’une mise à l’échelle)
 le signale : retirez-les d’abord.
@@ -830,7 +834,9 @@ chemise. Ajoutez-en un depuis la bibliothèque de patrons (**Depuis la
 bibliothèque…**, en haut des vêtements) ou un vierge (**Ajouter un
 vêtement**) : il arrive comme un vêtement à part entière, porté par-dessus
 les autres. La liste va du corps vers l’extérieur ; les flèches portent un
-vêtement sous son voisin ou par-dessus. Pour déplacer une pièce vers un
+vêtement sous son voisin ou par-dessus. Cliquez l’en-tête d’un vêtement (son
+nom) pour replier sa carte, et à nouveau pour la déplier : les flèches
+restent sur l’en-tête. Pour déplacer une pièce vers un
 autre vêtement, choisissez celui-ci dans le menu **Vêtement** de la pièce.
 Supprimer un vêtement supprime aussi ses pièces (annuler les ramène).
 Pour voir les autres sans l’un d’eux, sortez-le du drapé (le bouton des

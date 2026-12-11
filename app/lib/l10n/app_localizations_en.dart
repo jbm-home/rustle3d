@@ -1157,6 +1157,18 @@ class LEn extends L {
   String get arrangeBoardTip => 'Arrange the pieces';
 
   @override
+  String get showSeamNumbersTip => 'Show the seams\' numbers';
+
+  @override
+  String get hideSeamNumbersTip => 'Hide the seams\' numbers';
+
+  @override
+  String get garmentFold => 'Fold';
+
+  @override
+  String get garmentUnfold => 'Unfold';
+
+  @override
   String get arrangeSquare => 'In a square';
 
   @override

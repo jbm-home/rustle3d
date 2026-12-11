@@ -393,37 +393,33 @@ used the app.
   - Done: a garment taken out of the drape and put back
     (`garment.set_draped`, spec 17).
 
-## Test report 2026-12-11 (open points: to take up next)
+## Test report 2026-12-11
 
 An agent built a demo outfit over MCP in the app (a wrap top held by two
 buttons over a mid-calf pantacourt; the wrap fronts are a piece and its
 linked mirror copy).
 
-- **Bugs**:
-  - `pattern.arrange` breaks the drape: after it, the buttons open
-    (closure gap 334 mm), a trouser leg tears open, 261 crossings;
-    undone, the same project drapes clean (20 crossings). It should only
-    move the pieces on the board.
-  - `panel.translate` on a linked mirror copy leaves its buttons behind
-    (`at` sewn on it, `hole_at` cut in it stay at the old board
-    coordinates) and sets a wrong `placement.centre_x_mm` (-718 instead
-    of the piece's centre, 850): the drape opens the closures. Probably
-    the cause of the arrange bug above.
-  - `panel.translate` on a source also moves its linked mirror copy, the
-    other way (mirrored about the moved axis). Expected: only the source
-    moves on the board, or the pair moves together the same way.
-  - `edge.split` on a source rebuilds its linked mirror copy with new
-    point and edge IDs, and the copy's seams (side, shoulder, armhole)
-    are silently dropped. The copy's seams should follow, as its edges
-    do.
-- **Wanted** (maintainer, after the demo):
-  - Number the seams on the 2D view (each seam's two sides carry the
-    same number), shown or hidden by a button of the 2D view.
-  - In the right-hand panel, a garment's options can be collapsed and
-    each garment is set apart more clearly; its move up / move down
-    (layer) controls stay visible when it is collapsed.
-- **Tooling**: the `r3d.exe` in the Windows release build folder was
-  older than the app (its scripts knew neither `pattern.arrange` nor
+- **Bugs** (fixed 2026-12-11):
+  - Done: `panel.translate` on a linked mirror copy now carries its
+    buttons and buttonholes, pins and placement abscissa; on a source it
+    moves the source alone (the copies' offsets take the reflected move
+    back). `pattern.arrange` moves each piece that way, so it no longer
+    opens buttoned fronts (the copy used to follow its source's move
+    without its buttons and placement). A new copy's placement abscissa
+    is the source's, reflected.
+  - Done: `edge.split` (and any topology change) on a source keeps the
+    copy's points, edges and seams that still mirror the same source
+    ones; splitting an edge whose mirror is sewn is refused, like a sewn
+    edge.
+- **Wanted** (done 2026-12-11, not yet seen on screen by the maintainer):
+  - Done: the seams' numbers on the 2D view (each seam's two sides carry
+    the same number, in the seam's colour), shown or hidden by the **#**
+    button at the board's bottom left.
+  - Done: in the right-hand panel, each garment is a card set apart with
+    a header band (name, layer, under / over arrows); clicking the header
+    folds the card, the arrows stay.
+- **Tooling** (open): the `r3d.exe` in the Windows release build folder
+  was older than the app (its scripts knew neither `pattern.arrange` nor
   `avatar.set_skin` nor `garment.set_relief`), so a headless prototype
   drapes with another solver than the app.
 

@@ -1161,6 +1161,18 @@ class LEs extends L {
   String get arrangeBoardTip => 'Ordenar las piezas';
 
   @override
+  String get showSeamNumbersTip => 'Mostrar los números de las costuras';
+
+  @override
+  String get hideSeamNumbersTip => 'Ocultar los números de las costuras';
+
+  @override
+  String get garmentFold => 'Plegar';
+
+  @override
+  String get garmentUnfold => 'Desplegar';
+
+  @override
   String get arrangeSquare => 'En un cuadrado';
 
   @override

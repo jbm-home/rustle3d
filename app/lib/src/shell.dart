@@ -85,6 +85,9 @@ class _ShellState extends State<Shell> {
   Map<String, dynamic>? _panel;
   List<dynamic> _pins = const [];
   List<dynamic> _seams = const [];
+
+  /// Each seam's number is written by its two sides on the board.
+  bool _seamNumbers = false;
   String? _edge;
 
   /// The Button tool's first click: the piece and the point (mm) where
@@ -2048,6 +2051,7 @@ class _ShellState extends State<Shell> {
       canvas.drawCircle(at, 7, line);
       point(at, 3);
     }
+    if (_seamNumbers) _paintSeamNumbers(canvas, toScreen, p);
     _labelRects
       ..clear()
       ..addAll(
@@ -2088,6 +2092,41 @@ class _ShellState extends State<Shell> {
       }
       for (final q in pts) {
         point(q, 5);
+      }
+    }
+  }
+
+  /// Each seam's number, in its colour, inside the piece by the middle
+  /// of each of its two sides.
+  void _paintSeamNumbers(
+    Canvas canvas,
+    Offset Function(Offset mm) toScreen,
+    Palette p,
+  ) {
+    for (final (i, seam) in _seams.indexed) {
+      final color = seamColors[i % seamColors.length];
+      final text = TextPainter(
+        text: TextSpan(
+          text: '${i + 1}',
+          style: ts(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      for (final side in [seam['a'], seam['b']]) {
+        if (side['mid'] == null || side['inward'] == null) continue;
+        final mid = _at(side['mid']);
+        final at = toScreen(mid);
+        final inward = toScreen(mid + _at(side['inward'])) - at;
+        if (inward.distance == 0) continue;
+        final centre = at + inward / inward.distance * 14;
+        final r = max(text.width, text.height) / 2 + 3;
+        canvas.drawCircle(centre, r + 1, Paint()..color = p.surface);
+        canvas.drawCircle(centre, r, Paint()..color = color);
+        text.paint(canvas, centre - Offset(text.width / 2, text.height / 2));
       }
     }
   }
@@ -3123,6 +3162,11 @@ class _ShellState extends State<Shell> {
                                             child: _BoardLayoutBar(
                                               onFit: () => _fitBoard.value++,
                                               onArrange: _arrangeBoard,
+                                              seamNumbers: _seamNumbers,
+                                              onSeamNumbers: () => setState(
+                                                () => _seamNumbers =
+                                                    !_seamNumbers,
+                                              ),
                                               aspect: box.maxHeight > 0
                                                   ? box.maxWidth / box.maxHeight
                                                   : 1,
@@ -5681,9 +5725,15 @@ class _BoardLayoutBar extends StatelessWidget {
     required this.onFit,
     required this.onArrange,
     required this.aspect,
+    required this.seamNumbers,
+    required this.onSeamNumbers,
   });
 
   final VoidCallback onFit;
+
+  /// The seams' numbers are shown; [onSeamNumbers] shows or hides them.
+  final bool seamNumbers;
+  final VoidCallback onSeamNumbers;
 
   /// Called with a `pattern.arrange` shape.
   final ValueChanged<Object> onArrange;
@@ -5725,6 +5775,19 @@ class _BoardLayoutBar extends StatelessWidget {
               ),
             ],
             icon: Icon(Icons.dashboard_rounded, size: 19, color: p.textMuted),
+          ),
+          Tooltip(
+            message: seamNumbers ? l.hideSeamNumbersTip : l.showSeamNumbersTip,
+            child: IconButton(
+              key: const ValueKey('seamNumbers'),
+              onPressed: onSeamNumbers,
+              isSelected: seamNumbers,
+              icon: Icon(
+                Icons.tag_rounded,
+                size: 19,
+                color: seamNumbers ? p.accent : p.textMuted,
+              ),
+            ),
           ),
         ],
       ),
@@ -6021,6 +6084,7 @@ class _GarmentList extends StatelessWidget {
         for (final (i, g) in garments.indexed) ...[
           const SizedBox(height: Space.m),
           _GarmentCard(
+            key: ValueKey('garmentCard:${g['id']}'),
             engine: engine,
             garment: g as Map<String, dynamic>,
             figures: indicators.where((f) => f['id'] == g['id']).firstOrNull,
@@ -6035,9 +6099,11 @@ class _GarmentList extends StatelessWidget {
 }
 
 /// One garment: its name and layer, moved under or over its neighbours,
-/// taken out of the drape or put back, deleted, and its fabric.
-class _GarmentCard extends StatelessWidget {
+/// taken out of the drape or put back, deleted, and its fabric. Its header
+/// folds the rest away; the name and the layer arrows stay.
+class _GarmentCard extends StatefulWidget {
   const _GarmentCard({
+    super.key,
     required this.engine,
     required this.garment,
     required this.figures,
@@ -6058,136 +6124,237 @@ class _GarmentCard extends StatelessWidget {
   final ValueChanged<Map<String, Object?>> run;
 
   @override
+  State<_GarmentCard> createState() => _GarmentCardState();
+}
+
+class _GarmentCardState extends State<_GarmentCard> {
+  /// Kept while the inspector shows a piece instead.
+  String get _storageKey => 'garmentOpen:${widget.garment['id']}';
+
+  late bool _open =
+      PageStorage.maybeOf(context)?.readState(context, identifier: _storageKey)
+          as bool? ??
+      true;
+
+  void _toggle() {
+    setState(() => _open = !_open);
+    PageStorage.maybeOf(context)
+        ?.writeState(context, _open, identifier: _storageKey);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
     final l = context.l;
+    final (engine, garment, figures, layer, count, run) = (
+      widget.engine,
+      widget.garment,
+      widget.figures,
+      widget.layer,
+      widget.count,
+      widget.run,
+    );
     final id = garment['id'] as String;
     final draped = garment['draped'] as bool? ?? true;
     void setLayer(int to) =>
         run({'type': 'garment.set_layer', 'garment': id, 'layer': to});
+    final radius = Radius.circular(Tokens.radius(context));
     return Container(
-      padding: const EdgeInsets.all(Space.m),
       decoration: BoxDecoration(
+        color: p.surface,
         border: Border.all(color: p.border),
-        borderRadius: BorderRadius.circular(Tokens.radius(context)),
+        borderRadius: BorderRadius.all(radius),
+        boxShadow: [
+          BoxShadow(
+            color: p.text.withValues(alpha: 0.06),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // The name and the layer on their own lines: beside the
-          // buttons, a narrow inspector left them a letter per line.
-          Text(
-            garment['name'] as String,
-            style: ts(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              color: p.text,
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (count > 1)
-            Text(
-              !draped
-                  ? l.garmentOutOfDrape
-                  : layer == 0
-                  ? l.garmentNextToBody
-                  : l.garmentOver,
-              style: ts(fontSize: 12, color: p.textMuted),
-            ),
-          Wrap(
-            children: [
-              _IconAction(
-                key: ValueKey('saveToLibrary:$id'),
-                icon: Icons.bookmark_add_outlined,
-                tip: l.librarySave,
-                onTap: () async {
-                  final said = await saveToLibrary(context, engine, garment);
-                  if (said == null || !context.mounted) return;
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      SnackBar(
-                        content: Text(said),
-                        behavior: SnackBarBehavior.floating,
+          // The header: a band of its own, folding the card.
+          Material(
+            color: p.surfaceMuted,
+            borderRadius: _open
+                ? BorderRadius.vertical(top: radius)
+                : BorderRadius.all(radius),
+            child: InkWell(
+              key: ValueKey('garmentFold:$id'),
+              onTap: _toggle,
+              borderRadius: _open
+                  ? BorderRadius.vertical(top: radius)
+                  : BorderRadius.all(radius),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.xs,
+                  Space.xs,
+                  Space.xs,
+                  Space.xs,
+                ),
+                child: Row(
+                  children: [
+                    Tooltip(
+                      message: _open ? l.garmentFold : l.garmentUnfold,
+                      child: Icon(
+                        _open
+                            ? Icons.expand_more_rounded
+                            : Icons.chevron_right_rounded,
+                        size: 20,
+                        color: p.textMuted,
                       ),
-                    );
-                },
-              ),
-              if (count > 1) ...[
-                _IconAction(
-                  icon: Icons.arrow_upward_rounded,
-                  tip: l.garmentMoveIn,
-                  onTap: layer > 0 ? () => setLayer(layer - 1) : null,
+                    ),
+                    const SizedBox(width: Space.xs),
+                    // The name and the layer on their own lines.
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            garment['name'] as String,
+                            style: ts(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: p.text,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if (count > 1)
+                            Text(
+                              !draped
+                                  ? l.garmentOutOfDrape
+                                  : layer == 0
+                                  ? l.garmentNextToBody
+                                  : l.garmentOver,
+                              style: ts(fontSize: 12, color: p.textMuted),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                    ),
+                    if (count > 1) ...[
+                      _IconAction(
+                        icon: Icons.arrow_upward_rounded,
+                        tip: l.garmentMoveIn,
+                        onTap: layer > 0 ? () => setLayer(layer - 1) : null,
+                      ),
+                      _IconAction(
+                        icon: Icons.arrow_downward_rounded,
+                        tip: l.garmentMoveOut,
+                        onTap: layer < count - 1
+                            ? () => setLayer(layer + 1)
+                            : null,
+                      ),
+                    ],
+                  ],
                 ),
-                _IconAction(
-                  icon: Icons.arrow_downward_rounded,
-                  tip: l.garmentMoveOut,
-                  onTap: layer < count - 1 ? () => setLayer(layer + 1) : null,
-                ),
-                _IconAction(
-                  icon: draped
-                      ? Icons.layers_clear_outlined
-                      : Icons.layers_outlined,
-                  tip: draped ? l.garmentTakeOut : l.garmentPutBack,
-                  onTap: () => run({
-                    'type': 'garment.set_draped',
-                    'garment': id,
-                    'draped': !draped,
-                  }),
-                ),
-                _IconAction(
-                  icon: Icons.delete_outline_rounded,
-                  tip: l.garmentRemove,
-                  onTap: () => run({
-                    'type': 'garment.remove',
-                    'garment': id,
-                    'confirm': true,
-                  }),
-                ),
-              ],
-            ],
-          ),
-          if (garment['source'] case final String file) ...[
-            const SizedBox(height: Space.xs),
-            Text(
-              l.garmentSource(file.split('/').last),
-              style: ts(fontSize: 12, color: p.textMuted),
-            ),
-            const SizedBox(height: Space.xs),
-            Tooltip(
-              message: l.garmentRedraftTip,
-              child: OutlinedButton.icon(
-                onPressed: () =>
-                    run({'type': 'garment.redraft', 'garment': id}),
-                icon: const Icon(Icons.autorenew_rounded, size: 18),
-                label: Text(l.garmentRedraft),
               ),
             ),
-          ],
-          const SizedBox(height: Space.s),
-          _FabricPicker(
-            current: garment['fabric'] as String? ?? 'cotton',
-            onPick: (fabric) => run({
-              'type': 'garment.set_fabric',
-              'garment': id,
-              'fabric': fabric,
-            }),
           ),
-          _MeasuredFabric(garment: garment, run: run),
-          const SizedBox(height: Space.s),
-          _PrintPicker(engine: engine, garment: garment, run: run),
-          const SizedBox(height: Space.m),
-          _ReliefPicker(engine: engine, garment: garment, run: run),
-          if (figures case final f?) ...[
-            const SizedBox(height: Space.m),
-            _FabricDetails(garment: id, figures: f, run: run),
-          ],
-          const SizedBox(height: Space.m),
-          _GarmentNotes(
-            garment: id,
-            notes: garment['notes'] as String? ?? '',
-            run: run,
-          ),
+          if (_open)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.m,
+                Space.xs,
+                Space.m,
+                Space.m,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    children: [
+                      _IconAction(
+                        key: ValueKey('saveToLibrary:$id'),
+                        icon: Icons.bookmark_add_outlined,
+                        tip: l.librarySave,
+                        onTap: () async {
+                          final said = await saveToLibrary(
+                            context,
+                            engine,
+                            garment,
+                          );
+                          if (said == null || !context.mounted) return;
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(said),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
+                        },
+                      ),
+                      if (count > 1) ...[
+                        _IconAction(
+                          icon: draped
+                              ? Icons.layers_clear_outlined
+                              : Icons.layers_outlined,
+                          tip: draped ? l.garmentTakeOut : l.garmentPutBack,
+                          onTap: () => run({
+                            'type': 'garment.set_draped',
+                            'garment': id,
+                            'draped': !draped,
+                          }),
+                        ),
+                        _IconAction(
+                          icon: Icons.delete_outline_rounded,
+                          tip: l.garmentRemove,
+                          onTap: () => run({
+                            'type': 'garment.remove',
+                            'garment': id,
+                            'confirm': true,
+                          }),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (garment['source'] case final String file) ...[
+                    const SizedBox(height: Space.xs),
+                    Text(
+                      l.garmentSource(file.split('/').last),
+                      style: ts(fontSize: 12, color: p.textMuted),
+                    ),
+                    const SizedBox(height: Space.xs),
+                    Tooltip(
+                      message: l.garmentRedraftTip,
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            run({'type': 'garment.redraft', 'garment': id}),
+                        icon: const Icon(Icons.autorenew_rounded, size: 18),
+                        label: Text(l.garmentRedraft),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: Space.s),
+                  _FabricPicker(
+                    current: garment['fabric'] as String? ?? 'cotton',
+                    onPick: (fabric) => run({
+                      'type': 'garment.set_fabric',
+                      'garment': id,
+                      'fabric': fabric,
+                    }),
+                  ),
+                  _MeasuredFabric(garment: garment, run: run),
+                  const SizedBox(height: Space.s),
+                  _PrintPicker(engine: engine, garment: garment, run: run),
+                  const SizedBox(height: Space.m),
+                  _ReliefPicker(engine: engine, garment: garment, run: run),
+                  if (figures case final f?) ...[
+                    const SizedBox(height: Space.m),
+                    _FabricDetails(garment: id, figures: f, run: run),
+                  ],
+                  const SizedBox(height: Space.m),
+                  _GarmentNotes(
+                    garment: id,
+                    notes: garment['notes'] as String? ?? '',
+                    run: run,
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

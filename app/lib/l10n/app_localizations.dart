@@ -2113,6 +2113,30 @@ abstract class L {
   /// **'Arrange the pieces'**
   String get arrangeBoardTip;
 
+  /// No description provided for @showSeamNumbersTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the seams\' numbers'**
+  String get showSeamNumbersTip;
+
+  /// No description provided for @hideSeamNumbersTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide the seams\' numbers'**
+  String get hideSeamNumbersTip;
+
+  /// No description provided for @garmentFold.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold'**
+  String get garmentFold;
+
+  /// No description provided for @garmentUnfold.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfold'**
+  String get garmentUnfold;
+
   /// No description provided for @arrangeSquare.
   ///
   /// In en, this message translates to:

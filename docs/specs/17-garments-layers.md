@@ -57,6 +57,11 @@ or tucked in.
 - With nothing selected, the inspector lists the garments from the body
   out, each with its fabric swatches, arrows to wear it under or over its
   neighbour, and a delete button; "Add a garment" below.
+- Each garment is a card set apart (its own border and shadow) with a
+  header band: its name and layer, and the under / over arrows. Clicking
+  the header folds the rest of the card away (and back); the arrows stay
+  on the header. Folded or not is kept while a piece is selected
+  (maintainer, 2026-12-11).
 - A piece's inspector has a Garment menu when the project has several.
 
 ## Acceptance criteria

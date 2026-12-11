@@ -10,6 +10,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/engine.dart';
 
+/// The seams' colours on the board, in seam order (as `SEAM_COLORS` in
+/// r3d-render's theme, which draws them).
+const seamColors = [
+  Color(0xFFE0567A),
+  Color(0xFF2F9E8F),
+  Color(0xFFE58A2B),
+  Color(0xFF6C63E0),
+  Color(0xFF3E8FD8),
+  Color(0xFFB65BC7),
+];
+
 class Palette {
   const Palette({
     required this.background,

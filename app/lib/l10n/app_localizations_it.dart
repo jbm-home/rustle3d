@@ -1162,6 +1162,18 @@ class LIt extends L {
   String get arrangeBoardTip => 'Disponi i pezzi';
 
   @override
+  String get showSeamNumbersTip => 'Mostra i numeri delle cuciture';
+
+  @override
+  String get hideSeamNumbersTip => 'Nascondi i numeri delle cuciture';
+
+  @override
+  String get garmentFold => 'Comprimi';
+
+  @override
+  String get garmentUnfold => 'Espandi';
+
+  @override
   String get arrangeSquare => 'In un quadrato';
 
   @override

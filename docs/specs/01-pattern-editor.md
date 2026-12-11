@@ -48,7 +48,11 @@ that they can later be sewn and draped.
   dimensions; a change they cannot follow (30° with a horizontal edge,
   stretching one way with a length or an angle, any scaling of a
   dimension with a formula) is refused. A linked mirror copy is turned
-  and scaled through its source. In the app (Select): dragging a piece
+  and scaled through its source. Moving moves that piece alone
+  (2026-12-11): a linked copy carries its buttons, buttonholes, pins and
+  placement abscissa with it, and a source moved leaves its copies where
+  they are (their link's offset takes the reflected move back);
+  `pattern.arrange` moves each piece this way. In the app (Select): dragging a piece
   away from its corners and edges moves it (the board pans from an
   empty spot); a selected piece has a frame whose corners scale it from
   the opposite corner and whose round handle turns it about its middle
@@ -66,11 +70,21 @@ that they can later be sewn and draped.
   the smallest rectangle of the shape wins. The layout's top-left
   corner stays where the pieces' was. Only the board changes: a piece's
   place on it does not change the drape.
+- **Seam numbers** (2026-12-11): a toggle button beside these two writes
+  each seam's number (its rank in `seam.list`, from 1) in a disc of the
+  seam's board colour, inside the piece by the middle of each of its two
+  sides, so both sides carry the same number. Hidden by default; a view
+  setting, not saved. `seam.list` gives each side's middle (`mid`) and
+  the direction into its piece there (`inward`).
 - **Symmetry**: a linked mirror copy of a panel (`panel.mirror`) follows
   every change of its source, including notches, internal lines, grainline
   and seam allowance. It cannot be edited directly, but it can be moved
   (`panel.translate`) or made independent (`panel.unlink`). Deleting the
-  source unlinks its copies. *Later*: "cut on fold" (one panel symmetric
+  source unlinks its copies. When the source's outline changes topology
+  (a split, a point removed), the copy keeps the points and edges that
+  still mirror the same source ones, and the seams on them; an edge whose
+  mirror on a copy is sewn cannot be split, like a sewn edge. A new
+  copy's placement abscissa is the source's, reflected. *Later*: "cut on fold" (one panel symmetric
   about an edge).
 - **Points**: insert a point on an edge at a distance along it
   (`edge.split`, shape kept), or remove a point and join its edges
