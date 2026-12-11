@@ -77,7 +77,8 @@ interactive tier:
   the eyes a sharp one (specular 1, roughness 0.15); hair cards (spec
   52) discard the texels whose alpha is under 0.5 and light their back
   as their front (`params.w`), with a gloss (specular 0.3, roughness
-  0.45);
+  0.45); underwear (spec 58) is painted into the skin image
+  (`r3d_avatar::underwear`) and lit as the skin;
 - widens that lobe where the averaged normal is short, by Toksvig's
   factor (Toksvig, "Mipmapping Normal Maps", JGT 2005): with the
   Blinn-Phong exponent `s = 2/α² − 2` matching the GGX α, `f = |n̄| /

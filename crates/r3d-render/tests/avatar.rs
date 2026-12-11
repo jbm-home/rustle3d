@@ -34,6 +34,7 @@ fn the_built_in_body_wears_its_skin_and_has_eyes() {
             skin: Skin::Brown,
             hair: Hair::default(),
             masculine: false,
+            underwear: Default::default(),
         },
     );
     // No hair: the eyebrows and eyelashes only.
@@ -85,6 +86,7 @@ fn another_body_is_its_tone_plain() {
                 colour: r3d_core::HairColour::Black,
             },
             masculine: true,
+            underwear: Default::default(),
         },
     );
     assert_eq!(out.len(), 1);

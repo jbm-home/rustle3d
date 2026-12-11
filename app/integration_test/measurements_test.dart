@@ -110,6 +110,23 @@ void main() {
     final hair = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
     expect(hair['hair'], {'style': 'bob1', 'colour': 'blonde'});
 
+    // And the underwear: a bottom from its list, a colour, then hidden.
+    final bottom = find.byKey(const Key('underwear_bottom'));
+    await tester.ensureVisible(bottom);
+    await frames();
+    await tester.tap(bottom);
+    await frames();
+    await tester.tap(find.byKey(const Key('underwear_bottom_boxers')).last);
+    await frames();
+    await tester.tap(find.byKey(const Key('underwearColour_navy')));
+    await frames();
+    await tester.tap(find.byKey(const Key('underwearShown')));
+    await frames();
+    final worn = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
+    expect(worn['underwear']['bottom'], 'boxers');
+    expect(worn['underwear']['colour'], 'navy');
+    expect(worn['underwear']['shown'], false);
+
     // A cup chosen types the underbust under the bust when applied, and
     // Apply closes the panel.
     final cup = find.byWidgetPredicate(

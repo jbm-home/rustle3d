@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 
 use r3d_core::{
-    Avatar, AvatarMesh, Body, BodyPoint, HairColour, Hairstyle, Measure, Skin, Transaction, UpAxis,
+    Avatar, AvatarMesh, Body, BodyPoint, HairColour, Hairstyle, Measure, Skin, Transaction,
+    Underwear, UnderwearBottom, UnderwearColour, UnderwearTop, UpAxis,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -71,6 +72,7 @@ impl CommandSpec for AvatarSet {
         let measures = current.map(|a| a.measures.clone()).unwrap_or_default();
         let skin = current.map(|a| a.skin).unwrap_or_default();
         let hair = current.map(|a| a.hair).unwrap_or_default();
+        let underwear = current.map(|a| a.underwear).unwrap_or_default();
         tx.set_avatar(Some(Avatar {
             body: self.body,
             preset: self.preset.as_deref().map(str::trim).map(str::to_owned),
@@ -78,6 +80,7 @@ impl CommandSpec for AvatarSet {
             measures,
             skin,
             hair,
+            underwear,
         }));
         Ok(CommandOutput::default())
     }
@@ -200,6 +203,53 @@ impl CommandSpec for AvatarSetHair {
     }
 }
 
+/// Set the avatar's underwear (spec 58).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AvatarSetUnderwear {
+    /// `auto` (a bra for a woman or a girl of 11 or more), `none` or
+    /// `bra`; left out, it stays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub top: Option<UnderwearTop>,
+    /// `auto` (boxers for a man, briefs otherwise), `none`, `briefs` or
+    /// `boxers`; left out, it stays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bottom: Option<UnderwearBottom>,
+    /// `charcoal`, `black`, `white`, `beige`, `navy` or `rose`; left
+    /// out, it stays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<UnderwearColour>,
+    /// False hides it, the choice kept; left out, it stays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shown: Option<bool>,
+}
+
+impl Described for AvatarSetUnderwear {
+    const SUMMARY: &'static str = "Set the avatar's underwear: a `top` (`auto`, `none`, `bra`), a `bottom` (`auto`, `none`, `briefs`, `boxers`), a `colour` (`charcoal`, `black`, `white`, `beige`, `navy`, `rose`) and whether it is `shown`; what is left out stays. `auto` follows the body: a bra and briefs for a woman or a girl of 11 or more, boxers for a man, briefs for a younger child. Painted on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; it changes nothing in the drape.";
+}
+
+impl CommandSpec for AvatarSetUnderwear {
+    fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
+        let avatar = tx
+            .project()
+            .avatar()
+            .cloned()
+            .ok_or_else(|| CommandError::invalid("underwear", Invalid::NoBody))?;
+        let was = avatar.underwear;
+        let underwear = Underwear {
+            top: self.top.unwrap_or(was.top),
+            bottom: self.bottom.unwrap_or(was.bottom),
+            colour: self.colour.unwrap_or(was.colour),
+            shown: self.shown.unwrap_or(was.shown),
+        };
+        tx.set_avatar(Some(Avatar {
+            underwear,
+            ..avatar
+        }));
+        Ok(CommandOutput::default())
+    }
+}
+
 /// Remove the avatar.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -248,6 +298,7 @@ fn use_mesh(tx: &mut Transaction<'_>, mut mesh: AvatarMesh) -> Result<(), Comman
     let measures = current.map(|a| a.measures.clone()).unwrap_or_default();
     let skin = current.map(|a| a.skin).unwrap_or_default();
     let hair = current.map(|a| a.hair).unwrap_or_default();
+    let underwear = current.map(|a| a.underwear).unwrap_or_default();
     tx.set_avatar(Some(Avatar {
         body,
         preset: None,
@@ -255,6 +306,7 @@ fn use_mesh(tx: &mut Transaction<'_>, mut mesh: AvatarMesh) -> Result<(), Comman
         measures,
         skin,
         hair,
+        underwear,
     }));
     Ok(())
 }

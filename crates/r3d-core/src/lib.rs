@@ -32,6 +32,7 @@ pub mod remap;
 pub mod seam;
 pub mod skin;
 pub mod trim;
+pub mod underwear;
 
 pub use body::{Measure, MeasureGroup, MeasureValue, Measures};
 pub use detail::{
@@ -63,3 +64,4 @@ pub use relief::{Relief, ReliefImages, ReliefSource, Weave};
 pub use remap::Remap;
 pub use skin::Skin;
 pub use trim::{Button, Buttonhole, Zipper};
+pub use underwear::{Underwear, UnderwearBottom, UnderwearColour, UnderwearTop};

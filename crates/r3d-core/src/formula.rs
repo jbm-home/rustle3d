@@ -590,6 +590,7 @@ mod tests {
             measures: crate::Measures::from([(Measure::Neck, 36.5)]),
             skin: crate::Skin::Mannequin,
             hair: crate::Hair::default(),
+            underwear: crate::Underwear::default(),
         }
     }
 

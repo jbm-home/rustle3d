@@ -337,6 +337,115 @@ Set the avatar's hair: a `style` (`none`, `afro`, `bob1`, `bob2`, `braid`, `long
 
 </details>
 
+### `avatar.set_underwear`
+
+Set the avatar's underwear: a `top` (`auto`, `none`, `bra`), a `bottom` (`auto`, `none`, `briefs`, `boxers`), a `colour` (`charcoal`, `black`, `white`, `beige`, `navy`, `rose`) and whether it is `shown`; what is left out stays. `auto` follows the body: a bra and briefs for a woman or a girl of 11 or more, boxers for a man, briefs for a younger child. Painted on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; it changes nothing in the drape.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "UnderwearBottom": {
+      "description": "The bottom worn.",
+      "oneOf": [
+        {
+          "enum": [
+            "none",
+            "briefs",
+            "boxers"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "auto",
+          "description": "As the body goes: boxers for a man, briefs otherwise.",
+          "type": "string"
+        }
+      ]
+    },
+    "UnderwearColour": {
+      "description": "The underwear's colour.",
+      "enum": [
+        "charcoal",
+        "black",
+        "white",
+        "beige",
+        "navy",
+        "rose"
+      ],
+      "type": "string"
+    },
+    "UnderwearTop": {
+      "description": "The top worn.",
+      "oneOf": [
+        {
+          "enum": [
+            "none",
+            "bra"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "auto",
+          "description": "As the body goes: a bra for a woman or a girl of 11 or more.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Set the avatar's underwear (spec 58).",
+  "properties": {
+    "bottom": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UnderwearBottom"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`auto` (boxers for a man, briefs otherwise), `none`, `briefs` or\n`boxers`; left out, it stays."
+    },
+    "colour": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UnderwearColour"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`charcoal`, `black`, `white`, `beige`, `navy` or `rose`; left\nout, it stays."
+    },
+    "shown": {
+      "description": "False hides it, the choice kept; left out, it stays.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "top": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/UnderwearTop"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`auto` (a bra for a woman or a girl of 11 or more), `none` or\n`bra`; left out, it stays."
+    }
+  },
+  "title": "AvatarSetUnderwear",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `avatar.remove`
 
 Remove the avatar from the project.
@@ -8200,7 +8309,7 @@ Read-only. Lengths in mm, areas in mm², rounded to 0.001.
 
 ### `project.summary`
 
-Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), entity counts and a summary of every panel.
+Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear`, as avatar.set_underwear sets it; null without one; avatar.get tells more), entity counts and a summary of every panel.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -8389,7 +8498,7 @@ Length (mm) along a panel contour from one point to another, walking in contour 
 
 ### `avatar.get`
 
-The avatar's requested measurements, its preset, its `skin` (avatar.set_skin) and `hair` (avatar.set_hair), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.
+The avatar's requested measurements, its preset, its `skin` (avatar.set_skin), `hair` (avatar.set_hair) and `underwear` (avatar.set_underwear: its settings, and the `top_worn` and `bottom_worn` `auto` gives on this body, null for none), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.
 
 <details><summary>Parameters (JSON schema)</summary>
 

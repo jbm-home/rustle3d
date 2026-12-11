@@ -637,6 +637,54 @@ class LEs extends L {
   String get hairGrey => 'Gris';
 
   @override
+  String get bodyUnderwear => 'Ropa interior';
+
+  @override
+  String get underwearTop => 'Arriba';
+
+  @override
+  String get underwearBottom => 'Abajo';
+
+  @override
+  String get underwearAuto => 'Según el cuerpo';
+
+  @override
+  String get underwearNone => 'Ninguno';
+
+  @override
+  String get underwearBra => 'Sujetador';
+
+  @override
+  String get underwearBriefs => 'Braga';
+
+  @override
+  String get underwearBoxers => 'Bóxer';
+
+  @override
+  String get underwearCharcoal => 'Antracita';
+
+  @override
+  String get underwearBlack => 'Negro';
+
+  @override
+  String get underwearWhite => 'Blanco';
+
+  @override
+  String get underwearBeige => 'Beige';
+
+  @override
+  String get underwearNavy => 'Marino';
+
+  @override
+  String get underwearRose => 'Rosa';
+
+  @override
+  String get underwearShow => 'Mostrar la ropa interior';
+
+  @override
+  String get underwearHide => 'Ocultar la ropa interior';
+
+  @override
   String get bodyCup => 'Copa';
 
   @override
@@ -2026,6 +2074,7 @@ class LEs extends L {
       'avatar_set': 'Cambiar cuerpo',
       'avatar_set_skin': 'Cambiar la piel',
       'avatar_set_hair': 'Cambiar el pelo',
+      'avatar_set_underwear': 'Cambiar la ropa interior',
       'avatar_remove': 'Quitar cuerpo',
       'panel_create_rect': 'Añadir rectángulo',
       'panel_create_polygon': 'Añadir polígono',

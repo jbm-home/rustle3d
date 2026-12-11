@@ -269,6 +269,7 @@ pub(crate) fn avatar_of(p: &Project) -> Avatar {
         measures: Default::default(),
         skin: Default::default(),
         hair: Default::default(),
+        underwear: Default::default(),
     })
 }
 
@@ -1449,6 +1450,7 @@ fn size_avatar(p: &Project, i: usize) -> Option<Avatar> {
         mesh: None,
         skin: avatar.skin,
         hair: avatar.hair,
+        underwear: avatar.underwear,
     })
 }
 

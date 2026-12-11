@@ -109,6 +109,39 @@ String _hairColourName(L l, String colour) => switch (colour) {
   _ => l.hairDarkBrown,
 };
 
+/// The underwear's tops and bottoms, as `avatar.set_underwear` names
+/// them.
+const _underwearTops = ['auto', 'none', 'bra'];
+const _underwearBottoms = ['auto', 'none', 'briefs', 'boxers'];
+
+String _underwearName(L l, String piece) => switch (piece) {
+  'none' => l.underwearNone,
+  'bra' => l.underwearBra,
+  'briefs' => l.underwearBriefs,
+  'boxers' => l.underwearBoxers,
+  _ => l.underwearAuto,
+};
+
+/// The underwear's colours, as `avatar.set_underwear` names them, with
+/// their colour (`r3d_core::UnderwearColour::rgb`).
+const _underwearColours = {
+  'charcoal': Color(0xFF3A3D42),
+  'black': Color(0xFF1C1C1E),
+  'white': Color(0xFFEDEBE6),
+  'beige': Color(0xFFCDB49A),
+  'navy': Color(0xFF22304A),
+  'rose': Color(0xFFC98C93),
+};
+
+String _underwearColourName(L l, String colour) => switch (colour) {
+  'black' => l.underwearBlack,
+  'white' => l.underwearWhite,
+  'beige' => l.underwearBeige,
+  'navy' => l.underwearNavy,
+  'rose' => l.underwearRose,
+  _ => l.underwearCharcoal,
+};
+
 /// The cup nearest the bust's excess over the underbust `cm`.
 String _cupOf(double cm) => _cups.entries
     .reduce((a, b) => (a.value - cm).abs() <= (b.value - cm).abs() ? a : b)
@@ -182,6 +215,9 @@ class _BodyPanelState extends State<_BodyPanel> {
   /// Its hair (`avatar.get`'s `hair`): style and colour.
   String _hairStyle = 'none';
   String _hairColour = 'dark_brown';
+
+  /// Its underwear (`avatar.get`'s `underwear`).
+  Map<String, dynamic> _underwear = const {};
   String? _error;
   bool _naming = false;
   final _name = TextEditingController();
@@ -226,6 +262,7 @@ class _BodyPanelState extends State<_BodyPanel> {
     final hair = got['hair'] as Map<String, dynamic>?;
     _hairStyle = hair?['style'] as String? ?? 'none';
     _hairColour = hair?['colour'] as String? ?? 'dark_brown';
+    _underwear = (got['underwear'] as Map<String, dynamic>?) ?? const {};
     _measures = ((got['measures'] as List?) ?? const [])
         .cast<Map<String, dynamic>>();
   }
@@ -581,6 +618,119 @@ class _BodyPanelState extends State<_BodyPanel> {
     );
   }
 
+  /// Shows the body with this underwear at once: what is given changes,
+  /// the rest stays.
+  void _setUnderwear(Map<String, Object> change) {
+    try {
+      widget.engine.run(
+        stepJson: jsonEncode({'type': 'avatar.set_underwear', ...change}),
+      );
+      final got = jsonDecode(
+        widget.engine.run(stepJson: '{"type":"avatar.get"}'),
+      );
+      setState(() {
+        _error = null;
+        if (got is Map<String, dynamic>) {
+          _underwear = (got['underwear'] as Map<String, dynamic>?) ?? const {};
+        }
+      });
+      widget.onChanged();
+    } on ApiError catch (e) {
+      setState(() => _error = context.error(e));
+    }
+  }
+
+  /// The underwear (painted on a skin, not on the dress form): shown or
+  /// not, its top and bottom, one round swatch per colour.
+  Widget _underwearRows(L l) {
+    final p = Tokens.of(context);
+    final shown = _underwear['shown'] as bool? ?? true;
+    final colour = _underwear['colour'] as String? ?? 'charcoal';
+    Widget pieces(String field, String label, List<String> choices) => SizedBox(
+      width: 140,
+      child: DropdownButtonFormField<String>(
+        key: Key('underwear_$field'),
+        initialValue: _underwear[field] as String? ?? 'auto',
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          isDense: true,
+        ),
+        items: [
+          for (final c in choices)
+            DropdownMenuItem(
+              value: c,
+              key: Key('underwear_${field}_$c'),
+              child: Text(_underwearName(l, c)),
+            ),
+        ],
+        onChanged: shown
+            ? (c) => c == null ? null : _setUnderwear({field: c})
+            : null,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(l.bodyUnderwear, style: ts(fontSize: 13.5)),
+            const SizedBox(width: Space.s),
+            Switch(
+              key: const Key('underwearShown'),
+              value: shown,
+              onChanged: (v) => _setUnderwear({'shown': v}),
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.s),
+        Wrap(
+          spacing: Space.m,
+          runSpacing: Space.s,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            pieces('top', l.underwearTop, _underwearTops),
+            pieces('bottom', l.underwearBottom, _underwearBottoms),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final e in _underwearColours.entries)
+                  Tooltip(
+                    message: _underwearColourName(l, e.key),
+                    child: InkWell(
+                      key: Key('underwearColour_${e.key}'),
+                      customBorder: const CircleBorder(),
+                      onTap: shown
+                          ? () => _setUnderwear({'colour': e.key})
+                          : null,
+                      child: Opacity(
+                        opacity: shown ? 1 : 0.4,
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          margin: const EdgeInsets.only(right: Space.s),
+                          decoration: BoxDecoration(
+                            color: e.value,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: e.key == colour
+                                  ? p.accent
+                                  : p.textMuted.withValues(alpha: 0.3),
+                              width: e.key == colour ? 2.5 : 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   /// The skin, one round swatch per look.
   Widget _skinRow(L l) {
     final p = Tokens.of(context);
@@ -689,6 +839,8 @@ class _BodyPanelState extends State<_BodyPanel> {
           if (_skin != 'mannequin') ...[
             const SizedBox(height: Space.m),
             _hairRow(l),
+            const SizedBox(height: Space.m),
+            _underwearRows(l),
           ],
           const SizedBox(height: Space.l),
           Wrap(

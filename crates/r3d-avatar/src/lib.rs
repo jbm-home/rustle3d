@@ -19,6 +19,8 @@
 //! - [`rig`]: our skeleton on an imported body.
 //! - [`motion_library`]: the user's captured motions, shared by every
 //!   project.
+//! - [`look`], [`underwear`]: how the body looks: skin, face, hair,
+//!   underwear.
 
 pub mod bvh;
 pub mod captured;
@@ -35,3 +37,4 @@ pub mod presets;
 pub mod rig;
 pub mod skeleton;
 pub mod tape;
+pub mod underwear;

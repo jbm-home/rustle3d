@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 8aeba34a43e004cb
+source-sha256: 76a46844f121569d
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -188,8 +188,17 @@ les exports 3D l’affichent ; la forme du corps ne change pas. Avec une
 teinte de peau, **Cheveux** propose dix coiffures (afro, deux carrés, une
 tresse, longs, une queue-de-cheval, quatre coupes courtes) ou aucune, et
 six couleurs, du noir au gris ; les sourcils en prennent la couleur. Les
-cheveux ne sont pas simulés : une capuche les traverse. Un corps importé
-prend la teinte comme une couleur unie, sans visage ni cheveux.
+cheveux ne sont pas simulés : une capuche les traverse. Avec une teinte de
+peau, le corps porte aussi des **Sous-vêtements** : par défaut un
+soutien-gorge et un slip pour une femme ou une fille à partir de 11 ans,
+un boxer pour un homme, un slip pour un enfant plus jeune, en anthracite.
+**Haut** (Soutien-gorge ou Aucun) et **Bas** (Slip, Boxer ou Aucun) en
+choisissent d’autres, six pastilles la couleur, et l’interrupteur les
+masque ou les affiche ; le bouton cintre en haut à droite de la vue 3D
+fait de même en un clic. Les sous-vêtements sont peints sur la peau : ils
+ne changent rien au drapé, et les photos, le dossier technique et les
+exports 3D les montrent comme la vue 3D. Un corps importé prend la teinte
+comme une couleur unie, sans visage, cheveux ni sous-vêtements.
 Enregistrez vos propres modèles. Le vêtement
 se drape sur le nouveau corps : changer le corps (ou la taille affichée,
 voir Les tailles) pendant que le vêtement tombe relance le tombé autour de

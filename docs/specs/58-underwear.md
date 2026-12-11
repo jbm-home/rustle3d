@@ -10,7 +10,17 @@ measured landmarks, no third-party asset; the colours are our own picks.
 
 ## Status (2026-12-11)
 
-Proposed, not started.
+Done: briefs, boxers and a bra painted on the built-in body in a skin
+tone, `auto` by the body, six colours (charcoal by default), shown or
+hidden from the Body panel, the 3D view's bar or
+`avatar.set_underwear`; in the 3D view, photos, the tech pack and the
+3D exports. Project files: schema v37 (`avatar.underwear`);
+`project.summary` gives the avatar's skin and underwear.
+
+Open: the maintainer judges the cuts on screen (checked on path-traced
+renders of a woman, a man, a girl of 12, a boy of 4, a women's plus
+size and a man in briefs) and clicks the Body panel's rows and the 3D
+view's button.
 
 ## User story
 
@@ -49,8 +59,9 @@ takes it off with one click.
   `beige`, `navy`, `rose`. One colour for both pieces.
 - **The look**: a flat fabric colour (the views light it), slightly
   darker bands at the edges
-  (the elastic: 8 mm on the briefs' and boxers' waist and leg openings,
-  10 mm on the bra's band, the straps 12 mm wide). The edges are smooth
+  (the elastic: the waistband 20 mm on the briefs, 30 mm on the
+  boxers, 8 mm at the leg openings, 12 mm on the bra's band, 6 mm along
+  the cups' top; the straps 12 mm wide, darker all along). The edges are smooth
   (anti-aliased), not stair-stepped. Nipples, and the groin's shading,
   do not show through.
 - **Shapes follow the body**: each line is placed on the landmarks of

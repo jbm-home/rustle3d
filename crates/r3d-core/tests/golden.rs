@@ -354,6 +354,12 @@ fn sample() -> Project {
             style: r3d_core::Hairstyle::Ponytail,
             colour: r3d_core::HairColour::Auburn,
         },
+        // Underwear (v37).
+        underwear: r3d_core::Underwear {
+            bottom: r3d_core::UnderwearBottom::Boxers,
+            colour: r3d_core::UnderwearColour::Navy,
+            ..Default::default()
+        },
     }));
     let size = |name: &str, bust_cm: f64| Size {
         name: name.into(),

@@ -638,6 +638,54 @@ class LFr extends L {
   String get hairGrey => 'Gris';
 
   @override
+  String get bodyUnderwear => 'Sous-vêtements';
+
+  @override
+  String get underwearTop => 'Haut';
+
+  @override
+  String get underwearBottom => 'Bas';
+
+  @override
+  String get underwearAuto => 'Selon le corps';
+
+  @override
+  String get underwearNone => 'Aucun';
+
+  @override
+  String get underwearBra => 'Soutien-gorge';
+
+  @override
+  String get underwearBriefs => 'Slip';
+
+  @override
+  String get underwearBoxers => 'Boxer';
+
+  @override
+  String get underwearCharcoal => 'Anthracite';
+
+  @override
+  String get underwearBlack => 'Noir';
+
+  @override
+  String get underwearWhite => 'Blanc';
+
+  @override
+  String get underwearBeige => 'Beige';
+
+  @override
+  String get underwearNavy => 'Marine';
+
+  @override
+  String get underwearRose => 'Rose';
+
+  @override
+  String get underwearShow => 'Afficher les sous-vêtements';
+
+  @override
+  String get underwearHide => 'Masquer les sous-vêtements';
+
+  @override
   String get bodyCup => 'Bonnet';
 
   @override
@@ -2030,6 +2078,7 @@ class LFr extends L {
       'avatar_set': 'Modifier le corps',
       'avatar_set_skin': 'Changer la peau',
       'avatar_set_hair': 'Changer les cheveux',
+      'avatar_set_underwear': 'Changer les sous-vêtements',
       'avatar_remove': 'Retirer le corps',
       'panel_create_rect': 'Ajouter un rectangle',
       'panel_create_polygon': 'Ajouter un polygone',

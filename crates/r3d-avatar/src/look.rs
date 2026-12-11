@@ -1,6 +1,6 @@
-//! How the avatar looks (specs 51 and 52): the dress form, or the
-//! built-in body in a skin tone with its face, eyes, eyebrows, eyelashes
-//! and hair; an imported body is the tone, plain.
+//! How the avatar looks (specs 51, 52 and 58): the dress form, or the
+//! built-in body in a skin tone with its face, eyes, eyebrows, eyelashes,
+//! hair and underwear; an imported body is the tone, plain.
 //!
 //! The images are MakeHuman's (CC0, `assets/avatars/skins` and
 //! `assets/avatars/hair`, written by `cargo xtask fetch-makehuman`),
@@ -14,6 +14,7 @@ use r3d_core::{Hair, HairColour, Skin, Texture};
 
 use crate::model::{BodyModel, vertex_normals};
 use crate::pack::{Look, Proxy};
+use crate::underwear::Worn;
 
 const AFRICAN_FEMALE: &[u8] = include_bytes!("../../../assets/avatars/skins/african-female.jpg");
 const AFRICAN_MALE: &[u8] = include_bytes!("../../../assets/avatars/skins/african-male.jpg");
@@ -88,13 +89,14 @@ const MID_GREY: u8 = 128;
 /// The eyelashes' colour (sRGB), whatever the hair's.
 const EYELASHES_RGB: u32 = 0x1A1412;
 
-/// How the project's avatar looks: its skin and hair, and whether it is
-/// a man's (an adult's, mostly masculine).
+/// How the project's avatar looks: its skin, hair and underwear, and
+/// whether it is a man's (an adult's, mostly masculine).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Appearance {
     pub skin: Skin,
     pub hair: Hair,
     pub masculine: bool,
+    pub underwear: Worn,
 }
 
 impl Appearance {
@@ -103,6 +105,7 @@ impl Appearance {
             skin: a.skin,
             hair: a.hair,
             masculine: a.body.age_years.is_none() && a.body.masculinity >= 0.5,
+            underwear: Worn::of(a),
         })
     }
 }
@@ -170,7 +173,8 @@ pub fn parts(
         return plain();
     };
     let builtin = triangles == model.triangles();
-    let (Some(image), true) = (skin_image(appearance.skin, appearance.masculine), builtin) else {
+    let skin = dressed_skin_image(appearance.skin, appearance.masculine, appearance.underwear);
+    let (Some(image), true) = (skin, builtin) else {
         return plain();
     };
     let look = model.look();
@@ -321,7 +325,7 @@ fn decode_grey_alpha(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     Some((w, h, la))
 }
 
-fn to_linear(c: u8) -> f32 {
+pub(crate) fn to_linear(c: u8) -> f32 {
     let c = f32::from(c) / 255.0;
     if c <= 0.04045 {
         c / 12.92
@@ -330,7 +334,7 @@ fn to_linear(c: u8) -> f32 {
     }
 }
 
-fn to_srgb(c: f32) -> u8 {
+pub(crate) fn to_srgb(c: f32) -> u8 {
     let c = c.clamp(0.0, 1.0);
     let s = if c <= 0.003_130_8 {
         c * 12.92
@@ -405,6 +409,28 @@ pub fn skin_image(skin: Skin, masculine: bool) -> Option<Keyed> {
         .lock()
         .ok()?
         .insert((skin, masculine), texture.clone());
+    Some((key, texture))
+}
+
+/// The skin image for a tone with the underwear `worn` painted on it
+/// (spec 58), made once for each.
+pub fn dressed_skin_image(skin: Skin, masculine: bool, worn: Worn) -> Option<Keyed> {
+    type Dressed = Mutex<HashMap<(Skin, bool, Worn), Arc<Texture>>>;
+    static CACHE: OnceLock<Dressed> = OnceLock::new();
+    let (key, bare) = skin_image(skin, masculine)?;
+    if worn.is_bare() {
+        return Some((key, bare));
+    }
+    let key = key ^ (worn.key() << 40);
+    let cache = CACHE.get_or_init(Default::default);
+    if let Some(t) = cache.lock().ok()?.get(&(skin, masculine, worn)) {
+        return Some((key, t.clone()));
+    }
+    let texture = Arc::new(crate::underwear::dress(&bare, worn));
+    cache
+        .lock()
+        .ok()?
+        .insert((skin, masculine, worn), texture.clone());
     Some((key, texture))
 }
 
@@ -524,6 +550,7 @@ mod tests {
                 colour: HairColour::Blonde,
             },
             masculine: false,
+            underwear: Worn::default(),
         };
         let dressed = parts(&body, &normals, model.triangles(), appearance);
         let names: Vec<&str> = dressed.iter().map(|p| p.name).collect();

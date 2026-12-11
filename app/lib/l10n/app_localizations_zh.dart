@@ -612,6 +612,54 @@ class LZh extends L {
   String get hairGrey => '灰色';
 
   @override
+  String get bodyUnderwear => '内衣';
+
+  @override
+  String get underwearTop => '上装';
+
+  @override
+  String get underwearBottom => '下装';
+
+  @override
+  String get underwearAuto => '按身体';
+
+  @override
+  String get underwearNone => '无';
+
+  @override
+  String get underwearBra => '文胸';
+
+  @override
+  String get underwearBriefs => '三角内裤';
+
+  @override
+  String get underwearBoxers => '平角内裤';
+
+  @override
+  String get underwearCharcoal => '炭灰色';
+
+  @override
+  String get underwearBlack => '黑色';
+
+  @override
+  String get underwearWhite => '白色';
+
+  @override
+  String get underwearBeige => '米色';
+
+  @override
+  String get underwearNavy => '藏青色';
+
+  @override
+  String get underwearRose => '玫瑰色';
+
+  @override
+  String get underwearShow => '显示内衣';
+
+  @override
+  String get underwearHide => '隐藏内衣';
+
+  @override
   String get bodyCup => '罩杯';
 
   @override
@@ -1917,6 +1965,7 @@ class LZh extends L {
       'avatar_set': '更改人体',
       'avatar_set_skin': '更改肤色',
       'avatar_set_hair': '更改头发',
+      'avatar_set_underwear': '更改内衣',
       'avatar_remove': '移除人体',
       'panel_create_rect': '添加矩形',
       'panel_create_polygon': '添加多边形',

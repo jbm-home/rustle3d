@@ -293,6 +293,31 @@ class _ShellState extends State<Shell> {
   void _showBody() =>
       showBodyPanel(context, widget.engine, widget.libraryDir, _refresh);
 
+  /// Shows or hides the underwear of a body in a skin tone (spec 58);
+  /// none for the dress form or an imported body.
+  Widget? _underwearToggle(L l) {
+    final avatar = _summary['avatar'] as Map<String, dynamic>?;
+    if (avatar == null ||
+        avatar['skin'] == 'mannequin' ||
+        avatar['imported'] == true) {
+      return null;
+    }
+    final shown =
+        (avatar['underwear'] as Map<String, dynamic>?)?['shown'] as bool? ??
+        true;
+    return _Pill(
+      child: _IconAction(
+        key: const ValueKey('underwearButton'),
+        icon: shown ? Icons.checkroom_rounded : Icons.checkroom_outlined,
+        tip: shown ? l.underwearHide : l.underwearShow,
+        onTap: () {
+          _run({'type': 'avatar.set_underwear', 'shown': !shown});
+          _refresh();
+        },
+      ),
+    );
+  }
+
   void _showBodyCheck() => showBodyCheck(context, widget.engine, _refresh);
 
   /// The standard body new projects start with (a garment again).
@@ -3302,6 +3327,11 @@ class _ShellState extends State<Shell> {
                                             onMap: _setFitMap,
                                           ),
                                           const SizedBox(width: Space.s),
+                                          if (_underwearToggle(l)
+                                              case final toggle?) ...[
+                                            toggle,
+                                            const SizedBox(width: Space.s),
+                                          ],
                                           _Pill(
                                             key: _spotPhoto,
                                             child: _IconAction(

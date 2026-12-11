@@ -89,3 +89,50 @@ fn the_hair_stays_with_new_measurements_and_keeps_its_colour() {
     assert_eq!(hair.style, r3d_core::Hairstyle::Braid);
     assert_eq!(hair.colour, r3d_core::HairColour::Blonde);
 }
+
+#[test]
+fn the_underwear_keeps_what_is_left_out_and_follows_the_body() {
+    let mut s = Session::new(Project::new("underwear"));
+    let run = |s: &mut Session, v| s.run_step(&Step::from_value(v).unwrap());
+    assert!(
+        run(
+            &mut s,
+            json!({"type": "avatar.set_underwear", "shown": false})
+        )
+        .is_err()
+    );
+    let woman =
+        json!({"masculinity": 0, "height_cm": 168, "bust_cm": 90, "waist_cm": 73, "hips_cm": 98});
+    run(&mut s, json!({"type": "avatar.set", "body": woman})).unwrap();
+    let worn = |s: &mut Session| {
+        let v = s
+            .run_step(&Step::from_value(json!({"type": "avatar.get"})).unwrap())
+            .unwrap();
+        let u = &v["underwear"];
+        (
+            u["top_worn"].clone(),
+            u["bottom_worn"].clone(),
+            u["shown"].clone(),
+        )
+    };
+    assert_eq!(worn(&mut s), (json!("bra"), json!("briefs"), json!(true)));
+    run(
+        &mut s,
+        json!({"type": "avatar.set_underwear", "colour": "navy", "shown": false}),
+    )
+    .unwrap();
+    run(
+        &mut s,
+        json!({"type": "avatar.set_underwear", "bottom": "boxers"}),
+    )
+    .unwrap();
+    let u = s.project().avatar().unwrap().underwear;
+    assert_eq!(u.colour, r3d_core::UnderwearColour::Navy);
+    assert!(!u.shown);
+    assert_eq!(u.top, r3d_core::UnderwearTop::Auto);
+    // A man's body: `auto` gives no top; the boxers chosen stay.
+    let man =
+        json!({"masculinity": 1, "height_cm": 178, "bust_cm": 100, "waist_cm": 88, "hips_cm": 100});
+    run(&mut s, json!({"type": "avatar.set", "body": man})).unwrap();
+    assert_eq!(worn(&mut s), (json!(null), json!("boxers"), json!(false)));
+}

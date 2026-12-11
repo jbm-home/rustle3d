@@ -637,6 +637,54 @@ class LEn extends L {
   String get hairGrey => 'Grey';
 
   @override
+  String get bodyUnderwear => 'Underwear';
+
+  @override
+  String get underwearTop => 'Top';
+
+  @override
+  String get underwearBottom => 'Bottom';
+
+  @override
+  String get underwearAuto => 'As the body';
+
+  @override
+  String get underwearNone => 'None';
+
+  @override
+  String get underwearBra => 'Bra';
+
+  @override
+  String get underwearBriefs => 'Briefs';
+
+  @override
+  String get underwearBoxers => 'Boxers';
+
+  @override
+  String get underwearCharcoal => 'Charcoal';
+
+  @override
+  String get underwearBlack => 'Black';
+
+  @override
+  String get underwearWhite => 'White';
+
+  @override
+  String get underwearBeige => 'Beige';
+
+  @override
+  String get underwearNavy => 'Navy';
+
+  @override
+  String get underwearRose => 'Rose';
+
+  @override
+  String get underwearShow => 'Show the underwear';
+
+  @override
+  String get underwearHide => 'Hide the underwear';
+
+  @override
   String get bodyCup => 'Cup';
 
   @override
@@ -2016,6 +2064,7 @@ class LEn extends L {
       'avatar_set': 'Change body',
       'avatar_set_skin': 'Change skin',
       'avatar_set_hair': 'Change hair',
+      'avatar_set_underwear': 'Change underwear',
       'avatar_remove': 'Remove body',
       'panel_create_rect': 'Add rectangle',
       'panel_create_polygon': 'Add polygon',

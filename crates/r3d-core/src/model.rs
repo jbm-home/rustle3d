@@ -491,6 +491,10 @@ pub struct Avatar {
     /// skin tone (spec 52).
     #[serde(default, skip_serializing_if = "crate::Hair::is_default")]
     pub hair: crate::Hair,
+    /// The underwear painted on the built-in body in a skin tone (spec
+    /// 58).
+    #[serde(default, skip_serializing_if = "crate::Underwear::is_default")]
+    pub underwear: crate::Underwear,
 }
 
 impl Avatar {

@@ -638,6 +638,54 @@ class LIt extends L {
   String get hairGrey => 'Grigi';
 
   @override
+  String get bodyUnderwear => 'Biancheria intima';
+
+  @override
+  String get underwearTop => 'Sopra';
+
+  @override
+  String get underwearBottom => 'Sotto';
+
+  @override
+  String get underwearAuto => 'Secondo il corpo';
+
+  @override
+  String get underwearNone => 'Nessuno';
+
+  @override
+  String get underwearBra => 'Reggiseno';
+
+  @override
+  String get underwearBriefs => 'Slip';
+
+  @override
+  String get underwearBoxers => 'Boxer';
+
+  @override
+  String get underwearCharcoal => 'Antracite';
+
+  @override
+  String get underwearBlack => 'Nero';
+
+  @override
+  String get underwearWhite => 'Bianco';
+
+  @override
+  String get underwearBeige => 'Beige';
+
+  @override
+  String get underwearNavy => 'Blu navy';
+
+  @override
+  String get underwearRose => 'Rosa';
+
+  @override
+  String get underwearShow => 'Mostra la biancheria intima';
+
+  @override
+  String get underwearHide => 'Nascondi la biancheria intima';
+
+  @override
   String get bodyCup => 'Coppa';
 
   @override
@@ -2025,6 +2073,7 @@ class LIt extends L {
       'avatar_set': 'Cambia corpo',
       'avatar_set_skin': 'Cambia la pelle',
       'avatar_set_hair': 'Cambiare i capelli',
+      'avatar_set_underwear': 'Cambiare la biancheria intima',
       'avatar_remove': 'Rimuovi corpo',
       'panel_create_rect': 'Aggiungi rettangolo',
       'panel_create_polygon': 'Aggiungi poligono',
