@@ -67,3 +67,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 55 | [In the app stores and package managers](55-app-stores.md) | M64 |
 | 56 | [Drawing pieces: lines, curves and inference](56-drawing-pieces.md) | M66 |
 | 57 | [Cloth stiffer while it is sewn](57-stiffer-while-sewn.md) | M65 |
+| 58 | [Underwear on the avatar](58-underwear.md) | M67 |

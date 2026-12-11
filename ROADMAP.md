@@ -77,6 +77,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M64 | In the app stores and package managers, spec 55 (step 1 done 2026-12-09; on AppImageHub since 2026-12-11; winget submitted, awaiting review; Flathub and Homebrew paused 2026-12-10) | A user installs Rustle3D with `winget install`, `brew install --cask`, from Flathub or AppImageHub, and gets each new version the usual way |
 | M65 | Cloth that holds without folding through itself, spec 57 (done 2026-12-11: woven cloth stiffer while sewn; the sliding left is mostly physical; knits such as the hoodie unchanged) | Trousers stay on the hips and a hoodie drapes with no cloth through itself, as many crossings as before M58 or fewer |
 | M66 | Drawing pieces with ease, spec 56 (done 2026-12-10; not yet tried by hand) | A yoke drawn with Line and Curve lines up with the other pieces' corners, takes a typed length, an arc dragged from a corner, closes on its first point and keeps its level sides when a corner is dragged |
+| M67 | Underwear on the avatar, spec 58 | A dress shown on a body in a skin tone has charcoal underwear under it; one button in the 3D view takes it off |
 
 Next: M52.
 
@@ -363,6 +364,13 @@ Proposed 2026-12-09 by the maintainer:
   untangling no longer undid. Woven cloth now bends twelve times stiffer
   while it is sewn, then eases back to its own. Open: knits (the hoodie
   keeps its ~50 crossings).
+
+- **M67 — Underwear on the avatar** (maintainer, 2026-12-11: the
+  bodies in a skin tone are naked under the cloth): briefs, boxers and
+  a bra painted on the skin, chosen by the body (a bra from 11 for
+  girls), in six colours, charcoal by default; a switch in the Body
+  panel and a button in the 3D view's bar show or hide them; nothing
+  changes in the drape (spec 58).
 
 ## Test report 2026-11-24 (open points: to take up next)
 
