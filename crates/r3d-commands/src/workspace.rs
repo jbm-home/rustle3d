@@ -68,6 +68,12 @@ pub enum WorkspaceError {
     OnlinePatternNewer { version: String },
     #[error("the online library has no pattern {id}")]
     NotOnline { id: String },
+    #[error(
+        "Blender is needed for this format and was not found: install it (blender.org), or name its program in RUSTLE3D_BLENDER"
+    )]
+    NoBlender,
+    #[error("Blender could not convert the garment: {detail}")]
+    BlenderFailed { detail: String },
 }
 
 impl Localizable for WorkspaceError {
@@ -125,6 +131,10 @@ impl Localizable for WorkspaceError {
             }
             Self::NotOnline { id } => {
                 Message::new("online.missing", self.to_string()).arg("id", id)
+            }
+            Self::NoBlender => Message::new("blender.missing", self.to_string()),
+            Self::BlenderFailed { detail } => {
+                Message::new("blender.failed", self.to_string()).arg("detail", detail)
             }
         }
     }

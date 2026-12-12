@@ -34,6 +34,7 @@ import 'views/rust_view.dart';
 
 part 'marker.dart';
 part 'game_export.dart';
+part 'model_export.dart';
 part 'fit.dart';
 part 'sketch.dart';
 part 'action_bar.dart';
@@ -2556,12 +2557,14 @@ class _ShellState extends State<Shell> {
 
   /// Ask where to save, then export there: the pattern, or the garment as
   /// the 3D view shows it.
-  Future<void> _export(ExportFormat format, bool avatar) async {
+  Future<void> _export(ExportFormat format, {bool avatar = false}) async {
     final ext = switch (format) {
       ExportFormat.svg => 'svg',
       ExportFormat.pdfA4 || ExportFormat.pdfSingle => 'pdf',
       ExportFormat.glb => 'glb',
       ExportFormat.obj => 'obj',
+      ExportFormat.stl => 'stl',
+      ExportFormat.fbx => 'fbx',
       ExportFormat.dxf => 'dxf',
     };
     final name = (_summary['name'] as String?) ?? 'Rustle3D';
@@ -2611,6 +2614,17 @@ class _ShellState extends State<Shell> {
         indicators: indicators is Map<String, dynamic> ? indicators : null,
       ),
     );
+  }
+
+  /// The garment in 3D for modelling programs: a dialog asks the format.
+  Future<void> _openModelExport() async {
+    final choice = await showDialog<(ExportFormat, bool)>(
+      context: context,
+      builder: (_) => _ModelExportDialog(hasBody: _stuffing == null),
+    );
+    if (choice case (final format, final avatar) when mounted) {
+      await _export(format, avatar: avatar);
+    }
   }
 
   /// The game-engine export dialog; a toast once the file is written.
@@ -3007,6 +3021,7 @@ class _ShellState extends State<Shell> {
                 onProduction: (what) => switch (what) {
                   'marker' => _openMarker(),
                   'techpack' => _exportTechpack(),
+                  'model' => _openModelExport(),
                   'game' => _openGameExport(),
                   'pattern_file' => _exportPatternFile(),
                   _ => _openProjector(),
@@ -3617,7 +3632,7 @@ class _TopBar extends StatelessWidget {
   final bool showPoints;
 
   /// Export in a format (with the avatar, for 3D formats).
-  final void Function(ExportFormat format, bool avatar) onExport;
+  final ValueChanged<ExportFormat> onExport;
 
   /// A production export: `marker` (the pieces laid out on the fabric),
   /// `techpack` (the tech pack PDF) or `projector` (the pattern at 1:1 on
@@ -3727,13 +3742,13 @@ class _TopBar extends StatelessWidget {
                 label: Text(l.importPattern),
               ),
             ),
-            PopupMenuButton<(ExportFormat?, bool, String)>(
+            PopupMenuButton<(ExportFormat?, String)>(
               tooltip: l.export,
               onSelected: (choice) {
                 if (choice.$1 case final format?) {
-                  onExport(format, choice.$2);
+                  onExport(format);
                 } else {
-                  onProduction(choice.$3);
+                  onProduction(choice.$2);
                 }
               },
               itemBuilder: (_) => [
@@ -3741,7 +3756,7 @@ class _TopBar extends StatelessWidget {
                 PopupMenuItem(
                   height: 36,
                   key: const Key('export-pattern_file'),
-                  value: (null, false, 'pattern_file'),
+                  value: (null, 'pattern_file'),
                   child: Text(l.exportPatternFile),
                 ),
                 const PopupMenuDivider(),
@@ -3754,27 +3769,21 @@ class _TopBar extends StatelessWidget {
                 ])
                   PopupMenuItem(
                     height: 36,
-                    value: (format, false, ''),
+                    value: (format, ''),
                     child: Text(label),
                   ),
                 const PopupMenuDivider(),
                 _menuHeader(context, l.exportSection3d),
-                for (final (format, avatar, label) in [
-                  (ExportFormat.glb, false, l.exportGlb),
-                  (ExportFormat.glb, true, l.exportGlbAvatar),
-                  (ExportFormat.obj, false, l.exportObj),
+                for (final (what, label) in [
+                  ('model', l.exportModel),
+                  ('game', l.exportGame),
                 ])
                   PopupMenuItem(
                     height: 36,
-                    value: (format, avatar, ''),
+                    key: Key('export-$what'),
+                    value: (null, what),
                     child: Text(label),
                   ),
-                PopupMenuItem(
-                  height: 36,
-                  key: const Key('export-game'),
-                  value: (null, false, 'game'),
-                  child: Text(l.exportGame),
-                ),
                 const PopupMenuDivider(),
                 _menuHeader(context, l.exportSectionProduction),
                 for (final (what, label) in [
@@ -3785,7 +3794,7 @@ class _TopBar extends StatelessWidget {
                   PopupMenuItem(
                     height: 36,
                     key: Key('export-$what'),
-                    value: (null, false, what),
+                    value: (null, what),
                     child: Text(label),
                   ),
               ],

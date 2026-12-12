@@ -859,15 +859,6 @@ class LZh extends L {
   String get exportPdfSingle => 'PDF（单页）';
 
   @override
-  String get exportGlb => 'glTF（.glb）';
-
-  @override
-  String get exportGlbAvatar => 'glTF 含人体（.glb）';
-
-  @override
-  String get exportObj => 'OBJ';
-
-  @override
   String get exportDxf => 'DXF-AAMA（制版软件）';
 
   @override
@@ -3455,6 +3446,36 @@ class LZh extends L {
 
   @override
   String get errNoImportedBody => '虚拟人体没有导入的人体模型。';
+
+  @override
+  String get exportModel => '用于 3D 软件…';
+
+  @override
+  String get modelTitle => '导出 3D 服装';
+
+  @override
+  String get modelIntro => '与 3D 视图中所见相同的服装，用于 Blender、Maya、3ds Max 及其他 3D 软件。';
+
+  @override
+  String get modelGltfHint => '一个 .glb 文件，包含裁片、颜色、印花和面料纹理。Blender 的最佳选择。';
+
+  @override
+  String get modelObjHint => '几乎所有软件都能读取。包含裁片、颜色和印花；材质文件和图片保存在同一文件夹中。';
+
+  @override
+  String get modelStlHint => '仅含三角面，以毫米为单位，用于 3D 打印：没有颜色和头发。布料没有厚度。';
+
+  @override
+  String get modelFbxHint => '用于不支持更好格式的软件。由本机安装的 Blender 转换，需要几秒钟。';
+
+  @override
+  String get errBlenderMissing =>
+      'FBX 需要 Blender，但本机未找到。请从 blender.org 免费安装，或导出为 glTF。';
+
+  @override
+  String errBlenderFailed(String detail) {
+    return 'Blender 无法转换该服装：$detail';
+  }
 
   @override
   String get exportGame => '用于游戏引擎（glTF）…';

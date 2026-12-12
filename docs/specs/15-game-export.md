@@ -121,7 +121,7 @@ one object per panel, UVs and normals, geometry only.
 - The drape exported is the cached `simulate` result if up to date
   (otherwise the starting positions), as for `export.gltf`; the app
   exports the drape it shows.
-- Proprietary formats (FBX) are not supported. OpenUSD may come later.
+- FBX and OpenUSD: spec 59.
 
 ### Importing (documented in the user guide)
 - **Godot 4**: drop the `.glb` into the project; the scene has the

@@ -2,8 +2,8 @@
 //!
 //! M2: patterns as SVG and PDF at 1:1 scale (PDF tiled on A4/Letter or one
 //! large page). Both render the same format-independent [`drawing::Drawing`],
-//! so they always agree. M9: draped garments as glTF (GLB) and OBJ, from the
-//! same format-independent [`scene3d::Scene3d`]. M13: patterns as DXF-AAMA
+//! so they always agree. M9: draped garments as glTF (GLB), OBJ and
+//! STL (M68), from the same format-independent [`scene3d::Scene3d`]. M13: patterns as DXF-AAMA
 //! ([`dxf`], both ways), and pattern import from DXF, SVG and PDF
 //! ([`import`]). M30: the marker, pieces laid out on the fabric
 //! ([`marker`]) and the tech pack ([`techpack`]). M31: a body read from
@@ -24,6 +24,7 @@ pub mod obj;
 pub mod pdf;
 pub mod preview;
 pub mod scene3d;
+pub mod stl;
 pub mod svg;
 pub mod techpack;
 pub mod texture;

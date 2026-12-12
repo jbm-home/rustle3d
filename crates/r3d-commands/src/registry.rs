@@ -285,6 +285,8 @@ action_registry! {
     "export.pdf" => ExportPdf,
     "export.gltf" => ExportGltf,
     "export.obj" => ExportObj,
+    "export.stl" => ExportStl,
+    "export.fbx" => ExportFbx,
     "export.game" => ExportGame,
     "export.dxf" => ExportDxf,
     "export.pattern_file" => ExportPatternFile,

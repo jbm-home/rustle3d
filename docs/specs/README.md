@@ -68,3 +68,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 56 | [Drawing pieces: lines, curves and inference](56-drawing-pieces.md) | M66 |
 | 57 | [Cloth stiffer while it is sewn](57-stiffer-while-sewn.md) | M65 |
 | 58 | [Underwear on the avatar](58-underwear.md) | M67 |
+| 59 | [The garment in the usual 3D programs](59-3d-export-formats.md) | M68 |

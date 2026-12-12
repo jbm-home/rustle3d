@@ -76,10 +76,11 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M63 | Spanish, Italian and Chinese, spec 50 (done 2026-12-07; translations to reread by native speakers) | A user picks Español, Italiano or 中文 in the language menu; every screen, error and number of the app reads in that language, nothing cut off or missing |
 | M64 | In the app stores and package managers, spec 55 (step 1 done 2026-12-09; on AppImageHub since 2026-12-11; winget submitted, awaiting review; Flathub and Homebrew paused 2026-12-10) | A user installs Rustle3D with `winget install`, `brew install --cask`, from Flathub or AppImageHub, and gets each new version the usual way |
 | M65 | Cloth that holds without folding through itself, spec 57 (done 2026-12-11: woven cloth stiffer while sewn; the sliding left is mostly physical; knits such as the hoodie unchanged) | Trousers stay on the hips and a hoodie drapes with no cloth through itself, as many crossings as before M58 or fewer |
-| M66 | Drawing pieces with ease, spec 56 (done 2026-12-10; not yet tried by hand) | A yoke drawn with Line and Curve lines up with the other pieces' corners, takes a typed length, an arc dragged from a corner, closes on its first point and keeps its level sides when a corner is dragged |
-| M67 | Underwear on the avatar, spec 58 (done 2026-12-11; checked on renders, the Body panel and the 3D view's button not yet tried by hand) | A dress shown on a body in a skin tone has charcoal underwear under it; one button in the 3D view takes it off |
+| M66 | Drawing pieces with ease, spec 56 (done 2026-12-10) | A yoke drawn with Line and Curve lines up with the other pieces' corners, takes a typed length, an arc dragged from a corner, closes on its first point and keeps its level sides when a corner is dragged |
+| M67 | Underwear on the avatar, spec 58 (done 2026-12-11) | A dress shown on a body in a skin tone has charcoal underwear under it; one button in the 3D view takes it off |
+| M68 | The garment in the usual 3D programs, spec 59 (2026-12-12: one dialog with the body, STL, and FBX through the user's Blender done; USD next) | A dress on its body, exported with the default settings, opens in Blender, Maya, 3ds Max and Unreal with its colours; its cloth moves as simulated in USD |
 
-Next: M52.
+Next: M68 (USD, spec 59 step 2), then M52.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -371,6 +372,12 @@ Proposed 2026-12-09 by the maintainer:
   girls), in six colours, charcoal by default; a switch in the Body
   panel and a button in the 3D view's bar show or hide them; nothing
   changes in the drape (spec 58).
+
+- **M68 — The garment in the usual 3D programs** (maintainer,
+  2026-12-12: FBX, OBJ, STL, USD and glTF; a test in Blender brought the
+  garment in without its body): one export dialog with the body ticked,
+  STL, OpenUSD, the simulated cloth in USD, and FBX converted by the
+  user's own Blender (spec 59).
 
 ## Test report 2026-11-24 (open points: to take up next)
 

@@ -61,8 +61,8 @@ no subscription: download it and start from a template.
 - **Home sewists and cosplayers**: try a pattern on your own measurements
   before cutting the fabric, then print it at 1:1 or on tiled pages.
 - **3D artists and game developers**: make real garments for your
-  characters and export them to glTF or OBJ, with LODs, normal maps and
-  skinning.
+  characters and export them to glTF, OBJ, STL or (through your own
+  Blender) FBX, with LODs, normal maps and skinning for game engines.
 - **Developers and AI agents**: drive everything from scripts, the `r3d`
   command line or an MCP server.
 
@@ -117,7 +117,7 @@ The 3D view needs a graphics card with Metal (macOS), Direct3D 12
 | **Sizes and fit** | Grading over a size range, each size draped on a matching body; fit maps and a virtual tape measure. |
 | **Production** | Markers with yardage and cost, a tech pack PDF, a projector mode for cutting on the table. |
 | **Images** | Path-traced studio photos of the draped garment. |
-| **Exchange** | Open formats only: patterns in SVG, PDF (1:1, tiled), DXF-AAMA; DXF, SVG and PDF import, Seamly2D and Valentina patterns and measurement files; the draped garment in glTF/GLB and OBJ, and game-ready exports (LODs, normal maps, skinning). |
+| **Exchange** | Open formats only: patterns in SVG, PDF (1:1, tiled), DXF-AAMA; DXF, SVG and PDF import, Seamly2D and Valentina patterns and measurement files; the draped garment in glTF/GLB, OBJ and STL (FBX converted by the Blender you have installed), and game-ready exports (LODs, normal maps, skinning). |
 | **Automation** | A headless CLI (`r3d`) and an MCP server, headless or attached live to the open app. |
 
 The app is in English, French, Spanish, Italian and Chinese.

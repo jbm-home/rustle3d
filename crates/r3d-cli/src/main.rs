@@ -48,6 +48,11 @@ enum Format {
     Glb,
     /// The draped garment, Wavefront OBJ.
     Obj,
+    /// The draped garment, binary STL (triangles only, mm, Z up).
+    Stl,
+    /// The draped garment as FBX, converted by the Blender installed on
+    /// this computer (or the one named in RUSTLE3D_BLENDER).
+    Fbx,
     /// The pattern as DXF-AAMA (ASTM D6673), for pattern and cutting
     /// software.
     Dxf,
@@ -713,6 +718,8 @@ fn cmd_export(
         }),
         Format::Glb => json!({ "type": "export.gltf", "avatar": avatar }),
         Format::Obj => json!({ "type": "export.obj", "avatar": avatar }),
+        Format::Stl => json!({ "type": "export.stl", "avatar": avatar }),
+        Format::Fbx => json!({ "type": "export.fbx", "avatar": avatar }),
         Format::Dxf => json!({ "type": "export.dxf" }),
         Format::Game => {
             let mut step = json!({

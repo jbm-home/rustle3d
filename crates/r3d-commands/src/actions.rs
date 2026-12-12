@@ -5,6 +5,7 @@
 use r3d_io::gltf::to_glb;
 use r3d_io::obj::to_obj;
 use r3d_io::pdf::{Paper, print_drawing, printed, to_pdf};
+use r3d_io::stl::to_stl;
 use r3d_io::{Drawing, svg::to_svg};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -440,6 +441,60 @@ impl ActionSpec for ExportObj {
             "drape": state,
             "pieces": scene.pieces.len(),
         }))
+    }
+}
+
+/// Export the draped garment as binary STL.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExportStl {
+    /// Output path relative to the project folder. Defaults to
+    /// `exports/<project name>.stl`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// Include the avatar, without its hair (default false).
+    #[serde(default)]
+    pub avatar: bool,
+}
+
+impl Described for ExportStl {
+    const SUMMARY: &'static str = "Export the draped garment as binary STL: triangles only (no names, colours or texture coordinates), in millimetres, Z up, as 3D-printing programs expect. The cloth is an open surface without thickness. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written path.";
+}
+
+impl ActionSpec for ExportStl {
+    fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
+        let (scene, state) = draped(ws, self.avatar)?;
+        let path = self.path.clone().unwrap_or_else(|| default_path(ws, "stl"));
+        let written = ws.write(&path, &to_stl(&scene))?;
+        Ok(json!({ "path": written, "drape": state, "pieces": scene.pieces.len() }))
+    }
+}
+
+/// Export the draped garment as FBX, through the Blender installed here.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExportFbx {
+    /// Output path relative to the project folder. Defaults to
+    /// `exports/<project name>.fbx`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// Include the avatar as its own object (default false).
+    #[serde(default)]
+    pub avatar: bool,
+}
+
+impl Described for ExportFbx {
+    const SUMMARY: &'static str = "Export the draped garment as FBX, for programs that read nothing better: what `export.gltf` writes without the fabric's relief, converted by the Blender installed on this computer, run without a window (a few seconds; `blender.missing` if there is none). One object per piece, texture coordinates, colours and the print, embedded. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written path.";
+}
+
+impl ActionSpec for ExportFbx {
+    fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
+        let (scene, state) = draped(ws, self.avatar)?;
+        let path = self.path.clone().unwrap_or_else(|| default_path(ws, "fbx"));
+        let pieces = scene.pieces.len();
+        let fbx = crate::blender::to_fbx(&to_glb(&scene.without_relief()))?;
+        let written = ws.write(&path, &fbx)?;
+        Ok(json!({ "path": written, "drape": state, "pieces": pieces }))
     }
 }
 

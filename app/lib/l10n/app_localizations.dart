@@ -1639,24 +1639,6 @@ abstract class L {
   /// **'PDF on one page'**
   String get exportPdfSingle;
 
-  /// No description provided for @exportGlb.
-  ///
-  /// In en, this message translates to:
-  /// **'glTF (.glb)'**
-  String get exportGlb;
-
-  /// No description provided for @exportGlbAvatar.
-  ///
-  /// In en, this message translates to:
-  /// **'glTF with the body (.glb)'**
-  String get exportGlbAvatar;
-
-  /// No description provided for @exportObj.
-  ///
-  /// In en, this message translates to:
-  /// **'OBJ'**
-  String get exportObj;
-
   /// No description provided for @exportDxf.
   ///
   /// In en, this message translates to:
@@ -6180,6 +6162,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The avatar has no imported body.'**
   String get errNoImportedBody;
+
+  /// No description provided for @exportModel.
+  ///
+  /// In en, this message translates to:
+  /// **'For 3D software…'**
+  String get exportModel;
+
+  /// No description provided for @modelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export the garment in 3D'**
+  String get modelTitle;
+
+  /// No description provided for @modelIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'The garment as the 3D view shows it, for Blender, Maya, 3ds Max and other 3D programs.'**
+  String get modelIntro;
+
+  /// No description provided for @modelGltfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One .glb file with the pieces, colours, print and the fabric\'s relief. The best choice for Blender.'**
+  String get modelGltfHint;
+
+  /// No description provided for @modelObjHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Read almost everywhere. Pieces, colours and print; the material file and the images are saved beside it.'**
+  String get modelObjHint;
+
+  /// No description provided for @modelStlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Triangles only, in millimetres, for 3D printing: no colours, no hair. The cloth has no thickness.'**
+  String get modelStlHint;
+
+  /// No description provided for @modelFbxHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For programs that read nothing better. Converted by the Blender installed on this computer, in a few seconds.'**
+  String get modelFbxHint;
+
+  /// No description provided for @errBlenderMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'FBX needs Blender, which was not found on this computer. Install it for free from blender.org, or export as glTF.'**
+  String get errBlenderMissing;
+
+  /// No description provided for @errBlenderFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Blender could not convert the garment: {detail}'**
+  String errBlenderFailed(String detail);
 
   /// No description provided for @exportGame.
   ///

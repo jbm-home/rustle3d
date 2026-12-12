@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 76a46844f121569d
+source-sha256: bdd6f6ac7e5a893e
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1178,17 +1178,40 @@ choisissez-en un, puis où enregistrer.
   crans, son droit-fil, ses lignes internes et son nom.
 
 **Vêtement en 3D** :
-- **glTF (.glb)**, **glTF avec le corps (.glb)** ou **OBJ**, tel que le
-  montre la vue 3D, pour Blender, les moteurs de jeu et les autres logiciels
-  3D. Un imprimé l’accompagne : dans le fichier GLB, ou pour l’OBJ sous
-  forme de fichier de matériau (`.mtl`), avec l’image de l’imprimé
-  enregistrée à côté de l’OBJ. Le GLB emporte aussi le relief du tissu
-  (une carte de normales et une carte de rugosité) ; l’OBJ non.
+- **Pour les logiciels 3D…** : le vêtement tel que le montre la vue 3D,
+  pour Blender, Maya, 3ds Max et les autres logiciels 3D. Choisissez le
+  format, et laissez **Inclure le corps** activé pour emporter le corps
+  (voir ci-dessous).
 - **Pour un moteur de jeu (glTF)…** : le vêtement prêt pour Godot,
   Unity, Unreal ou Blender, dans un seul fichier GLB (voir ci-dessous).
 
 **Production** : le placement, le dossier technique et le projecteur
 (sections plus bas).
+
+### Logiciels 3D
+**Exporter › Pour les logiciels 3D…** propose quatre formats :
+- **glTF** : un seul fichier `.glb` avec les pièces, les couleurs,
+  l’imprimé et le relief du tissu (une carte de normales et une carte de
+  rugosité). Le meilleur choix pour Blender (**File › Import › glTF
+  2.0**).
+- **OBJ** : lu presque partout. Les couleurs et l’imprimé sont dans un
+  fichier de matériau (`.mtl`) et une image enregistrés à côté :
+  gardez-les ensemble. Pas de relief.
+- **STL** : des triangles seulement, pour l’impression 3D, sans couleurs
+  ni cheveux. Il est en millimètres : dans Blender, importez-le à
+  l’échelle 0,001. Le tissu n’a pas d’épaisseur : donnez-lui-en une avant
+  d’imprimer.
+- **FBX** : pour les logiciels qui ne lisent rien de mieux ; pas de
+  relief. Rustle3D
+  demande au Blender installé sur votre ordinateur de convertir le
+  vêtement, sans ouvrir sa fenêtre ; cela prend quelques secondes. Blender
+  est gratuit, sur blender.org. Rustle3D prend le plus récent qu’il trouve
+  là où Blender s’installe d’habitude ; pour en utiliser un autre,
+  indiquez son programme dans la variable d’environnement
+  `RUSTLE3D_BLENDER`.
+
+En ligne de commande : `r3d export Mon.r3d --format glb --avatar` (ou
+`obj`, `stl`, `fbx` ; sans `--avatar`, le vêtement seul).
 
 ### Moteurs de jeu
 **Exporter › Pour un moteur de jeu (glTF)…** ouvre une fenêtre :
@@ -1473,8 +1496,8 @@ l’imprimé. Les corps que vous importez sont gardés dans son dossier
 `avatars` ; si ce fichier change, importez-le à nouveau (la vérification le
 signale).
 Les patrons entrent en DXF, SVG, PDF, Seamly2D, Valentina et GarmentCode et sortent en SVG, PDF et
-DXF-AAMA ; les vêtements sortent en glTF et OBJ ; le placement en SVG ou
-PDF et le dossier technique en PDF : uniquement des formats ouverts.
+DXF-AAMA ; les vêtements sortent en glTF, OBJ et STL, et en FBX grâce à
+Blender ; le placement en SVG ou PDF et le dossier technique en PDF.
 
 ## Limites connues
 - La vue projecteur remplit la fenêtre de l’application, pas tout l’écran :

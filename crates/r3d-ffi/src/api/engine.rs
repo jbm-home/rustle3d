@@ -340,6 +340,11 @@ pub enum ExportFormat {
     Glb,
     /// The garment as the 3D view shows it, Wavefront OBJ.
     Obj,
+    /// The garment as the 3D view shows it, binary STL.
+    Stl,
+    /// The garment as the 3D view shows it, FBX, converted by the
+    /// Blender installed on this computer.
+    Fbx,
     /// The pattern as DXF-AAMA, for pattern and cutting software.
     Dxf,
 }
@@ -428,6 +433,12 @@ impl Graphics {
 #[frb(sync)]
 pub fn set_ui_adapter(adapter: i64) {
     crate::surface::set_ui_adapter(adapter);
+}
+
+/// Whether a Blender is installed here, for the FBX export.
+#[frb(sync)]
+pub fn has_blender() -> bool {
+    r3d_commands::blender::find().is_some()
 }
 
 /// Save to `out` an MCP Bundle (`.mcpb`) that desktop assistants install
@@ -1427,7 +1438,7 @@ impl Engine {
                 ExportFormat::PdfA4 => to_pdf(&drawing(Paper::A4), Paper::A4),
                 ExportFormat::PdfSingle => to_pdf(&drawing(Paper::Single), Paper::Single),
                 ExportFormat::Dxf => r3d_io::dxf::to_dxf_sizes(project, &every).into_bytes(),
-                ExportFormat::Glb | ExportFormat::Obj => {
+                ExportFormat::Glb | ExportFormat::Obj | ExportFormat::Stl | ExportFormat::Fbx => {
                     // Locks in the engine's usual order: the simulation
                     // before the cloth.
                     let live = self.sim()?.as_ref().map(|t| t.latest());
@@ -1462,6 +1473,10 @@ impl Engine {
                     let scene = drape::scene3d(project, drape, &positions, body, &looks);
                     if format == ExportFormat::Glb {
                         r3d_io::gltf::to_glb(&scene)
+                    } else if format == ExportFormat::Fbx {
+                        r3d_io::gltf::to_glb(&scene.without_relief())
+                    } else if format == ExportFormat::Stl {
+                        r3d_io::stl::to_stl(&scene)
                     } else {
                         // The material library and the prints beside it.
                         let target = Path::new(path);
@@ -1490,6 +1505,12 @@ impl Engine {
                     }
                 }
             }
+        };
+        // Blender takes seconds: run once every lock is released.
+        let bytes = if format == ExportFormat::Fbx {
+            r3d_commands::blender::to_fbx(&bytes).map_err(err)?
+        } else {
+            bytes
         };
         std::fs::write(path, bytes).map_err(|e| {
             ApiError::from(

@@ -51,6 +51,17 @@ void main() {
       avatar: false,
     );
     expect(File('$dir/a.obj').readAsStringSync(), contains('o Front'));
+    for (final (name, avatar) in [('body', true), ('alone', false)]) {
+      await engine.exportFile(
+        format: ExportFormat.stl,
+        path: '$dir/$name.stl',
+        avatar: avatar,
+      );
+    }
+    expect(
+      File('$dir/body.stl').lengthSync(),
+      greaterThan(File('$dir/alone.stl').lengthSync()),
+    );
     await engine.exportFile(
       format: ExportFormat.svg,
       path: '$dir/a.svg',

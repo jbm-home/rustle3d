@@ -213,6 +213,7 @@ void main() {
       for (final (screen, label) in [
         ('marker', l.exportMarker),
         ('projector', l.exportProjector),
+        ('model', l.exportModel),
         ('game', l.exportGame),
       ]) {
         await tester.tap(find.text(l.export).first);

@@ -98,6 +98,21 @@ pub struct Scene3d {
     pub materials: Vec<Material3d>,
 }
 
+impl Scene3d {
+    /// The scene without its fabrics' relief, for a format with a single
+    /// set of texture coordinates: read at the print's, the relief would
+    /// come out at the wrong size.
+    pub fn without_relief(mut self) -> Self {
+        for mesh in self.pieces.iter_mut().chain(&mut self.avatar) {
+            mesh.relief_uvs.clear();
+        }
+        for material in &mut self.materials {
+            material.relief = None;
+        }
+        self
+    }
+}
+
 impl Mesh3d {
     /// Smooth vertex normals: the sum of the adjacent triangles' area
     /// normals, normalised.

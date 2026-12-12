@@ -469,9 +469,6 @@
   "exportPatternFileGarment": "Garment",
   "exportPdfA4": "PDF on A4 pages",
   "exportPdfSingle": "PDF on one page",
-  "exportGlb": "glTF (.glb)",
-  "exportGlbAvatar": "glTF with the body (.glb)",
-  "exportObj": "OBJ",
   "exportDxf": "DXF-AAMA (pattern software)",
   "exported": "Exported {file}.",
   "@exported": {
@@ -1793,6 +1790,22 @@
     }
   },
   "errNoImportedBody": "The avatar has no imported body.",
+  "exportModel": "For 3D software…",
+  "modelTitle": "Export the garment in 3D",
+  "modelIntro": "The garment as the 3D view shows it, for Blender, Maya, 3ds Max and other 3D programs.",
+  "modelGltfHint": "One .glb file with the pieces, colours, print and the fabric's relief. The best choice for Blender.",
+  "modelObjHint": "Read almost everywhere. Pieces, colours and print; the material file and the images are saved beside it.",
+  "modelStlHint": "Triangles only, in millimetres, for 3D printing: no colours, no hair. The cloth has no thickness.",
+  "modelFbxHint": "For programs that read nothing better. Converted by the Blender installed on this computer, in a few seconds.",
+  "errBlenderMissing": "FBX needs Blender, which was not found on this computer. Install it for free from blender.org, or export as glTF.",
+  "errBlenderFailed": "Blender could not convert the garment: {detail}",
+  "@errBlenderFailed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "exportGame": "For a game engine (glTF)…",
   "gameTitle": "Export for a game engine",
   "gameIntro": "The garment as the 3D view shows it, in one GLB file: lighter levels of detail, its wrinkles baked into normal maps, and moving with the body's skeleton.",

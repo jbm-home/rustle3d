@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test code
 
-use r3d_commands::{Session, Step, Workspace};
+use r3d_commands::{Session, Step, Workspace, workspace::WorkspaceError};
 use r3d_core::{Localizable, Project};
 use serde_json::{Value, json};
 
@@ -159,4 +159,26 @@ fn the_draped_garment_exports_as_glb_and_obj() {
     let obj = std::fs::read_to_string(ws.dir().join("skirt.obj")).unwrap();
     assert_eq!(obj.lines().filter(|l| l.starts_with("o ")).count(), 3);
     assert!(obj.lines().any(|l| l.starts_with("vt ")));
+
+    // The same triangles in STL, and the body with them if asked.
+    let mut stl = |avatar: bool| {
+        let out = ws
+            .run_step(&step(json!({"type": "export.stl", "avatar": avatar})))
+            .unwrap();
+        assert_eq!(out["drape"], "simulated");
+        std::fs::read(ws.dir().join(out["path"].as_str().unwrap())).unwrap()
+    };
+    let faces = obj.lines().filter(|l| l.starts_with("f ")).count();
+    assert_eq!(stl(false).len(), 84 + 50 * faces);
+    assert!(stl(true).len() > 84 + 50 * faces);
+
+    // FBX goes through the Blender installed here, if any.
+    let out = ws.run_step(&step(json!({"type": "export.fbx", "path": "skirt.fbx"})));
+    if r3d_commands::blender::find().is_some() {
+        assert_eq!(out.unwrap()["pieces"], 3);
+        let fbx = std::fs::read(ws.dir().join("skirt.fbx")).unwrap();
+        assert!(!fbx.is_empty());
+    } else {
+        assert!(matches!(out, Err(WorkspaceError::NoBlender)));
+    }
 }

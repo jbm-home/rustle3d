@@ -18,6 +18,9 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 void setUiAdapter({required PlatformInt64 adapter}) =>
     RustLib.instance.api.crateApiEngineSetUiAdapter(adapter: adapter);
 
+/// Whether a Blender is installed here, for the FBX export.
+bool hasBlender() => RustLib.instance.api.crateApiEngineHasBlender();
+
 /// Save to `out` an MCP Bundle (`.mcpb`) that desktop assistants install
 /// as an extension: its server is `r3d mcp --attach`, with `r3d` the full
 /// path of the command-line tool next to the app.
@@ -797,6 +800,13 @@ enum ExportFormat {
 
   /// The garment as the 3D view shows it, Wavefront OBJ.
   obj,
+
+  /// The garment as the 3D view shows it, binary STL.
+  stl,
+
+  /// The garment as the 3D view shows it, FBX, converted by the
+  /// Blender installed on this computer.
+  fbx,
 
   /// The pattern as DXF-AAMA, for pattern and cutting software.
   dxf,

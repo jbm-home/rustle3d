@@ -888,15 +888,6 @@ class LEs extends L {
   String get exportPdfSingle => 'PDF en una página';
 
   @override
-  String get exportGlb => 'glTF (.glb)';
-
-  @override
-  String get exportGlbAvatar => 'glTF con el cuerpo (.glb)';
-
-  @override
-  String get exportObj => 'OBJ';
-
-  @override
   String get exportDxf => 'DXF-AAMA (software de patronaje)';
 
   @override
@@ -3653,6 +3644,41 @@ class LEs extends L {
 
   @override
   String get errNoImportedBody => 'El avatar no tiene ningún cuerpo importado.';
+
+  @override
+  String get exportModel => 'Para programas 3D…';
+
+  @override
+  String get modelTitle => 'Exportar la prenda en 3D';
+
+  @override
+  String get modelIntro =>
+      'La prenda tal como la muestra la vista 3D, para Blender, Maya, 3ds Max y otros programas 3D.';
+
+  @override
+  String get modelGltfHint =>
+      'Un solo archivo .glb con las piezas, los colores, el estampado y el relieve de la tela. La mejor opción para Blender.';
+
+  @override
+  String get modelObjHint =>
+      'Se lee casi en todas partes. Piezas, colores y estampado; el archivo de material y las imágenes se guardan al lado.';
+
+  @override
+  String get modelStlHint =>
+      'Solo triángulos, en milímetros, para impresión 3D: sin colores ni pelo. La tela no tiene grosor.';
+
+  @override
+  String get modelFbxHint =>
+      'Para programas que no leen nada mejor. Lo convierte el Blender instalado en este ordenador, en unos segundos.';
+
+  @override
+  String get errBlenderMissing =>
+      'FBX necesita Blender, que no se ha encontrado en este ordenador. Instálalo gratis desde blender.org o exporta en glTF.';
+
+  @override
+  String errBlenderFailed(String detail) {
+    return 'Blender no ha podido convertir la prenda: $detail';
+  }
 
   @override
   String get exportGame => 'Para un motor de juegos (glTF)…';

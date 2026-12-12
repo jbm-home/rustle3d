@@ -21,6 +21,7 @@
 
 pub mod actions;
 mod avatar_look;
+pub mod blender;
 pub mod bodies;
 pub mod commands;
 pub mod diagnose;

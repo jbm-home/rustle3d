@@ -9286,6 +9286,70 @@ Export the draped garment as Wavefront OBJ: one object per piece, metres, Y up, 
 
 </details>
 
+### `export.stl`
+
+Export the draped garment as binary STL: triangles only (no names, colours or texture coordinates), in millimetres, Z up, as 3D-printing programs expect. The cloth is an open surface without thickness. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written path.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Export the draped garment as binary STL.",
+  "properties": {
+    "avatar": {
+      "default": false,
+      "description": "Include the avatar, without its hair (default false).",
+      "type": "boolean"
+    },
+    "path": {
+      "description": "Output path relative to the project folder. Defaults to\n`exports/<project name>.stl`.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "title": "ExportStl",
+  "type": "object"
+}
+```
+
+</details>
+
+### `export.fbx`
+
+Export the draped garment as FBX, for programs that read nothing better: what `export.gltf` writes without the fabric's relief, converted by the Blender installed on this computer, run without a window (a few seconds; `blender.missing` if there is none). One object per piece, texture coordinates, colours and the print, embedded. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written path.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Export the draped garment as FBX, through the Blender installed here.",
+  "properties": {
+    "avatar": {
+      "default": false,
+      "description": "Include the avatar as its own object (default false).",
+      "type": "boolean"
+    },
+    "path": {
+      "description": "Output path relative to the project folder. Defaults to\n`exports/<project name>.fbx`.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "title": "ExportFbx",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `export.game`
 
 Export the draped garment ready for a game engine as glTF 2.0 binary (GLB): per garment one mesh per level of detail (`lods`, ratios of the triangle count; simplified by quadric error metrics, the pieces' edges kept), texture coordinates in an atlas of the pieces, the full drape's wrinkles baked into a tangent-space normal map for each lower LOD (`normal_map` pixels), tangents, the print baked into a base-colour atlas, `sides` double_sided or a `shell` of `thickness_mm`, and with `skin` the avatar's 24-bone skeleton in the pose the body stands in (an imported body's own), weights transferred from the body (closest point, smoothed, four bones) and as animations the walk, idle, turn and raise_arms motions and the captured motions of the project's `motions/` folder; `preset` godot, unity or unreal sets the defaults and names. Metres, Y up. Uses the cached drape from `simulate` if it is up to date. Returns the path, each LOD's triangles and the animations.

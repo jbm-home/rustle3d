@@ -279,6 +279,16 @@ pub(crate) mod tests {
     use super::*;
     use crate::scene3d::{Material3d, Relief3d};
 
+    #[test]
+    fn without_relief_one_set_of_coordinates_is_left() {
+        let text = |scene: &Scene3d| String::from_utf8_lossy(&to_glb(scene)).into_owned();
+        let full = text(&sample());
+        assert!(full.contains("TEXCOORD_1") && full.contains("normalTexture"));
+        let plain = text(&sample().without_relief());
+        assert!(plain.contains("TEXCOORD_0") && plain.contains("baseColorTexture"));
+        assert!(!plain.contains("TEXCOORD_1") && !plain.contains("normalTexture"));
+    }
+
     pub(crate) fn sample() -> Scene3d {
         let square = |name: &str, y: f32| Mesh3d {
             name: name.into(),

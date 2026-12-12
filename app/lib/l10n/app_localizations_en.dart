@@ -888,15 +888,6 @@ class LEn extends L {
   String get exportPdfSingle => 'PDF on one page';
 
   @override
-  String get exportGlb => 'glTF (.glb)';
-
-  @override
-  String get exportGlbAvatar => 'glTF with the body (.glb)';
-
-  @override
-  String get exportObj => 'OBJ';
-
-  @override
   String get exportDxf => 'DXF-AAMA (pattern software)';
 
   @override
@@ -3629,6 +3620,41 @@ class LEn extends L {
 
   @override
   String get errNoImportedBody => 'The avatar has no imported body.';
+
+  @override
+  String get exportModel => 'For 3D software…';
+
+  @override
+  String get modelTitle => 'Export the garment in 3D';
+
+  @override
+  String get modelIntro =>
+      'The garment as the 3D view shows it, for Blender, Maya, 3ds Max and other 3D programs.';
+
+  @override
+  String get modelGltfHint =>
+      'One .glb file with the pieces, colours, print and the fabric\'s relief. The best choice for Blender.';
+
+  @override
+  String get modelObjHint =>
+      'Read almost everywhere. Pieces, colours and print; the material file and the images are saved beside it.';
+
+  @override
+  String get modelStlHint =>
+      'Triangles only, in millimetres, for 3D printing: no colours, no hair. The cloth has no thickness.';
+
+  @override
+  String get modelFbxHint =>
+      'For programs that read nothing better. Converted by the Blender installed on this computer, in a few seconds.';
+
+  @override
+  String get errBlenderMissing =>
+      'FBX needs Blender, which was not found on this computer. Install it for free from blender.org, or export as glTF.';
+
+  @override
+  String errBlenderFailed(String detail) {
+    return 'Blender could not convert the garment: $detail';
+  }
 
   @override
   String get exportGame => 'For a game engine (glTF)…';

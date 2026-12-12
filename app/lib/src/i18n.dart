@@ -208,6 +208,8 @@ extension Messages on BuildContext {
       'online.invalid' => l.errOnlineInvalid,
       'online.newer' || 'online.pattern_newer' => l.errOnlineNewer,
       'online.missing' => l.errOnlineMissing,
+      'blender.missing' => l.errBlenderMissing,
+      'blender.failed' => l.errBlenderFailed(arg('detail')),
       'preview.no_pieces' => l.errPreviewNoPieces,
       'photo_too_large' => l.errPhotoTooLarge,
       'no_photo' => l.errNoPhoto,

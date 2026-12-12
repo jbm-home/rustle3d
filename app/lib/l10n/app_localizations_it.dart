@@ -889,15 +889,6 @@ class LIt extends L {
   String get exportPdfSingle => 'PDF su una pagina';
 
   @override
-  String get exportGlb => 'glTF (.glb)';
-
-  @override
-  String get exportGlbAvatar => 'glTF con il corpo (.glb)';
-
-  @override
-  String get exportObj => 'OBJ';
-
-  @override
   String get exportDxf => 'DXF-AAMA (software di modellistica)';
 
   @override
@@ -3646,6 +3637,41 @@ class LIt extends L {
 
   @override
   String get errNoImportedBody => 'L’avatar non ha un corpo importato.';
+
+  @override
+  String get exportModel => 'Per programmi 3D…';
+
+  @override
+  String get modelTitle => 'Esporta il capo in 3D';
+
+  @override
+  String get modelIntro =>
+      'Il capo come lo mostra la vista 3D, per Blender, Maya, 3ds Max e altri programmi 3D.';
+
+  @override
+  String get modelGltfHint =>
+      'Un unico file .glb con i pezzi, i colori, la stampa e il rilievo del tessuto. La scelta migliore per Blender.';
+
+  @override
+  String get modelObjHint =>
+      'Si legge quasi ovunque. Pezzi, colori e stampa; il file dei materiali e le immagini vengono salvati accanto.';
+
+  @override
+  String get modelStlHint =>
+      'Solo triangoli, in millimetri, per la stampa 3D: senza colori né capelli. Il tessuto non ha spessore.';
+
+  @override
+  String get modelFbxHint =>
+      'Per i programmi che non leggono di meglio. Convertito dal Blender installato su questo computer, in pochi secondi.';
+
+  @override
+  String get errBlenderMissing =>
+      'FBX richiede Blender, che non è stato trovato su questo computer. Installalo gratis da blender.org, oppure esporta in glTF.';
+
+  @override
+  String errBlenderFailed(String detail) {
+    return 'Blender non ha potuto convertire il capo: $detail';
+  }
 
   @override
   String get exportGame => 'Per un motore di gioco (glTF)…';

@@ -890,15 +890,6 @@ class LFr extends L {
   String get exportPdfSingle => 'PDF sur une seule page';
 
   @override
-  String get exportGlb => 'glTF (.glb)';
-
-  @override
-  String get exportGlbAvatar => 'glTF avec le corps (.glb)';
-
-  @override
-  String get exportObj => 'OBJ';
-
-  @override
   String get exportDxf => 'DXF-AAMA (logiciels de patronage)';
 
   @override
@@ -3655,6 +3646,41 @@ class LFr extends L {
 
   @override
   String get errNoImportedBody => 'L’avatar n’a pas de corps importé.';
+
+  @override
+  String get exportModel => 'Pour les logiciels 3D…';
+
+  @override
+  String get modelTitle => 'Exporter le vêtement en 3D';
+
+  @override
+  String get modelIntro =>
+      'Le vêtement tel que la vue 3D le montre, pour Blender, Maya, 3ds Max et les autres logiciels 3D.';
+
+  @override
+  String get modelGltfHint =>
+      'Un seul fichier .glb avec les pièces, les couleurs, l’imprimé et le relief du tissu. Le meilleur choix pour Blender.';
+
+  @override
+  String get modelObjHint =>
+      'Lu presque partout. Pièces, couleurs et imprimé ; le fichier de matériau et les images sont enregistrés à côté.';
+
+  @override
+  String get modelStlHint =>
+      'Des triangles seulement, en millimètres, pour l’impression 3D : ni couleurs ni cheveux. Le tissu n’a pas d’épaisseur.';
+
+  @override
+  String get modelFbxHint =>
+      'Pour les logiciels qui ne lisent rien de mieux. Converti par le Blender installé sur cet ordinateur, en quelques secondes.';
+
+  @override
+  String get errBlenderMissing =>
+      'Le FBX a besoin de Blender, introuvable sur cet ordinateur. Installez-le gratuitement depuis blender.org, ou exportez en glTF.';
+
+  @override
+  String errBlenderFailed(String detail) {
+    return 'Blender n’a pas pu convertir le vêtement : $detail';
+  }
 
   @override
   String get exportGame => 'Pour un moteur de jeu (glTF)…';

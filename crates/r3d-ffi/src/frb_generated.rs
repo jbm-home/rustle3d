@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1598266440;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1230032068;
 
 // Section: executor
 
@@ -5064,6 +5064,35 @@ fn wire__crate__api__projects__free_project_path_impl(
         },
     )
 }
+fn wire__crate__api__engine__has_blender_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "has_blender",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::engine::has_blender())?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__library__import_library_pattern_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -5843,7 +5872,9 @@ impl SseDecode for crate::api::engine::ExportFormat {
             2 => crate::api::engine::ExportFormat::PdfSingle,
             3 => crate::api::engine::ExportFormat::Glb,
             4 => crate::api::engine::ExportFormat::Obj,
-            5 => crate::api::engine::ExportFormat::Dxf,
+            5 => crate::api::engine::ExportFormat::Stl,
+            6 => crate::api::engine::ExportFormat::Fbx,
+            7 => crate::api::engine::ExportFormat::Dxf,
             _ => unreachable!("Invalid variant for ExportFormat: {}", inner),
         };
     }
@@ -6537,27 +6568,27 @@ fn pde_ffi_dispatcher_primary_impl(
         104 => {
             wire__crate__api__projects__export_project_zip_impl(port, ptr, rust_vec_len, data_len)
         }
-        106 => wire__crate__api__library__import_library_pattern_impl(
+        107 => wire__crate__api__library__import_library_pattern_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        107 => {
+        108 => {
             wire__crate__api__projects__import_project_zip_impl(port, ptr, rust_vec_len, data_len)
         }
-        111 => wire__crate__api__library__online_pattern_picture_impl(
+        112 => wire__crate__api__library__online_pattern_picture_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        112 => wire__crate__api__library__online_patterns_impl(port, ptr, rust_vec_len, data_len),
-        113 => {
+        113 => wire__crate__api__library__online_patterns_impl(port, ptr, rust_vec_len, data_len),
+        114 => {
             wire__crate__api__templates__project_thumbnail_impl(port, ptr, rust_vec_len, data_len)
         }
-        122 => wire__crate__api__templates__template_list_impl(port, ptr, rust_vec_len, data_len),
-        123 => {
+        123 => wire__crate__api__templates__template_list_impl(port, ptr, rust_vec_len, data_len),
+        124 => {
             wire__crate__api__templates__template_thumbnail_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -6655,17 +6686,18 @@ fn pde_ffi_dispatcher_sync_impl(
         100 => wire__crate__api__library__delete_library_pattern_impl(ptr, rust_vec_len, data_len),
         101 => wire__crate__api__projects__delete_project_impl(ptr, rust_vec_len, data_len),
         105 => wire__crate__api__projects__free_project_path_impl(ptr, rust_vec_len, data_len),
-        108 => wire__crate__api__library__library_motions_impl(ptr, rust_vec_len, data_len),
-        109 => wire__crate__api__library__library_patterns_impl(ptr, rust_vec_len, data_len),
-        110 => wire__crate__api__templates__nearest_size_impl(ptr, rust_vec_len, data_len),
-        114 => wire__crate__api__library__rename_library_motion_impl(ptr, rust_vec_len, data_len),
-        115 => wire__crate__api__library__rename_library_pattern_impl(ptr, rust_vec_len, data_len),
-        116 => wire__crate__api__projects__rename_project_impl(ptr, rust_vec_len, data_len),
-        117 => wire__crate__api__engine__save_agent_extension_impl(ptr, rust_vec_len, data_len),
-        118 => wire__crate__api__library__save_body_preset_impl(ptr, rust_vec_len, data_len),
-        119 => wire__crate__api__engine__set_ui_adapter_impl(ptr, rust_vec_len, data_len),
-        120 => wire__crate__api__templates__size_body_impl(ptr, rust_vec_len, data_len),
-        121 => wire__crate__api__templates__size_charts_impl(ptr, rust_vec_len, data_len),
+        106 => wire__crate__api__engine__has_blender_impl(ptr, rust_vec_len, data_len),
+        109 => wire__crate__api__library__library_motions_impl(ptr, rust_vec_len, data_len),
+        110 => wire__crate__api__library__library_patterns_impl(ptr, rust_vec_len, data_len),
+        111 => wire__crate__api__templates__nearest_size_impl(ptr, rust_vec_len, data_len),
+        115 => wire__crate__api__library__rename_library_motion_impl(ptr, rust_vec_len, data_len),
+        116 => wire__crate__api__library__rename_library_pattern_impl(ptr, rust_vec_len, data_len),
+        117 => wire__crate__api__projects__rename_project_impl(ptr, rust_vec_len, data_len),
+        118 => wire__crate__api__engine__save_agent_extension_impl(ptr, rust_vec_len, data_len),
+        119 => wire__crate__api__library__save_body_preset_impl(ptr, rust_vec_len, data_len),
+        120 => wire__crate__api__engine__set_ui_adapter_impl(ptr, rust_vec_len, data_len),
+        121 => wire__crate__api__templates__size_body_impl(ptr, rust_vec_len, data_len),
+        122 => wire__crate__api__templates__size_charts_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6851,7 +6883,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::engine::ExportFormat {
             Self::PdfSingle => 2.into_dart(),
             Self::Glb => 3.into_dart(),
             Self::Obj => 4.into_dart(),
-            Self::Dxf => 5.into_dart(),
+            Self::Stl => 5.into_dart(),
+            Self::Fbx => 6.into_dart(),
+            Self::Dxf => 7.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -7367,7 +7401,9 @@ impl SseEncode for crate::api::engine::ExportFormat {
                 crate::api::engine::ExportFormat::PdfSingle => 2,
                 crate::api::engine::ExportFormat::Glb => 3,
                 crate::api::engine::ExportFormat::Obj => 4,
-                crate::api::engine::ExportFormat::Dxf => 5,
+                crate::api::engine::ExportFormat::Stl => 5,
+                crate::api::engine::ExportFormat::Fbx => 6,
+                crate::api::engine::ExportFormat::Dxf => 7,
                 _ => {
                     unimplemented!("");
                 }
