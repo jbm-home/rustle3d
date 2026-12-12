@@ -5871,10 +5871,11 @@ impl SseDecode for crate::api::engine::ExportFormat {
             1 => crate::api::engine::ExportFormat::PdfA4,
             2 => crate::api::engine::ExportFormat::PdfSingle,
             3 => crate::api::engine::ExportFormat::Glb,
-            4 => crate::api::engine::ExportFormat::Obj,
-            5 => crate::api::engine::ExportFormat::Stl,
-            6 => crate::api::engine::ExportFormat::Fbx,
-            7 => crate::api::engine::ExportFormat::Dxf,
+            4 => crate::api::engine::ExportFormat::Usd,
+            5 => crate::api::engine::ExportFormat::Obj,
+            6 => crate::api::engine::ExportFormat::Stl,
+            7 => crate::api::engine::ExportFormat::Fbx,
+            8 => crate::api::engine::ExportFormat::Dxf,
             _ => unreachable!("Invalid variant for ExportFormat: {}", inner),
         };
     }
@@ -6882,10 +6883,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::engine::ExportFormat {
             Self::PdfA4 => 1.into_dart(),
             Self::PdfSingle => 2.into_dart(),
             Self::Glb => 3.into_dart(),
-            Self::Obj => 4.into_dart(),
-            Self::Stl => 5.into_dart(),
-            Self::Fbx => 6.into_dart(),
-            Self::Dxf => 7.into_dart(),
+            Self::Usd => 4.into_dart(),
+            Self::Obj => 5.into_dart(),
+            Self::Stl => 6.into_dart(),
+            Self::Fbx => 7.into_dart(),
+            Self::Dxf => 8.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -7400,10 +7402,11 @@ impl SseEncode for crate::api::engine::ExportFormat {
                 crate::api::engine::ExportFormat::PdfA4 => 1,
                 crate::api::engine::ExportFormat::PdfSingle => 2,
                 crate::api::engine::ExportFormat::Glb => 3,
-                crate::api::engine::ExportFormat::Obj => 4,
-                crate::api::engine::ExportFormat::Stl => 5,
-                crate::api::engine::ExportFormat::Fbx => 6,
-                crate::api::engine::ExportFormat::Dxf => 7,
+                crate::api::engine::ExportFormat::Usd => 4,
+                crate::api::engine::ExportFormat::Obj => 5,
+                crate::api::engine::ExportFormat::Stl => 6,
+                crate::api::engine::ExportFormat::Fbx => 7,
+                crate::api::engine::ExportFormat::Dxf => 8,
                 _ => {
                     unimplemented!("");
                 }

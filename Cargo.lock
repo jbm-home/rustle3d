@@ -2085,6 +2085,7 @@ dependencies = [
  "svgtypes",
  "thiserror",
  "tiny-skia",
+ "zip",
  "zune-jpeg 0.4.21",
 ]
 

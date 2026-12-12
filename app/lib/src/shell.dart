@@ -2558,21 +2558,24 @@ class _ShellState extends State<Shell> {
   /// Ask where to save, then export there: the pattern, or the garment as
   /// the 3D view shows it.
   Future<void> _export(ExportFormat format, {bool avatar = false}) async {
-    final ext = switch (format) {
-      ExportFormat.svg => 'svg',
-      ExportFormat.pdfA4 || ExportFormat.pdfSingle => 'pdf',
-      ExportFormat.glb => 'glb',
-      ExportFormat.obj => 'obj',
-      ExportFormat.stl => 'stl',
-      ExportFormat.fbx => 'fbx',
-      ExportFormat.dxf => 'dxf',
+    // The first is the usual one; USD also comes as text.
+    final exts = switch (format) {
+      ExportFormat.usd => ['usdz', 'usda'],
+      ExportFormat.svg => ['svg'],
+      ExportFormat.pdfA4 || ExportFormat.pdfSingle => ['pdf'],
+      ExportFormat.glb => ['glb'],
+      ExportFormat.obj => ['obj'],
+      ExportFormat.stl => ['stl'],
+      ExportFormat.fbx => ['fbx'],
+      ExportFormat.dxf => ['dxf'],
     };
     final name = (_summary['name'] as String?) ?? 'Rustle3D';
     final l = context.l;
     final location = await getSaveLocation(
-      suggestedName: '$name.$ext',
+      suggestedName: '$name.${exts.first}',
       acceptedTypeGroups: [
-        XTypeGroup(label: ext.toUpperCase(), extensions: [ext]),
+        for (final ext in exts)
+          XTypeGroup(label: ext.toUpperCase(), extensions: [ext]),
       ],
     );
     if (location == null || !mounted) return;

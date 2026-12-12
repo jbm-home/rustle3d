@@ -172,6 +172,24 @@ fn the_draped_garment_exports_as_glb_and_obj() {
     assert_eq!(stl(false).len(), 84 + 50 * faces);
     assert!(stl(true).len() > 84 + 50 * faces);
 
+    // USD in one file, or as text with its images beside it.
+    let out = ws
+        .run_step(&step(json!({"type": "export.usd", "avatar": true})))
+        .unwrap();
+    assert_eq!(out["images"], json!([]));
+    let usdz = std::fs::read(ws.dir().join(out["path"].as_str().unwrap())).unwrap();
+    assert_eq!(&usdz[..4], b"PK\x03\x04");
+    let out = ws
+        .run_step(&step(json!({"type": "export.usd", "path": "skirt.usda"})))
+        .unwrap();
+    assert_eq!(out["drape"], "simulated");
+    let usda = std::fs::read_to_string(ws.dir().join("skirt.usda")).unwrap();
+    assert_eq!(usda.matches("def Mesh ").count(), 3);
+    for image in out["images"].as_array().unwrap() {
+        let image = image.as_str().unwrap();
+        assert!(ws.dir().join(image).is_file() && usda.contains(image));
+    }
+
     // FBX goes through the Blender installed here, if any.
     let out = ws.run_step(&step(json!({"type": "export.fbx", "path": "skirt.fbx"})));
     if r3d_commands::blender::find().is_some() {

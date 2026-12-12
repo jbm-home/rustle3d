@@ -11,13 +11,18 @@ was read.
 
 ## Status
 
-2026-12-12: steps 1 and 5 done. One dialog for glTF, OBJ, STL and FBX
-with the body on by default; `export.stl`, `export.fbx`; the same formats
-in the CLI. A striped T-shirt on its body opens in Blender 5.3 from each
+2026-12-12: steps 1, 2 and 5 done. One dialog for glTF, USD, OBJ, STL
+and FBX with the body on by default; `export.usd`, `export.stl`,
+`export.fbx`; the same formats in the CLI. A striped T-shirt on its body opens in Blender 5.3 from each
 format, upright and at its size, the print in place in glTF, OBJ and FBX;
 FBX converted by Blender 5.0 and 5.3 in 3 to 4 s.
 
-Next: USD (steps 2 to 4). Open: choosing Blender's program in the app
+USD: no error from OpenUSD 26.11's validators on a striped T-shirt over a
+body with a skin tone and hair, and the same picture as the glTF once
+rendered in Blender 5.3, from `.usdz` and `.usda`.
+
+Next: the simulated cloth in USD (step 3). Open: USD not opened yet in
+Maya, 3ds Max and Unreal; choosing Blender's program in the app
 (today `RUSTLE3D_BLENDER`, for one installed elsewhere; Steam, Flatpak and
 Snap are not looked for); FBX files not opened in Maya or 3ds Max yet.
 
@@ -107,9 +112,8 @@ functional description, in their own words.
 ## Steps
 
 1. The dialog with the body ticked; OBJ with the body; STL.
-2. USD, still drape. First a trial file, opened in Blender, Maya,
-   3ds Max and Unreal, before the writer is finished. A small `.usda`
-   writer of ours is compared with the `openusd` crate (MIT, pre-1.0).
+2. USD, still drape: our own `.usda` writer rather than the `openusd`
+   crate (MIT, pre-1.0), too much for a still scene.
 3. Simulated cloth: the drape recorded at 24, 25 or 30 frames a second
    over a motion, written as USD time samples. To settle: where the
    frames are kept, and their size (positions only: 12 bytes a vertex
@@ -124,7 +128,7 @@ functional description, in their own words.
   body holds the garment and the body, in every format.
 - Positions read back from USD, OBJ and STL match the drape within
   1e-5 m, at the right scale and upright; triangles face outwards.
-- A `.usda` and a `.usdz` pass OpenUSD's `usdchecker`.
+- A `.usda` and a `.usdz` pass OpenUSD's validators.
 - The T-shirt with a print, on its body, opens in Blender from each
   format: same size, upright, print in place where the format has one.
 - Two exports of the same drape are byte-identical (FBX excepted).

@@ -3662,6 +3662,10 @@ class LFr extends L {
       'Un seul fichier .glb avec les pièces, les couleurs, l’imprimé et le relief du tissu. Le meilleur choix pour Blender.';
 
   @override
+  String get modelUsdHint =>
+      'Le format ouvert du cinéma et des studios 3D, pour Maya, 3ds Max, Blender et Unreal. Un seul fichier .usdz avec les pièces, les couleurs, l’imprimé et le relief.';
+
+  @override
   String get modelObjHint =>
       'Lu presque partout. Pièces, couleurs et imprimé ; le fichier de matériau et les images sont enregistrés à côté.';
 

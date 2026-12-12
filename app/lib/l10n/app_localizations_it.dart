@@ -3653,6 +3653,10 @@ class LIt extends L {
       'Un unico file .glb con i pezzi, i colori, la stampa e il rilievo del tessuto. La scelta migliore per Blender.';
 
   @override
+  String get modelUsdHint =>
+      'Il formato aperto del cinema e degli studi 3D, per Maya, 3ds Max, Blender e Unreal. Un unico file .usdz con i pezzi, i colori, la stampa e il rilievo.';
+
+  @override
   String get modelObjHint =>
       'Si legge quasi ovunque. Pezzi, colori e stampa; il file dei materiali e le immagini vengono salvati accanto.';
 

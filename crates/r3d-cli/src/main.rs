@@ -46,6 +46,8 @@ enum Format {
     Pdf,
     /// The draped garment, glTF 2.0 binary.
     Glb,
+    /// The draped garment, OpenUSD in one file (.usdz).
+    Usd,
     /// The draped garment, Wavefront OBJ.
     Obj,
     /// The draped garment, binary STL (triangles only, mm, Z up).
@@ -717,6 +719,7 @@ fn cmd_export(
             }
         }),
         Format::Glb => json!({ "type": "export.gltf", "avatar": avatar }),
+        Format::Usd => json!({ "type": "export.usd", "avatar": avatar }),
         Format::Obj => json!({ "type": "export.obj", "avatar": avatar }),
         Format::Stl => json!({ "type": "export.stl", "avatar": avatar }),
         Format::Fbx => json!({ "type": "export.fbx", "avatar": avatar }),

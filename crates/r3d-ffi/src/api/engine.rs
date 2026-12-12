@@ -338,6 +338,9 @@ pub enum ExportFormat {
     PdfSingle,
     /// The garment as the 3D view shows it, glTF 2.0 binary.
     Glb,
+    /// The garment as the 3D view shows it, OpenUSD: text with its images
+    /// beside it for a path in `.usda`, else one `.usdz` file.
+    Usd,
     /// The garment as the 3D view shows it, Wavefront OBJ.
     Obj,
     /// The garment as the 3D view shows it, binary STL.
@@ -433,6 +436,12 @@ impl Graphics {
 #[frb(sync)]
 pub fn set_ui_adapter(adapter: i64) {
     crate::surface::set_ui_adapter(adapter);
+}
+
+fn write_failed(path: &str, e: &std::io::Error) -> ApiError {
+    Message::new("write_failed", format!("cannot write {path}: {e}"))
+        .arg("path", path)
+        .into()
 }
 
 /// Whether a Blender is installed here, for the FBX export.
@@ -1438,7 +1447,11 @@ impl Engine {
                 ExportFormat::PdfA4 => to_pdf(&drawing(Paper::A4), Paper::A4),
                 ExportFormat::PdfSingle => to_pdf(&drawing(Paper::Single), Paper::Single),
                 ExportFormat::Dxf => r3d_io::dxf::to_dxf_sizes(project, &every).into_bytes(),
-                ExportFormat::Glb | ExportFormat::Obj | ExportFormat::Stl | ExportFormat::Fbx => {
+                ExportFormat::Glb
+                | ExportFormat::Usd
+                | ExportFormat::Obj
+                | ExportFormat::Stl
+                | ExportFormat::Fbx => {
                     // Locks in the engine's usual order: the simulation
                     // before the cloth.
                     let live = self.sim()?.as_ref().map(|t| t.latest());
@@ -1471,38 +1484,41 @@ impl Engine {
                         .zip(form.as_deref().map(|f| &f.triangles[..]));
                     let looks = self.looks_of(project, ws.dir())?;
                     let scene = drape::scene3d(project, drape, &positions, body, &looks);
-                    if format == ExportFormat::Glb {
-                        r3d_io::gltf::to_glb(&scene)
-                    } else if format == ExportFormat::Fbx {
-                        r3d_io::gltf::to_glb(&scene.without_relief())
-                    } else if format == ExportFormat::Stl {
-                        r3d_io::stl::to_stl(&scene)
-                    } else {
-                        // The material library and the prints beside it.
-                        let target = Path::new(path);
-                        let stem = target
-                            .file_stem()
-                            .and_then(|s| s.to_str())
-                            .unwrap_or("garment");
-                        let files = r3d_io::obj::to_obj(&scene, stem);
-                        let beside = |name: &str| target.with_file_name(name);
-                        let mtl = format!("{}.mtl", stem.replace(char::is_whitespace, "_"));
-                        let extra =
-                            std::iter::once((mtl, files.mtl.into_bytes())).chain(files.textures);
-                        for (name, bytes) in extra {
-                            let at = beside(&name);
-                            std::fs::write(&at, bytes).map_err(|e| {
-                                ApiError::from(
-                                    Message::new(
-                                        "write_failed",
-                                        format!("cannot write {}: {e}", at.display()),
-                                    )
-                                    .arg("path", at.display()),
-                                )
-                            })?;
+                    // The files beside the main one: materials, images.
+                    let target = Path::new(path);
+                    let stem = target
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or("garment");
+                    let (bytes, beside) = match format {
+                        ExportFormat::Obj => {
+                            let files = r3d_io::obj::to_obj(&scene, stem);
+                            let mtl = format!("{}.mtl", stem.replace(char::is_whitespace, "_"));
+                            let mut beside = files.textures;
+                            beside.push((mtl, files.mtl.into_bytes()));
+                            (files.obj.into_bytes(), beside)
                         }
-                        files.obj.into_bytes()
+                        ExportFormat::Usd if target.extension().is_some_and(|e| e == "usda") => {
+                            let files = r3d_io::usd::to_usda(&scene, stem);
+                            (files.usda.into_bytes(), files.images)
+                        }
+                        ExportFormat::Usd => {
+                            let usdz = r3d_io::usd::to_usdz(&scene, stem)
+                                .map_err(|e| write_failed(path, &e))?;
+                            (usdz, Vec::new())
+                        }
+                        ExportFormat::Stl => (r3d_io::stl::to_stl(&scene), Vec::new()),
+                        ExportFormat::Fbx => {
+                            (r3d_io::gltf::to_glb(&scene.without_relief()), Vec::new())
+                        }
+                        _ => (r3d_io::gltf::to_glb(&scene), Vec::new()),
+                    };
+                    for (name, bytes) in beside {
+                        let at = target.with_file_name(name);
+                        std::fs::write(&at, bytes)
+                            .map_err(|e| write_failed(&at.display().to_string(), &e))?;
                     }
+                    bytes
                 }
             }
         };
@@ -1512,11 +1528,7 @@ impl Engine {
         } else {
             bytes
         };
-        std::fs::write(path, bytes).map_err(|e| {
-            ApiError::from(
-                Message::new("write_failed", format!("cannot write {path}: {e}")).arg("path", path),
-            )
-        })
+        std::fs::write(path, bytes).map_err(|e| write_failed(path, &e))
     }
 
     /// Write the game-ready GLB (spec 15) to `path`, a file the user

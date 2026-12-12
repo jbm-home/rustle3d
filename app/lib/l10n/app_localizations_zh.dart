@@ -3460,6 +3460,10 @@ class LZh extends L {
   String get modelGltfHint => '一个 .glb 文件，包含裁片、颜色、印花和面料纹理。Blender 的最佳选择。';
 
   @override
+  String get modelUsdHint =>
+      '电影和 3D 工作室使用的开放格式，适用于 Maya、3ds Max、Blender 和 Unreal。一个 .usdz 文件，包含裁片、颜色、印花和面料纹理。';
+
+  @override
   String get modelObjHint => '几乎所有软件都能读取。包含裁片、颜色和印花；材质文件和图片保存在同一文件夹中。';
 
   @override

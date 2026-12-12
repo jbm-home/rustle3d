@@ -9318,6 +9318,38 @@ Export the draped garment as binary STL: triangles only (no names, colours or te
 
 </details>
 
+### `export.usd`
+
+Export the draped garment as OpenUSD, for Maya, 3ds Max, Blender, Unreal and other USD readers: one Xform per garment with a Mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline, the fabric's colour, print and relief as UsdPreviewSurface materials (no sheen). Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written paths.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Export the draped garment as OpenUSD.",
+  "properties": {
+    "avatar": {
+      "default": false,
+      "description": "Include the avatar as its own group (default false).",
+      "type": "boolean"
+    },
+    "path": {
+      "description": "Output path relative to the project folder: `.usdz`, one file with\nthe images inside, or `.usda`, text with the images beside it.\nDefaults to `exports/<project name>.usdz`.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "title": "ExportUsd",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `export.fbx`
 
 Export the draped garment as FBX, for programs that read nothing better: what `export.gltf` writes without the fabric's relief, converted by the Blender installed on this computer, run without a window (a few seconds; `blender.missing` if there is none). One object per piece, texture coordinates, colours and the print, embedded. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written path.

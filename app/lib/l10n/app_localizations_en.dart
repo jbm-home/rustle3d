@@ -3636,6 +3636,10 @@ class LEn extends L {
       'One .glb file with the pieces, colours, print and the fabric\'s relief. The best choice for Blender.';
 
   @override
+  String get modelUsdHint =>
+      'The open format of film and 3D studios, for Maya, 3ds Max, Blender and Unreal. One .usdz file with the pieces, colours, print and relief.';
+
+  @override
   String get modelObjHint =>
       'Read almost everywhere. Pieces, colours and print; the material file and the images are saved beside it.';
 

@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: bdd6f6ac7e5a893e
+source-sha256: 8803b801b705a8aa
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1189,11 +1189,17 @@ choisissez-en un, puis où enregistrer.
 (sections plus bas).
 
 ### Logiciels 3D
-**Exporter › Pour les logiciels 3D…** propose quatre formats :
+**Exporter › Pour les logiciels 3D…** propose cinq formats :
 - **glTF** : un seul fichier `.glb` avec les pièces, les couleurs,
   l’imprimé et le relief du tissu (une carte de normales et une carte de
   rugosité). Le meilleur choix pour Blender (**File › Import › glTF
   2.0**).
+- **USD** : le format ouvert du cinéma et des studios 3D, pour Maya,
+  3ds Max, Blender et Unreal, avec les pièces, les couleurs, l’imprimé et
+  le relief. Un seul fichier `.usdz` ; à l’enregistrement, choisissez le
+  type USDA pour un fichier texte avec ses images à côté, si votre
+  logiciel n’ouvre pas le `.usdz`. Le lustre du satin ou du velours n’est
+  pas conservé.
 - **OBJ** : lu presque partout. Les couleurs et l’imprimé sont dans un
   fichier de matériau (`.mtl`) et une image enregistrés à côté :
   gardez-les ensemble. Pas de relief.
@@ -1211,7 +1217,7 @@ choisissez-en un, puis où enregistrer.
   `RUSTLE3D_BLENDER`.
 
 En ligne de commande : `r3d export Mon.r3d --format glb --avatar` (ou
-`obj`, `stl`, `fbx` ; sans `--avatar`, le vêtement seul).
+`usd`, `obj`, `stl`, `fbx` ; sans `--avatar`, le vêtement seul).
 
 ### Moteurs de jeu
 **Exporter › Pour un moteur de jeu (glTF)…** ouvre une fenêtre :
@@ -1496,7 +1502,7 @@ l’imprimé. Les corps que vous importez sont gardés dans son dossier
 `avatars` ; si ce fichier change, importez-le à nouveau (la vérification le
 signale).
 Les patrons entrent en DXF, SVG, PDF, Seamly2D, Valentina et GarmentCode et sortent en SVG, PDF et
-DXF-AAMA ; les vêtements sortent en glTF, OBJ et STL, et en FBX grâce à
+DXF-AAMA ; les vêtements sortent en glTF, USD, OBJ et STL, et en FBX grâce à
 Blender ; le placement en SVG ou PDF et le dossier technique en PDF.
 
 ## Limites connues

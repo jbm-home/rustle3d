@@ -51,6 +51,16 @@ void main() {
       avatar: false,
     );
     expect(File('$dir/a.obj').readAsStringSync(), contains('o Front'));
+    for (final name in ['a.usdz', 'a.usda']) {
+      await engine.exportFile(
+        format: ExportFormat.usd,
+        path: '$dir/$name',
+        avatar: true,
+      );
+    }
+    final usdz = File('$dir/a.usdz').readAsBytesSync();
+    expect(String.fromCharCodes(usdz.sublist(0, 2)), 'PK');
+    expect(File('$dir/a.usda').readAsStringSync(), startsWith('#usda 1.0'));
     for (final (name, avatar) in [('body', true), ('alone', false)]) {
       await engine.exportFile(
         format: ExportFormat.stl,

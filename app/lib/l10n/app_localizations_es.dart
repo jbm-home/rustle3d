@@ -3660,6 +3660,10 @@ class LEs extends L {
       'Un solo archivo .glb con las piezas, los colores, el estampado y el relieve de la tela. La mejor opción para Blender.';
 
   @override
+  String get modelUsdHint =>
+      'El formato abierto del cine y los estudios 3D, para Maya, 3ds Max, Blender y Unreal. Un solo archivo .usdz con las piezas, los colores, el estampado y el relieve.';
+
+  @override
   String get modelObjHint =>
       'Se lee casi en todas partes. Piezas, colores y estampado; el archivo de material y las imágenes se guardan al lado.';
 

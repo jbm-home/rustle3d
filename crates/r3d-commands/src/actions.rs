@@ -6,6 +6,7 @@ use r3d_io::gltf::to_glb;
 use r3d_io::obj::to_obj;
 use r3d_io::pdf::{Paper, print_drawing, printed, to_pdf};
 use r3d_io::stl::to_stl;
+use r3d_io::usd::{to_usda, to_usdz};
 use r3d_io::{Drawing, svg::to_svg};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -467,6 +468,59 @@ impl ActionSpec for ExportStl {
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "stl"));
         let written = ws.write(&path, &to_stl(&scene))?;
         Ok(json!({ "path": written, "drape": state, "pieces": scene.pieces.len() }))
+    }
+}
+
+/// Export the draped garment as OpenUSD.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ExportUsd {
+    /// Output path relative to the project folder: `.usdz`, one file with
+    /// the images inside, or `.usda`, text with the images beside it.
+    /// Defaults to `exports/<project name>.usdz`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// Include the avatar as its own group (default false).
+    #[serde(default)]
+    pub avatar: bool,
+}
+
+impl Described for ExportUsd {
+    const SUMMARY: &'static str = "Export the draped garment as OpenUSD, for Maya, 3ds Max, Blender, Unreal and other USD readers: one Xform per garment with a Mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline, the fabric's colour, print and relief as UsdPreviewSurface materials (no sheen). Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written paths.";
+}
+
+impl ActionSpec for ExportUsd {
+    fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
+        let (scene, state) = draped(ws, self.avatar)?;
+        let path = self
+            .path
+            .clone()
+            .unwrap_or_else(|| default_path(ws, "usdz"));
+        let (folder, file) = match path.rsplit_once('/') {
+            Some((folder, file)) => (format!("{folder}/"), file),
+            None => (String::new(), path.as_str()),
+        };
+        let mut images = Vec::new();
+        let written = if let Some(stem) = file.strip_suffix(".usda") {
+            let files = to_usda(&scene, stem);
+            for (name, bytes) in &files.images {
+                images.push(ws.write(&format!("{folder}{name}"), bytes)?);
+            }
+            ws.write(&path, files.usda.as_bytes())?
+        } else {
+            let stem = file.strip_suffix(".usdz").unwrap_or(file);
+            let bytes = to_usdz(&scene, stem).map_err(|e| WorkspaceError::Write {
+                path: path.clone(),
+                detail: e.to_string(),
+            })?;
+            ws.write(&path, &bytes)?
+        };
+        Ok(json!({
+            "path": written,
+            "images": images,
+            "drape": state,
+            "pieces": scene.pieces.len(),
+        }))
     }
 }
 

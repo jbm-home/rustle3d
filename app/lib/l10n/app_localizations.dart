@@ -6187,6 +6187,12 @@ abstract class L {
   /// **'One .glb file with the pieces, colours, print and the fabric\'s relief. The best choice for Blender.'**
   String get modelGltfHint;
 
+  /// No description provided for @modelUsdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The open format of film and 3D studios, for Maya, 3ds Max, Blender and Unreal. One .usdz file with the pieces, colours, print and relief.'**
+  String get modelUsdHint;
+
   /// No description provided for @modelObjHint.
   ///
   /// In en, this message translates to:

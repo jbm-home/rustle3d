@@ -1014,6 +1014,7 @@
   "modelTitle": "Esporta il capo in 3D",
   "modelIntro": "Il capo come lo mostra la vista 3D, per Blender, Maya, 3ds Max e altri programmi 3D.",
   "modelGltfHint": "Un unico file .glb con i pezzi, i colori, la stampa e il rilievo del tessuto. La scelta migliore per Blender.",
+  "modelUsdHint": "Il formato aperto del cinema e degli studi 3D, per Maya, 3ds Max, Blender e Unreal. Un unico file .usdz con i pezzi, i colori, la stampa e il rilievo.",
   "modelObjHint": "Si legge quasi ovunque. Pezzi, colori e stampa; il file dei materiali e le immagini vengono salvati accanto.",
   "modelStlHint": "Solo triangoli, in millimetri, per la stampa 3D: senza colori né capelli. Il tessuto non ha spessore.",
   "modelFbxHint": "Per i programmi che non leggono di meglio. Convertito dal Blender installato su questo computer, in pochi secondi.",

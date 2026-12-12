@@ -44,6 +44,7 @@ class _ModelExportDialogState extends State<_ModelExportDialog> {
                 key: const ValueKey('modelFormat'),
                 segments: const [
                   ButtonSegment(value: ExportFormat.glb, label: Text('glTF')),
+                  ButtonSegment(value: ExportFormat.usd, label: Text('USD')),
                   ButtonSegment(value: ExportFormat.obj, label: Text('OBJ')),
                   ButtonSegment(value: ExportFormat.stl, label: Text('STL')),
                   ButtonSegment(value: ExportFormat.fbx, label: Text('FBX')),
@@ -54,6 +55,7 @@ class _ModelExportDialogState extends State<_ModelExportDialog> {
               const SizedBox(height: Space.s),
               Text(
                 switch (_format) {
+                  ExportFormat.usd => l.modelUsdHint,
                   ExportFormat.obj => l.modelObjHint,
                   ExportFormat.stl => l.modelStlHint,
                   ExportFormat.fbx =>
