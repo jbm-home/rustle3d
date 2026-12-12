@@ -1220,6 +1220,8 @@ fn wire__crate__api__engine__Engine_export_file_impl(
             let api_format = <crate::api::engine::ExportFormat>::sse_decode(&mut deserializer);
             let api_path = <String>::sse_decode(&mut deserializer);
             let api_avatar = <bool>::sse_decode(&mut deserializer);
+            let api_movement =
+                <Option<crate::api::engine::Movement>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::engine::ApiError>((move || {
@@ -1242,6 +1244,7 @@ fn wire__crate__api__engine__Engine_export_file_impl(
                         api_format,
                         api_path,
                         api_avatar,
+                        api_movement,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -6061,6 +6064,20 @@ impl SseDecode for Vec<(String, String)> {
     }
 }
 
+impl SseDecode for crate::api::engine::Movement {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_motion = <String>::sse_decode(deserializer);
+        let mut var_seconds = <f64>::sse_decode(deserializer);
+        let mut var_fps = <u32>::sse_decode(deserializer);
+        return crate::api::engine::Movement {
+            motion: var_motion,
+            seconds: var_seconds,
+            fps: var_fps,
+        };
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -6110,6 +6127,17 @@ impl SseDecode for Option<crate::api::engine::FitLegend> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<crate::api::engine::FitLegend>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::engine::Movement> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::engine::Movement>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -6989,6 +7017,25 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::engine::LengthReading>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::engine::Movement {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.motion.into_into_dart().into_dart(),
+            self.seconds.into_into_dart().into_dart(),
+            self.fps.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::engine::Movement {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::engine::Movement>
+    for crate::api::engine::Movement
+{
+    fn into_into_dart(self) -> crate::api::engine::Movement {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::engine::PatternChange {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -7564,6 +7611,15 @@ impl SseEncode for Vec<(String, String)> {
     }
 }
 
+impl SseEncode for crate::api::engine::Movement {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.motion, serializer);
+        <f64>::sse_encode(self.seconds, serializer);
+        <u32>::sse_encode(self.fps, serializer);
+    }
+}
+
 impl SseEncode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7610,6 +7666,16 @@ impl SseEncode for Option<crate::api::engine::FitLegend> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <crate::api::engine::FitLegend>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::engine::Movement> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::engine::Movement>::sse_encode(value, serializer);
         }
     }
 }

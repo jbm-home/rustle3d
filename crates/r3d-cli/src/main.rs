@@ -73,6 +73,44 @@ enum PresetArg {
 
 /// Options of `export --format game`.
 #[derive(clap::Args)]
+struct ExportArgs {
+    #[arg(long, value_enum)]
+    format: Format,
+    /// PDF page layout.
+    #[arg(long, value_enum, default_value = "a4")]
+    paper: PaperArg,
+    /// Include the avatar in a 3D export.
+    #[arg(long)]
+    avatar: bool,
+    /// Pattern exports: these sizes of the range, comma-separated (one
+    /// alone, or several nested), or `all`.
+    #[arg(long)]
+    sizes: Option<String>,
+    /// Output path relative to the project (default: exports/<name>.<ext>).
+    #[arg(long)]
+    out: Option<String>,
+    #[command(flatten)]
+    game: GameArgs,
+    #[command(flatten)]
+    take: TakeArgs,
+}
+
+#[derive(clap::Args)]
+struct TakeArgs {
+    /// USD export: the garment moving, its cloth simulated on the avatar:
+    /// walk, turn, raise_arms, idle, or a BVH motion capture file (copied
+    /// into the project's motions/ folder).
+    #[arg(long)]
+    motion: Option<String>,
+    /// USD export: how long the motion is recorded (s, 0.5-30).
+    #[arg(long, default_value_t = 4.0, requires = "motion")]
+    seconds: f64,
+    /// USD export: pictures a second (1-60).
+    #[arg(long, default_value_t = 24, requires = "motion")]
+    fps: u32,
+}
+
+#[derive(clap::Args)]
 struct GameArgs {
     /// Game export: the target engine (sets the LODs, map size, names).
     #[arg(long, value_enum, default_value = "generic")]
@@ -461,23 +499,8 @@ enum Cmd {
     /// the project folder.
     Export {
         project: PathBuf,
-        #[arg(long, value_enum)]
-        format: Format,
-        /// PDF page layout.
-        #[arg(long, value_enum, default_value = "a4")]
-        paper: PaperArg,
-        /// Include the avatar in a 3D export.
-        #[arg(long)]
-        avatar: bool,
-        /// Pattern exports: these sizes of the range, comma-separated (one
-        /// alone, or several nested), or `all`.
-        #[arg(long)]
-        sizes: Option<String>,
-        /// Output path relative to the project (default: exports/<name>.<ext>).
-        #[arg(long)]
-        out: Option<String>,
         #[command(flatten)]
-        game: GameArgs,
+        args: ExportArgs,
     },
     /// Lay a garment's pieces out on the fabric (a marker): length,
     /// efficiency, yardage and cost; with --format, also write it at 1:1
@@ -699,15 +722,23 @@ fn cmd_query(project: &Path, query: &str) -> Result<(), Failure> {
     print_json(&ws.session().query(&query)?)
 }
 
-fn cmd_export(
-    project: &Path,
-    format: Format,
-    paper: PaperArg,
-    avatar: bool,
-    sizes: Option<String>,
-    out: Option<String>,
-    game: GameArgs,
-) -> Result<(), Failure> {
+fn cmd_export(project: &Path, args: ExportArgs) -> Result<(), Failure> {
+    let ExportArgs {
+        format,
+        paper,
+        avatar,
+        sizes,
+        out,
+        game,
+        take,
+    } = args;
+    if take.motion.is_some() && !matches!(format, Format::Usd) {
+        return Err(CommandError::Malformed {
+            name: "motion".into(),
+            detail: "only --format usd exports the garment moving".into(),
+        }
+        .into());
+    }
     let mut step = match format {
         Format::Svg => json!({ "type": "export.svg" }),
         Format::Pdf => json!({
@@ -719,7 +750,12 @@ fn cmd_export(
             }
         }),
         Format::Glb => json!({ "type": "export.gltf", "avatar": avatar }),
-        Format::Usd => json!({ "type": "export.usd", "avatar": avatar }),
+        Format::Usd => json!({
+            "type": "export.usd",
+            "avatar": avatar,
+            "seconds": take.seconds,
+            "fps": take.fps,
+        }),
         Format::Obj => json!({ "type": "export.obj", "avatar": avatar }),
         Format::Stl => json!({ "type": "export.stl", "avatar": avatar }),
         Format::Fbx => json!({ "type": "export.fbx", "avatar": avatar }),
@@ -762,7 +798,8 @@ fn cmd_export(
     if let Some(names) = sizes.and_then(|s| size_names(&ws, &s)) {
         step["sizes"] = json!(names);
     }
-    let result = ws.run_step(&Step::from_value(step)?)?;
+    set_motion(&ws, &mut step, take.motion)?;
+    let result = ws.run_step_with(&Step::from_value(step)?, &progress())?;
     print_json(&result)
 }
 
@@ -1025,9 +1062,9 @@ fn cmd_relief(project: &Path, args: ReliefArgs) -> Result<(), Failure> {
     print_json(&json!({ "garments": summary["garments"] }))
 }
 
-fn cmd_simulate(project: &Path, frames: u32, motion: Option<String>) -> Result<(), Failure> {
-    let mut ws = Workspace::open(project)?;
-    let mut step = json!({ "type": "simulate", "frames": frames });
+/// Ask `step` for `motion`: a built-in one, or a BVH file copied into the
+/// project.
+fn set_motion(ws: &Workspace, step: &mut Value, motion: Option<String>) -> Result<(), Failure> {
     match motion {
         Some(m) if m.to_ascii_lowercase().ends_with(".bvh") => {
             step["motion_file"] = json!(ws.adopt_motion(Path::new(&m))?);
@@ -1035,6 +1072,13 @@ fn cmd_simulate(project: &Path, frames: u32, motion: Option<String>) -> Result<(
         Some(m) => step["motion"] = json!(m),
         None => {}
     }
+    Ok(())
+}
+
+fn cmd_simulate(project: &Path, frames: u32, motion: Option<String>) -> Result<(), Failure> {
+    let mut ws = Workspace::open(project)?;
+    let mut step = json!({ "type": "simulate", "frames": frames });
+    set_motion(&ws, &mut step, motion)?;
     let step = Step::from_value(step)?;
     print_json(&ws.run_step_with(&step, &progress())?)
 }
@@ -1208,15 +1252,7 @@ fn main() -> ExitCode {
             dry_run,
         } => cmd_run(&project, &script, dry_run, library, cli.online_library),
         Cmd::Query { project, query } => cmd_query(&project, &query),
-        Cmd::Export {
-            project,
-            format,
-            paper,
-            avatar,
-            sizes,
-            out,
-            game,
-        } => cmd_export(&project, format, paper, avatar, sizes, out, game),
+        Cmd::Export { project, args } => cmd_export(&project, args),
         Cmd::Import {
             project,
             file,

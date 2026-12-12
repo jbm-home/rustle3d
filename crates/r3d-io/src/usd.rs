@@ -1,5 +1,6 @@
-//! OpenUSD export: the scene as a text layer (`.usda`) with its images
-//! beside it, or packaged with them in one file (`.usdz`). From the
+//! OpenUSD export: the scene as a layer, text (`.usda`) or binary
+//! (`.usdc`), with its images beside it, or packaged with them in one file
+//! (`.usdz`). From the
 //! OpenUSD documentation: UsdGeom (meshes, primvars, stage metrics), the
 //! UsdPreviewSurface specification and the Usdz File Format
 //! Specification.
@@ -8,31 +9,161 @@
 //! with a `Mesh` per piece, the avatar's parts in another, the materials
 //! in a `Scope`. The preview surface has no sheen: it is lost. The relief
 //! (spec 40) reads its own texture coordinates, `primvars:st1`.
+//!
+//! We write the text ourselves. A scene that moves has its meshes' points
+//! and normals as time samples, one time code a picture: too much for
+//! text, which the `openusd` crate reads back to write the binary form.
 
 use std::collections::HashSet;
 use std::fmt::Write;
 use std::io::{self, Cursor, Write as _};
 
+use openusd::sdf::{self, Path};
+use openusd::usda;
+use openusd::usdc::CrateWriter;
+use openusd::vt::Value;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
-use crate::scene3d::{Image3d, Material3d, Mesh3d, Scene3d, linear_rgb};
+use crate::scene3d::{Image3d, Material3d, Mesh3d, Motion3d, Scene3d, linear_rgb};
 
 /// The files of a USD export, to write side by side.
 #[derive(Clone, Debug, PartialEq)]
 pub struct UsdFiles {
-    /// The scene (`<stem>.usda`).
-    pub usda: String,
-    /// The images it names, and their file names.
+    /// The scene, under the name asked for.
+    pub main: Vec<u8>,
+    /// The images it names, and their file names; none when they are
+    /// inside (`.usdz`).
     pub images: Vec<(String, Vec<u8>)>,
 }
 
-/// The scene as a text layer, its images named after `stem`.
-pub fn to_usda(scene: &Scene3d, stem: &str) -> UsdFiles {
+/// The scene as the file called `file`, moving if there is a `motion`:
+/// text for a name in `.usda`, binary in `.usdc`, else everything in one
+/// `.usdz`. Images are named after the file.
+pub fn to_usd(scene: &Scene3d, motion: Option<&Motion3d>, file: &str) -> io::Result<UsdFiles> {
+    let (stem, kind) = file.rsplit_once('.').unwrap_or((file, ""));
+    let layer = layer(scene, stem);
+    let moving = match motion {
+        Some(m) => Some(animated(&layer, scene, m)?),
+        None => None,
+    };
+    let main = match (kind, moving) {
+        ("usda", Some(data)) => usda::TextWriter::write_to_string(&data)
+            .map_err(io::Error::other)?
+            .into_bytes(),
+        ("usdc", Some(data)) => binary(data)?,
+        ("usdc", None) => binary(parsed(&layer)?)?,
+        ("usda", None) => layer.out.into_bytes(),
+        (_, Some(data)) => return package(stem, "usdc", &binary(data)?, &layer.images),
+        (_, None) => return package(stem, "usda", layer.out.as_bytes(), &layer.images),
+    };
+    Ok(UsdFiles {
+        main,
+        images: layer.images,
+    })
+}
+
+fn parsed(layer: &Layer) -> io::Result<sdf::Data> {
+    usda::parse(&layer.out).map_err(io::Error::other)
+}
+
+fn binary(data: sdf::Data) -> io::Result<Vec<u8>> {
+    let mut out = Cursor::new(Vec::new());
+    CrateWriter::write(&data, &mut out).map_err(io::Error::other)?;
+    Ok(out.into_inner())
+}
+
+/// The scene's meshes moving: what they have at each picture instead of
+/// once.
+fn animated(layer: &Layer, scene: &Scene3d, motion: &Motion3d) -> io::Result<sdf::Data> {
+    let vectors = |v: &[[f32; 3]]| Value::Vec3fVec(v.iter().map(|p| (*p).into()).collect());
+    let mut data = parsed(layer)?;
+    let meshes: Vec<&Mesh3d> = scene.pieces.iter().chain(&scene.avatar).collect();
+    for (path, index) in &layer.meshes {
+        let Some(mesh) = meshes.get(*index) else {
+            continue;
+        };
+        let mut samples: [sdf::TimeSampleMap; 3] = Default::default();
+        for (time, frame) in motion.frames.iter().enumerate() {
+            let Some(at) = frame.get(*index) else {
+                continue;
+            };
+            let values = [
+                vectors(at),
+                vectors(&mesh.normals_at(at)),
+                vectors(&extent(at)),
+            ];
+            for (samples, value) in samples.iter_mut().zip(values) {
+                samples.push((time as f64, value));
+            }
+        }
+        for (name, samples) in ["points", "normals", "extent"].into_iter().zip(samples) {
+            let path = Path::new(&format!("{path}.{name}")).map_err(io::Error::other)?;
+            if let Some(spec) = data.spec_mut(&path) {
+                spec.remove("default");
+                spec.add("timeSamples", Value::TimeSamples(samples));
+            }
+        }
+    }
+    if let Some(root) = data.spec_mut(&Path::abs_root()) {
+        let fps = f64::from(motion.fps);
+        let last = motion.frames.len().saturating_sub(1) as f64;
+        for (key, value) in [
+            ("startTimeCode", 0.0),
+            ("endTimeCode", last),
+            ("timeCodesPerSecond", fps),
+            ("framesPerSecond", fps),
+        ] {
+            root.add(key, Value::Double(value));
+        }
+    }
+    Ok(data)
+}
+
+/// The scene (a layer of kind `kind`) and its images in one `.usdz` file.
+fn package(
+    stem: &str,
+    kind: &str,
+    scene: &[u8],
+    images: &[(String, Vec<u8>)],
+) -> io::Result<UsdFiles> {
+    // The specification: nothing compressed, each file's data aligned on
+    // 64 bytes, the scene first.
+    let stored = SimpleFileOptions::default()
+        .compression_method(CompressionMethod::Stored)
+        .with_alignment(64);
+    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
+    zip.start_file(format!("{}.{kind}", identifier(stem)), stored)?;
+    zip.write_all(scene)?;
+    for (name, bytes) in images {
+        zip.start_file(name.as_str(), stored)?;
+        zip.write_all(bytes)?;
+    }
+    Ok(UsdFiles {
+        main: zip.finish()?.into_inner(),
+        images: Vec::new(),
+    })
+}
+
+/// The corners of the box around `positions`.
+fn extent(positions: &[[f32; 3]]) -> [[f32; 3]; 2] {
+    let bounds = |f: fn(f32, f32) -> f32| {
+        positions
+            .iter()
+            .copied()
+            .reduce(|a, b| std::array::from_fn(|k| f(a[k], b[k])))
+            .unwrap_or_default()
+    };
+    [bounds(f32::min), bounds(f32::max)]
+}
+
+/// The scene as it stands, as a text layer, its images named after `stem`.
+fn layer(scene: &Scene3d, stem: &str) -> Layer {
     let mut layer = Layer {
         out: String::new(),
         stem: identifier(stem),
         images: Vec::new(),
+        meshes: Vec::new(),
     };
     let mut roots = Names::default();
     let root = roots.take(&scene.name);
@@ -56,10 +187,15 @@ pub fn to_usda(scene: &Scene3d, stem: &str) -> UsdFiles {
         .collect();
 
     for (i, material) in scene.materials.iter().enumerate() {
-        let pieces: Vec<&Mesh3d> = scene.pieces.iter().filter(|p| p.material == i).collect();
+        let pieces: Vec<(usize, &Mesh3d)> = scene
+            .pieces
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.material == i)
+            .collect();
         if !pieces.is_empty() {
             layer.group(
-                &names.take(&material.name),
+                &format!("/{root}/{}", names.take(&material.name)),
                 &material.name,
                 &pieces,
                 scene,
@@ -68,8 +204,9 @@ pub fn to_usda(scene: &Scene3d, stem: &str) -> UsdFiles {
         }
     }
     if !scene.avatar.is_empty() {
-        let parts: Vec<&Mesh3d> = scene.avatar.iter().collect();
-        layer.group(&names.take("Avatar"), "Avatar", &parts, scene, &materials);
+        let parts: Vec<(usize, &Mesh3d)> = (scene.pieces.len()..).zip(&scene.avatar).collect();
+        let path = format!("/{root}/{}", names.take("Avatar"));
+        layer.group(&path, "Avatar", &parts, scene, &materials);
     }
     layer.open(1, "Scope", &materials_scope, &materials_scope, &[]);
     for (material, path) in scene.materials.iter().zip(&materials) {
@@ -77,28 +214,7 @@ pub fn to_usda(scene: &Scene3d, stem: &str) -> UsdFiles {
     }
     layer.line(1, "}");
     layer.line(0, "}");
-    UsdFiles {
-        usda: layer.out,
-        images: layer.images,
-    }
-}
-
-/// The scene and its images in one `.usdz` file.
-pub fn to_usdz(scene: &Scene3d, stem: &str) -> io::Result<Vec<u8>> {
-    let files = to_usda(scene, stem);
-    // The specification: nothing compressed, each file's data aligned on
-    // 64 bytes, the scene first.
-    let stored = SimpleFileOptions::default()
-        .compression_method(CompressionMethod::Stored)
-        .with_alignment(64);
-    let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
-    zip.start_file(format!("{}.usda", identifier(stem)), stored)?;
-    zip.write_all(files.usda.as_bytes())?;
-    for (name, bytes) in &files.images {
-        zip.start_file(name.as_str(), stored)?;
-        zip.write_all(bytes)?;
-    }
-    Ok(zip.finish()?.into_inner())
+    layer
 }
 
 /// The layer being written. Writing to a `String` cannot fail.
@@ -106,6 +222,9 @@ struct Layer {
     out: String,
     stem: String,
     images: Vec<(String, Vec<u8>)>,
+    /// Where each mesh is, and its rank in the scene (the pieces, then
+    /// the avatar's parts).
+    meshes: Vec<(String, usize)>,
 }
 
 impl Layer {
@@ -130,21 +249,23 @@ impl Layer {
         self.line(depth, "{");
     }
 
-    /// Meshes under an `Xform` of their own.
+    /// Meshes, with their ranks, under an `Xform` of their own at `path`.
     fn group(
         &mut self,
-        name: &str,
+        path: &str,
         shown: &str,
-        meshes: &[&Mesh3d],
+        meshes: &[(usize, &Mesh3d)],
         scene: &Scene3d,
         materials: &[String],
     ) {
+        let name = path.rsplit('/').next().unwrap_or(path);
         self.open(1, "Xform", name, shown, &[]);
         let mut names = Names::default();
-        for mesh in meshes {
+        for (index, mesh) in meshes {
             let look = scene.materials.get(mesh.material);
-            let path = materials.get(mesh.material);
-            self.mesh(mesh, &names.take(&mesh.name), look.zip(path));
+            let name = names.take(&mesh.name);
+            self.meshes.push((format!("{path}/{name}"), *index));
+            self.mesh(mesh, &name, look.zip(materials.get(mesh.material)));
         }
         self.line(1, "}");
     }
@@ -170,14 +291,7 @@ impl Layer {
             d,
             &format!("point3f[] points = {}", tuples(&mesh.positions)),
         );
-        let bounds = |f: fn(f32, f32) -> f32| {
-            mesh.positions
-                .iter()
-                .copied()
-                .reduce(|a, b| std::array::from_fn(|k| f(a[k], b[k])))
-                .unwrap_or_default()
-        };
-        let extent = tuples(&[bounds(f32::min), bounds(f32::max)]);
+        let extent = tuples(&extent(&mesh.positions));
         self.line(d, &format!("float3[] extent = {extent}"));
         self.vertex_data(d, "normal3f[] normals", &tuples(&mesh.normals()));
         for (primvar, uvs) in [("st", &mesh.uvs), ("st1", &mesh.relief_uvs)] {
@@ -441,8 +555,8 @@ mod tests {
 
     #[test]
     fn pieces_stand_under_their_garment_with_its_material() {
-        let files = to_usda(&sample(), "My skirt");
-        let usda = &files.usda;
+        let files = to_usd(&sample(), None, "My skirt.usda").unwrap();
+        let usda = std::str::from_utf8(&files.main).unwrap();
         assert!(usda.starts_with("#usda 1.0\n"));
         assert!(usda.contains("defaultPrim = \"Skirt\"") && usda.contains("metersPerUnit = 1"));
         assert_eq!(usda.matches("def Mesh ").count(), 3);
@@ -475,7 +589,7 @@ mod tests {
         assert_eq!(names.take(""), "__2");
         let mut scene = sample();
         scene.pieces[0].name = "Dos \"A\"".into();
-        let usda = to_usda(&scene, "x").usda;
+        let usda = layer(&scene, "x").out;
         assert!(
             usda.contains("def Mesh \"Dos__A_\" (\n            displayName = \"Dos \\\"A\\\"\"")
         );
@@ -484,15 +598,70 @@ mod tests {
     #[test]
     fn a_package_holds_aligned_uncompressed_files() {
         let scene = sample();
-        let bytes = to_usdz(&scene, "skirt").unwrap();
-        assert_eq!(bytes, to_usdz(&scene, "skirt").unwrap());
+        let files = to_usd(&scene, None, "skirt.usdz").unwrap();
+        assert_eq!(files, to_usd(&scene, None, "skirt.usdz").unwrap());
+        assert!(files.images.is_empty());
+        let bytes = files.main;
         let mut zip = zip::ZipArchive::new(Cursor::new(&bytes)).unwrap();
         assert_eq!(zip.by_index(0).unwrap().name().unwrap(), "skirt.usda");
-        assert_eq!(zip.len(), 1 + to_usda(&scene, "skirt").images.len());
+        assert_eq!(zip.len(), 1 + layer(&scene, "skirt").images.len());
         for i in 0..zip.len() {
             let file = zip.by_index(i).unwrap();
             assert_eq!(file.compression(), CompressionMethod::Stored);
             assert_eq!(file.data_start().unwrap() % 64, 0, "file {i}");
         }
+    }
+
+    /// The sample lifted by 0.1 m a picture.
+    fn lifted(scene: &Scene3d) -> Motion3d {
+        let frames = (0..3).map(|f| {
+            let meshes = scene.pieces.iter().chain(&scene.avatar);
+            meshes
+                .map(|m| {
+                    let up = |p: &[f32; 3]| [p[0], p[1] + 0.1 * f as f32, p[2]];
+                    m.positions.iter().map(up).collect()
+                })
+                .collect()
+        });
+        Motion3d {
+            fps: 24,
+            frames: frames.collect(),
+        }
+    }
+
+    #[test]
+    fn a_moving_scene_reads_back_picture_by_picture() {
+        let scene = sample();
+        let motion = lifted(&scene);
+        let usdc = to_usd(&scene, Some(&motion), "skirt.usdc").unwrap();
+        assert_eq!(usdc, to_usd(&scene, Some(&motion), "skirt.usdc").unwrap());
+        assert!(usdc.main.starts_with(b"PXR-USDC") && !usdc.images.is_empty());
+        let usda = to_usd(&scene, Some(&motion), "skirt.usda").unwrap();
+        let data = usda::parse(std::str::from_utf8(&usda.main).unwrap()).unwrap();
+        let root = data.spec(&Path::abs_root()).unwrap();
+        assert_eq!(root.get("endTimeCode"), Some(&Value::Double(2.0)));
+        assert_eq!(root.get("timeCodesPerSecond"), Some(&Value::Double(24.0)));
+        let meshes: Vec<&Mesh3d> = scene.pieces.iter().chain(&scene.avatar).collect();
+        let places = layer(&scene, "skirt").meshes;
+        assert_eq!(places.len(), meshes.len());
+        for (path, index) in places {
+            for name in ["points", "normals", "extent"] {
+                let path = Path::new(&format!("{path}.{name}")).unwrap();
+                let spec = data.spec(&path).unwrap();
+                assert!(spec.get("default").is_none());
+                let Some(Value::TimeSamples(samples)) = spec.get("timeSamples") else {
+                    panic!("{path}");
+                };
+                assert_eq!(samples.len(), 3);
+                if name == "points" {
+                    let at = motion.frames[2][index].iter().map(|p| (*p).into());
+                    assert_eq!(samples[2], (2.0, Value::Vec3fVec(at.collect())));
+                }
+            }
+        }
+        // In one file, the binary layer comes first.
+        let usdz = to_usd(&scene, Some(&motion), "skirt.usdz").unwrap();
+        let mut zip = zip::ZipArchive::new(Cursor::new(&usdz.main)).unwrap();
+        assert_eq!(zip.by_index(0).unwrap().name().unwrap(), "skirt.usdc");
     }
 }

@@ -2,12 +2,15 @@
 //! (not undoable). They run on a [`Workspace`], which confines every write
 //! to the project folder.
 
+use r3d_avatar::motion::Motion;
 use r3d_io::gltf::to_glb;
 use r3d_io::obj::to_obj;
 use r3d_io::pdf::{Paper, print_drawing, printed, to_pdf};
+use r3d_io::scene3d::{Motion3d, Scene3d};
 use r3d_io::stl::to_stl;
-use r3d_io::usd::{to_usda, to_usdz};
+use r3d_io::usd::to_usd;
 use r3d_io::{Drawing, svg::to_svg};
+use r3d_sim::{CpuSolver, Solver};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -18,6 +21,7 @@ use crate::commands::{PatternImport, PieceSpec};
 use crate::drape;
 use crate::error::{CommandError, Invalid};
 use crate::progress::Progress;
+use crate::recording::{Take, record};
 use crate::registry::Command;
 use crate::spec::Described;
 use crate::workspace::{Workspace, WorkspaceError};
@@ -208,7 +212,7 @@ pub enum AvatarMotion {
     Idle,
 }
 
-impl From<AvatarMotion> for r3d_avatar::motion::Motion {
+impl From<AvatarMotion> for Motion {
     fn from(m: AvatarMotion) -> Self {
         match m {
             AvatarMotion::Walk => Self::Walk,
@@ -217,6 +221,23 @@ impl From<AvatarMotion> for r3d_avatar::motion::Motion {
             AvatarMotion::Idle => Self::Idle,
         }
     }
+}
+
+/// The motion asked for: a built-in one, or the one captured in `file`
+/// (then with the file's bytes), never both.
+fn asked_motion(
+    ws: &Workspace,
+    motion: Option<AvatarMotion>,
+    file: Option<&str>,
+) -> Result<(Option<Motion>, Option<Vec<u8>>), WorkspaceError> {
+    let Some(path) = file else {
+        return Ok((motion.map(Into::into), None));
+    };
+    if motion.is_some() {
+        return Err(CommandError::invalid("motion_file", Invalid::WithMotion).into());
+    }
+    let bytes = ws.read(path)?;
+    Ok((Some(drape::captured_motion(path, &bytes)?), Some(bytes)))
 }
 
 fn default_frames() -> u32 {
@@ -236,17 +257,7 @@ impl ActionSpec for Simulate {
         if !(1..=3600).contains(&self.frames) {
             return Err(CommandError::invalid("frames", Invalid::Range(1.0, 3600.0)).into());
         }
-        let file = match &self.motion_file {
-            Some(_) if self.motion.is_some() => {
-                return Err(CommandError::invalid("motion_file", Invalid::WithMotion).into());
-            }
-            Some(path) => Some((path.as_str(), ws.read(path)?)),
-            None => None,
-        };
-        let motion = match &file {
-            Some((path, bytes)) => Some(drape::captured_motion(path, bytes)?),
-            None => self.motion.map(Into::into),
-        };
+        let (motion, file) = asked_motion(ws, self.motion, self.motion_file.as_deref())?;
         let project = ws.session().project();
         let body_warnings = project
             .avatar()
@@ -256,7 +267,7 @@ impl ActionSpec for Simulate {
         let cache = drape::encode_cache(
             drape::fingerprint(project)?,
             &out,
-            file.as_ref().map(|(p, b)| (*p, b.as_slice())),
+            self.motion_file.as_deref().zip(file.as_deref()),
         );
         ws.write(drape::CACHE_FILE, &cache)?;
         let ys = out.positions.iter().map(|p| p.y);
@@ -352,10 +363,7 @@ impl ActionSpec for AvatarImport {
 
 /// The draped garment to export: the cached drape if it is up to date,
 /// otherwise the starting positions; which one, for the result.
-fn draped(
-    ws: &Workspace,
-    avatar: bool,
-) -> Result<(r3d_io::scene3d::Scene3d, &'static str), WorkspaceError> {
+fn draped(ws: &Workspace, avatar: bool) -> Result<(Scene3d, &'static str), WorkspaceError> {
     let project = ws.session().project();
     let latest = drape::Latest::load(ws.dir(), project)?;
     let body = latest.body.as_deref().filter(|_| avatar);
@@ -476,22 +484,64 @@ impl ActionSpec for ExportStl {
 #[serde(deny_unknown_fields)]
 pub struct ExportUsd {
     /// Output path relative to the project folder: `.usdz`, one file with
-    /// the images inside, or `.usda`, text with the images beside it.
-    /// Defaults to `exports/<project name>.usdz`.
+    /// the images inside, or `.usdc` (binary) or `.usda` (text, very large
+    /// for a garment that moves) with the images beside it. Defaults to
+    /// `exports/<project name>.usdz`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub path: Option<String>,
     /// Include the avatar as its own group (default false).
     #[serde(default)]
     pub avatar: bool,
+    /// Export the garment moving: the cloth simulated on the avatar doing
+    /// this motion. Omitted: the garment is still.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion: Option<AvatarMotion>,
+    /// Instead of `motion`: a BVH file of a motion captured on a person,
+    /// relative to the project folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub motion_file: Option<String>,
+    /// With a motion: how long it is recorded (s, 0.5–30, default 4).
+    #[serde(default = "default_seconds")]
+    pub seconds: f64,
+    /// With a motion: pictures a second (1–60, default 24).
+    #[serde(default = "default_fps")]
+    pub fps: u32,
+}
+
+fn default_seconds() -> f64 {
+    4.0
+}
+
+fn default_fps() -> u32 {
+    24
 }
 
 impl Described for ExportUsd {
-    const SUMMARY: &'static str = "Export the draped garment as OpenUSD, for Maya, 3ds Max, Blender, Unreal and other USD readers: one Xform per garment with a Mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline, the fabric's colour, print and relief as UsdPreviewSurface materials (no sheen). Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written paths.";
+    const SUMMARY: &'static str = "Export the draped garment as OpenUSD, for Maya, 3ds Max, Blender, Unreal and other USD readers: one Xform per garment with a Mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline, the fabric's colour, print and relief as UsdPreviewSurface materials (no sheen). Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. With `motion` or `motion_file`, the simulation goes on from there with the avatar moving, and every picture's points are written as time samples (a slow step; the cached drape stays as it is). Returns the written paths.";
 }
 
 impl ActionSpec for ExportUsd {
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
-        let (scene, state) = draped(ws, self.avatar)?;
+        self.run_with(ws, &Progress::default())
+    }
+
+    fn run_with(&self, ws: &mut Workspace, progress: &Progress) -> Result<Value, WorkspaceError> {
+        let (motion, _) = asked_motion(ws, self.motion, self.motion_file.as_deref())?;
+        let (scene, moving, state) = match motion {
+            None => {
+                let (scene, state) = draped(ws, self.avatar)?;
+                (scene, None, state)
+            }
+            Some(motion) => {
+                let take = Take {
+                    motion,
+                    seconds: self.seconds,
+                    fps: self.fps,
+                };
+                let (scene, moving, state) = recorded(ws, self.avatar, &take, progress)?;
+                (scene, Some(moving), state)
+            }
+        };
         let path = self
             .path
             .clone()
@@ -500,28 +550,51 @@ impl ActionSpec for ExportUsd {
             Some((folder, file)) => (format!("{folder}/"), file),
             None => (String::new(), path.as_str()),
         };
+        let files = to_usd(&scene, moving.as_ref(), file).map_err(|e| WorkspaceError::Write {
+            path: path.clone(),
+            detail: e.to_string(),
+        })?;
         let mut images = Vec::new();
-        let written = if let Some(stem) = file.strip_suffix(".usda") {
-            let files = to_usda(&scene, stem);
-            for (name, bytes) in &files.images {
-                images.push(ws.write(&format!("{folder}{name}"), bytes)?);
-            }
-            ws.write(&path, files.usda.as_bytes())?
-        } else {
-            let stem = file.strip_suffix(".usdz").unwrap_or(file);
-            let bytes = to_usdz(&scene, stem).map_err(|e| WorkspaceError::Write {
-                path: path.clone(),
-                detail: e.to_string(),
-            })?;
-            ws.write(&path, &bytes)?
-        };
-        Ok(json!({
-            "path": written,
+        for (name, bytes) in &files.images {
+            images.push(ws.write(&format!("{folder}{name}"), bytes)?);
+        }
+        let mut result = json!({
+            "path": ws.write(&path, &files.main)?,
             "images": images,
             "drape": state,
             "pieces": scene.pieces.len(),
-        }))
+        });
+        if let Some(m) = &moving {
+            result["frames"] = json!(m.frames.len());
+            result["fps"] = json!(m.fps);
+        }
+        Ok(result)
     }
+}
+
+/// `take` recorded from the latest drape, if the avatar stood still in it,
+/// else from where a drape starts; which one, for the result.
+fn recorded(
+    ws: &Workspace,
+    avatar: bool,
+    take: &Take,
+    progress: &Progress,
+) -> Result<(Scene3d, Motion3d, &'static str), WorkspaceError> {
+    let project = ws.session().project();
+    let mut latest = drape::Latest::load(ws.dir(), project)?;
+    let form = latest.form.as_ref().ok_or(CommandError::NoBodyToMove)?;
+    let still = latest.simulated && latest.animation.is_none();
+    let (now, state) = if still {
+        latest.drape.start_at(&latest.positions);
+        (latest.time, "simulated")
+    } else {
+        (0.0, "start")
+    };
+    let cpu = |scene| Box::new(CpuSolver::new(scene)) as Box<dyn Solver>;
+    let out = record(&mut latest.drape, Some(form), now, take, cpu, progress)?;
+    let looks = crate::prints::Looks::read(project, Some(ws.dir()));
+    let (scene, motion) = out.scene(project, &latest.drape, form, avatar, &looks);
+    Ok((scene, motion, state))
 }
 
 /// Export the draped garment as FBX, through the Blender installed here.

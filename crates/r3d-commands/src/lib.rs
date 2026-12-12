@@ -41,6 +41,7 @@ pub mod production;
 pub mod progress;
 pub mod projects;
 pub mod queries;
+pub mod recording;
 pub mod registry;
 pub mod reliefs;
 pub mod script;

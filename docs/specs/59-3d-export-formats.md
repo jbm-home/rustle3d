@@ -11,7 +11,7 @@ was read.
 
 ## Status
 
-2026-12-12: steps 1, 2 and 5 done. One dialog for glTF, USD, OBJ, STL
+2026-12-12: steps 1, 2, 3 and 5 done. One dialog for glTF, USD, OBJ, STL
 and FBX with the body on by default; `export.usd`, `export.stl`,
 `export.fbx`; the same formats in the CLI. A striped T-shirt on its body opens in Blender 5.3 from each
 format, upright and at its size, the print in place in glTF, OBJ and FBX;
@@ -21,7 +21,13 @@ USD: no error from OpenUSD 26.11's validators on a striped T-shirt over a
 body with a skin tone and hair, and the same picture as the glTF once
 rendered in Blender 5.3, from `.usdz` and `.usda`.
 
-Next: the simulated cloth in USD (step 3). Open: USD not opened yet in
+Moving: a striped T-shirt on its body raising its arms for 4 s at 24
+pictures a second (97 pictures, 20,592 vertices) takes about 20 s on the
+CPU and 48 MB; no error from the validators, and Blender 5.3 plays it
+over the right range, the cloth following the body.
+
+Next: the skeleton and motions (step 4), if Maya and 3ds Max read them.
+Open: USD not opened yet in
 Maya, 3ds Max and Unreal; choosing Blender's program in the app
 (today `RUSTLE3D_BLENDER`, for one installed elsewhere; Steam, Flatpak and
 Snap are not looked for); FBX files not opened in Maya or 3ds Max yet.
@@ -48,7 +54,9 @@ software…**; the game export keeps its own. The dialog asks:
 - **Format**: glTF (default), USD, OBJ, STL, FBX;
 - **Include the body**: on by default. An object project (spec 36) does
   not show it;
-- **Movement** (step 3; USD): none, or the simulated cloth of a motion.
+- **Movement** (USD, with a body): standing still (default), a built-in
+  motion or one of the project's captured ones; then its length (0.5 to
+  30 s, 4 by default) and 24 (default), 25 or 30 pictures a second.
 
 One line under the format says what it carries and which programs it
 suits. `avatar` stays off by default in the existing commands, so
@@ -63,7 +71,7 @@ agents' scripts give the same files.
 | Relief (spec 40) | yes | yes | no | no | no |
 | Body, hair | yes | yes | yes | body only | yes |
 | Skeleton, motions | game export | step 4 | no | no | to check |
-| Simulated cloth | no | step 3 | no | no | no |
+| Simulated cloth | no | yes | no | no | no |
 | Suits | Blender, Godot, Unity, Unreal | Maya, 3ds Max, Blender, Unreal | anything | 3D printing | older pipelines |
 
 - **USD** (`export.usd`): `.usdz` (one file, images inside) or `.usda`
@@ -72,6 +80,16 @@ agents' scripts give the same files.
   body beside it; `primvars:st` with `v` turned up; materials as
   UsdPreviewSurface. The preview surface has no sheen: satin and velvet
   lose theirs.
+- **USD, moving** (`motion` or `motion_file`, `seconds`, `fps`): the
+  simulation goes on from the latest drape when the body stands still in
+  it, else from where a drape starts; in both cases the motion waits for
+  1.5 s of draping, and the first picture is where it starts. The solver
+  keeps its 1/60 s frames; the cloth between two of them is interpolated,
+  the body is posed at the picture's own time. Points, normals and extent
+  are time samples, one time code a picture. The pictures stay in memory
+  until the file is written: neither the project nor the cached drape
+  changes. `.usdz` (a binary layer inside) or `.usdc` with the images
+  beside it; `.usda` works too, three times larger.
 - **STL** (`export.stl`): binary, millimetres, Z up (the usage of 3D
   printing). Cloth is an open surface without thickness: it opens
   anywhere, but is not printable as it is. Hair and eyelashes, cut out
@@ -115,9 +133,9 @@ functional description, in their own words.
 2. USD, still drape: our own `.usda` writer rather than the `openusd`
    crate (MIT, pre-1.0), too much for a still scene.
 3. Simulated cloth: the drape recorded at 24, 25 or 30 frames a second
-   over a motion, written as USD time samples. To settle: where the
-   frames are kept, and their size (positions only: 12 bytes a vertex
-   and frame).
+   over a motion, written as USD time samples (24 bytes a vertex and
+   picture, normals included: some programs may show facets without
+   them).
 4. The skeleton and motions in USD (UsdSkel), if the trials show that
    Maya and 3ds Max read them.
 5. FBX, through the user's Blender (done after step 1).
@@ -133,6 +151,8 @@ functional description, in their own words.
   format: same size, upright, print in place where the format has one.
 - Two exports of the same drape are byte-identical (FBX excepted).
 - The app and the CLI offer the same formats.
+- A motion exported in USD plays in Blender over its whole length, the
+  cloth on the body; stopping it leaves no file and changes nothing.
 
 ## Not in this spec
 

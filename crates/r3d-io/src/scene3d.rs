@@ -98,6 +98,17 @@ pub struct Scene3d {
     pub materials: Vec<Material3d>,
 }
 
+/// How a scene moves: its meshes keep their triangles, their points go
+/// elsewhere at each picture.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Motion3d {
+    /// Pictures a second.
+    pub fps: u32,
+    /// Picture by picture, each mesh's positions, as many as it has:
+    /// [`Scene3d::pieces`] first, then [`Scene3d::avatar`].
+    pub frames: Vec<Vec<Vec<[f32; 3]>>>,
+}
+
 impl Scene3d {
     /// The scene without its fabrics' relief, for a format with a single
     /// set of texture coordinates: read at the print's, the relief would
@@ -117,14 +128,17 @@ impl Mesh3d {
     /// Smooth vertex normals: the sum of the adjacent triangles' area
     /// normals, normalised.
     pub fn normals(&self) -> Vec<[f32; 3]> {
-        let mut n = vec![[0.0f32; 3]; self.positions.len()];
+        self.normals_at(&self.positions)
+    }
+
+    /// [`Mesh3d::normals`] with the mesh's points at `positions`.
+    pub fn normals_at(&self, positions: &[[f32; 3]]) -> Vec<[f32; 3]> {
+        let mut n = vec![[0.0f32; 3]; positions.len()];
         for t in self.indices.as_chunks::<3>().0 {
             let [a, b, c] = [t[0], t[1], t[2]].map(|i| i as usize);
-            let (Some(pa), Some(pb), Some(pc)) = (
-                self.positions.get(a),
-                self.positions.get(b),
-                self.positions.get(c),
-            ) else {
+            let (Some(pa), Some(pb), Some(pc)) =
+                (positions.get(a), positions.get(b), positions.get(c))
+            else {
                 continue;
             };
             let u = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]];

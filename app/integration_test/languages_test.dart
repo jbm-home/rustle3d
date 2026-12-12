@@ -108,8 +108,13 @@ void main() {
       await tester.pumpWidget(Rustle3dApp(store: store));
       await check('start');
 
-      // Opens what [target] opens, checks it, then closes it.
-      Future<void> open(String screen, Finder target) async {
+      // Opens what [target] opens, checks it, does [inside] there if given,
+      // then closes it.
+      Future<void> open(
+        String screen,
+        Finder target, {
+        Future<void> Function()? inside,
+      }) async {
         // The one on screen (the start screen stays below the editor).
         // (once what was open before has gone: wait for it).
         final shown = target.hitTestable();
@@ -129,6 +134,7 @@ void main() {
           await tester.pump(const Duration(milliseconds: 40));
         }
         await check(screen);
+        await inside?.call();
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await frames(6);
       }
@@ -218,7 +224,24 @@ void main() {
       ]) {
         await tester.tap(find.text(l.export).first);
         await frames(6);
-        await open(screen, find.text(label));
+        await open(
+          screen,
+          find.text(label),
+          inside: screen != 'model'
+              ? null
+              : () async {
+                  // In USD, the garment can be exported moving.
+                  await tester.tap(find.text('USD'));
+                  await frames(6);
+                  await tester.tap(find.byKey(const ValueKey('modelMotion')));
+                  await frames();
+                  await tester.tap(find.text(l.motionWalk).last);
+                  await check('model-moving');
+                  if (find.text(l.modelMovementHint).evaluate().isEmpty) {
+                    problems.add('model-moving: not shown');
+                  }
+                },
+        );
       }
 
       FlutterError.onError = onError;

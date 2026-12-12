@@ -46,6 +46,20 @@ pub(crate) fn export_look(
     (out, materials.into_iter().map(|(_, m)| m).collect())
 }
 
+/// Where the points of each of [`export_look`]'s parts are with the avatar
+/// standing at `positions`.
+pub(crate) fn part_positions(
+    project: &Project,
+    positions: &[Vec3],
+    triangles: &[[u32; 3]],
+) -> Vec<Vec<[f32; 3]>> {
+    let normals = r3d_avatar::model::vertex_normals(positions, triangles);
+    parts(positions, &normals, triangles, Appearance::of(project))
+        .iter()
+        .map(|part| part.positions.iter().map(|p| p.to_array()).collect())
+        .collect()
+}
+
 fn material(project: &Project, part: &Part) -> LookMaterial {
     let png = part
         .image

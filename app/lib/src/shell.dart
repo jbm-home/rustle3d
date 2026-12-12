@@ -750,6 +750,15 @@ class _ShellState extends State<Shell> {
     _drape(() => widget.engine.runSimulation(running: running));
   }
 
+  /// The project's captured motions (their paths in it).
+  List<String> _capturedMotions() {
+    try {
+      return widget.engine.motions();
+    } on ApiError {
+      return const [];
+    }
+  }
+
   /// Make the avatar move (`walk`, `idle`, `turn`, `raise_arms`) or stand still
   /// (`null`); the drape runs, and the 3D view comes back if needed.
   void _setMotion(String? motion) {
@@ -2557,10 +2566,15 @@ class _ShellState extends State<Shell> {
 
   /// Ask where to save, then export there: the pattern, or the garment as
   /// the 3D view shows it.
-  Future<void> _export(ExportFormat format, {bool avatar = false}) async {
-    // The first is the usual one; USD also comes as text.
+  Future<void> _export(
+    ExportFormat format, {
+    bool avatar = false,
+    Movement? movement,
+  }) async {
+    // The first is the usual one; USD also comes with its images beside it,
+    // binary for a garment that moves (text would be huge).
     final exts = switch (format) {
-      ExportFormat.usd => ['usdz', 'usda'],
+      ExportFormat.usd => ['usdz', movement == null ? 'usda' : 'usdc'],
       ExportFormat.svg => ['svg'],
       ExportFormat.pdfA4 || ExportFormat.pdfSingle => ['pdf'],
       ExportFormat.glb => ['glb'],
@@ -2588,7 +2602,9 @@ class _ShellState extends State<Shell> {
           format: format,
           path: location.path,
           avatar: avatar,
+          movement: movement,
         ),
+        cancellable: movement != null,
       );
       if (mounted) {
         _toast(l.exported(location.path.split(RegExp(r'[/\\]')).last));
@@ -2621,12 +2637,15 @@ class _ShellState extends State<Shell> {
 
   /// The garment in 3D for modelling programs: a dialog asks the format.
   Future<void> _openModelExport() async {
-    final choice = await showDialog<(ExportFormat, bool)>(
+    final choice = await showDialog<(ExportFormat, bool, Movement?)>(
       context: context,
-      builder: (_) => _ModelExportDialog(hasBody: _stuffing == null),
+      builder: (_) => _ModelExportDialog(
+        hasBody: _stuffing == null,
+        captured: _capturedMotions(),
+      ),
     );
-    if (choice case (final format, final avatar) when mounted) {
-      await _export(format, avatar: avatar);
+    if (choice case (final format, final avatar, final movement) when mounted) {
+      await _export(format, avatar: avatar, movement: movement);
     }
   }
 
@@ -3325,13 +3344,7 @@ class _ShellState extends State<Shell> {
                                             onRestart: _restart,
                                             onUntangle: _untangle,
                                             onMotion: _setMotion,
-                                            captured: () {
-                                              try {
-                                                return widget.engine.motions();
-                                              } on ApiError {
-                                                return const <String>[];
-                                              }
-                                            },
+                                            captured: _capturedMotions,
                                             library: () => libraryMotions(
                                               libraryDir: widget.libraryDir,
                                             ),

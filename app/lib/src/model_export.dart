@@ -1,14 +1,17 @@
 // The garment in 3D for modelling programs: the format, with the body or
-// not (docs/specs/59-3d-export-formats.md).
+// not, still or moving (docs/specs/59-3d-export-formats.md).
 
 part of 'shell.dart';
 
 /// Pick the format, then where to save the file.
 class _ModelExportDialog extends StatefulWidget {
-  const _ModelExportDialog({required this.hasBody});
+  const _ModelExportDialog({required this.hasBody, required this.captured});
 
   /// Whether the project has a body (an object has none).
   final bool hasBody;
+
+  /// The project's captured motions (their paths in the project).
+  final List<String> captured;
 
   @override
   State<_ModelExportDialog> createState() => _ModelExportDialogState();
@@ -21,11 +24,37 @@ class _ModelExportDialogState extends State<_ModelExportDialog> {
   /// FBX is converted by the user's own Blender.
   final _blender = hasBlender();
 
+  /// The motion the garment is exported moving with, in USD alone.
+  String? _motion;
+  int _fps = 24;
+  final _seconds = TextEditingController(text: '4');
+
+  /// How long a movement may last (s), as the engine takes it.
+  static const _shortest = 0.5;
+  static const _longest = 30.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _seconds.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _seconds.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
     final l = context.l;
     final missing = _format == ExportFormat.fbx && !_blender;
+    final canMove = widget.hasBody && _format == ExportFormat.usd;
+    final motion = canMove ? _motion : null;
+    final seconds = _parseNumber(_seconds.text) ?? 0;
+    final badLength =
+        motion != null && (seconds < _shortest || seconds > _longest);
     return AlertDialog(
       title: Text(l.modelTitle),
       content: SizedBox(
@@ -79,6 +108,70 @@ class _ModelExportDialogState extends State<_ModelExportDialog> {
                   onChanged: (v) => setState(() => _avatar = v),
                 ),
               ],
+              if (canMove) ...[
+                const SizedBox(height: Space.s),
+                Text(l.modelMovement, style: ts(fontSize: 13, color: p.text)),
+                DropdownButton<String?>(
+                  key: const ValueKey('modelMotion'),
+                  isExpanded: true,
+                  value: _motion,
+                  items: [
+                    for (final (motion, label) in _SimControls._motions(l))
+                      DropdownMenuItem(value: motion, child: Text(label)),
+                    for (final path in widget.captured)
+                      DropdownMenuItem(
+                        value: path,
+                        child: Text(_SimControls._label(path)),
+                      ),
+                  ],
+                  onChanged: (m) => setState(() => _motion = m),
+                ),
+              ],
+              if (motion != null) ...[
+                const SizedBox(height: Space.s),
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 84,
+                      child: _NumberField(
+                        key: const ValueKey('modelSeconds'),
+                        controller: _seconds,
+                        unit: 's',
+                      ),
+                    ),
+                    const SizedBox(width: Space.m),
+                    SegmentedButton<int>(
+                      key: const ValueKey('modelFps'),
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(value: 24, label: Text('24')),
+                        ButtonSegment(value: 25, label: Text('25')),
+                        ButtonSegment(value: 30, label: Text('30')),
+                      ],
+                      selected: {_fps},
+                      onSelectionChanged: (s) => setState(() => _fps = s.first),
+                    ),
+                    const SizedBox(width: Space.s),
+                    Expanded(
+                      child: Text(
+                        l.modelFps,
+                        style: ts(fontSize: 13, color: p.text),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Space.xs),
+                Text(
+                  badLength
+                      ? l.errRange('$_shortest', '${_longest.round()}')
+                      : l.modelMovementHint,
+                  style: ts(
+                    fontSize: 12,
+                    height: 1.4,
+                    color: badLength ? p.danger : p.textMuted,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -90,9 +183,15 @@ class _ModelExportDialogState extends State<_ModelExportDialog> {
         ),
         FilledButton.icon(
           key: const ValueKey('modelExport'),
-          onPressed: missing
+          onPressed: missing || badLength
               ? null
-              : () => Navigator.pop(context, (_format, _avatar)),
+              : () => Navigator.pop(context, (
+                  _format,
+                  _avatar,
+                  motion == null
+                      ? null
+                      : Movement(motion: motion, seconds: seconds, fps: _fps),
+                )),
           icon: const Icon(Icons.view_in_ar_outlined, size: 18),
           label: Text(l.gameExport),
         ),

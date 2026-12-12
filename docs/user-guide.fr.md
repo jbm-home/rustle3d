@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 8803b801b705a8aa
+source-sha256: aae6de3c456c4361
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1199,7 +1199,8 @@ choisissez-en un, puis où enregistrer.
   le relief. Un seul fichier `.usdz` ; à l’enregistrement, choisissez le
   type USDA pour un fichier texte avec ses images à côté, si votre
   logiciel n’ouvre pas le `.usdz`. Le lustre du satin ou du velours n’est
-  pas conservé.
+  pas conservé. Il peut aussi exporter le vêtement en mouvement (voir
+  ci-dessous).
 - **OBJ** : lu presque partout. Les couleurs et l’imprimé sont dans un
   fichier de matériau (`.mtl`) et une image enregistrés à côté :
   gardez-les ensemble. Pas de relief.
@@ -1216,8 +1217,23 @@ choisissez-en un, puis où enregistrer.
   indiquez son programme dans la variable d’environnement
   `RUSTLE3D_BLENDER`.
 
+**Un vêtement en mouvement** : en USD, choisissez un **Mouvement**
+(marcher, se tourner, lever les bras, au repos, ou un mouvement capturé sur
+une personne que vous avez importé dans le projet), sa durée (de 0,5 à
+30 secondes) et 24, 25 ou 30 images par seconde. Rustle3D repart du drapé
+affiché, fait bouger le corps et simule le tissu, puis écrit chaque image
+dans le fichier : le corps et le vêtement s’animent dans votre logiciel
+comme ici. Une barre montre l’avancement et **Arrêter** abandonne ; votre
+vue 3D reste telle quelle. Laissez le vêtement se poser sur le corps avant
+d’exporter. Comptez environ 12 Mo par seconde pour un t-shirt sur son
+corps, davantage pour un vêtement plus grand. Si votre logiciel n’ouvre pas
+le `.usdz`, choisissez le type USDC à l’enregistrement : les images sont
+alors à côté.
+
 En ligne de commande : `r3d export Mon.r3d --format glb --avatar` (ou
-`usd`, `obj`, `stl`, `fbx` ; sans `--avatar`, le vêtement seul).
+`usd`, `obj`, `stl`, `fbx` ; sans `--avatar`, le vêtement seul), et
+`r3d export Mon.r3d --format usd --avatar --motion walk --seconds 4 --fps 24`
+pour un vêtement en mouvement.
 
 ### Moteurs de jeu
 **Exporter › Pour un moteur de jeu (glTF)…** ouvre une fenêtre :

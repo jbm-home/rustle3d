@@ -10,13 +10,16 @@ use std::time::Instant;
 
 use flutter_rust_bridge::frb;
 
+use r3d_avatar::motion::Motion;
 use r3d_commands::actions::AvatarMotion;
 use r3d_commands::drape::{self, Animation, ClothAt, ClothMarks, Drape, Form};
 use r3d_commands::fit::{self, FitMap, Probe};
 use r3d_commands::prints::{Looks, Prints, aspect_of, piece_uvs};
 use r3d_commands::production;
+use r3d_commands::recording::{Take, record};
 use r3d_commands::reliefs::{self, Reliefs};
-use r3d_commands::{Progress, Script, Status, Step, Workspace};
+use r3d_commands::{CommandError, Progress, Script, Status, Step, Workspace};
+use r3d_io::scene3d::{Motion3d, Scene3d};
 use r3d_sim::{CpuSolver, SimScene, Solver};
 use r3d_sim_gpu::{GpuContext, GpuSolver};
 
@@ -338,8 +341,9 @@ pub enum ExportFormat {
     PdfSingle,
     /// The garment as the 3D view shows it, glTF 2.0 binary.
     Glb,
-    /// The garment as the 3D view shows it, OpenUSD: text with its images
-    /// beside it for a path in `.usda`, else one `.usdz` file.
+    /// The garment as the 3D view shows it, or moving, OpenUSD: text
+    /// (`.usda`) or binary (`.usdc`) with its images beside it, else one
+    /// `.usdz` file.
     Usd,
     /// The garment as the 3D view shows it, Wavefront OBJ.
     Obj,
@@ -350,6 +354,17 @@ pub enum ExportFormat {
     Fbx,
     /// The pattern as DXF-AAMA, for pattern and cutting software.
     Dxf,
+}
+
+/// The avatar's motion to export the garment moving.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Movement {
+    /// As for [`Engine::set_motion`].
+    pub motion: String,
+    /// How long it is recorded (s).
+    pub seconds: f64,
+    /// Pictures a second.
+    pub fps: u32,
 }
 
 /// Where the 3D view looks at the body from.
@@ -442,6 +457,22 @@ fn write_failed(path: &str, e: &std::io::Error) -> ApiError {
     Message::new("write_failed", format!("cannot write {path}: {e}"))
         .arg("path", path)
         .into()
+}
+
+/// Write `scene`, moving if there is a `motion`, as OpenUSD at `path`, its
+/// images beside it if they are not inside.
+fn write_usd(path: &str, scene: &Scene3d, motion: Option<&Motion3d>) -> Result<(), ApiError> {
+    let target = Path::new(path);
+    let file = target
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("garment.usdz");
+    let files = r3d_io::usd::to_usd(scene, motion, file).map_err(|e| write_failed(path, &e))?;
+    for (name, bytes) in files.images {
+        let at = target.with_file_name(name);
+        std::fs::write(&at, bytes).map_err(|e| write_failed(&at.display().to_string(), &e))?;
+    }
+    std::fs::write(path, files.main).map_err(|e| write_failed(path, &e))
 }
 
 /// Whether a Blender is installed here, for the FBX export.
@@ -1129,14 +1160,7 @@ impl Engine {
     /// garment is not loaded yet (see [`Engine::reset_simulation`]).
     pub fn set_motion(&self, motion: Option<String>) -> Result<SimStatus, ApiError> {
         let to = match motion {
-            Some(path) if path.to_ascii_lowercase().ends_with(".bvh") => {
-                Some(self.workspace()?.captured_motion(&path).map_err(err)?)
-            }
-            Some(name) => {
-                let m: AvatarMotion = serde_json::from_value(serde_json::Value::String(name))
-                    .map_err(|e| ApiError::new("invalid_motion", e.to_string()))?;
-                Some(m.into())
-            }
+            Some(name) => Some(self.motion_named(name)?),
             None => None,
         };
         let now = self
@@ -1151,6 +1175,16 @@ impl Engine {
         }
         self.long("drape.prepare", |_| self.rebuild(true))?;
         self.run_simulation(true)
+    }
+
+    /// A built-in motion, or a captured one by its file in the project.
+    fn motion_named(&self, name: String) -> Result<Motion, ApiError> {
+        if name.to_ascii_lowercase().ends_with(".bvh") {
+            return self.workspace()?.captured_motion(&name).map_err(err);
+        }
+        let m: AvatarMotion = serde_json::from_value(serde_json::Value::String(name))
+            .map_err(|e| ApiError::new("invalid_motion", e.to_string()))?;
+        Ok(m.into())
     }
 
     /// The latest simulation state.
@@ -1384,15 +1418,71 @@ impl Engine {
     /// Write an export to `path`, a file the user chose (anywhere): the
     /// pattern (every size of a graded one, nested), or the garment as the
     /// 3D view shows it now (the running drape, or its starting positions),
-    /// with the avatar if `avatar`. Off the UI thread (a big nest or a
-    /// garment takes a while).
+    /// with the avatar if `avatar`. With a `movement` (OpenUSD only), the
+    /// cloth is simulated over it and exported moving. Off the UI thread (a
+    /// big nest or a garment takes a while): [`Engine::progress`] says where
+    /// a movement is, [`Engine::cancel`] stops it.
     pub fn export_file(
         &self,
         format: ExportFormat,
         path: String,
         avatar: bool,
+        movement: Option<Movement>,
     ) -> Result<(), ApiError> {
-        self.long("export", |_| self.export_to(format, &path, avatar))
+        self.long("export", |progress| match movement {
+            Some(m) => self.export_moving(&path, avatar, m, progress),
+            None => self.export_to(format, &path, avatar),
+        })
+    }
+
+    /// The garment with its cloth simulated over `movement`, as OpenUSD.
+    /// It goes on from the drape the 3D view shows, or from where a drape
+    /// starts if the avatar is moving there; the view is left as it is.
+    fn export_moving(
+        &self,
+        path: &str,
+        avatar: bool,
+        movement: Movement,
+        progress: &Progress,
+    ) -> Result<(), ApiError> {
+        let take = Take {
+            motion: self.motion_named(movement.motion)?,
+            seconds: movement.seconds,
+            fps: movement.fps,
+        };
+        // Copies: the simulation takes seconds, run without any lock.
+        let (dir, project) = {
+            let ws = self.workspace()?;
+            (ws.dir().to_path_buf(), ws.session().project().clone())
+        };
+        let form = self
+            .form_now(FormKey::of(&project))?
+            .ok_or_else(|| err(CommandError::NoBodyToMove))?;
+        let live = self.sim()?.as_ref().map(SimThread::latest);
+        let time = live.as_ref().map_or(0.0, |l| l.time);
+        let animation = self.animation.lock().map_err(|_| poisoned())?.clone();
+        let still = animation
+            .and_then(|a| a.settled(time))
+            .is_none_or(|a| time <= a.start);
+        let shown = self.cloth.lock().map_err(|_| poisoned())?.clone();
+        let (mut drape, now) = match (shown, live) {
+            (Some(mut drape), Some(live))
+                if still && live.loaded && live.positions.len() == drape.scene.particles.len() =>
+            {
+                drape.start_at(&live.positions);
+                (drape, live.time)
+            }
+            _ => (drape::prepare(&project, Some(&form)).map_err(err)?, 0.0),
+        };
+        let solver = |scene| self.solver(scene);
+        let out = record(&mut drape, Some(&form), now, &take, solver, progress).map_err(err)?;
+        progress.report(&Status {
+            task: "export",
+            ..Status::default()
+        });
+        let looks = self.looks_of(&project, &dir)?;
+        let (scene, motion) = out.scene(&project, &drape, &form, avatar, &looks);
+        write_usd(path, &scene, Some(&motion))
     }
 
     /// Write `garment` as the pattern file (`.r3dp`, spec 41) at `path`,
@@ -1498,15 +1588,7 @@ impl Engine {
                             beside.push((mtl, files.mtl.into_bytes()));
                             (files.obj.into_bytes(), beside)
                         }
-                        ExportFormat::Usd if target.extension().is_some_and(|e| e == "usda") => {
-                            let files = r3d_io::usd::to_usda(&scene, stem);
-                            (files.usda.into_bytes(), files.images)
-                        }
-                        ExportFormat::Usd => {
-                            let usdz = r3d_io::usd::to_usdz(&scene, stem)
-                                .map_err(|e| write_failed(path, &e))?;
-                            (usdz, Vec::new())
-                        }
+                        ExportFormat::Usd => return write_usd(path, &scene, None),
                         ExportFormat::Stl => (r3d_io::stl::to_stl(&scene), Vec::new()),
                         ExportFormat::Fbx => {
                             (r3d_io::gltf::to_glb(&scene.without_relief()), Vec::new())

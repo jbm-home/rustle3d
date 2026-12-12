@@ -2221,6 +2221,9 @@ class LEn extends L {
   String get busyExport => 'Exporting…';
 
   @override
+  String get busyMovement => 'Simulating the movement…';
+
+  @override
   String get busyImport => 'Reading the pattern…';
 
   @override
@@ -3652,6 +3655,16 @@ class LEn extends L {
       'For programs that read nothing better. Converted by the Blender installed on this computer, in a few seconds.';
 
   @override
+  String get modelMovement => 'Movement';
+
+  @override
+  String get modelFps => 'pictures a second';
+
+  @override
+  String get modelMovementHint =>
+      'The cloth is simulated while the body moves, from the drape you see: count about a minute for a few seconds of movement, and 10 to 20 MB a second.';
+
+  @override
   String get errBlenderMissing =>
       'FBX needs Blender, which was not found on this computer. Install it for free from blender.org, or export as glTF.';
 
@@ -3732,6 +3745,10 @@ class LEn extends L {
   @override
   String get errNoSkeleton =>
       'There is no avatar to skin the garment to: export without skinning.';
+
+  @override
+  String get errNoBodyToMove =>
+      'This project has no body that can move: export the garment still.';
 
   @override
   String get motionImport => 'Import a captured motion…';

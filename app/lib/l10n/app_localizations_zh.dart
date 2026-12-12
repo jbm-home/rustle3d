@@ -2122,6 +2122,9 @@ class LZh extends L {
   String get busyExport => '正在导出…';
 
   @override
+  String get busyMovement => '正在模拟动作…';
+
+  @override
   String get busyImport => '正在读取纸样…';
 
   @override
@@ -3473,6 +3476,16 @@ class LZh extends L {
   String get modelFbxHint => '用于不支持更好格式的软件。由本机安装的 Blender 转换，需要几秒钟。';
 
   @override
+  String get modelMovement => '动作';
+
+  @override
+  String get modelFps => '帧/秒';
+
+  @override
+  String get modelMovementHint =>
+      '从当前的悬垂状态开始，随人体动作模拟布料：几秒的动作约需一分钟，每秒约 10 至 20 MB。';
+
+  @override
   String get errBlenderMissing =>
       'FBX 需要 Blender，但本机未找到。请从 blender.org 免费安装，或导出为 glTF。';
 
@@ -3547,6 +3560,9 @@ class LZh extends L {
 
   @override
   String get errNoSkeleton => '没有可用于蒙皮的虚拟人体：请不带蒙皮导出。';
+
+  @override
+  String get errNoBodyToMove => '此项目没有可以活动的人体：请导出静止的服装。';
 
   @override
   String get motionImport => '导入动作捕捉…';

@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:rustle3d/src/projects.dart';
@@ -71,6 +72,30 @@ void main() {
     expect(
       File('$dir/body.stl').lengthSync(),
       greaterThan(File('$dir/alone.stl').lengthSync()),
+    );
+    // Moving: the cloth goes on from the running drape, which is left as
+    // it is.
+    const raise = Movement(motion: 'raise_arms', seconds: 0.5, fps: 24);
+    final watch = Stopwatch()..start();
+    await engine.exportFile(
+      format: ExportFormat.usd,
+      path: '$dir/move.usdc',
+      avatar: true,
+      movement: raise,
+    );
+    debugPrint('0.5 s of movement exported in ${watch.elapsedMilliseconds} ms');
+    final move = File('$dir/move.usdc').readAsBytesSync();
+    expect(String.fromCharCodes(move.sublist(0, 8)), 'PXR-USDC');
+    expect(move.length, greaterThan(usdz.length));
+    expect(engine.simulationStatus().motion, isNull);
+    await expectLater(
+      () => engine.exportFile(
+        format: ExportFormat.usd,
+        path: '$dir/none.usdz',
+        avatar: true,
+        movement: const Movement(motion: 'walk', seconds: 90, fps: 24),
+      ),
+      throwsA(isA<ApiError>().having((e) => e.code, 'code', 'invalid.range')),
     );
     await engine.exportFile(
       format: ExportFormat.svg,

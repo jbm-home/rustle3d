@@ -9320,12 +9320,39 @@ Export the draped garment as binary STL: triangles only (no names, colours or te
 
 ### `export.usd`
 
-Export the draped garment as OpenUSD, for Maya, 3ds Max, Blender, Unreal and other USD readers: one Xform per garment with a Mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline, the fabric's colour, print and relief as UsdPreviewSurface materials (no sheen). Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written paths.
+Export the draped garment as OpenUSD, for Maya, 3ds Max, Blender, Unreal and other USD readers: one Xform per garment with a Mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline, the fabric's colour, print and relief as UsdPreviewSurface materials (no sheen). Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. With `motion` or `motion_file`, the simulation goes on from there with the avatar moving, and every picture's points are written as time samples (a slow step; the cached drape stays as it is). Returns the written paths.
 
 <details><summary>Parameters (JSON schema)</summary>
 
 ```json
 {
+  "$defs": {
+    "AvatarMotion": {
+      "description": "A motion of the avatar.",
+      "oneOf": [
+        {
+          "const": "walk",
+          "description": "Walking on the spot (a 1 s step cycle).",
+          "type": "string"
+        },
+        {
+          "const": "turn",
+          "description": "Half a turn to the left and back (6 s).",
+          "type": "string"
+        },
+        {
+          "const": "raise_arms",
+          "description": "Both arms raised overhead and lowered (4 s).",
+          "type": "string"
+        },
+        {
+          "const": "idle",
+          "description": "Standing at rest: the weight shifting from leg to leg, breathing\n(8 s).",
+          "type": "string"
+        }
+      ]
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "Export the draped garment as OpenUSD.",
@@ -9335,12 +9362,43 @@ Export the draped garment as OpenUSD, for Maya, 3ds Max, Blender, Unreal and oth
       "description": "Include the avatar as its own group (default false).",
       "type": "boolean"
     },
-    "path": {
-      "description": "Output path relative to the project folder: `.usdz`, one file with\nthe images inside, or `.usda`, text with the images beside it.\nDefaults to `exports/<project name>.usdz`.",
+    "fps": {
+      "default": 24,
+      "description": "With a motion: pictures a second (1–60, default 24).",
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "motion": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AvatarMotion"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Export the garment moving: the cloth simulated on the avatar doing\nthis motion. Omitted: the garment is still."
+    },
+    "motion_file": {
+      "description": "Instead of `motion`: a BVH file of a motion captured on a person,\nrelative to the project folder.",
       "type": [
         "string",
         "null"
       ]
+    },
+    "path": {
+      "description": "Output path relative to the project folder: `.usdz`, one file with\nthe images inside, or `.usdc` (binary) or `.usda` (text, very large\nfor a garment that moves) with the images beside it. Defaults to\n`exports/<project name>.usdz`.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "seconds": {
+      "default": 4.0,
+      "description": "With a motion: how long it is recorded (s, 0.5–30, default 4).",
+      "format": "double",
+      "type": "number"
     }
   },
   "title": "ExportUsd",

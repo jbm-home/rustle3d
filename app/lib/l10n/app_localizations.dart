@@ -3805,6 +3805,12 @@ abstract class L {
   /// **'Exporting…'**
   String get busyExport;
 
+  /// No description provided for @busyMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulating the movement…'**
+  String get busyMovement;
+
   /// No description provided for @busyImport.
   ///
   /// In en, this message translates to:
@@ -6211,6 +6217,24 @@ abstract class L {
   /// **'For programs that read nothing better. Converted by the Blender installed on this computer, in a few seconds.'**
   String get modelFbxHint;
 
+  /// No description provided for @modelMovement.
+  ///
+  /// In en, this message translates to:
+  /// **'Movement'**
+  String get modelMovement;
+
+  /// No description provided for @modelFps.
+  ///
+  /// In en, this message translates to:
+  /// **'pictures a second'**
+  String get modelFps;
+
+  /// No description provided for @modelMovementHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The cloth is simulated while the body moves, from the drape you see: count about a minute for a few seconds of movement, and 10 to 20 MB a second.'**
+  String get modelMovementHint;
+
   /// No description provided for @errBlenderMissing.
   ///
   /// In en, this message translates to:
@@ -6354,6 +6378,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'There is no avatar to skin the garment to: export without skinning.'**
   String get errNoSkeleton;
+
+  /// No description provided for @errNoBodyToMove.
+  ///
+  /// In en, this message translates to:
+  /// **'This project has no body that can move: export the garment still.'**
+  String get errNoBodyToMove;
 
   /// No description provided for @motionImport.
   ///

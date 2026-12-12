@@ -7,9 +7,9 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_to`, `extend_stroke`, `fall_back_if_failed`, `field_of_view`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `import_from`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `moving_avatar`, `new`, `new`, `offset_along`, `parse_track`, `pick_cloth`, `piece_meshes`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `sim`, `solver`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `workspace`, `write_failed`
+// These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_moving`, `export_to`, `extend_stroke`, `fall_back_if_failed`, `field_of_view`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `import_from`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `motion_named`, `moving_avatar`, `new`, `new`, `offset_along`, `parse_track`, `pick_cloth`, `piece_meshes`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `sim`, `solver`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `workspace`, `write_failed`, `write_usd`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Graphics`, `View`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// The GPU adapter the UI composites on (Windows: its LUID; Linux: the
 /// device number of its DRM render node), so the views render on it and
@@ -165,12 +165,15 @@ abstract class Engine implements RustOpaqueInterface {
   /// Write an export to `path`, a file the user chose (anywhere): the
   /// pattern (every size of a graded one, nested), or the garment as the
   /// 3D view shows it now (the running drape, or its starting positions),
-  /// with the avatar if `avatar`. Off the UI thread (a big nest or a
-  /// garment takes a while).
+  /// with the avatar if `avatar`. With a `movement` (OpenUSD only), the
+  /// cloth is simulated over it and exported moving. Off the UI thread (a
+  /// big nest or a garment takes a while): [`Engine::progress`] says where
+  /// a movement is, [`Engine::cancel`] stops it.
   Future<void> exportFile({
     required ExportFormat format,
     required String path,
     required bool avatar,
+    Movement? movement,
   });
 
   /// Write the game-ready GLB (spec 15) to `path`, a file the user
@@ -798,8 +801,9 @@ enum ExportFormat {
   /// The garment as the 3D view shows it, glTF 2.0 binary.
   glb,
 
-  /// The garment as the 3D view shows it, OpenUSD: text with its images
-  /// beside it for a path in `.usda`, else one `.usdz` file.
+  /// The garment as the 3D view shows it, or moving, OpenUSD: text
+  /// (`.usda`) or binary (`.usdc`) with its images beside it, else one
+  /// `.usdz` file.
   usd,
 
   /// The garment as the 3D view shows it, Wavefront OBJ.
@@ -922,6 +926,36 @@ class LengthReading {
           straightCm == other.straightCm &&
           alongCm == other.alongCm &&
           tapeCm == other.tapeCm;
+}
+
+/// The avatar's motion to export the garment moving.
+class Movement {
+  /// As for [`Engine::set_motion`].
+  final String motion;
+
+  /// How long it is recorded (s).
+  final double seconds;
+
+  /// Pictures a second.
+  final int fps;
+
+  const Movement({
+    required this.motion,
+    required this.seconds,
+    required this.fps,
+  });
+
+  @override
+  int get hashCode => motion.hashCode ^ seconds.hashCode ^ fps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Movement &&
+          runtimeType == other.runtimeType &&
+          motion == other.motion &&
+          seconds == other.seconds &&
+          fps == other.fps;
 }
 
 /// A pattern change made by dragging in 3D, for the label by the cursor.

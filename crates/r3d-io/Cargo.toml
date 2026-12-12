@@ -23,6 +23,7 @@ tiny-skia.workspace = true
 thiserror.workspace = true
 serde_json.workspace = true
 zip.workspace = true
+openusd.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

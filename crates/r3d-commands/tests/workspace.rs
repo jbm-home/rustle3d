@@ -190,6 +190,20 @@ fn the_draped_garment_exports_as_glb_and_obj() {
         assert!(ws.dir().join(image).is_file() && usda.contains(image));
     }
 
+    // Moving: the cached drape stays as it was.
+    let cache = ws.dir().join(r3d_commands::drape::CACHE_FILE);
+    let before = std::fs::read(&cache).unwrap();
+    let moving = json!({"type": "export.usd", "path": "move.usdc", "avatar": true,
+        "motion": "walk", "seconds": 0.5, "fps": 25});
+    let out = ws.run_step(&step(moving)).unwrap();
+    // Half a second at 25 pictures a second, both ends: 0 to 13.
+    assert_eq!((&out["frames"], &out["fps"]), (&json!(14), &json!(25)));
+    let usdc = std::fs::read(ws.dir().join("move.usdc")).unwrap();
+    assert_eq!(&usdc[..8], b"PXR-USDC");
+    assert_eq!(std::fs::read(&cache).unwrap(), before);
+    let both = json!({"type": "export.usd", "motion": "walk", "motion_file": "a.bvh"});
+    assert!(ws.run_step(&step(both)).is_err());
+
     // FBX goes through the Blender installed here, if any.
     let out = ws.run_step(&step(json!({"type": "export.fbx", "path": "skirt.fbx"})));
     if r3d_commands::blender::find().is_some() {

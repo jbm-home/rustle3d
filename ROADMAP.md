@@ -78,9 +78,9 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M65 | Cloth that holds without folding through itself, spec 57 (done 2026-12-11: woven cloth stiffer while sewn; the sliding left is mostly physical; knits such as the hoodie unchanged) | Trousers stay on the hips and a hoodie drapes with no cloth through itself, as many crossings as before M58 or fewer |
 | M66 | Drawing pieces with ease, spec 56 (done 2026-12-10) | A yoke drawn with Line and Curve lines up with the other pieces' corners, takes a typed length, an arc dragged from a corner, closes on its first point and keeps its level sides when a corner is dragged |
 | M67 | Underwear on the avatar, spec 58 (done 2026-12-11) | A dress shown on a body in a skin tone has charcoal underwear under it; one button in the 3D view takes it off |
-| M68 | The garment in the usual 3D programs, spec 59 (2026-12-12: one dialog with the body, USD, STL, and FBX through the user's Blender done; the simulated cloth in USD next) | A dress on its body, exported with the default settings, opens in Blender, Maya, 3ds Max and Unreal with its colours; its cloth moves as simulated in USD |
+| M68 | The garment in the usual 3D programs, spec 59 (2026-12-12: one dialog with the body, USD, STL, and FBX through the user's Blender and the simulated cloth in USD done; the skeleton in USD next, if Maya and 3ds Max read it) | A dress on its body, exported with the default settings, opens in Blender, Maya, 3ds Max and Unreal with its colours; its cloth moves as simulated in USD |
 
-Next: M68 (the simulated cloth in USD, spec 59 step 3), then M52.
+Next: M68 (the skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
 
 ## Planned milestones (proposed 2026-11-26)
 

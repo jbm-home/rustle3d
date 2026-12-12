@@ -140,6 +140,7 @@ extension Messages on BuildContext {
       'library.pattern_missing' => l.errPatternMissing(arg('name')),
       'version.missing' => l.errVersionMissing(arg('id')),
       'export.no_skeleton' => l.errNoSkeleton,
+      'export.no_body_to_move' => l.errNoBodyToMove,
       'invalid.lods' => l.errLods,
       'invalid.texture_size' => l.errTextureSize,
       'texture.format' => l.errTextureFormat,

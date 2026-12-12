@@ -2232,6 +2232,9 @@ class LIt extends L {
   String get busyExport => 'Esportazione…';
 
   @override
+  String get busyMovement => 'Simulazione del movimento…';
+
+  @override
   String get busyImport => 'Lettura del cartamodello…';
 
   @override
@@ -3669,6 +3672,16 @@ class LIt extends L {
       'Per i programmi che non leggono di meglio. Convertito dal Blender installato su questo computer, in pochi secondi.';
 
   @override
+  String get modelMovement => 'Movimento';
+
+  @override
+  String get modelFps => 'immagini al secondo';
+
+  @override
+  String get modelMovementHint =>
+      'Il tessuto viene simulato mentre il corpo si muove, a partire dal drappeggio che vedi: calcola circa un minuto per qualche secondo di movimento, e da 10 a 20 MB al secondo.';
+
+  @override
   String get errBlenderMissing =>
       'FBX richiede Blender, che non è stato trovato su questo computer. Installalo gratis da blender.org, oppure esporta in glTF.';
 
@@ -3749,6 +3762,10 @@ class LIt extends L {
   @override
   String get errNoSkeleton =>
       'Non c’è un avatar a cui legare il capo: esporta senza legarlo.';
+
+  @override
+  String get errNoBodyToMove =>
+      'Questo progetto non ha un corpo che possa muoversi: esporta il capo fermo.';
 
   @override
   String get motionImport => 'Importa un movimento catturato…';

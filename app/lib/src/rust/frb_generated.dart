@@ -191,6 +191,7 @@ abstract class RustLibApi extends BaseApi {
     required ExportFormat format,
     required String path,
     required bool avatar,
+    Movement? movement,
   });
 
   Future<String> crateApiEngineEngineExportGame({
@@ -1412,6 +1413,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required ExportFormat format,
     required String path,
     required bool avatar,
+    Movement? movement,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -1424,6 +1426,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_export_format(format, serializer);
           sse_encode_String(path, serializer);
           sse_encode_bool(avatar, serializer);
+          sse_encode_opt_box_autoadd_movement(movement, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -1436,7 +1439,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_api_error,
         ),
         constMeta: kCrateApiEngineEngineExportFileConstMeta,
-        argValues: [that, format, path, avatar],
+        argValues: [that, format, path, avatar, movement],
         apiImpl: this,
       ),
     );
@@ -1445,7 +1448,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiEngineEngineExportFileConstMeta =>
       const TaskConstMeta(
         debugName: "Engine_export_file",
-        argNames: ["that", "format", "path", "avatar"],
+        argNames: ["that", "format", "path", "avatar", "movement"],
       );
 
   @override
@@ -4891,6 +4894,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Movement dco_decode_box_autoadd_movement(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_movement(raw);
+  }
+
+  @protected
   PatternChange dco_decode_box_autoadd_pattern_change(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_pattern_change(raw);
@@ -5122,6 +5131,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Movement dco_decode_movement(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return Movement(
+      motion: dco_decode_String(arr[0]),
+      seconds: dco_decode_f_64(arr[1]),
+      fps: dco_decode_u_32(arr[2]),
+    );
+  }
+
+  @protected
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
@@ -5149,6 +5171,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   FitLegend? dco_decode_opt_box_autoadd_fit_legend(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_fit_legend(raw);
+  }
+
+  @protected
+  Movement? dco_decode_opt_box_autoadd_movement(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_movement(raw);
   }
 
   @protected
@@ -5557,6 +5585,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Movement sse_decode_box_autoadd_movement(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_movement(deserializer));
+  }
+
+  @protected
   PatternChange sse_decode_box_autoadd_pattern_change(
     SseDeserializer deserializer,
   ) {
@@ -5850,6 +5884,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  Movement sse_decode_movement(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_motion = sse_decode_String(deserializer);
+    var var_seconds = sse_decode_f_64(deserializer);
+    var var_fps = sse_decode_u_32(deserializer);
+    return Movement(motion: var_motion, seconds: var_seconds, fps: var_fps);
+  }
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -5903,6 +5946,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_fit_legend(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  Movement? sse_decode_opt_box_autoadd_movement(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_movement(deserializer));
     } else {
       return null;
     }
@@ -6403,6 +6457,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_movement(
+    Movement self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_movement(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_pattern_change(
     PatternChange self,
     SseSerializer serializer,
@@ -6672,6 +6735,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_movement(Movement self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.motion, serializer);
+    sse_encode_f_64(self.seconds, serializer);
+    sse_encode_u_32(self.fps, serializer);
+  }
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -6727,6 +6798,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_fit_legend(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_movement(
+    Movement? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_movement(self, serializer);
     }
   }
 
@@ -7222,17 +7306,21 @@ class EngineImpl extends RustOpaque implements Engine {
   /// Write an export to `path`, a file the user chose (anywhere): the
   /// pattern (every size of a graded one, nested), or the garment as the
   /// 3D view shows it now (the running drape, or its starting positions),
-  /// with the avatar if `avatar`. Off the UI thread (a big nest or a
-  /// garment takes a while).
+  /// with the avatar if `avatar`. With a `movement` (OpenUSD only), the
+  /// cloth is simulated over it and exported moving. Off the UI thread (a
+  /// big nest or a garment takes a while): [`Engine::progress`] says where
+  /// a movement is, [`Engine::cancel`] stops it.
   Future<void> exportFile({
     required ExportFormat format,
     required String path,
     required bool avatar,
+    Movement? movement,
   }) => RustLib.instance.api.crateApiEngineEngineExportFile(
     that: this,
     format: format,
     path: path,
     avatar: avatar,
+    movement: movement,
   );
 
   /// Write the game-ready GLB (spec 15) to `path`, a file the user

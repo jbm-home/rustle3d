@@ -2232,6 +2232,9 @@ class LEs extends L {
   String get busyExport => 'Exportando…';
 
   @override
+  String get busyMovement => 'Simulando el movimiento…';
+
+  @override
   String get busyImport => 'Leyendo el patrón…';
 
   @override
@@ -3676,6 +3679,16 @@ class LEs extends L {
       'Para programas que no leen nada mejor. Lo convierte el Blender instalado en este ordenador, en unos segundos.';
 
   @override
+  String get modelMovement => 'Movimiento';
+
+  @override
+  String get modelFps => 'imágenes por segundo';
+
+  @override
+  String get modelMovementHint =>
+      'La tela se simula mientras el cuerpo se mueve, a partir del drapeado que ves: cuenta alrededor de un minuto para unos segundos de movimiento, y de 10 a 20 MB por segundo.';
+
+  @override
   String get errBlenderMissing =>
       'FBX necesita Blender, que no se ha encontrado en este ordenador. Instálalo gratis desde blender.org o exporta en glTF.';
 
@@ -3756,6 +3769,10 @@ class LEs extends L {
   @override
   String get errNoSkeleton =>
       'No hay avatar al que vincular la prenda: exporta sin vincular.';
+
+  @override
+  String get errNoBodyToMove =>
+      'Este proyecto no tiene un cuerpo que pueda moverse: exporta la prenda quieta.';
 
   @override
   String get motionImport => 'Importar un movimiento capturado…';

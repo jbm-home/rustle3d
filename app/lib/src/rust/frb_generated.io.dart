@@ -83,6 +83,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FitLegend dco_decode_box_autoadd_fit_legend(dynamic raw);
 
   @protected
+  Movement dco_decode_box_autoadd_movement(dynamic raw);
+
+  @protected
   PatternChange dco_decode_box_autoadd_pattern_change(dynamic raw);
 
   @protected
@@ -176,6 +179,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
 
   @protected
+  Movement dco_decode_movement(dynamic raw);
+
+  @protected
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
@@ -189,6 +195,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FitLegend? dco_decode_opt_box_autoadd_fit_legend(dynamic raw);
+
+  @protected
+  Movement? dco_decode_opt_box_autoadd_movement(dynamic raw);
 
   @protected
   PatternChange? dco_decode_opt_box_autoadd_pattern_change(dynamic raw);
@@ -330,6 +339,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FitLegend sse_decode_box_autoadd_fit_legend(SseDeserializer deserializer);
 
   @protected
+  Movement sse_decode_box_autoadd_movement(SseDeserializer deserializer);
+
+  @protected
   PatternChange sse_decode_box_autoadd_pattern_change(
     SseDeserializer deserializer,
   );
@@ -437,6 +449,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  Movement sse_decode_movement(SseDeserializer deserializer);
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
@@ -454,6 +469,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FitLegend? sse_decode_opt_box_autoadd_fit_legend(
     SseDeserializer deserializer,
   );
+
+  @protected
+  Movement? sse_decode_opt_box_autoadd_movement(SseDeserializer deserializer);
 
   @protected
   PatternChange? sse_decode_opt_box_autoadd_pattern_change(
@@ -621,6 +639,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_movement(Movement self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_pattern_change(
     PatternChange self,
     SseSerializer serializer,
@@ -756,6 +777,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_movement(Movement self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
 
   @protected
@@ -776,6 +800,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_fit_legend(
     FitLegend? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_movement(
+    Movement? self,
     SseSerializer serializer,
   );
 

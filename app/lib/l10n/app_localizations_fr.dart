@@ -2236,6 +2236,9 @@ class LFr extends L {
   String get busyExport => 'Export en cours…';
 
   @override
+  String get busyMovement => 'Simulation du mouvement…';
+
+  @override
   String get busyImport => 'Lecture du patron…';
 
   @override
@@ -3678,6 +3681,16 @@ class LFr extends L {
       'Pour les logiciels qui ne lisent rien de mieux. Converti par le Blender installé sur cet ordinateur, en quelques secondes.';
 
   @override
+  String get modelMovement => 'Mouvement';
+
+  @override
+  String get modelFps => 'images par seconde';
+
+  @override
+  String get modelMovementHint =>
+      'Le tissu est simulé pendant que le corps bouge, à partir du drapé affiché : comptez environ une minute pour quelques secondes de mouvement, et 10 à 20 Mo par seconde.';
+
+  @override
   String get errBlenderMissing =>
       'Le FBX a besoin de Blender, introuvable sur cet ordinateur. Installez-le gratuitement depuis blender.org, ou exportez en glTF.';
 
@@ -3758,6 +3771,10 @@ class LFr extends L {
   @override
   String get errNoSkeleton =>
       'Il n’y a pas d’avatar auquel lier le vêtement : exportez sans le lier.';
+
+  @override
+  String get errNoBodyToMove =>
+      'Ce projet n’a pas de corps qui puisse bouger : exportez le vêtement immobile.';
 
   @override
   String get motionImport => 'Importer un mouvement capturé…';

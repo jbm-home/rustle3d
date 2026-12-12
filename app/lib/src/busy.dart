@@ -106,6 +106,7 @@ class _BusyCardState extends State<_BusyCard> {
       'pattern.sizes' => l.busySizes(p!.item, p.done, p.total),
       'body.fit' => l.busyBodyFit,
       'drape.prepare' => l.busyDrape,
+      'simulate.frames' => l.busyMovement,
       'export' => l.busyExport,
       'import' => l.busyImport,
       _ => widget.step ?? l.busyStep,

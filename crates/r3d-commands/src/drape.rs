@@ -102,6 +102,13 @@ impl Drape {
             .collect()
     }
 
+    /// Start the cloth at `positions`, one per particle.
+    pub fn start_at(&mut self, positions: &[Vec3]) {
+        for (p, at) in self.scene.particles.iter_mut().zip(positions) {
+            p.position = *at;
+        }
+    }
+
     /// Each elastic's length on the cloth at `positions` and its relaxed
     /// length (m).
     pub fn elastic_lengths(&self, positions: &[Vec3]) -> Vec<(DetailId, f32, f32)> {
@@ -4059,11 +4066,18 @@ impl Latest {
     }
 }
 
-/// The garment draped at `positions` (one per particle of `drape`), as
-/// meshes to export: one per piece, named after it, with texture
-/// coordinates on its garment's print and relief (`looks`, see
-/// [`crate::prints::Prints`] and [`crate::reliefs::Reliefs`]); the avatar
-/// too when `avatar` (its surface and triangles) is given.
+/// Where the points of each piece [`scene3d`] makes are with the cloth at
+/// `positions`.
+pub(crate) fn piece_positions(drape: &Drape, positions: &[Vec3]) -> Vec<Vec<[f32; 3]>> {
+    let puffed = drape.puffed(positions);
+    drape
+        .pieces
+        .iter()
+        .filter_map(|piece| puffed.get(piece.particles.clone()))
+        .map(|at| at.iter().map(|p| p.to_array()).collect())
+        .collect()
+}
+
 /// The avatar's colour in exports: its skin tone, or a dress form's.
 pub(crate) fn avatar_rgb(project: &Project) -> u32 {
     project
@@ -4072,6 +4086,11 @@ pub(crate) fn avatar_rgb(project: &Project) -> u32 {
         .unwrap_or(0xC9C6C1)
 }
 
+/// The garment draped at `positions` (one per particle of `drape`), as
+/// meshes to export: one per piece, named after it, with texture
+/// coordinates on its garment's print and relief (`looks`, see
+/// [`crate::prints::Prints`] and [`crate::reliefs::Reliefs`]); the avatar
+/// too when `avatar` (its surface and triangles) is given.
 pub fn scene3d(
     project: &Project,
     drape: &Drape,

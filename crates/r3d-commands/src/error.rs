@@ -242,6 +242,8 @@ pub enum CommandError {
     Motion(#[from] r3d_avatar::captured::MotionError),
     #[error("the project has no avatar to skin the garment to: export without skinning")]
     NoSkeleton,
+    #[error("the project has no avatar that can move: export the garment still")]
+    NoBodyToMove,
     #[error(transparent)]
     Pattern(#[from] r3d_io::import::val::ValError),
     #[error("{garment} was not imported from a parametric pattern")]
@@ -348,6 +350,7 @@ impl Localizable for CommandError {
 
             Self::Motion(e) => e.message(),
             Self::NoSkeleton => Message::new("export.no_skeleton", text),
+            Self::NoBodyToMove => Message::new("export.no_body_to_move", text),
             Self::Pattern(e) => e.message(),
             Self::File(m) => m.clone(),
             Self::NoSource { garment } => {

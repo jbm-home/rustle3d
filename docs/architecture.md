@@ -548,7 +548,10 @@ in the app, remembered in their library folder). The code stays
   drawing (`r3d_io::import::vector`), and polylines are fitted back to
   editable curves (`r3d_geom::fit`, Schneider 1990).
 - **OBJ** for simple tools, **STL** for 3D printing. **OpenUSD**
-  (`r3d_io::usd`, spec 59) for film and 3D production programs. **FBX** is a closed format: no code of ours reads or writes
+  (`r3d_io::usd`, spec 59) for film and 3D production programs, still or
+  with the cloth of a motion (`r3d_commands::recording` goes on with the
+  simulation on the solver it is given, the app's GPU one or the CPU's,
+  and keeps the pictures in memory until the file is written). **FBX** is a closed format: no code of ours reads or writes
   it; `r3d_commands::blender` runs the user's own Blender on our glTF.
 
 ## 8. Testing strategy (summary)
@@ -698,3 +701,4 @@ in the app, remembered in their library folder). The code stays
 | 2026-12-11 | Underwear on the avatar (spec 58): `Underwear` in `r3d-core` (schema v37), `avatar.set_underwear`; `r3d_avatar::underwear` paints each piece into the skin image from a mask made once on the model's reference body (each texel taken to its point on that body through the body's triangles drawn in image space, the piece's limits placed on its landmarks); `Appearance` carries what is worn; `project.summary` adds the avatar's body, skin and underwear for the app's 3D-view button | Painted rather than worn: no thickness, no collision, the drape bit-identical, and the views and exports get it for free through the skin image. Masks on the reference body rather than per fitted body: the surface carries them to every size, sex and age, so they are made once and never on a measurement change |
 | 2026-12-12 | M68 steps 1 and 5 (spec 59): `r3d_io::stl`, `export.stl`, `export.fbx`; `r3d_commands::blender` finds the installed Blender and runs it without a window on our GLB to save an FBX; one dialog in the app for the garment in 3D, the body included by default | FBX's SDK does not suit the GPL and its free writers come from reverse engineering (CLAUDE.md §1). Converting with the user's Blender, the maintainer's choice, keeps our interop on open formats: no FBX code here, no Blender shipped |
 | 2026-12-12 | M68 step 2 (spec 59): OpenUSD written by `r3d_io::usd` as text (`.usda`), packaged in `.usdz` with `zip` (MIT, already a workspace dependency, now also of `r3d-io`); `export.usd` | A still drape is a few hundred lines of text to write, like glTF and OBJ; the `openusd` crate (MIT, pre-1.0) would bring a whole scene model. To weigh again for the simulated cloth, whose frames may need the binary `.usdc` |
+| 2026-12-12 | M68 step 3 (spec 59): the simulated cloth in USD, its points and normals as time samples in a binary `.usdc` (alone or in the `.usdz`); new dependency of `r3d-io`: `openusd` 0.9 (MIT, without its default features), which reads the text layer we write and writes the binary one | Text is three times larger and slow to open (4 s of a T-shirt on its body: 155 MB against 48). The crate format is not documented enough to write it from a specification; the crate is pre-1.0, so `r3d_io::usd` alone calls it, and our own text stays the only description of the scene |
