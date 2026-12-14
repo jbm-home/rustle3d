@@ -79,6 +79,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M66 | Drawing pieces with ease, spec 56 (done 2026-12-10) | A yoke drawn with Line and Curve lines up with the other pieces' corners, takes a typed length, an arc dragged from a corner, closes on its first point and keeps its level sides when a corner is dragged |
 | M67 | Underwear on the avatar, spec 58 (done 2026-12-11) | A dress shown on a body in a skin tone has charcoal underwear under it; one button in the 3D view takes it off |
 | M68 | The garment in the usual 3D programs, spec 59 (2026-12-12: one dialog with the body, USD, STL, and FBX through the user's Blender and the simulated cloth in USD done; the skeleton in USD next, if Maya and 3ds Max read it) | A dress on its body, exported with the default settings, opens in Blender, Maya, 3ds Max and Unreal with its colours; its cloth moves as simulated in USD |
+| M69 | Complex outfits stay fluid | An outfit of several garments with pockets, trims and layers drapes and is worked on without the frame rate dropping |
 
 Next: M68 (the skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
 
@@ -379,6 +380,22 @@ Proposed 2026-12-09 by the maintainer:
   garment in without its body): one export dialog with the body ticked,
   STL, OpenUSD, the simulated cloth in USD, and FBX converted by the
   user's own Blender (spec 59).
+
+- **M69 — Complex outfits stay fluid** (maintainer, 2026-12-14: as soon
+  as the outfit gets a little complex, the frames per second drop and
+  the simulation becomes hard to use). Measure first: a few reference
+  outfits (the maintainer's own if possible, a layered one, a smocked
+  one), on a strong and on a weak GPU, each frame split into the solver
+  step, self-collision, contacts between garments, untangling and
+  drawing, to see which one grows with what (particles, layers,
+  details). Known so far: a shirt and trousers (5 052 particles) step in
+  13.9 ms on an RTX 2080, more than half of it contacts between garments
+  (physics.md §7), and draws share that GPU. Leads, to weigh against the
+  measurements: a spatial hash of its own for self-collision, contacts
+  looked for less often, a coarser cloth while working and a fine one at
+  rest or for photos, garments at rest put to sleep, frames drawn at a
+  steady rate whatever the solver does. Set a target (outfit, GPU,
+  frames per second) before optimising; no loss on the drape corpus.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
