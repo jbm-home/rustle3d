@@ -646,6 +646,8 @@ impl Described for ExportPatternFile {
 }
 
 impl ActionSpec for ExportPatternFile {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let project = ws.session().project();
         let name = match &self.name {

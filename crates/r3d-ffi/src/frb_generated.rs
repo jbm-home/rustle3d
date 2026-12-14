@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1230032068;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 2050780284;
 
 // Section: executor
 
@@ -255,6 +255,52 @@ fn wire__crate__api__engine__Engine_adopt_texture_impl(
                     std::result::Result::Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__api__engine__Engine_agent_activity_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Engine_agent_activity",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Engine>,
+            >>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, crate::api::engine::ApiError>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok = crate::api::engine::Engine::agent_activity(&*api_that_guard)?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -4140,6 +4186,54 @@ fn wire__crate__api__engine__Engine_start_photo_impl(
         },
     )
 }
+fn wire__crate__api__engine__Engine_stop_agent_activity_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Engine_stop_agent_activity",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Engine>,
+            >>::sse_decode(&mut deserializer);
+            let api_id = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, crate::api::engine::ApiError>((move || {
+                let mut api_that_guard = None;
+                let decode_indices_ =
+                    flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                        flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                            &api_that, 0, false,
+                        ),
+                    ]);
+                for i in decode_indices_ {
+                    match i {
+                        0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                        _ => unreachable!(),
+                    }
+                }
+                let api_that_guard = api_that_guard.unwrap();
+                let output_ok =
+                    crate::api::engine::Engine::stop_agent_activity(&*api_that_guard, api_id)?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__engine__Engine_stop_photo_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -5744,6 +5838,30 @@ impl SseDecode for String {
     }
 }
 
+impl SseDecode for crate::api::engine::AgentActivity {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <u32>::sse_decode(deserializer);
+        let mut var_tool = <String>::sse_decode(deserializer);
+        let mut var_task = <String>::sse_decode(deserializer);
+        let mut var_done = <u32>::sse_decode(deserializer);
+        let mut var_total = <u32>::sse_decode(deserializer);
+        let mut var_item = <String>::sse_decode(deserializer);
+        let mut var_elapsedMs = <u32>::sse_decode(deserializer);
+        let mut var_stoppable = <bool>::sse_decode(deserializer);
+        return crate::api::engine::AgentActivity {
+            id: var_id,
+            tool: var_tool,
+            task: var_task,
+            done: var_done,
+            total: var_total,
+            item: var_item,
+            elapsed_ms: var_elapsedMs,
+            stoppable: var_stoppable,
+        };
+    }
+}
+
 impl SseDecode for crate::api::engine::AgentStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -6083,6 +6201,19 @@ impl SseDecode for Option<String> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<String>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<crate::api::engine::AgentActivity> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::engine::AgentActivity>::sse_decode(
+                deserializer,
+            ));
         } else {
             return None;
         }
@@ -6533,91 +6664,91 @@ fn pde_ffi_dispatcher_primary_impl(
             data_len,
         ),
         4 => wire__crate__api__engine__Engine_adopt_texture_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__engine__Engine_export_file_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__engine__Engine_export_game_impl(port, ptr, rust_vec_len, data_len),
-        26 => {
+        25 => wire__crate__api__engine__Engine_export_file_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__engine__Engine_export_game_impl(port, ptr, rust_vec_len, data_len),
+        27 => {
             wire__crate__api__engine__Engine_export_marker_impl(port, ptr, rust_vec_len, data_len)
         }
-        27 => wire__crate__api__engine__Engine_export_pattern_file_impl(
+        28 => wire__crate__api__engine__Engine_export_pattern_file_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        28 => {
+        29 => {
             wire__crate__api__engine__Engine_export_techpack_impl(port, ptr, rust_vec_len, data_len)
         }
-        33 => wire__crate__api__engine__Engine_import_body_impl(port, ptr, rust_vec_len, data_len),
-        34 => {
+        34 => wire__crate__api__engine__Engine_import_body_impl(port, ptr, rust_vec_len, data_len),
+        35 => {
             wire__crate__api__engine__Engine_import_motion_impl(port, ptr, rust_vec_len, data_len)
         }
-        35 => {
+        36 => {
             wire__crate__api__engine__Engine_import_pattern_impl(port, ptr, rust_vec_len, data_len)
         }
-        38 => wire__crate__api__engine__Engine_marker_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__engine__Engine_read_view_impl(port, ptr, rust_vec_len, data_len),
-        56 => wire__crate__api__engine__Engine_render_view_impl(port, ptr, rust_vec_len, data_len),
-        57 => wire__crate__api__engine__Engine_reset_simulation_impl(
+        39 => wire__crate__api__engine__Engine_marker_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__engine__Engine_read_view_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__engine__Engine_render_view_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__engine__Engine_reset_simulation_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        60 => wire__crate__api__engine__Engine_run_long_impl(port, ptr, rust_vec_len, data_len),
-        62 => {
+        61 => wire__crate__api__engine__Engine_run_long_impl(port, ptr, rust_vec_len, data_len),
+        63 => {
             wire__crate__api__engine__Engine_run_simulation_impl(port, ptr, rust_vec_len, data_len)
         }
-        63 => wire__crate__api__engine__Engine_save_photo_impl(port, ptr, rust_vec_len, data_len),
-        73 => wire__crate__api__engine__Engine_set_library_impl(port, ptr, rust_vec_len, data_len),
-        74 => wire__crate__api__engine__Engine_set_motion_impl(port, ptr, rust_vec_len, data_len),
-        92 => wire__crate__api__engine__Engine_untangle_simulation_impl(
+        64 => wire__crate__api__engine__Engine_save_photo_impl(port, ptr, rust_vec_len, data_len),
+        74 => wire__crate__api__engine__Engine_set_library_impl(port, ptr, rust_vec_len, data_len),
+        75 => wire__crate__api__engine__Engine_set_motion_impl(port, ptr, rust_vec_len, data_len),
+        94 => wire__crate__api__engine__Engine_untangle_simulation_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        93 => wire__crate__api__engine__Engine_use_library_motion_impl(
+        95 => wire__crate__api__engine__Engine_use_library_motion_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        102 => wire__crate__api__library__download_online_pattern_impl(
+        104 => wire__crate__api__library__download_online_pattern_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        103 => wire__crate__api__library__export_library_pattern_impl(
+        105 => wire__crate__api__library__export_library_pattern_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        104 => {
+        106 => {
             wire__crate__api__projects__export_project_zip_impl(port, ptr, rust_vec_len, data_len)
         }
-        107 => wire__crate__api__library__import_library_pattern_impl(
+        109 => wire__crate__api__library__import_library_pattern_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        108 => {
+        110 => {
             wire__crate__api__projects__import_project_zip_impl(port, ptr, rust_vec_len, data_len)
         }
-        112 => wire__crate__api__library__online_pattern_picture_impl(
+        114 => wire__crate__api__library__online_pattern_picture_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        113 => wire__crate__api__library__online_patterns_impl(port, ptr, rust_vec_len, data_len),
-        114 => {
+        115 => wire__crate__api__library__online_patterns_impl(port, ptr, rust_vec_len, data_len),
+        116 => {
             wire__crate__api__templates__project_thumbnail_impl(port, ptr, rust_vec_len, data_len)
         }
-        123 => wire__crate__api__templates__template_list_impl(port, ptr, rust_vec_len, data_len),
-        124 => {
+        125 => wire__crate__api__templates__template_list_impl(port, ptr, rust_vec_len, data_len),
+        126 => {
             wire__crate__api__templates__template_thumbnail_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -6634,99 +6765,103 @@ fn pde_ffi_dispatcher_sync_impl(
     match func_id {
         1 => wire__crate__api__engine__Engine_add_notch_near_impl(ptr, rust_vec_len, data_len),
         2 => wire__crate__api__engine__Engine_add_point_near_impl(ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__engine__Engine_agent_changes_impl(ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__engine__Engine_agent_status_impl(ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__engine__Engine_allow_agents_impl(ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__engine__Engine_attach_view_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__engine__Engine_body_fitting_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__engine__Engine_body_points_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__engine__Engine_cancel_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__engine__Engine_clear_tape_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__engine__Engine_click_impl(ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__engine__Engine_close_photo_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__engine__Engine_close_scene_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__engine__Engine_cloth_point_impl(ptr, rust_vec_len, data_len),
-        17 => {
+        5 => wire__crate__api__engine__Engine_agent_activity_impl(ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__engine__Engine_agent_changes_impl(ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__engine__Engine_agent_status_impl(ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__engine__Engine_allow_agents_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__engine__Engine_attach_view_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__engine__Engine_body_fitting_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__engine__Engine_body_points_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__engine__Engine_cancel_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__engine__Engine_clear_tape_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__engine__Engine_click_impl(ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__engine__Engine_close_photo_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__engine__Engine_close_scene_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__engine__Engine_cloth_point_impl(ptr, rust_vec_len, data_len),
+        18 => {
             wire__crate__api__engine__Engine_corner_or_edge_near_impl(ptr, rust_vec_len, data_len)
         }
-        18 => wire__crate__api__engine__Engine_detach_view_impl(ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__engine__Engine_disconnect_agent_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__engine__Engine_drag_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__engine__Engine_drag_snap_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__engine__Engine_edge_spot_near_impl(ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__engine__Engine_environments_impl(ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__engine__Engine_fabrics_impl(ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__engine__Engine_fit_board_impl(ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__engine__Engine_fit_legend_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__engine__Engine_frame_body_impl(ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__engine__Engine_length_between_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__engine__Engine_look_from_impl(ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__engine__Engine_motions_impl(ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__engine__Engine_move_body_point_impl(ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__engine__Engine_open_impl(ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__engine__Engine_open_scene_impl(ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__engine__Engine_pan_impl(ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__engine__Engine_photo_scene_impl(ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__engine__Engine_photo_status_impl(ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__engine__Engine_pick_edge_near_impl(ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__engine__Engine_pick_piece_at_impl(ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__engine__Engine_pin_at_impl(ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__engine__Engine_press_impl(ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__engine__Engine_print_preview_impl(ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__engine__Engine_progress_impl(ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__engine__Engine_projector_drawing_impl(ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__engine__Engine_pull_impl(ptr, rust_vec_len, data_len),
-        55 => wire__crate__api__engine__Engine_release_impl(ptr, rust_vec_len, data_len),
-        58 => wire__crate__api__engine__Engine_run_impl(ptr, rust_vec_len, data_len),
-        59 => wire__crate__api__engine__Engine_run_dragging_impl(ptr, rust_vec_len, data_len),
-        61 => wire__crate__api__engine__Engine_run_script_impl(ptr, rust_vec_len, data_len),
-        64 => wire__crate__api__engine__Engine_select_impl(ptr, rust_vec_len, data_len),
-        65 => wire__crate__api__engine__Engine_selected_edge_impl(ptr, rust_vec_len, data_len),
-        66 => wire__crate__api__engine__Engine_selected_edges_impl(ptr, rust_vec_len, data_len),
-        67 => wire__crate__api__engine__Engine_selected_guides_impl(ptr, rust_vec_len, data_len),
-        68 => wire__crate__api__engine__Engine_selected_notches_impl(ptr, rust_vec_len, data_len),
-        69 => wire__crate__api__engine__Engine_selected_points_impl(ptr, rust_vec_len, data_len),
-        70 => wire__crate__api__engine__Engine_selection_impl(ptr, rust_vec_len, data_len),
-        71 => wire__crate__api__engine__Engine_set_canvas_impl(ptr, rust_vec_len, data_len),
-        72 => wire__crate__api__engine__Engine_set_fit_map_impl(ptr, rust_vec_len, data_len),
-        75 => wire__crate__api__engine__Engine_set_scene_impl(ptr, rust_vec_len, data_len),
-        76 => wire__crate__api__engine__Engine_set_show_sizes_impl(ptr, rust_vec_len, data_len),
-        77 => wire__crate__api__engine__Engine_sew_chain_impl(ptr, rust_vec_len, data_len),
-        78 => wire__crate__api__engine__Engine_sew_side_points_impl(ptr, rust_vec_len, data_len),
-        79 => wire__crate__api__engine__Engine_sew_spot_near_impl(ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__engine__Engine_show_sizes_impl(ptr, rust_vec_len, data_len),
-        81 => wire__crate__api__engine__Engine_simulation_status_impl(ptr, rust_vec_len, data_len),
-        82 => wire__crate__api__engine__Engine_snap_impl(ptr, rust_vec_len, data_len),
-        83 => wire__crate__api__engine__Engine_start_photo_impl(ptr, rust_vec_len, data_len),
-        84 => wire__crate__api__engine__Engine_stop_photo_impl(ptr, rust_vec_len, data_len),
-        85 => wire__crate__api__engine__Engine_stroke_end_impl(ptr, rust_vec_len, data_len),
-        86 => wire__crate__api__engine__Engine_stroke_start_impl(ptr, rust_vec_len, data_len),
-        87 => wire__crate__api__engine__Engine_stroke_to_impl(ptr, rust_vec_len, data_len),
-        88 => wire__crate__api__engine__Engine_tape_at_impl(ptr, rust_vec_len, data_len),
-        89 => wire__crate__api__engine__Engine_to_pattern_impl(ptr, rust_vec_len, data_len),
-        90 => wire__crate__api__engine__Engine_to_view_impl(ptr, rust_vec_len, data_len),
-        91 => wire__crate__api__engine__Engine_unpin_impl(ptr, rust_vec_len, data_len),
-        94 => wire__crate__api__engine__Engine_zoom_impl(ptr, rust_vec_len, data_len),
-        95 => wire__crate__api__library__add_library_motion_impl(ptr, rust_vec_len, data_len),
-        96 => wire__crate__api__templates__app_version_impl(ptr, rust_vec_len, data_len),
-        97 => wire__crate__api__library__body_presets_impl(ptr, rust_vec_len, data_len),
-        98 => wire__crate__api__library__delete_body_preset_impl(ptr, rust_vec_len, data_len),
-        99 => wire__crate__api__library__delete_library_motion_impl(ptr, rust_vec_len, data_len),
-        100 => wire__crate__api__library__delete_library_pattern_impl(ptr, rust_vec_len, data_len),
-        101 => wire__crate__api__projects__delete_project_impl(ptr, rust_vec_len, data_len),
-        105 => wire__crate__api__projects__free_project_path_impl(ptr, rust_vec_len, data_len),
-        106 => wire__crate__api__engine__has_blender_impl(ptr, rust_vec_len, data_len),
-        109 => wire__crate__api__library__library_motions_impl(ptr, rust_vec_len, data_len),
-        110 => wire__crate__api__library__library_patterns_impl(ptr, rust_vec_len, data_len),
-        111 => wire__crate__api__templates__nearest_size_impl(ptr, rust_vec_len, data_len),
-        115 => wire__crate__api__library__rename_library_motion_impl(ptr, rust_vec_len, data_len),
-        116 => wire__crate__api__library__rename_library_pattern_impl(ptr, rust_vec_len, data_len),
-        117 => wire__crate__api__projects__rename_project_impl(ptr, rust_vec_len, data_len),
-        118 => wire__crate__api__engine__save_agent_extension_impl(ptr, rust_vec_len, data_len),
-        119 => wire__crate__api__library__save_body_preset_impl(ptr, rust_vec_len, data_len),
-        120 => wire__crate__api__engine__set_ui_adapter_impl(ptr, rust_vec_len, data_len),
-        121 => wire__crate__api__templates__size_body_impl(ptr, rust_vec_len, data_len),
-        122 => wire__crate__api__templates__size_charts_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__engine__Engine_detach_view_impl(ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__engine__Engine_disconnect_agent_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__engine__Engine_drag_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__engine__Engine_drag_snap_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__engine__Engine_edge_spot_near_impl(ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__engine__Engine_environments_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__engine__Engine_fabrics_impl(ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__engine__Engine_fit_board_impl(ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__engine__Engine_fit_legend_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__engine__Engine_frame_body_impl(ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__engine__Engine_length_between_impl(ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__engine__Engine_look_from_impl(ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__engine__Engine_motions_impl(ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__engine__Engine_move_body_point_impl(ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__engine__Engine_open_impl(ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__engine__Engine_open_scene_impl(ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__engine__Engine_pan_impl(ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__engine__Engine_photo_scene_impl(ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__engine__Engine_photo_status_impl(ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__engine__Engine_pick_edge_near_impl(ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__engine__Engine_pick_piece_at_impl(ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__engine__Engine_pin_at_impl(ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__engine__Engine_press_impl(ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__engine__Engine_print_preview_impl(ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__engine__Engine_progress_impl(ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__engine__Engine_projector_drawing_impl(ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__engine__Engine_pull_impl(ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__engine__Engine_release_impl(ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__engine__Engine_run_impl(ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__engine__Engine_run_dragging_impl(ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__engine__Engine_run_script_impl(ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__engine__Engine_select_impl(ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__engine__Engine_selected_edge_impl(ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__engine__Engine_selected_edges_impl(ptr, rust_vec_len, data_len),
+        68 => wire__crate__api__engine__Engine_selected_guides_impl(ptr, rust_vec_len, data_len),
+        69 => wire__crate__api__engine__Engine_selected_notches_impl(ptr, rust_vec_len, data_len),
+        70 => wire__crate__api__engine__Engine_selected_points_impl(ptr, rust_vec_len, data_len),
+        71 => wire__crate__api__engine__Engine_selection_impl(ptr, rust_vec_len, data_len),
+        72 => wire__crate__api__engine__Engine_set_canvas_impl(ptr, rust_vec_len, data_len),
+        73 => wire__crate__api__engine__Engine_set_fit_map_impl(ptr, rust_vec_len, data_len),
+        76 => wire__crate__api__engine__Engine_set_scene_impl(ptr, rust_vec_len, data_len),
+        77 => wire__crate__api__engine__Engine_set_show_sizes_impl(ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__engine__Engine_sew_chain_impl(ptr, rust_vec_len, data_len),
+        79 => wire__crate__api__engine__Engine_sew_side_points_impl(ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__engine__Engine_sew_spot_near_impl(ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__engine__Engine_show_sizes_impl(ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__engine__Engine_simulation_status_impl(ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__engine__Engine_snap_impl(ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__engine__Engine_start_photo_impl(ptr, rust_vec_len, data_len),
+        85 => {
+            wire__crate__api__engine__Engine_stop_agent_activity_impl(ptr, rust_vec_len, data_len)
+        }
+        86 => wire__crate__api__engine__Engine_stop_photo_impl(ptr, rust_vec_len, data_len),
+        87 => wire__crate__api__engine__Engine_stroke_end_impl(ptr, rust_vec_len, data_len),
+        88 => wire__crate__api__engine__Engine_stroke_start_impl(ptr, rust_vec_len, data_len),
+        89 => wire__crate__api__engine__Engine_stroke_to_impl(ptr, rust_vec_len, data_len),
+        90 => wire__crate__api__engine__Engine_tape_at_impl(ptr, rust_vec_len, data_len),
+        91 => wire__crate__api__engine__Engine_to_pattern_impl(ptr, rust_vec_len, data_len),
+        92 => wire__crate__api__engine__Engine_to_view_impl(ptr, rust_vec_len, data_len),
+        93 => wire__crate__api__engine__Engine_unpin_impl(ptr, rust_vec_len, data_len),
+        96 => wire__crate__api__engine__Engine_zoom_impl(ptr, rust_vec_len, data_len),
+        97 => wire__crate__api__library__add_library_motion_impl(ptr, rust_vec_len, data_len),
+        98 => wire__crate__api__templates__app_version_impl(ptr, rust_vec_len, data_len),
+        99 => wire__crate__api__library__body_presets_impl(ptr, rust_vec_len, data_len),
+        100 => wire__crate__api__library__delete_body_preset_impl(ptr, rust_vec_len, data_len),
+        101 => wire__crate__api__library__delete_library_motion_impl(ptr, rust_vec_len, data_len),
+        102 => wire__crate__api__library__delete_library_pattern_impl(ptr, rust_vec_len, data_len),
+        103 => wire__crate__api__projects__delete_project_impl(ptr, rust_vec_len, data_len),
+        107 => wire__crate__api__projects__free_project_path_impl(ptr, rust_vec_len, data_len),
+        108 => wire__crate__api__engine__has_blender_impl(ptr, rust_vec_len, data_len),
+        111 => wire__crate__api__library__library_motions_impl(ptr, rust_vec_len, data_len),
+        112 => wire__crate__api__library__library_patterns_impl(ptr, rust_vec_len, data_len),
+        113 => wire__crate__api__templates__nearest_size_impl(ptr, rust_vec_len, data_len),
+        117 => wire__crate__api__library__rename_library_motion_impl(ptr, rust_vec_len, data_len),
+        118 => wire__crate__api__library__rename_library_pattern_impl(ptr, rust_vec_len, data_len),
+        119 => wire__crate__api__projects__rename_project_impl(ptr, rust_vec_len, data_len),
+        120 => wire__crate__api__engine__save_agent_extension_impl(ptr, rust_vec_len, data_len),
+        121 => wire__crate__api__library__save_body_preset_impl(ptr, rust_vec_len, data_len),
+        122 => wire__crate__api__engine__set_ui_adapter_impl(ptr, rust_vec_len, data_len),
+        123 => wire__crate__api__templates__size_body_impl(ptr, rust_vec_len, data_len),
+        124 => wire__crate__api__templates__size_charts_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -6748,6 +6883,33 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<Engine>> for Engine {
     }
 }
 
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::engine::AgentActivity {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.tool.into_into_dart().into_dart(),
+            self.task.into_into_dart().into_dart(),
+            self.done.into_into_dart().into_dart(),
+            self.total.into_into_dart().into_dart(),
+            self.item.into_into_dart().into_dart(),
+            self.elapsed_ms.into_into_dart().into_dart(),
+            self.stoppable.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::engine::AgentActivity
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::engine::AgentActivity>
+    for crate::api::engine::AgentActivity
+{
+    fn into_into_dart(self) -> crate::api::engine::AgentActivity {
+        self
+    }
+}
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::engine::AgentStatus {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -7344,6 +7506,20 @@ impl SseEncode for String {
     }
 }
 
+impl SseEncode for crate::api::engine::AgentActivity {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.tool, serializer);
+        <String>::sse_encode(self.task, serializer);
+        <u32>::sse_encode(self.done, serializer);
+        <u32>::sse_encode(self.total, serializer);
+        <String>::sse_encode(self.item, serializer);
+        <u32>::sse_encode(self.elapsed_ms, serializer);
+        <bool>::sse_encode(self.stoppable, serializer);
+    }
+}
+
 impl SseEncode for crate::api::engine::AgentStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -7626,6 +7802,16 @@ impl SseEncode for Option<String> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <String>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<crate::api::engine::AgentActivity> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::engine::AgentActivity>::sse_encode(value, serializer);
         }
     }
 }

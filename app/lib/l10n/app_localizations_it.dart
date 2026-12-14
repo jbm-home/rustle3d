@@ -856,6 +856,21 @@ class LIt extends L {
   String get agentsStateWaiting => 'In attesa di un agente…';
 
   @override
+  String get agentSimulating => 'L’agente sta simulando il capo';
+
+  @override
+  String get agentPhoto => 'L’agente sta scattando una foto';
+
+  @override
+  String get agentLooking => 'L’agente sta guardando il capo';
+
+  @override
+  String get agentExporting => 'L’agente sta esportando';
+
+  @override
+  String get agentWorking => 'L’agente sta lavorando';
+
+  @override
   String get disconnectAgent => 'Disconnetti l’agente';
 
   @override

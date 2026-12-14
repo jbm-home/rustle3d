@@ -20,7 +20,8 @@ use crate::error::CommandError;
 pub struct Status {
     /// What is being done, a stable code for translation:
     /// `template.sizes` (drafting a template in every size; `item` is the
-    /// size just drafted) or `simulate.frames` (draping headless).
+    /// size just drafted), `simulate.frames` (draping headless) or
+    /// `photo.samples` (tracing a photo).
     pub task: &'static str,
     /// Parts done so far, of `total`.
     pub done: u32,

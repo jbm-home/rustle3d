@@ -114,6 +114,10 @@ macro_rules! action_registry {
             pub fn run(&self, ws: &mut Workspace, progress: &Progress) -> Result<Value, WorkspaceError> {
                 match self { $( Action::$T(a) => a.run_with(ws, progress), )* }
             }
+            /// Whether it leaves the document as it is.
+            pub fn reads_only(&self) -> bool {
+                match self { $( Action::$T(_) => <$T as ActionSpec>::READS_ONLY, )* }
+            }
             /// Every action, in registry order.
             pub fn registry() -> Vec<Info> {
                 vec![ $( Info {

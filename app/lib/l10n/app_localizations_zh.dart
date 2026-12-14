@@ -826,6 +826,21 @@ class LZh extends L {
   String get agentsStateWaiting => '正在等待智能体…';
 
   @override
+  String get agentSimulating => '智能体正在模拟服装';
+
+  @override
+  String get agentPhoto => '智能体正在拍摄照片';
+
+  @override
+  String get agentLooking => '智能体正在查看服装';
+
+  @override
+  String get agentExporting => '智能体正在导出';
+
+  @override
+  String get agentWorking => '智能体正在工作';
+
+  @override
   String get disconnectAgent => '断开智能体';
 
   @override

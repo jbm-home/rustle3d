@@ -9,6 +9,7 @@ pub mod api;
 mod cloth;
 mod forms;
 mod frame;
+mod framing;
 mod photo;
 mod sew;
 mod sim;

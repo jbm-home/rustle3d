@@ -1274,6 +1274,8 @@ impl Described for FitReport {
 }
 
 impl ActionSpec for FitReport {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         if !(0.0..=100.0).contains(&self.threshold_pct) {
             return Err(CommandError::invalid("threshold_pct", Invalid::Range(0.0, 100.0)).into());
@@ -1339,6 +1341,8 @@ impl Described for FitTape {
 }
 
 impl ActionSpec for FitTape {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let probe = match (self.near, self.height_cm) {
             (Some(p), _) => {
@@ -1376,6 +1380,8 @@ impl Described for FitLength {
 }
 
 impl ActionSpec for FitLength {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let point = |name: &'static str, p: [f64; 3]| {
             if p.iter().any(|c| !c.is_finite()) {

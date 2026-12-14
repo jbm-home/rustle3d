@@ -30,6 +30,10 @@ use crate::workspace::{Workspace, WorkspaceError};
 pub trait ActionSpec:
     crate::spec::Named + Described + Serialize + serde::de::DeserializeOwned + JsonSchema + Clone
 {
+    /// Whether it leaves the document as it is: it can then run on a copy
+    /// ([`Workspace::snapshot`]), the project free meanwhile.
+    const READS_ONLY: bool = false;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError>;
 
     /// [`ActionSpec::run`], reporting to `progress` and stopping when it
@@ -87,6 +91,8 @@ impl Described for ExportSvg {
 }
 
 impl ActionSpec for ExportSvg {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let svg = to_svg(&drawing(ws, self.sizes.as_deref(), Paper::Single)?);
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "svg"));
@@ -168,6 +174,8 @@ impl Described for ExportPdf {
 }
 
 impl ActionSpec for ExportPdf {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let paper = Paper::from(self.paper);
         let drawing = drawing(ws, self.sizes.as_deref(), paper)?;
@@ -249,6 +257,8 @@ impl Described for Simulate {
 }
 
 impl ActionSpec for Simulate {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         self.run_with(ws, &Progress::default())
     }
@@ -398,6 +408,8 @@ impl Described for ExportGltf {
 }
 
 impl ActionSpec for ExportGltf {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let (scene, state) = draped(ws, self.avatar)?;
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "glb"));
@@ -424,6 +436,8 @@ impl Described for ExportObj {
 }
 
 impl ActionSpec for ExportObj {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let (scene, state) = draped(ws, self.avatar)?;
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "obj"));
@@ -471,6 +485,8 @@ impl Described for ExportStl {
 }
 
 impl ActionSpec for ExportStl {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let (scene, state) = draped(ws, self.avatar)?;
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "stl"));
@@ -521,6 +537,8 @@ impl Described for ExportUsd {
 }
 
 impl ActionSpec for ExportUsd {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         self.run_with(ws, &Progress::default())
     }
@@ -615,6 +633,8 @@ impl Described for ExportFbx {
 }
 
 impl ActionSpec for ExportFbx {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let (scene, state) = draped(ws, self.avatar)?;
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "fbx"));
@@ -644,6 +664,8 @@ impl Described for ExportDxf {
 }
 
 impl ActionSpec for ExportDxf {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let project = ws.session().project();
         let dxf = match self.sizes.as_deref() {

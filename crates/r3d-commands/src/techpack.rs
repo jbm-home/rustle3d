@@ -1066,6 +1066,8 @@ impl ExportTechPack {
 }
 
 impl ActionSpec for ExportTechPack {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         self.write(ws, Vec::new())
     }

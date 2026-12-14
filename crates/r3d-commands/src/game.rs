@@ -1177,6 +1177,8 @@ pub fn captured_motions(ws: &Workspace) -> Vec<Motion> {
 }
 
 impl ActionSpec for ExportGame {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let project = ws.session().project();
         let latest = Latest::load(ws.dir(), project)?;

@@ -1573,6 +1573,36 @@ abstract class L {
   /// **'Waiting for an agent…'**
   String get agentsStateWaiting;
 
+  /// No description provided for @agentSimulating.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent is simulating the garment'**
+  String get agentSimulating;
+
+  /// No description provided for @agentPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent is taking a photo'**
+  String get agentPhoto;
+
+  /// No description provided for @agentLooking.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent is looking at the garment'**
+  String get agentLooking;
+
+  /// No description provided for @agentExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent is exporting'**
+  String get agentExporting;
+
+  /// No description provided for @agentWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent is working'**
+  String get agentWorking;
+
   /// No description provided for @disconnectAgent.
   ///
   /// In en, this message translates to:

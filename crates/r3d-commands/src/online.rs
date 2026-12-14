@@ -484,6 +484,8 @@ impl Described for LibraryOnline {
 }
 
 impl ActionSpec for LibraryOnline {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let patterns = ws.online().list(&ws.patterns()?)?;
         Ok(json!({ "patterns": patterns }))
@@ -503,6 +505,8 @@ impl Described for LibraryDownload {
 }
 
 impl ActionSpec for LibraryDownload {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let added = ws.online().download(&self.id, &ws.patterns()?)?;
         Ok(json!(added))

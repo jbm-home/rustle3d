@@ -31,17 +31,31 @@ desktop assistant starts one server for its chat and another for its
 coding sessions; served one after the other, the second timed out
 waiting), their calls taking turns on the project; their changes are saved,
 go into the app's undo history and show at once (pattern, inspector,
-live drape). The app shows "Agent connected" and Disconnect closes every
+live drape). The board goes back to showing the whole pattern, in a
+short glide, when an agent's change leaves a part of it out of view; a
+change within the view does not move it, and it stays where the user
+panned or zoomed it until **Show every piece**. While a call lasts (more
+than 0.4 s), a card over the views says what the agent is doing, with a
+bar and a Stop button once the call has reported progress (a drape, a
+photo, a template in every size): stopped, the agent gets
+`agent.stopped_by_user`. Disconnecting the agents stops their calls
+too. The app shows "Agent connected" and Disconnect closes every
 agent's session: they do not come back on their own, the app still
 listening under the same token tells them so, until the user turns
 **Allow AI agents** off and on or restarts the app or the agent. The app
-asks for the status and the agent's changes on a timer, as the views do
-not redraw while an agent's long action holds the project, and never
-waits for the project to ask. `avatar_get` gives the body's waist, hips
+asks for the status, the activity and the agent's changes on a timer,
+and never waits for the project to ask.
+
+Actions that only read the project (`simulate`, exports, fit and drape
+reports, the online library) run on a copy of it, one at a time: the app
+draws and edits meanwhile. When the project changed before the end, the
+result has `project_changed: true`, and is of the project as it was at
+the start. Changes hold the project while they run, a template graded in
+every size included. `avatar_get` gives the body's waist, hips
 and crotch heights, to place hand-drafted skirts and trousers.
 `render_3d` and `render_photo` in attached mode still draw the cached or
-starting drape, not the app's live one; a long action (e.g. `simulate`) holds the project
-while it runs.
+starting drape, not the app's live one, and the app does not show the
+agent's drape (next step: showing it as it is computed).
 
 ## User story
 As an AI agent, I can inspect, create and modify garments, run the simulation
@@ -56,7 +70,7 @@ and look at the result, either headless or live in the user's open app.
   with an optional `label` for the history), `history_undo`,
   `history_redo`, `history_list` and `history_go_to`.
 - **Long tools** (M26): when the client sends a progress token, a graded
-  template or a drape sends `notifications/progress` (parts done, total,
+  template, a drape or a photo sends `notifications/progress` (parts done, total,
   and a message: the task code and the size). Cancelling the request
   (`notifications/cancelled`) stops the step; nothing is changed. Tool
   calls run off the server's async threads.
@@ -128,3 +142,7 @@ and look at the result, either headless or live in the user's open app.
   its calls go through once the app is opened, and again after it was
   closed and reopened; disconnected by the user, it stays so until
   allowed again.
+- During an agent's `simulate`, the app's project can be read and edited;
+  the card shows it, and Stop ends it and tells the agent who did.
+- An agent's piece drawn out of view is brought into view, unless the
+  user zoomed or panned.

@@ -463,6 +463,8 @@ fn check(region: &Region) -> Result<(), CommandError> {
 }
 
 impl ActionSpec for DrapeDiagnose {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         if !(1..=MAX_LIMIT).contains(&self.limit) {
             return Err(

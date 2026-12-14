@@ -51,6 +51,14 @@ impl Gpu {
         .map_err(|e| RenderError::Device(e.to_string()))?;
         Ok(Self { device, queue })
     }
+
+    /// Wait until the work sent to it is done.
+    pub fn wait(&self) -> Result<(), RenderError> {
+        self.device
+            .poll(wgpu::PollType::wait_indefinitely())
+            .map(|_| ())
+            .map_err(|e| RenderError::Readback(e.to_string()))
+    }
 }
 
 /// wgpu's default limits, with the adapter's own largest buffer sizes.

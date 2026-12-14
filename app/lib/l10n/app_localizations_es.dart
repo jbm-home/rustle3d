@@ -855,6 +855,21 @@ class LEs extends L {
   String get agentsStateWaiting => 'Esperando a un agente…';
 
   @override
+  String get agentSimulating => 'El agente está simulando la prenda';
+
+  @override
+  String get agentPhoto => 'El agente está haciendo una foto';
+
+  @override
+  String get agentLooking => 'El agente está mirando la prenda';
+
+  @override
+  String get agentExporting => 'El agente está exportando';
+
+  @override
+  String get agentWorking => 'El agente está trabajando';
+
+  @override
   String get disconnectAgent => 'Desconectar el agente';
 
   @override

@@ -22,6 +22,7 @@ use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Notify;
 use tokio::task::JoinSet;
 
+use crate::activity::Activities;
 use crate::{ServeError, Server};
 
 /// The file the app writes in its support folder while it accepts agents.
@@ -61,6 +62,7 @@ struct Shared {
 /// The app's side: accepts agents until dropped.
 pub struct Host {
     shared: Arc<Shared>,
+    activities: Activities,
     thread: Option<std::thread::JoinHandle<()>>,
     file: PathBuf,
     token: String,
@@ -102,6 +104,7 @@ impl Host {
             disconnect: Notify::new(),
             stop: Notify::new(),
         });
+        let activities = server.activities.clone();
         let token = new_token();
         let (ready_tx, ready_rx) = std::sync::mpsc::channel();
         let thread = {
@@ -135,6 +138,7 @@ impl Host {
         };
         let host = Self {
             shared,
+            activities,
             thread: Some(thread),
             file,
             token,
@@ -153,8 +157,15 @@ impl Host {
         }
     }
 
-    /// Close the connected agents' sessions (they may connect again).
+    /// The agents' calls under way.
+    pub fn activities(&self) -> &Activities {
+        &self.activities
+    }
+
+    /// Close the connected agents' sessions (they may connect again), what
+    /// they were running stopped.
     pub fn disconnect(&self) {
+        self.activities.stop_all();
         self.shared.disconnect.notify_waiters();
     }
 }
@@ -165,6 +176,8 @@ impl Drop for Host {
         if read_endpoint(&self.file).is_some_and(|e| e.token == self.token) {
             let _ = std::fs::remove_file(&self.file);
         }
+        // The thread below ends once their calls have.
+        self.activities.stop_all();
         self.shared.stop.notify_one();
         self.shared.disconnect.notify_waiters();
         if let Some(thread) = self.thread.take() {

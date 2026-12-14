@@ -855,6 +855,21 @@ class LEn extends L {
   String get agentsStateWaiting => 'Waiting for an agent…';
 
   @override
+  String get agentSimulating => 'The agent is simulating the garment';
+
+  @override
+  String get agentPhoto => 'The agent is taking a photo';
+
+  @override
+  String get agentLooking => 'The agent is looking at the garment';
+
+  @override
+  String get agentExporting => 'The agent is exporting';
+
+  @override
+  String get agentWorking => 'The agent is working';
+
+  @override
   String get disconnectAgent => 'Disconnect the agent';
 
   @override

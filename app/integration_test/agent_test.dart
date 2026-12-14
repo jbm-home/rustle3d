@@ -106,6 +106,35 @@ void main() {
     // On the toolbar button and in the dialog.
     expect(find.text('Agent connected'), findsNWidgets(2));
 
+    // A long call: the app says what the agent does, and can stop it.
+    send({
+      'jsonrpc': '2.0',
+      'id': 3,
+      'method': 'tools/call',
+      'params': {
+        'name': 'simulate',
+        'arguments': {'frames': 3600},
+      },
+    });
+    final stop = find.byKey(const ValueKey('agentActivityStop'));
+    for (var i = 0; i < 200 && stop.evaluate().isEmpty; i++) {
+      // Real time too: the drape runs on its own threads.
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('The agent is simulating the garment'), findsOneWidget);
+    // The project answers meanwhile.
+    expect(jsonDecode(engine.run(stepJson: '{"type":"panel.list"}')), isList);
+    // (The agents' dialog is over the card.)
+    tester.widget<TextButton>(stop).onPressed!();
+    final stopped = (await next())['result'];
+    expect(stopped['isError'], true);
+    expect(stopped['content'][0]['text'], contains('agent.stopped_by_user'));
+    await frames();
+    expect(stop, findsNothing);
+
     // The user disconnects it, then stops accepting agents.
     // The dialog scrolls in the test's small window.
     await tester.ensureVisible(find.text('Disconnect the agent'));

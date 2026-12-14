@@ -15,13 +15,15 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
+pub mod activity;
 pub mod attach;
 pub mod bundle;
 pub mod relay;
 pub mod render;
 
+use activity::Activities;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use r3d_commands::fit::FitMap;
@@ -46,6 +48,7 @@ IDs are strings such as \"panel:2\" or \"point:3\"; commands return the IDs they
 Use project_summary and panel_get to inspect, the panel_*/point_*/edge_*/notch_* tools to edit, \
 batch to apply several commands atomically, history_undo/history_redo to step back. \
 Every successful change is saved to the project folder. \
+The user may edit the project while a long tool runs: its result then has `project_changed`, and shows the project as it was when the tool started. \
 export_pdf / export_svg write 1:1 patterns under exports/ (paths stay inside the project); \
 export_gltf / export_usd / export_obj / export_stl / export_fbx (needs Blender installed) write the draped garment (after simulate) for 3D tools (with the body if `avatar` is true); export_usd with `motion` writes it moving, its cloth simulated; export_game writes it ready for Godot, Unity or Unreal (LODs, baked normal maps, skinned to the avatar's skeleton with its motions). \
 To dress the avatar: avatar_set, panel_place each panel around the body, seam_add, garment_set_fabric, \
@@ -85,7 +88,8 @@ enum Target {
 /// The tech pack action, whose tool renders views first.
 const TECHPACK: &str = "export.techpack";
 
-/// Called after a tool changed the project (the app refreshes its views).
+/// Called after a tool changed the project (the app refreshes its views),
+/// the project still held: whoever takes it next knows of the change.
 pub type OnChange = Arc<dyn Fn() + Send + Sync>;
 
 /// The MCP server over one project folder.
@@ -93,6 +97,11 @@ pub type OnChange = Arc<dyn Fn() + Send + Sync>;
 pub struct Server {
     ws: Arc<Mutex<Workspace>>,
     on_change: Option<OnChange>,
+    /// The calls under way.
+    activities: Activities,
+    /// Held by an action working on a copy of the project: they take
+    /// turns, as two may write the same file.
+    turn: Arc<Mutex<()>>,
     /// Created on the first render.
     gpu: Arc<Mutex<Option<Gpu>>>,
     tools: Arc<Vec<Tool>>,
@@ -336,6 +345,8 @@ impl Server {
         Self {
             ws,
             on_change,
+            activities: Activities::default(),
+            turn: Arc::default(),
             gpu: Arc::new(Mutex::new(None)),
             tools: Arc::new(tools),
             targets: Arc::new(targets),
@@ -367,7 +378,7 @@ impl Server {
                 return error_result(&CommandError::UnknownType { name: name.into() }.message());
             }
             Some(Target::Render(view)) => {
-                return match self.render(view.clone(), &args) {
+                return match self.render(view.clone(), &args, progress) {
                     Ok((png, info)) => CallToolResult::success(vec![
                         ContentBlock::image(STANDARD.encode(png), "image/png"),
                         ContentBlock::text(info.to_string()),
@@ -376,7 +387,7 @@ impl Server {
                 };
             }
             Some(Target::TechPack) => {
-                return match self.techpack(args) {
+                return match self.techpack(args, progress) {
                     Ok(value) => {
                         let body = serde_json::to_string(&value).unwrap_or_default();
                         CallToolResult::success(vec![ContentBlock::text(body)])
@@ -404,6 +415,7 @@ impl Server {
         &self,
         view: render::View,
         args: &Map<String, Value>,
+        progress: &Progress,
     ) -> Result<(Vec<u8>, Value), render::RenderError> {
         let size = |key: &str| -> Result<Option<u32>, render::RenderError> {
             match args.get(key) {
@@ -474,11 +486,15 @@ impl Server {
             *gpu = Some(render::headless_gpu()?);
         }
         let gpu = gpu.as_ref().ok_or_else(|| internal("no GPU"))?;
-        render::render(gpu, &ws, view, width, height)
+        render::render(gpu, &ws, view, width, height, progress)
     }
 
     /// Write the tech pack, its views rendered first.
-    fn techpack(&self, mut args: Map<String, Value>) -> Result<Value, Message> {
+    fn techpack(
+        &self,
+        mut args: Map<String, Value>,
+        progress: &Progress,
+    ) -> Result<Value, Message> {
         let views = match args.remove("views") {
             None => render::TechPackViews::default(),
             Some(v) => v
@@ -521,11 +537,32 @@ impl Server {
             .snapshot();
         let pictures = match (views, gpu.as_ref()) {
             (render::TechPackViews::None, _) | (_, None) => Vec::new(),
-            (_, Some(gpu)) => {
-                render::techpack_views(gpu, &ws, views, &request).map_err(|e| e.message())?
-            }
+            (_, Some(gpu)) => render::techpack_views(gpu, &ws, views, &request, progress)
+                .map_err(|e| e.message())?,
         };
         request.write(&ws, pictures).map_err(|e| e.message())
+    }
+
+    fn project(&self) -> Result<MutexGuard<'_, Workspace>, WorkspaceError> {
+        self.ws.lock().map_err(|_| poisoned())
+    }
+
+    /// Run an action that only reads the project on a copy of it, so the
+    /// app and the other agents keep the project during a long one
+    /// (`simulate`). Its result says when the project changed meanwhile.
+    fn run_on_copy(&self, step: &Step, progress: &Progress) -> Result<Value, WorkspaceError> {
+        let _turn = self.turn.lock().map_err(|_| poisoned())?;
+        let (mut copy, revision) = {
+            let ws = self.project()?;
+            (ws.snapshot(), ws.session().revision())
+        };
+        let mut value = copy.run_step_with(step, progress)?;
+        if self.project()?.session().revision() != revision
+            && let Some(result) = value.as_object_mut()
+        {
+            result.insert("project_changed".into(), true.into());
+        }
+        Ok(value)
     }
 
     /// Run the step `type_name` with `args`, saving after a change.
@@ -537,27 +574,30 @@ impl Server {
     ) -> Result<Value, WorkspaceError> {
         args.insert("type".into(), Value::from(type_name));
         let step = Step::from_value(Value::Object(args))?;
-        let mut ws = self.ws.lock().map_err(|_| {
-            WorkspaceError::Command(r3d_commands::CommandError::Internal {
-                detail: "workspace lock poisoned".into(),
-            })
-        })?;
+        if matches!(&step, Step::Action(a) if a.reads_only()) {
+            return self.run_on_copy(&step, progress);
+        }
+        let mut ws = self.project()?;
         // Each of an agent's steps is an undo step of its own: two moves
         // of the same point in a row would merge, as a drag's do, and so
         // would a step like the user's last one.
         ws.seal_history();
         let value = ws.run_step_with(&step, progress)?;
         ws.seal_history();
-        let changed = ws.session().is_dirty();
-        if changed {
+        if ws.session().is_dirty() {
             ws.save()?;
-        }
-        drop(ws);
-        if changed && let Some(notify) = &self.on_change {
-            notify();
+            if let Some(notify) = &self.on_change {
+                notify();
+            }
         }
         Ok(value)
     }
+}
+
+fn poisoned() -> WorkspaceError {
+    WorkspaceError::Command(CommandError::Internal {
+        detail: "workspace lock poisoned".into(),
+    })
 }
 
 impl ServerHandler for Server {
@@ -573,10 +613,10 @@ impl ServerHandler for Server {
         Ok(ListToolsResult::with_all_items(self.tools.as_ref().clone()))
     }
 
-    /// Long steps (a graded template, a drape) send progress notifications
-    /// when the client asked for them (a progress token), and stop when
-    /// the client cancels the request. The step runs off the async
-    /// threads.
+    /// Long steps (a graded template, a drape, a photo) send progress
+    /// notifications when the client asked for them (a progress token),
+    /// and stop when the client cancels the request or the user stops them
+    /// in the app ([`Activities`]). The step runs off the async threads.
     async fn call_tool(
         &self,
         request: CallToolRequestParams,
@@ -590,32 +630,37 @@ impl ServerHandler for Server {
             waiting.cancelled().await;
             flag.store(true, Ordering::Relaxed);
         });
-        let progress = match context.meta.get_progress_token() {
-            Some(token) => {
-                let (peer, runtime) = (context.peer.clone(), tokio::runtime::Handle::current());
-                Progress::new(
-                    move |s: &Status| {
-                        let mut note = ProgressNotificationParam::new(token.clone(), s.done.into());
-                        note.total = Some(s.total.into());
-                        note.message = Some(if s.item.is_empty() {
-                            s.task.to_owned()
-                        } else {
-                            format!("{} {}", s.task, s.item)
-                        });
-                        let peer = peer.clone();
-                        runtime.spawn(async move {
-                            // A client gone away: nothing to tell.
-                            let _ = peer.notify_progress(note).await;
-                        });
-                    },
-                    cancel,
-                )
-            }
-            None => Progress::new(|_: &Status| {}, cancel),
-        };
+        let running = Arc::new(self.activities.start(&request.name, cancel.clone()));
+        let shown = running.clone();
+        let token = context.meta.get_progress_token();
+        let (peer, runtime) = (context.peer.clone(), tokio::runtime::Handle::current());
+        let progress = Progress::new(
+            move |s: &Status| {
+                shown.report(s);
+                let Some(token) = &token else { return };
+                let mut note = ProgressNotificationParam::new(token.clone(), s.done.into());
+                note.total = Some(s.total.into());
+                note.message = Some(if s.item.is_empty() {
+                    s.task.to_owned()
+                } else {
+                    format!("{} {}", s.task, s.item)
+                });
+                let peer = peer.clone();
+                runtime.spawn(async move {
+                    // A client gone away: nothing to tell.
+                    let _ = peer.notify_progress(note).await;
+                });
+            },
+            cancel,
+        );
         let server = self.clone();
         let result = tokio::task::spawn_blocking(move || {
-            server.call_with(&request.name, request.arguments, &progress)
+            let result = server.call_with(&request.name, request.arguments, &progress);
+            if result.is_error == Some(true) && running.stopped() {
+                error_result(&activity::stopped_by_user())
+            } else {
+                result
+            }
         })
         .await
         .unwrap_or_else(|e| {

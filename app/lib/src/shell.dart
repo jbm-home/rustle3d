@@ -11,6 +11,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'agent_activity.dart';
 import 'agents.dart';
 import 'body_check.dart';
 import 'body_panel.dart';
@@ -3066,471 +3067,501 @@ class _ShellState extends State<Shell> {
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(Space.s, 0, Space.m, 0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                  child: Stack(
+                    fit: StackFit.expand,
                     children: [
-                      _ToolRail(
-                        active: _tool,
-                        shown: _groupShown,
-                        keys: _spotTools,
-                        onSelect: (tool) {
-                          for (final (group, tools) in _ToolRail.groups) {
-                            if (tools.contains(tool)) {
-                              setState(() => _groupShown[group] = tool);
-                            }
-                          }
-                          switch (tool) {
-                            case 'rectangle':
-                              _addRectangle();
-                            case 'ellipse':
-                              _addEllipse();
-                            case 'sector':
-                              _addSector();
-                            default:
-                              _setTool(tool);
-                          }
-                        },
-                      ),
-                      if (_maximized != ViewKind.garment)
-                        Expanded(
-                          child: MouseRegion(
-                            onEnter: (_) => _hovered = ViewKind.board,
-                            child: Listener(
-                              onPointerDown: (_) => _keys.requestFocus(),
-                              child: _ViewCard(
-                                key: _tourPattern,
-                                title: l.viewPattern,
-                                icon: Icons.architecture_outlined,
-                                maximized: _maximized == ViewKind.board,
-                                onToggleSize: () =>
-                                    _toggleMaximized(ViewKind.board),
-                                child: Stack(
-                                  children: [
-                                    Positioned.fill(
-                                      child: Listener(
-                                        // Where a dimension's value is typed.
-                                        onPointerDown: (e) =>
-                                            _boardDown = e.localPosition,
-                                        onPointerHover: (e) =>
-                                            _boardPointer = e.localPosition,
-                                        child: RustView(
-                                          engine: widget.engine,
-                                          kind: ViewKind.board,
-                                          // Corners and edges are dragged with Select.
-                                          holding: _tool == 'select',
-                                          drawing: _tool == 'draw',
-                                          onDrawn: (_) {
-                                            _refresh();
-                                            _toast(l.toastLineAdded);
-                                          },
-                                          pattern: switch (_tool) {
-                                            'guide' => PatternPointer(
-                                              onTap: _guideTap,
-                                              onHover: _hoverAt,
-                                            ),
-                                            'arc' => PatternPointer(
-                                              onTap: _arcTap,
-                                            ),
-                                            'dart' => PatternPointer(
-                                              onTap: _dartTap,
-                                            ),
-                                            'pleat' => PatternPointer(
-                                              onTap: _pleatTap,
-                                            ),
-                                            'button' => PatternPointer(
-                                              onTap: _buttonTap,
-                                            ),
-                                            'zipper' => PatternPointer(
-                                              onTap: _zipperTap,
-                                            ),
-                                            'hole' => PatternPointer(
-                                              onTap: _holeTap,
-                                              onHover: _hoverAt,
-                                            ),
-                                            'notch' => PatternPointer(
-                                              onTap: _notchTap,
-                                            ),
-                                            'line' ||
-                                            'curve' ||
-                                            'cut' => PatternPointer(
-                                              onPress: _pathPress,
-                                              onDrag: _pathDrag,
-                                              onRelease: _pathRelease,
-                                              onHover: _hoverAt,
-                                            ),
-                                            'bend' => PatternPointer(
-                                              onTap: _bendTap,
-                                              onPress: _handlePress,
-                                              onDrag: _handleDrag,
-                                              onRelease: _handleRelease,
-                                            ),
-                                            'select' => PatternPointer(
-                                              onPress: (mm, k) =>
-                                                  _labelPress(mm) ||
-                                                  _framePress(mm, k) ||
-                                                  _handlePress(mm, k),
-                                              onDrag: (mm) => _labelDrag != null
-                                                  ? _labelDragTo(mm)
-                                                  : _frameDrag != null
-                                                  ? _frameDragTo(mm)
-                                                  : _handleDrag(mm),
-                                              onRelease: () {
-                                                _labelRelease();
-                                                _frameRelease();
-                                                _handleRelease();
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _ToolRail(
+                            active: _tool,
+                            shown: _groupShown,
+                            keys: _spotTools,
+                            onSelect: (tool) {
+                              for (final (group, tools) in _ToolRail.groups) {
+                                if (tools.contains(tool)) {
+                                  setState(() => _groupShown[group] = tool);
+                                }
+                              }
+                              switch (tool) {
+                                case 'rectangle':
+                                  _addRectangle();
+                                case 'ellipse':
+                                  _addEllipse();
+                                case 'sector':
+                                  _addSector();
+                                default:
+                                  _setTool(tool);
+                              }
+                            },
+                          ),
+                          if (_maximized != ViewKind.garment)
+                            Expanded(
+                              child: MouseRegion(
+                                onEnter: (_) => _hovered = ViewKind.board,
+                                child: Listener(
+                                  onPointerDown: (_) => _keys.requestFocus(),
+                                  child: _ViewCard(
+                                    key: _tourPattern,
+                                    title: l.viewPattern,
+                                    icon: Icons.architecture_outlined,
+                                    maximized: _maximized == ViewKind.board,
+                                    onToggleSize: () =>
+                                        _toggleMaximized(ViewKind.board),
+                                    child: Stack(
+                                      children: [
+                                        Positioned.fill(
+                                          child: Listener(
+                                            // Where a dimension's value is typed.
+                                            onPointerDown: (e) =>
+                                                _boardDown = e.localPosition,
+                                            onPointerHover: (e) =>
+                                                _boardPointer = e.localPosition,
+                                            child: RustView(
+                                              engine: widget.engine,
+                                              kind: ViewKind.board,
+                                              // Corners and edges are dragged with Select.
+                                              holding: _tool == 'select',
+                                              drawing: _tool == 'draw',
+                                              onDrawn: (_) {
+                                                _refresh();
+                                                _toast(l.toastLineAdded);
                                               },
-                                            ),
-                                            'straighten' => PatternPointer(
-                                              onTap: _straightenTap,
-                                            ),
-                                            'dimension' => PatternPointer(
-                                              onTap: _dimTap,
-                                              onHover: _dimHoverAt,
-                                            ),
-                                            'sew' => PatternPointer(
-                                              onPress: _sewPress,
-                                              onDrag: _sewDragTo,
-                                              onRelease: _sewRelease,
-                                              onHover: _sewHoverAt,
-                                            ),
-                                            'addPoint' => PatternPointer(
-                                              onTap: _addPointTap,
-                                            ),
-                                            _ => null,
-                                          },
-                                          overlay: (canvas, toScreen) =>
-                                              _boardOverlay(
-                                                canvas,
-                                                toScreen,
-                                                Tokens.of(context),
-                                              ),
-                                          onSelection: (_) => _refresh(),
-                                          onFrameTime: (ms) =>
-                                              _onFrame(true, ms),
-                                          fitRequests: _fitBoard,
-                                        ),
-                                      ),
-                                    ),
-                                    // Bottom left: the size switch is
-                                    // bottom right.
-                                    Positioned.fill(
-                                      child: LayoutBuilder(
-                                        builder: (context, box) => Align(
-                                          alignment: Alignment.bottomLeft,
-                                          child: Padding(
-                                            padding: const EdgeInsets.all(
-                                              Space.m,
-                                            ),
-                                            child: _BoardLayoutBar(
-                                              onFit: () => _fitBoard.value++,
-                                              onArrange: _arrangeBoard,
-                                              seamNumbers: _seamNumbers,
-                                              onSeamNumbers: () => setState(
-                                                () => _seamNumbers =
-                                                    !_seamNumbers,
-                                              ),
-                                              aspect: box.maxHeight > 0
-                                                  ? box.maxWidth / box.maxHeight
-                                                  : 1,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    if (_typing && _placed.isNotEmpty)
-                                      Positioned(
-                                        left: _boardPointer.dx + 16,
-                                        top: _boardPointer.dy + 16,
-                                        width: 220,
-                                        child: _NextPointField(
-                                          from: _placed.last,
-                                          to: _hover == null
-                                              ? _placed.last
-                                              : Offset(
-                                                  _hover!.xMm,
-                                                  _hover!.yMm,
+                                              pattern: switch (_tool) {
+                                                'guide' => PatternPointer(
+                                                  onTap: _guideTap,
+                                                  onHover: _hoverAt,
                                                 ),
-                                          onPlace: _placeTyped,
-                                          onDone: _typed,
-                                        ),
-                                      ),
-                                    if (_dimField case (final c, final at))
-                                      Positioned(
-                                        left: at.dx - 55,
-                                        top: at.dy + 12,
-                                        width: 110,
-                                        child: DecoratedBox(
-                                          decoration: BoxDecoration(
-                                            color: Tokens.of(context).surface,
-                                            borderRadius: BorderRadius.circular(
-                                              6,
+                                                'arc' => PatternPointer(
+                                                  onTap: _arcTap,
+                                                ),
+                                                'dart' => PatternPointer(
+                                                  onTap: _dartTap,
+                                                ),
+                                                'pleat' => PatternPointer(
+                                                  onTap: _pleatTap,
+                                                ),
+                                                'button' => PatternPointer(
+                                                  onTap: _buttonTap,
+                                                ),
+                                                'zipper' => PatternPointer(
+                                                  onTap: _zipperTap,
+                                                ),
+                                                'hole' => PatternPointer(
+                                                  onTap: _holeTap,
+                                                  onHover: _hoverAt,
+                                                ),
+                                                'notch' => PatternPointer(
+                                                  onTap: _notchTap,
+                                                ),
+                                                'line' ||
+                                                'curve' ||
+                                                'cut' => PatternPointer(
+                                                  onPress: _pathPress,
+                                                  onDrag: _pathDrag,
+                                                  onRelease: _pathRelease,
+                                                  onHover: _hoverAt,
+                                                ),
+                                                'bend' => PatternPointer(
+                                                  onTap: _bendTap,
+                                                  onPress: _handlePress,
+                                                  onDrag: _handleDrag,
+                                                  onRelease: _handleRelease,
+                                                ),
+                                                'select' => PatternPointer(
+                                                  onPress: (mm, k) =>
+                                                      _labelPress(mm) ||
+                                                      _framePress(mm, k) ||
+                                                      _handlePress(mm, k),
+                                                  onDrag: (mm) =>
+                                                      _labelDrag != null
+                                                      ? _labelDragTo(mm)
+                                                      : _frameDrag != null
+                                                      ? _frameDragTo(mm)
+                                                      : _handleDrag(mm),
+                                                  onRelease: () {
+                                                    _labelRelease();
+                                                    _frameRelease();
+                                                    _handleRelease();
+                                                  },
+                                                ),
+                                                'straighten' => PatternPointer(
+                                                  onTap: _straightenTap,
+                                                ),
+                                                'dimension' => PatternPointer(
+                                                  onTap: _dimTap,
+                                                  onHover: _dimHoverAt,
+                                                ),
+                                                'sew' => PatternPointer(
+                                                  onPress: _sewPress,
+                                                  onDrag: _sewDragTo,
+                                                  onRelease: _sewRelease,
+                                                  onHover: _sewHoverAt,
+                                                ),
+                                                'addPoint' => PatternPointer(
+                                                  onTap: _addPointTap,
+                                                ),
+                                                _ => null,
+                                              },
+                                              overlay: (canvas, toScreen) =>
+                                                  _boardOverlay(
+                                                    canvas,
+                                                    toScreen,
+                                                    Tokens.of(context),
+                                                  ),
+                                              onSelection: (_) => _refresh(),
+                                              onFrameTime: (ms) =>
+                                                  _onFrame(true, ms),
+                                              fitRequests: _fitBoard,
                                             ),
                                           ),
-                                          child: _DimensionField(
-                                            key: ValueKey('placed-${c['id']}'),
-                                            constraint: c,
-                                            autofocus: true,
-                                            run: (step) {
-                                              _run(step);
+                                        ),
+                                        // Bottom left: the size switch is
+                                        // bottom right.
+                                        Positioned.fill(
+                                          child: LayoutBuilder(
+                                            builder: (context, box) => Align(
+                                              alignment: Alignment.bottomLeft,
+                                              child: Padding(
+                                                padding: const EdgeInsets.all(
+                                                  Space.m,
+                                                ),
+                                                child: _BoardLayoutBar(
+                                                  onFit: () =>
+                                                      _fitBoard.value++,
+                                                  onArrange: _arrangeBoard,
+                                                  seamNumbers: _seamNumbers,
+                                                  onSeamNumbers: () => setState(
+                                                    () => _seamNumbers =
+                                                        !_seamNumbers,
+                                                  ),
+                                                  aspect: box.maxHeight > 0
+                                                      ? box.maxWidth /
+                                                            box.maxHeight
+                                                      : 1,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        if (_typing && _placed.isNotEmpty)
+                                          Positioned(
+                                            left: _boardPointer.dx + 16,
+                                            top: _boardPointer.dy + 16,
+                                            width: 220,
+                                            child: _NextPointField(
+                                              from: _placed.last,
+                                              to: _hover == null
+                                                  ? _placed.last
+                                                  : Offset(
+                                                      _hover!.xMm,
+                                                      _hover!.yMm,
+                                                    ),
+                                              onPlace: _placeTyped,
+                                              onDone: _typed,
+                                            ),
+                                          ),
+                                        if (_dimField case (final c, final at))
+                                          Positioned(
+                                            left: at.dx - 55,
+                                            top: at.dy + 12,
+                                            width: 110,
+                                            child: DecoratedBox(
+                                              decoration: BoxDecoration(
+                                                color: Tokens.of(context)
+                                                    .surface,
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                              child: _DimensionField(
+                                                key: ValueKey(
+                                                  'placed-${c['id']}',
+                                                ),
+                                                constraint: c,
+                                                autofocus: true,
+                                                run: (step) {
+                                                  _run(step);
+                                                  _refresh();
+                                                },
+                                                onDone: () => setState(
+                                                  () => _dimField = null,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        // Top right: the view's title is top left.
+                                        if (_outlining)
+                                          Positioned(
+                                            right: Space.m,
+                                            top: Space.m,
+                                            child: Tooltip(
+                                              message: l.symmetricHalfTip,
+                                              // Enter still closes the piece.
+                                              child: ExcludeFocus(
+                                                child: FilterChip(
+                                                  avatar: const Icon(
+                                                    Icons.flip_rounded,
+                                                    size: 16,
+                                                  ),
+                                                  label: Text(l.symmetricHalf),
+                                                  selected: _symmetric,
+                                                  onSelected: (on) => setState(
+                                                    () => _symmetric = on,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (_maximized == null)
+                            const SizedBox(width: Space.m),
+                          if (_maximized != ViewKind.board)
+                            Expanded(
+                              child: MouseRegion(
+                                onEnter: (_) => _hovered = ViewKind.garment,
+                                child: Listener(
+                                  onPointerDown: (_) => _keys.requestFocus(),
+                                  child: _ViewCard(
+                                    key: _tourGarment,
+                                    title: _photo == null && _scene == null
+                                        ? '3D'
+                                        : l.photo,
+                                    maximized: _maximized == ViewKind.garment,
+                                    onToggleSize: () =>
+                                        _toggleMaximized(ViewKind.garment),
+                                    icon: _photo == null && _scene == null
+                                        ? Icons.view_in_ar_outlined
+                                        : Icons.photo_camera_outlined,
+                                    trailing: _photo != null || _scene != null
+                                        ? null
+                                        : Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              _CameraBar(
+                                                key: _spotCameras,
+                                                onLook: _look,
+                                              ),
+                                              const SizedBox(width: Space.s),
+                                              _SimControls(
+                                                key: _spotSimulate,
+                                                status: _sim,
+                                                onRun: _setRunning,
+                                                onRestart: _restart,
+                                                onUntangle: _untangle,
+                                                onMotion: _setMotion,
+                                                captured: _capturedMotions,
+                                                library: () => libraryMotions(
+                                                  libraryDir: widget.libraryDir,
+                                                ),
+                                                onLibraryMotion:
+                                                    _useLibraryMotion,
+                                                onImportMotion: _importMotion,
+                                                onMotionLibrary:
+                                                    _showMotionLibrary,
+                                              ),
+                                              const SizedBox(width: Space.s),
+                                              _FitButton(
+                                                map: _fitMap,
+                                                onMap: _setFitMap,
+                                              ),
+                                              const SizedBox(width: Space.s),
+                                              if (_underwearToggle(l)
+                                                  case final toggle?) ...[
+                                                toggle,
+                                                const SizedBox(width: Space.s),
+                                              ],
+                                              _Pill(
+                                                key: _spotPhoto,
+                                                child: _IconAction(
+                                                  key: const ValueKey(
+                                                    'photoButton',
+                                                  ),
+                                                  icon: Icons
+                                                      .photo_camera_outlined,
+                                                  tip: l.photoTip,
+                                                  onTap: _openScene,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                    overlay: _photo == null
+                                        ? null
+                                        : PhotoBar(
+                                            status: _photo!,
+                                            onStop: _stopPhoto,
+                                            onSave: _savePhoto,
+                                            onClose: _closePhoto,
+                                          ),
+                                    child: Stack(
+                                      children: [
+                                        Positioned.fill(
+                                          child: RustView(
+                                            engine: widget.engine,
+                                            kind: ViewKind.garment,
+                                            onSelection: (_) => _refresh(),
+                                            onFrameTime: (ms) =>
+                                                _onFrame(false, ms),
+                                            onPinned: (_) {
                                               _refresh();
+                                              _toast(l.toastPinned);
                                             },
-                                            onDone: () => setState(
-                                              () => _dimField = null,
-                                            ),
+                                            // In the photo scene, dragging
+                                            // only turns the camera.
+                                            holding: _scene == null,
+                                            drawing:
+                                                _tool == 'draw' &&
+                                                _scene == null,
+                                            onDrawn: (_) {
+                                              _refresh();
+                                              _toast(l.toastLineAdded);
+                                            },
+                                            onMeasure:
+                                                _tool == 'tape' &&
+                                                    _scene == null
+                                                ? _measure
+                                                : null,
+                                            bodyPoints: _showPoints,
+                                            onBodyPoint: _refresh,
                                           ),
                                         ),
-                                      ),
-                                    // Top right: the view's title is top left.
-                                    if (_outlining)
-                                      Positioned(
-                                        right: Space.m,
-                                        top: Space.m,
-                                        child: Tooltip(
-                                          message: l.symmetricHalfTip,
-                                          // Enter still closes the piece.
-                                          child: ExcludeFocus(
-                                            child: FilterChip(
-                                              avatar: const Icon(
-                                                Icons.flip_rounded,
-                                                size: 16,
-                                              ),
-                                              label: Text(l.symmetricHalf),
-                                              selected: _symmetric,
-                                              onSelected: (on) => setState(
-                                                () => _symmetric = on,
-                                              ),
+                                        if (_tool == 'tape')
+                                          // Below the view's title and its
+                                          // controls.
+                                          Positioned(
+                                            left: Space.m,
+                                            top: 64,
+                                            child: _TapeCard(
+                                              length: _tapeLength,
+                                              onLength: (length) =>
+                                                  setState(() {
+                                                    _clearTape();
+                                                    _tapeLength = length;
+                                                  }),
+                                              reading: _tape,
+                                              started: _lengthFrom != null,
+                                              lengthReading: _length,
+                                              onClose: () => _setTool('select'),
                                             ),
                                           ),
+                                        if (_fitLegend case final legend?)
+                                          // Above the view's size switch.
+                                          Positioned(
+                                            right: Space.m,
+                                            bottom: 64,
+                                            child: _FitLegendCard(
+                                              legend: legend,
+                                            ),
+                                          ),
+                                        // Bottom left: the size switch is
+                                        // bottom right.
+                                        Positioned(
+                                          left: Space.m,
+                                          bottom: Space.m,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (_photo == null &&
+                                                  _scene == null)
+                                                _Pill(
+                                                  child: _IconAction(
+                                                    key: const ValueKey(
+                                                      'frameBody',
+                                                    ),
+                                                    icon: Icons
+                                                        .center_focus_strong_rounded,
+                                                    tip: l.frameBodyTip,
+                                                    onTap: () => _guard(
+                                                      widget.engine.frameBody,
+                                                    ),
+                                                  ),
+                                                ),
+                                              if (_fitting) ...[
+                                                const SizedBox(width: Space.s),
+                                                const _FittingChip(),
+                                              ],
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                  ],
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
-                      if (_maximized == null) const SizedBox(width: Space.m),
-                      if (_maximized != ViewKind.board)
-                        Expanded(
-                          child: MouseRegion(
-                            onEnter: (_) => _hovered = ViewKind.garment,
-                            child: Listener(
-                              onPointerDown: (_) => _keys.requestFocus(),
-                              child: _ViewCard(
-                                key: _tourGarment,
-                                title: _photo == null && _scene == null
-                                    ? '3D'
-                                    : l.photo,
-                                maximized: _maximized == ViewKind.garment,
-                                onToggleSize: () =>
-                                    _toggleMaximized(ViewKind.garment),
-                                icon: _photo == null && _scene == null
-                                    ? Icons.view_in_ar_outlined
-                                    : Icons.photo_camera_outlined,
-                                trailing: _photo != null || _scene != null
-                                    ? null
-                                    : Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          _CameraBar(
-                                            key: _spotCameras,
-                                            onLook: _look,
-                                          ),
-                                          const SizedBox(width: Space.s),
-                                          _SimControls(
-                                            key: _spotSimulate,
-                                            status: _sim,
-                                            onRun: _setRunning,
-                                            onRestart: _restart,
-                                            onUntangle: _untangle,
-                                            onMotion: _setMotion,
-                                            captured: _capturedMotions,
-                                            library: () => libraryMotions(
-                                              libraryDir: widget.libraryDir,
-                                            ),
-                                            onLibraryMotion: _useLibraryMotion,
-                                            onImportMotion: _importMotion,
-                                            onMotionLibrary: _showMotionLibrary,
-                                          ),
-                                          const SizedBox(width: Space.s),
-                                          _FitButton(
-                                            map: _fitMap,
-                                            onMap: _setFitMap,
-                                          ),
-                                          const SizedBox(width: Space.s),
-                                          if (_underwearToggle(l)
-                                              case final toggle?) ...[
-                                            toggle,
-                                            const SizedBox(width: Space.s),
-                                          ],
-                                          _Pill(
-                                            key: _spotPhoto,
-                                            child: _IconAction(
-                                              key: const ValueKey(
-                                                'photoButton',
-                                              ),
-                                              icon: Icons.photo_camera_outlined,
-                                              tip: l.photoTip,
-                                              onTap: _openScene,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                overlay: _photo == null
-                                    ? null
-                                    : PhotoBar(
-                                        status: _photo!,
-                                        onStop: _stopPhoto,
-                                        onSave: _savePhoto,
-                                        onClose: _closePhoto,
-                                      ),
-                                child: Stack(
-                                  children: [
-                                    Positioned.fill(
-                                      child: RustView(
-                                        engine: widget.engine,
-                                        kind: ViewKind.garment,
-                                        onSelection: (_) => _refresh(),
-                                        onFrameTime: (ms) =>
-                                            _onFrame(false, ms),
-                                        onPinned: (_) {
-                                          _refresh();
-                                          _toast(l.toastPinned);
-                                        },
-                                        // In the photo scene, dragging
-                                        // only turns the camera.
-                                        holding: _scene == null,
-                                        drawing:
-                                            _tool == 'draw' && _scene == null,
-                                        onDrawn: (_) {
-                                          _refresh();
-                                          _toast(l.toastLineAdded);
-                                        },
-                                        onMeasure:
-                                            _tool == 'tape' && _scene == null
-                                            ? _measure
-                                            : null,
-                                        bodyPoints: _showPoints,
-                                        onBodyPoint: _refresh,
-                                      ),
-                                    ),
-                                    if (_tool == 'tape')
-                                      // Below the view's title and its
-                                      // controls.
-                                      Positioned(
-                                        left: Space.m,
-                                        top: 64,
-                                        child: _TapeCard(
-                                          length: _tapeLength,
-                                          onLength: (length) => setState(() {
-                                            _clearTape();
-                                            _tapeLength = length;
-                                          }),
-                                          reading: _tape,
-                                          started: _lengthFrom != null,
-                                          lengthReading: _length,
-                                          onClose: () => _setTool('select'),
-                                        ),
-                                      ),
-                                    if (_fitLegend case final legend?)
-                                      // Above the view's size switch.
-                                      Positioned(
-                                        right: Space.m,
-                                        bottom: 64,
-                                        child: _FitLegendCard(legend: legend),
-                                      ),
-                                    // Bottom left: the size switch is
-                                    // bottom right.
-                                    Positioned(
-                                      left: Space.m,
-                                      bottom: Space.m,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          if (_photo == null && _scene == null)
-                                            _Pill(
-                                              child: _IconAction(
-                                                key: const ValueKey(
-                                                  'frameBody',
-                                                ),
-                                                icon: Icons
-                                                    .center_focus_strong_rounded,
-                                                tip: l.frameBodyTip,
-                                                onTap: () => _guard(
-                                                  widget.engine.frameBody,
-                                                ),
-                                              ),
-                                            ),
-                                          if (_fitting) ...[
-                                            const SizedBox(width: Space.s),
-                                            const _FittingChip(),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                          const SizedBox(width: Space.m),
+                          if (_scene case final scene?)
+                            ScenePanel(
+                              engine: widget.engine,
+                              scene: scene,
+                              choice: _photoChoice,
+                              onScene: _setScene,
+                              onChoice: (c) => setState(() => _photoChoice = c),
+                              onShoot: _shoot,
+                              onClose: _closeScene,
+                            )
+                          else
+                            SizedBox(
+                              width: 264,
+                              child: _Inspector(
+                                key: _spotInspector,
+                                engine: widget.engine,
+                                selection: _selection,
+                                points: _points,
+                                edges: _edges,
+                                constraints: _constraints,
+                                constraintGroups: _constraintGroups,
+                                panel: _panel,
+                                summary: _summary,
+                                edge: _edge,
+                                seams: _seams,
+                                pins: _pins,
+                                onUnpin: (pin) {
+                                  _guard(() => widget.engine.unpin(pin: pin));
+                                  _refresh();
+                                },
+                                onArc: _askArc,
+                                run: (step) async {
+                                  if (_longSteps.contains(step['type'])) {
+                                    await _runLong(step);
+                                  } else {
+                                    _run(step);
+                                  }
+                                  if (!mounted) return;
+                                  _refresh();
+                                  // A new placement, or another size on its own
+                                  // body, starts the drape again from around the
+                                  // body.
+                                  if (step['type'] == 'panel.place' ||
+                                      step['type'] == 'grading.show_size' ||
+                                      step['type'] == 'grading.use_chart') {
+                                    await _restart();
+                                  }
+                                },
+                                query: _run,
+                                onLibrary: _showPatternLibrary,
+                                showSizes: widget.engine.showSizes(),
+                                onShowSizes: (show) => setState(
+                                  () => widget.engine.setShowSizes(show_: show),
                                 ),
                               ),
                             ),
-                          ),
+                        ],
+                      ),
+                      // Over the views, above their buttons and
+                      // clear of the side panel.
+                      Positioned(
+                        left: 0,
+                        right: 264,
+                        bottom: 64,
+                        child: Center(
+                          child: AgentActivityCard(engine: widget.engine),
                         ),
-                      const SizedBox(width: Space.m),
-                      if (_scene case final scene?)
-                        ScenePanel(
-                          engine: widget.engine,
-                          scene: scene,
-                          choice: _photoChoice,
-                          onScene: _setScene,
-                          onChoice: (c) => setState(() => _photoChoice = c),
-                          onShoot: _shoot,
-                          onClose: _closeScene,
-                        )
-                      else
-                        SizedBox(
-                          width: 264,
-                          child: _Inspector(
-                            key: _spotInspector,
-                            engine: widget.engine,
-                            selection: _selection,
-                            points: _points,
-                            edges: _edges,
-                            constraints: _constraints,
-                            constraintGroups: _constraintGroups,
-                            panel: _panel,
-                            summary: _summary,
-                            edge: _edge,
-                            seams: _seams,
-                            pins: _pins,
-                            onUnpin: (pin) {
-                              _guard(() => widget.engine.unpin(pin: pin));
-                              _refresh();
-                            },
-                            onArc: _askArc,
-                            run: (step) async {
-                              if (_longSteps.contains(step['type'])) {
-                                await _runLong(step);
-                              } else {
-                                _run(step);
-                              }
-                              if (!mounted) return;
-                              _refresh();
-                              // A new placement, or another size on its own
-                              // body, starts the drape again from around the
-                              // body.
-                              if (step['type'] == 'panel.place' ||
-                                  step['type'] == 'grading.show_size' ||
-                                  step['type'] == 'grading.use_chart') {
-                                await _restart();
-                              }
-                            },
-                            query: _run,
-                            onLibrary: _showPatternLibrary,
-                            showSizes: widget.engine.showSizes(),
-                            onShowSizes: (show) => setState(
-                              () => widget.engine.setShowSizes(show_: show),
-                            ),
-                          ),
-                        ),
+                      ),
                     ],
                   ),
                 ),

@@ -621,6 +621,8 @@ impl Described for ExportMarker {
 }
 
 impl ActionSpec for ExportMarker {
+    const READS_ONLY: bool = true;
+
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let paper = Paper::from(self.paper.unwrap_or(PaperSpec::Single));
         let (bytes, marker) =

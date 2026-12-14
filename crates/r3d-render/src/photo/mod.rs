@@ -1353,9 +1353,7 @@ pub fn render_png(
     let mut photo = PhotoRenderer::new(gpu, scene, camera, settings, width, height)?;
     while !photo.is_done() {
         photo.sample(gpu, 8);
-        gpu.device
-            .poll(wgpu::PollType::wait_indefinitely())
-            .map_err(|e| RenderError::Readback(e.to_string()))?;
+        gpu.wait()?;
     }
     photo.resolve(gpu);
     photo.png(gpu)

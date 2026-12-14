@@ -857,6 +857,21 @@ class LFr extends L {
   String get agentsStateWaiting => 'En attente d’un agent…';
 
   @override
+  String get agentSimulating => 'L’agent simule le vêtement';
+
+  @override
+  String get agentPhoto => 'L’agent prend une photo';
+
+  @override
+  String get agentLooking => 'L’agent regarde le vêtement';
+
+  @override
+  String get agentExporting => 'L’agent exporte';
+
+  @override
+  String get agentWorking => 'L’agent travaille';
+
+  @override
   String get disconnectAgent => 'Déconnecter l’agent';
 
   @override

@@ -888,7 +888,7 @@ fn cmd_techpack(
         Vec::new()
     } else {
         let gpu = render::headless_gpu()?;
-        render::techpack_views(&gpu, &ws, views, &request)?
+        render::techpack_views(&gpu, &ws, views, &request, &progress())?
     };
     print_json(&request.write(&ws, pictures)?)
 }
@@ -1095,6 +1095,7 @@ fn progress() -> Progress {
             let task = match s.task {
                 "template.sizes" => "drafting sizes",
                 "simulate.frames" => "draping, frames",
+                "photo.samples" => "tracing the photo, samples",
                 other => other,
             };
             let item = if s.item.is_empty() {
@@ -1178,7 +1179,7 @@ fn cmd_render(
         ),
     };
     let gpu = render::headless_gpu()?;
-    let (png, mut info) = render::render(&gpu, &ws, view, size.0, size.1)?;
+    let (png, mut info) = render::render(&gpu, &ws, view, size.0, size.1, &progress())?;
     std::fs::write(out, &png).map_err(|e| Failure {
         message: Message::new(
             "write_failed",

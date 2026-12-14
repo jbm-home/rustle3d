@@ -4,19 +4,20 @@
 //! the garment in a studio (`r3d_render::photo`).
 
 use glam::Vec3;
-use r3d_commands::CommandError;
-use r3d_commands::Workspace;
 use r3d_commands::drape;
 use r3d_commands::fit::FitMap;
 use r3d_commands::prints::{PrintImage, Prints, aspect_of, piece_uvs};
 use r3d_commands::reliefs::{self, GarmentRelief, Reliefs};
 use r3d_commands::techpack::{ExportTechPack, Image};
+use r3d_commands::{CommandError, Progress, Status, Workspace};
 use r3d_core::Fabric;
 use r3d_core::{Localizable, Message};
 use r3d_render::board::BoardView;
 use r3d_render::fitmap;
 use r3d_render::offscreen::{PNG_FORMAT, encode_png, render_pixels, render_png};
-use r3d_render::photo::{self, Cloth, Lighting, PhotoScene, Quality, Settings, Surface};
+use r3d_render::photo::{
+    self, Cloth, Lighting, PhotoRenderer, PhotoScene, Quality, Settings, Surface,
+};
 use r3d_render::{
     BoardRenderer, BoardScene, Draw, Gpu, Material, Mesh, OrbitCamera, Printed, ReliefMap, Target,
     Theme, ViewRenderer3d,
@@ -659,6 +660,7 @@ pub fn techpack_views(
     ws: &Workspace,
     views: TechPackViews,
     request: &ExportTechPack,
+    progress: &Progress,
 ) -> Result<Vec<Image>, RenderError> {
     let (w, h) = TECHPACK_VIEW;
     let sides = [
@@ -688,7 +690,8 @@ pub fn techpack_views(
                     },
                     environment: None,
                 };
-                Ok((render(gpu, ws, View::Photo(options), w, h)?.0, *caption))
+                let (png, _) = render(gpu, ws, View::Photo(options), w, h, progress)?;
+                Ok((png, *caption))
             })
             .collect::<Result<_, RenderError>>()?,
     };
@@ -697,14 +700,52 @@ pub fn techpack_views(
         .collect()
 }
 
+/// A photo's rays per pixel between two reports of its progress.
+const PHOTO_BATCH: u32 = 8;
+
+/// Render a photo as PNG bytes, reporting its samples to `progress` and
+/// stopping when it asks.
+fn photo_png(
+    gpu: &Gpu,
+    scene: &PhotoScene,
+    camera: &OrbitCamera,
+    settings: Settings,
+    (width, height): (u32, u32),
+    progress: &Progress,
+) -> Result<Vec<u8>, RenderError> {
+    let mut photo =
+        PhotoRenderer::new(gpu, scene, camera, settings, width, height).map_err(|e| match e {
+            r3d_render::RenderError::TooLarge { .. } => {
+                let most = r3d_render::photo::MAX_PIXELS;
+                CommandError::invalid("pixels", r3d_commands::Invalid::Range(1.0, most as f64))
+                    .into()
+            }
+            other => gpu_failure(other),
+        })?;
+    while !photo.is_done() {
+        progress.check()?;
+        photo.sample(gpu, PHOTO_BATCH);
+        gpu.wait().map_err(gpu_failure)?;
+        progress.report(&Status {
+            task: "photo.samples",
+            done: photo.samples_done(),
+            total: settings.samples,
+            item: String::new(),
+        });
+    }
+    photo.resolve(gpu);
+    photo.png(gpu).map_err(gpu_failure)
+}
+
 /// Render `view` as PNG bytes of `width × height`, plus facts about what
-/// was drawn.
+/// was drawn. A photo reports to `progress` and stops when it asks.
 pub fn render(
     gpu: &Gpu,
     ws: &Workspace,
     view: View,
     width: u32,
     height: u32,
+    progress: &Progress,
 ) -> Result<(Vec<u8>, Value), RenderError> {
     if !SIZE_RANGE.contains(&width) || !SIZE_RANGE.contains(&height) {
         let (lo, hi) = (*SIZE_RANGE.start(), *SIZE_RANGE.end());
@@ -785,18 +826,14 @@ pub fn render(
                 PhotoCamera::Angle { angle, .. } => standing_camera(&dressed, angle.yaw()),
                 PhotoCamera::Scene(camera) => camera,
             };
-            let png = photo::render_png(gpu, &scene, &camera, options.settings, width, height)
-                .map_err(|e| match e {
-                    r3d_render::RenderError::TooLarge { .. } => {
-                        let most = r3d_render::photo::MAX_PIXELS;
-                        CommandError::invalid(
-                            "pixels",
-                            r3d_commands::Invalid::Range(1.0, most as f64),
-                        )
-                        .into()
-                    }
-                    other => gpu_failure(other),
-                })?;
+            let png = photo_png(
+                gpu,
+                &scene,
+                &camera,
+                options.settings,
+                (width, height),
+                progress,
+            )?;
             let s = options.settings;
             let mut facts = json!({
                 "view": "photo",

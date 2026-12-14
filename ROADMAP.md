@@ -439,6 +439,24 @@ linked mirror copy).
   headless prototype draped with another solver than the app. `cargo
   xtask run` and `build` now put the one just built next to the app.
 
+## Test report 2026-12-14
+
+The maintainer had an agent work in the open app through the MCP
+connector.
+
+- **Following the agent** (spec 09):
+  - Done: the board follows the agent's pieces; a card says what the
+    agent is doing, with its progress and Stop; the app stays usable
+    during its drapes, photos and exports.
+  - Next: the agent's drape shown in the app's 3D view, as it is
+    computed and once done (today it is cached for the agent's renders
+    and the app keeps its own).
+- **Missing**:
+  - Fabrics: no tulle and no organza (a very light silk is the closest
+    today).
+  - Templates: no tights or leggings, and no circle skirt (only the
+    shape, **Shapes → Circle skirt**, to sew and place by hand).
+
 ## Open points of closed milestones
 
 - **T-shirt at rest on an Intel GPU (2026-12-09)**: slow cloth damped

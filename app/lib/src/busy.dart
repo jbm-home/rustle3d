@@ -51,6 +51,10 @@ Future<T> runBusy<T>(
   }
 }
 
+/// How far drafting a pattern in every size is (`template.sizes`).
+String sizesText(L l, String size, int done, int total) =>
+    done == 0 ? l.busySizesStart(total) : l.busySizes(size, done, total);
+
 class _BusyCard extends StatefulWidget {
   const _BusyCard({
     required this.engine,
@@ -101,9 +105,7 @@ class _BusyCardState extends State<_BusyCard> {
     final l = context.l;
     return switch (p?.task) {
       'template.sizes' ||
-      'pattern.sizes' when p!.done == 0 => l.busySizesStart(p.total),
-      'template.sizes' ||
-      'pattern.sizes' => l.busySizes(p!.item, p.done, p.total),
+      'pattern.sizes' => sizesText(l, p!.item, p.done, p.total),
       'body.fit' => l.busyBodyFit,
       'drape.prepare' => l.busyDrape,
       'simulate.frames' => l.busyMovement,

@@ -1,7 +1,8 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test code
 //! Attached mode end to end: an agent connects to the app's endpoint with
 //! its token, speaks MCP, and its changes reach the shared project; a
-//! second agent can connect alongside it.
+//! second agent can connect alongside it. What they run is shown, and
+//! leaves the project free.
 
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpStream;
@@ -11,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use r3d_commands::Workspace;
 use r3d_mcp::Server;
+use r3d_mcp::activity::Activity;
 use r3d_mcp::attach::{AgentState, ENDPOINT_FILE, Endpoint, Host};
 use serde_json::{Value, json};
 
@@ -117,4 +119,79 @@ fn agents_edit_the_shared_project_until_disconnected() {
     // Not accepting agents any more: the endpoint is gone.
     drop(host);
     assert!(!support.join(ENDPOINT_FILE).exists());
+}
+
+/// Ask for a drape long enough to look at it running.
+fn simulate(agent: &mut TcpStream, id: u32, frames: u32) {
+    send(
+        agent,
+        json!({"jsonrpc": "2.0", "id": id, "method": "tools/call", "params": {
+            "name": "simulate", "arguments": {"frames": frames}}}),
+    );
+}
+
+/// Wait until `host`'s agent has said how far its call is.
+fn reporting(host: &Host) -> Activity {
+    let deadline = Instant::now() + Duration::from_secs(60);
+    while Instant::now() < deadline {
+        if let Some(now) = host.activities().current().filter(|a| a.status.is_some()) {
+            return now;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    panic!("no activity");
+}
+
+#[test]
+fn a_drape_leaves_the_project_free_and_the_user_can_stop_it() {
+    let tmp = tempfile::tempdir().unwrap();
+    let ws = Arc::new(Mutex::new(
+        Workspace::create(&tmp.path().join("P.r3d"), "P").unwrap(),
+    ));
+    let host = Host::start(Server::shared(ws.clone(), None), tmp.path(), "P").unwrap();
+    let endpoint: Endpoint =
+        serde_json::from_slice(&std::fs::read(tmp.path().join(ENDPOINT_FILE)).unwrap()).unwrap();
+    let (mut agent, mut reader) = connect(endpoint.port, &endpoint.token);
+    create_rect(&mut agent, &mut reader);
+    let rename = |name: &str| {
+        let step = json!({"type": "project.rename", "name": name});
+        let step = r3d_commands::Step::from_value(step).unwrap();
+        // The drape does not hold the project.
+        ws.try_lock().unwrap().run_step(&step).unwrap();
+    };
+    let place = json!({"type": "panel.place", "panel": "panel:2", "angle_deg": 0,
+        "top_cm": 130, "offset_mm": 30});
+    let place = r3d_commands::Step::from_value(place).unwrap();
+    ws.lock().unwrap().run_step(&place).unwrap();
+    assert!(host.activities().current().is_none());
+
+    // Stopped by the user: the agent is told who did.
+    simulate(&mut agent, 3, 3600);
+    let now = reporting(&host);
+    assert_eq!(now.tool, "simulate");
+    assert_eq!(now.status.unwrap().total, 3600);
+    rename("Q");
+    host.activities().stop(now.id);
+    let answer = receive(&mut reader);
+    assert_eq!(answer["result"]["isError"], true, "{answer}");
+    let text = answer["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(text.contains("agent.stopped_by_user"), "{text}");
+    assert!(host.activities().current().is_none());
+
+    // Edited meanwhile: the result says it is of the project before.
+    simulate(&mut agent, 4, 1800);
+    reporting(&host);
+    rename("R");
+    let answer = receive(&mut reader);
+    let text = answer["result"]["content"][0]["text"].as_str().unwrap();
+    let result: Value = serde_json::from_str(text).unwrap();
+    assert_eq!(result["project_changed"], true, "{result}");
+    assert_eq!(ws.lock().unwrap().session().project().name(), "R");
+
+    // Not allowing agents any more does not wait for the drape's end.
+    simulate(&mut agent, 5, 3600);
+    reporting(&host);
+    let start = Instant::now();
+    drop(host);
+    assert!(start.elapsed() < Duration::from_secs(5));
 }

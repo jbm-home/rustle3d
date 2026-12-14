@@ -29,6 +29,7 @@ use crate::cloth::{
 };
 use crate::forms::{FormKey, Forms};
 use crate::frame::{FrameKey, Shown};
+use crate::framing::Framing;
 use crate::photo::{Look, OpenScene, PhotoJob, SCENE_SAMPLES, Subject};
 use crate::sim::SimThread;
 use r3d_core::seam::Track;
@@ -396,8 +397,8 @@ struct View {
     /// Renders into a texture the UI composites (left in the common state
     /// after each frame for the compositor's device).
     shared: bool,
-    /// Board pan/zoom chosen by the user; `None` fits the pattern.
-    board_view: Option<BoardView>,
+    /// A board's pan and zoom.
+    framing: Framing,
     /// What its last frame was drawn from (`None`: drawn every time).
     drawn: Option<FrameKey>,
 }
@@ -417,7 +418,7 @@ struct Graphics {
     blit: Option<ImageBlit>,
     /// The board's pan/zoom when its view went away (resized, or hidden
     /// by the 3D view taking its space), for the next board view.
-    board_view: Option<BoardView>,
+    framing: Option<Framing>,
     /// Whether the camera frames the cloth of an object project (spec
     /// 36), which has no body to frame: done once, on its first drawn
     /// cloth, and again when [`Engine::look_from`] asks.
@@ -438,7 +439,7 @@ impl Graphics {
             theme: Theme::LIGHT,
             avatar: None,
             blit: None,
-            board_view: None,
+            framing: None,
             framed_object: false,
         })
     }
@@ -653,6 +654,24 @@ impl From<crate::photo::Progress> for PhotoStatus {
             error: p.error,
         }
     }
+}
+
+/// What an agent's call is doing, for the UI: the `tool` called
+/// (`simulate`), and once it has said how far it is, `task` (a code as in
+/// [`StepProgress`], or `simulate.frames`, `photo.samples`; empty before),
+/// `done` of `total` parts and the `item` just done.
+#[derive(Debug, Clone)]
+pub struct AgentActivity {
+    pub id: u32,
+    pub tool: String,
+    pub task: String,
+    pub done: u32,
+    pub total: u32,
+    pub item: String,
+    /// How long it has been running (ms).
+    pub elapsed_ms: u32,
+    /// [`Engine::stop_agent_activity`] can stop it.
+    pub stoppable: bool,
 }
 
 /// Whether AI agents can reach the open project (`r3d mcp --attach`).
@@ -1334,6 +1353,8 @@ impl Engine {
         let name = self.workspace()?.session().project().name().to_owned();
         let (sync, changes) = (self.sync.clone(), self.agent_changes.clone());
         // An agent's change: carry it into the drape, and tell the UI.
+        // Called with the project held: only locks never held while
+        // waiting for it.
         let notify: r3d_mcp::OnChange = Arc::new(move || {
             if let Ok(mut s) = sync.lock() {
                 s.pending = true;
@@ -1357,6 +1378,37 @@ impl Engine {
                 AgentState::Connected => AgentStatus::Connected,
             },
         })
+    }
+
+    /// The agents' call under way, if any. Never waits for the project.
+    #[frb(sync)]
+    pub fn agent_activity(&self) -> Result<Option<AgentActivity>, ApiError> {
+        let agents = self.agents.lock().map_err(|_| poisoned())?;
+        let current = agents.as_ref().and_then(|host| host.activities().current());
+        Ok(current.map(|a| {
+            let stoppable = a.status.is_some();
+            let status = a.status.unwrap_or_default();
+            AgentActivity {
+                id: a.id,
+                tool: a.tool,
+                task: status.task.to_owned(),
+                done: status.done,
+                total: status.total,
+                item: status.item,
+                elapsed_ms: u32::try_from(a.elapsed.as_millis()).unwrap_or(u32::MAX),
+                stoppable,
+            }
+        }))
+    }
+
+    /// Stop an agent's call (its [`AgentActivity::id`]); the agent is told
+    /// that the user did.
+    #[frb(sync)]
+    pub fn stop_agent_activity(&self, id: u32) -> Result<(), ApiError> {
+        if let Some(host) = self.agents.lock().map_err(|_| poisoned())?.as_ref() {
+            host.activities().stop(id);
+        }
+        Ok(())
     }
 
     /// Close the connected agents' sessions; agents stay allowed.
@@ -2217,10 +2269,14 @@ impl Engine {
                 width,
                 height,
                 shared: surface.is_some(),
-                board_view: match kind {
-                    ViewKind::Board => g.board_view.take(),
+                framing: match kind {
+                    ViewKind::Board => g.framing.take(),
                     ViewKind::Garment => None,
-                },
+                }
+                .map_or_else(
+                    || Framing::new(self.agent_changes.load(Ordering::SeqCst)),
+                    Framing::resized,
+                ),
                 drawn: None,
             },
         );
@@ -2251,8 +2307,10 @@ impl Engine {
     #[frb(sync)]
     pub fn detach_view(&self, view: u32) -> Result<(), ApiError> {
         if let Some(g) = self.graphics()?.as_mut() {
-            if let Some(kept) = g.views.remove(&view).and_then(|v| v.board_view) {
-                g.board_view = Some(kept);
+            if let Some(v) = g.views.remove(&view) {
+                if v.kind == ViewKind::Board {
+                    g.framing = Some(v.framing);
+                }
             }
         }
         Ok(())
@@ -2299,11 +2357,21 @@ impl Engine {
         if kind == ViewKind::Garment {
             self.refresh_avatar(g, project)?;
         }
+        let changes = self.agent_changes.load(Ordering::SeqCst);
+        if let Some(v) = g
+            .views
+            .get_mut(&view)
+            .filter(|v| v.kind == ViewKind::Board && v.framing.behind(changes))
+        {
+            let bounds = self.board_scene(project, &[]).bounds();
+            v.framing
+                .follow(changes, bounds, v.width, v.height, Instant::now());
+        }
         let key = self.frame_key(g, view, &ws, selected.clone(), edges.clone(), &looks)?;
         let theme = g.theme;
         let v = g
             .views
-            .get(&view)
+            .get_mut(&view)
             .ok_or_else(|| ApiError::new("no_view", format!("unknown view {view}")))?;
         if key.is_some() && v.drawn == key {
             return Ok(None);
@@ -2321,8 +2389,13 @@ impl Engine {
                     .with_selected_edges(&edges)
                     .with_prints(project, prints);
                 let board_view = v
-                    .board_view
+                    .framing
+                    .shown(Instant::now())
                     .unwrap_or_else(|| BoardView::fit(scene.bounds(), v.width, v.height));
+                // An empty board's first pieces are fitted at once.
+                if scene.bounds().is_some() {
+                    v.framing.drew(board_view);
+                }
                 g.board.render(&g.gpu, target, &scene, &board_view, &theme);
             }
             ViewKind::Garment => {
@@ -2395,7 +2468,7 @@ impl Engine {
         };
         let shown = match v.kind {
             ViewKind::Board => Shown::Board {
-                view: v.board_view,
+                view: v.framing.shown(Instant::now()),
                 sizes: self.show_sizes.load(Ordering::Relaxed),
             },
             ViewKind::Garment => {
@@ -3484,14 +3557,14 @@ impl Engine {
 
     /// The board's pan and zoom, fixed from now on if it was fitting the
     /// pattern (so points keep their place while the pattern changes);
-    /// `None` for a 3D view.
+    /// `None` for a 3D view. On its way to an agent's pieces, it goes on.
     fn frozen_board(&self, view: u32) -> Result<Option<(BoardView, u32, u32)>, ApiError> {
         let shown = self
             .graphics()?
             .as_ref()
             .and_then(|g| g.views.get(&view))
             .filter(|v| v.kind == ViewKind::Board)
-            .map(|v| (v.board_view, v.width, v.height));
+            .map(|v| (v.framing.shown(Instant::now()), v.width, v.height));
         let Some((board_view, w, h)) = shown else {
             return Ok(None);
         };
@@ -3507,7 +3580,7 @@ impl Engine {
             .as_mut()
             .and_then(|g| g.views.get_mut(&view))
         {
-            v.board_view = Some(bv);
+            v.framing.hold(bv);
         }
         Ok(Some((bv, w, h)))
     }
@@ -4325,7 +4398,10 @@ impl Engine {
             .graphics()?
             .as_ref()
             .and_then(|g| g.views.get(&view))
-            .and_then(|v| Some(v.board_view?.to_board(x, y, v.width, v.height)))
+            .and_then(|v| {
+                let shown = v.framing.shown(Instant::now())?;
+                Some(shown.to_board(x, y, v.width, v.height))
+            })
         else {
             return Ok(None);
         };
@@ -4410,7 +4486,7 @@ impl Engine {
             .graphics()?
             .as_ref()
             .and_then(|g| g.views.get(&view))
-            .and_then(|v| v.board_view)
+            .and_then(|v| v.framing.shown(Instant::now()))
             .map_or(0.0, |bv| SNAP_PX * bv.mm_per_px);
         let ws = self.workspace()?;
         let project = ws.session().project();
@@ -4545,7 +4621,7 @@ impl Engine {
             (ViewKind::Garment, _) => g.camera.orbit(dx as f32, dy as f32),
             (ViewKind::Board, Some((mut bv, ..))) => {
                 bv.center -= r3d_geom::DVec2::new(dx, -dy) * bv.mm_per_px;
-                v.board_view = Some(bv);
+                v.framing.move_to(bv);
             }
             (ViewKind::Board, None) => {}
         }
@@ -4572,13 +4648,13 @@ impl Engine {
                 bv.mm_per_px = (bv.mm_per_px * (1.0 - amount * 0.1)).clamp(0.02, 50.0);
                 let moved = bv.to_board(x, y, v.width, v.height);
                 bv.center += anchor - moved;
-                v.board_view = Some(bv);
+                v.framing.move_to(bv);
             }
         }
         Ok(())
     }
 
-    /// Fit the board to the pattern again.
+    /// Fit the board to the pattern again, and follow agents' pieces again.
     #[frb(sync)]
     pub fn fit_board(&self, view: u32) -> Result<(), ApiError> {
         if let Some(v) = self
@@ -4586,7 +4662,7 @@ impl Engine {
             .as_mut()
             .and_then(|g| g.views.get_mut(&view))
         {
-            v.board_view = None;
+            v.framing.fit();
         }
         Ok(())
     }

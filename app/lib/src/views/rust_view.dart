@@ -561,6 +561,9 @@ class _RustViewState extends State<RustView>
               return;
             }
             if ((e.localPosition - _downAt).distance > 3) _dragged = true;
+            // A click's jitter is not a pan: the board would stop following
+            // an agent's pieces.
+            final jitter = !_dragged && widget.kind == ViewKind.board;
             if (_panning) {
               widget.engine.pan(
                 view: view,
@@ -599,6 +602,7 @@ class _RustViewState extends State<RustView>
               }
               return;
             }
+            if (jitter) return;
             widget.engine.drag(
               view: view,
               dx: e.delta.dx * _ratio,

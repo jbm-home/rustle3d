@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_moving`, `export_to`, `extend_stroke`, `fall_back_if_failed`, `field_of_view`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `import_from`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `motion_named`, `moving_avatar`, `new`, `new`, `offset_along`, `parse_track`, `pick_cloth`, `piece_meshes`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `sim`, `solver`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `workspace`, `write_failed`, `write_usd`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Graphics`, `View`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// The GPU adapter the UI composites on (Windows: its LUID; Linux: the
 /// device number of its DRM render node), so the views render on it and
@@ -58,6 +58,9 @@ abstract class Engine implements RustOpaqueInterface {
   /// `garment.set_print`. Refused (`texture.format`, `texture.bad`) when
   /// it is not an image that can be read.
   Future<String> adoptTexture({required String path});
+
+  /// The agents' call under way, if any. Never waits for the project.
+  AgentActivity? agentActivity();
 
   /// How many changes agents have made that the UI can show: it
   /// refreshes when this moves. Asked several times a second, so it never
@@ -226,7 +229,7 @@ abstract class Engine implements RustOpaqueInterface {
   static List<FabricSwatch> fabrics() =>
       RustLib.instance.api.crateApiEngineEngineFabrics();
 
-  /// Fit the board to the pattern again.
+  /// Fit the board to the pattern again, and follow agents' pieces again.
   void fitBoard({required int view});
 
   /// The legend of the fit map shown, if any: its scale and the
@@ -526,6 +529,10 @@ abstract class Engine implements RustOpaqueInterface {
   /// the scene is saved in the project first.
   PhotoStatus startPhoto({required PhotoRequest request});
 
+  /// Stop an agent's call (its [`AgentActivity::id`]); the agent is told
+  /// that the user did.
+  void stopAgentActivity({required int id});
+
   /// Stop refining the photo; it keeps the samples taken so far.
   void stopPhoto();
 
@@ -592,6 +599,61 @@ abstract class Engine implements RustOpaqueInterface {
     required double y,
     required double amount,
   });
+}
+
+/// What an agent's call is doing, for the UI: the `tool` called
+/// (`simulate`), and once it has said how far it is, `task` (a code as in
+/// [`StepProgress`], or `simulate.frames`, `photo.samples`; empty before),
+/// `done` of `total` parts and the `item` just done.
+class AgentActivity {
+  final int id;
+  final String tool;
+  final String task;
+  final int done;
+  final int total;
+  final String item;
+
+  /// How long it has been running (ms).
+  final int elapsedMs;
+
+  /// [`Engine::stop_agent_activity`] can stop it.
+  final bool stoppable;
+
+  const AgentActivity({
+    required this.id,
+    required this.tool,
+    required this.task,
+    required this.done,
+    required this.total,
+    required this.item,
+    required this.elapsedMs,
+    required this.stoppable,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      tool.hashCode ^
+      task.hashCode ^
+      done.hashCode ^
+      total.hashCode ^
+      item.hashCode ^
+      elapsedMs.hashCode ^
+      stoppable.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AgentActivity &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          tool == other.tool &&
+          task == other.task &&
+          done == other.done &&
+          total == other.total &&
+          item == other.item &&
+          elapsedMs == other.elapsedMs &&
+          stoppable == other.stoppable;
 }
 
 /// Whether AI agents can reach the open project (`r3d mcp --attach`).
