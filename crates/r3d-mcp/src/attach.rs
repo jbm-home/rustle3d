@@ -2,11 +2,12 @@
 //! its open project to agents, so the user sees every change live and can
 //! undo it. Several agents may be connected at once (a desktop assistant
 //! starts one server for its chat and another for its coding sessions);
-//! their calls take turns on the one project. The app listens on a local TCP port (loopback
-//! only) and writes the port and a secret token to `agent.json` in its
-//! support folder; `r3d mcp --attach` reads that file, connects, sends the
-//! token and relays the agent's stdio. Nothing listens until the user
-//! allows agents in the app, and they can disconnect one at any time.
+//! their calls take turns on the one project. The app listens on a local
+//! TCP port (loopback only) and writes the port and a secret token to
+//! `agent.json` in its support folder; `r3d mcp --attach`
+//! ([`crate::relay`]) reads that file, connects, sends the token and passes
+//! the agent's calls on. Nothing listens until the user allows agents in
+//! the app, and they can disconnect them at any time.
 
 use std::hash::{BuildHasher, Hasher};
 use std::path::{Path, PathBuf};
@@ -16,7 +17,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rmcp::ServiceExt;
 use serde::{Deserialize, Serialize};
-use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Notify;
 use tokio::task::JoinSet;
@@ -26,7 +27,7 @@ use crate::{ServeError, Server};
 /// The file the app writes in its support folder while it accepts agents.
 pub const ENDPOINT_FILE: &str = "agent.json";
 /// The first line a client sends: this word, a space, the token.
-const HELLO: &str = "R3D-ATTACH";
+pub(crate) const HELLO: &str = "R3D-ATTACH";
 /// How long a client has to say hello.
 const HELLO_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -62,6 +63,7 @@ pub struct Host {
     shared: Arc<Shared>,
     thread: Option<std::thread::JoinHandle<()>>,
     file: PathBuf,
+    token: String,
 }
 
 impl std::fmt::Debug for Host {
@@ -127,7 +129,7 @@ impl Host {
         let file = dir.join(ENDPOINT_FILE);
         let endpoint = Endpoint {
             port,
-            token,
+            token: token.clone(),
             pid: std::process::id(),
             project: project.to_owned(),
         };
@@ -135,6 +137,7 @@ impl Host {
             shared,
             thread: Some(thread),
             file,
+            token,
         };
         std::fs::create_dir_all(dir).map_err(io_error)?;
         let json = serde_json::to_vec_pretty(&endpoint).map_err(io_error)?;
@@ -158,7 +161,10 @@ impl Host {
 
 impl Drop for Host {
     fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.file);
+        // Unless another host (a second window) has written its own since.
+        if read_endpoint(&self.file).is_some_and(|e| e.token == self.token) {
+            let _ = std::fs::remove_file(&self.file);
+        }
         self.shared.stop.notify_one();
         self.shared.disconnect.notify_waiters();
         if let Some(thread) = self.thread.take() {
@@ -227,72 +233,17 @@ async fn session(server: Server, shared: Arc<Shared>, token: String, stream: Tcp
     shared.connected.fetch_sub(1, Ordering::SeqCst);
 }
 
+/// The endpoint written in `file`, if any.
+pub(crate) fn read_endpoint(file: &Path) -> Option<Endpoint> {
+    serde_json::from_slice(&std::fs::read(file).ok()?).ok()
+}
+
 /// Where the app writes its endpoint, by platform (its support folder).
 pub fn default_endpoint_files() -> Vec<PathBuf> {
     r3d_commands::library::support_dirs()
         .into_iter()
         .map(|d| d.join(ENDPOINT_FILE))
         .collect()
-}
-
-/// The agent's side: connect to the app described in `file` (or the
-/// default place) and relay stdin/stdout to it until either side closes.
-pub fn relay(file: Option<&Path>) -> Result<(), ServeError> {
-    let candidates = match file {
-        Some(f) => vec![f.to_path_buf()],
-        None => default_endpoint_files(),
-    };
-    let endpoint: Endpoint = candidates
-        .iter()
-        .find_map(|f| serde_json::from_slice(&std::fs::read(f).ok()?).ok())
-        .ok_or_else(|| ServeError::NotAttached {
-            looked: candidates.clone(),
-        })?;
-    let runtime = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .map_err(ServeError::Runtime)?;
-    let relayed = runtime.block_on(async {
-        let stream = TcpStream::connect(("127.0.0.1", endpoint.port))
-            .await
-            .map_err(|_| ServeError::NotAttached {
-                looked: candidates.clone(),
-            })?;
-        let (mut from_app, mut to_app) = stream.into_split();
-        to_app
-            .write_all(format!("{HELLO} {}\n", endpoint.token).as_bytes())
-            .await
-            .map_err(io_error)?;
-        let (mut stdin, mut stdout) = (tokio::io::stdin(), tokio::io::stdout());
-        // Until the app closes the connection (or the agent its input).
-        tokio::select! {
-            r = pass(&mut from_app, &mut stdout) => r,
-            r = pass(&mut stdin, &mut to_app) => r,
-        }
-    });
-    // Reading stdin blocks a thread until the agent closes it, which it may
-    // never do once the app is gone: do not wait for it.
-    runtime.shutdown_background();
-    relayed
-}
-
-/// Pass bytes from `from` to `to` as they come, flushing each time
-/// (`tokio::io::copy` would keep them in stdout's buffer until the end).
-async fn pass(
-    from: &mut (impl AsyncRead + Unpin),
-    to: &mut (impl AsyncWrite + Unpin),
-) -> Result<(), ServeError> {
-    let mut buf = vec![0u8; 64 * 1024];
-    loop {
-        let n = from.read(&mut buf).await.map_err(io_error)?;
-        if n == 0 {
-            return Ok(());
-        }
-        to.write_all(buf.get(..n).unwrap_or_default())
-            .await
-            .map_err(io_error)?;
-        to.flush().await.map_err(io_error)?;
-    }
 }
 
 #[cfg(test)]

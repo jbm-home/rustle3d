@@ -10,8 +10,8 @@
 //!
 //! Headless (M2): one project folder over stdio, saved after every
 //! successful change. Attached (M9, [`attach`]): the desktop app serves its
-//! open project the same way to one agent at a time, and shows each change
-//! live. See `docs/specs/09-mcp-connector.md`.
+//! open project the same way, and shows each change live; an agent reaches it
+//! through [`relay`]. See `docs/specs/09-mcp-connector.md`.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,6 +19,7 @@ use std::sync::{Arc, Mutex};
 
 pub mod attach;
 pub mod bundle;
+pub mod relay;
 pub mod render;
 
 use base64::Engine as _;
@@ -64,8 +65,6 @@ pub enum ServeError {
     Runtime(std::io::Error),
     #[error("MCP transport error: {0}")]
     Transport(String),
-    #[error("Rustle3D is not open with agents allowed (looked for {looked:?})")]
-    NotAttached { looked: Vec<std::path::PathBuf> },
 }
 
 /// What a tool name maps to.
@@ -308,6 +307,16 @@ fn catalog() -> (Vec<Tool>, BTreeMap<String, Target>) {
         Target::Render(render::View::Photo(render::PhotoOptions::default())),
     );
     (tools, targets)
+}
+
+/// How the server introduces itself.
+fn server_config() -> ServerConfig {
+    let mut implementation = Implementation::from_build_env();
+    implementation.name = "rustle3d".into();
+    implementation.version = env!("CARGO_PKG_VERSION").into();
+    ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+        .with_server_info(implementation)
+        .with_instructions(INSTRUCTIONS)
 }
 
 fn error_result(message: &Message) -> CallToolResult {
@@ -553,12 +562,7 @@ impl Server {
 
 impl ServerHandler for Server {
     fn get_info(&self) -> ServerConfig {
-        let mut implementation = Implementation::from_build_env();
-        implementation.name = "rustle3d".into();
-        implementation.version = env!("CARGO_PKG_VERSION").into();
-        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
-            .with_server_info(implementation)
-            .with_instructions(INSTRUCTIONS)
+        server_config()
     }
 
     async fn list_tools(

@@ -609,7 +609,7 @@ enum Cmd {
     /// Serve a project to an AI agent over MCP (stdio). With --project, the
     /// folder headless (created if missing; changes saved as they happen).
     /// With --attach, the project open in the desktop app, live: allow
-    /// agents in the app first.
+    /// agents in the app (it may be opened later).
     Mcp {
         #[arg(long, required_unless_present = "attach", conflicts_with = "attach")]
         project: Option<PathBuf>,
@@ -1349,7 +1349,7 @@ fn main() -> ExitCode {
             attach,
             endpoint,
         } => match (project, attach) {
-            (_, true) => r3d_mcp::attach::relay(endpoint.as_deref())
+            (_, true) => r3d_mcp::relay::serve(endpoint.as_deref())
                 .map_err(|e| io_failure("mcp", e.to_string())),
             (Some(project), false) => cmd_mcp(&project, library, cli.online_library),
             (None, false) => Err(io_failure("mcp", "--project or --attach is needed".into())),

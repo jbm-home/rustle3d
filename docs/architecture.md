@@ -445,9 +445,11 @@ Vertex Block Descent can come as a third without touching the callers.
 
 - **One MCP implementation, two transports.** In headless mode, `r3d mcp`
   serves stdio over its own `Session`. In attached mode, the desktop app hosts
-  the same server on a local socket (a Unix domain socket under the user's
-  runtime directory, or a Windows named pipe), and `r3d mcp --attach` is a thin
-  stdio↔socket relay. The agent configuration is therefore always
+  the same server on a loopback TCP port, and `r3d mcp --attach`
+  (`r3d_mcp::relay`) is a stdio server in front of it: it answers the
+  introduction and the tool list itself, so it runs without the app, and is
+  an MCP client of the app for the calls, connecting again when the app
+  restarts. The agent configuration is therefore always
   "run `r3d mcp`", and the only difference is the `--attach` flag.
 - Tools are generated from the command, query and action registries: one
   tool per operation, with the dots turned into underscores
@@ -704,3 +706,4 @@ in the app, remembered in their library folder). The code stays
 | 2026-12-12 | M68 steps 1 and 5 (spec 59): `r3d_io::stl`, `export.stl`, `export.fbx`; `r3d_commands::blender` finds the installed Blender and runs it without a window on our GLB to save an FBX; one dialog in the app for the garment in 3D, the body included by default | FBX's SDK does not suit the GPL and its free writers come from reverse engineering (CLAUDE.md §1). Converting with the user's Blender, the maintainer's choice, keeps our interop on open formats: no FBX code here, no Blender shipped |
 | 2026-12-12 | M68 step 2 (spec 59): OpenUSD written by `r3d_io::usd` as text (`.usda`), packaged in `.usdz` with `zip` (MIT, already a workspace dependency, now also of `r3d-io`); `export.usd` | A still drape is a few hundred lines of text to write, like glTF and OBJ; the `openusd` crate (MIT, pre-1.0) would bring a whole scene model. To weigh again for the simulated cloth, whose frames may need the binary `.usdc` |
 | 2026-12-12 | M68 step 3 (spec 59): the simulated cloth in USD, its points and normals as time samples in a binary `.usdc` (alone or in the `.usdz`); new dependency of `r3d-io`: `openusd` 0.9 (MIT, without its default features), which reads the text layer we write and writes the binary one | Text is three times larger and slow to open (4 s of a T-shirt on its body: 155 MB against 48). The crate format is not documented enough to write it from a specification; the crate is pre-1.0, so `r3d_io::usd` alone calls it, and our own text stays the only description of the scene |
+| 2026-12-14 | `r3d mcp --attach` is an MCP server of its own (`r3d_mcp::relay`) instead of a byte relay: introduction and tool list from the registry, calls passed to the app through `rmcp`'s client (feature `client`, which adds `tokio-stream`, MIT), connecting again when the app restarts but not after the user's Disconnect; a host removes `agent.json` only if it is its own | Assistants start the server whether the app is open or not, and showed a broken connector when it exited |

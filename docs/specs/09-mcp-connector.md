@@ -2,7 +2,7 @@
 
 Provenance: maintainer's functional brief (2026-11-14); Model Context Protocol specification (open).
 
-## Status (2026-11-24)
+## Status (2026-12-14)
 
 Implemented: headless (M2) and attached (M9). Attached: the app's Agents
 button opens a three-step guide: allow agents (off by default; nothing
@@ -16,14 +16,25 @@ the app's updates and is made for this machine only), and the live
 status with a Disconnect button. Once allowed, the app
 then listens on a loopback TCP port and writes the port and a secret
 token to `agent.json` in its support folder. `r3d mcp --attach
-[--endpoint file]` reads it, sends `R3D-ATTACH <token>` and relays stdio;
-a wrong token is refused. Several agents may be connected at once (a
+[--endpoint file]` (`r3d_mcp::relay`) reads it, sends
+`R3D-ATTACH <token>` and passes the agent's calls on, with their progress
+and cancellation; a wrong token is refused. That server lives as long as
+the agent, whether the app is open or not (assistants start it on their
+own, and take one that exits for a broken connector): it introduces
+itself and lists the tools without the app, connects when it starts and
+again at a call that finds no connection (the app opened later, or
+restarted with a new port and token). A call that cannot reach the app is
+a tool error: `agent.app_not_open` (open the project and allow agents),
+`agent.connection_lost` (the app closed during the call, which is not
+sent again: it may have been done) or `agent.disconnected`. Several agents may be connected at once (a
 desktop assistant starts one server for its chat and another for its
 coding sessions; served one after the other, the second timed out
 waiting), their calls taking turns on the project; their changes are saved,
 go into the app's undo history and show at once (pattern, inspector,
 live drape). The app shows "Agent connected" and Disconnect closes every
-agent's session; it
+agent's session: they do not come back on their own, the app still
+listening under the same token tells them so, until the user turns
+**Allow AI agents** off and on or restarts the app or the agent. The app
 asks for the status and the agent's changes on a timer, as the views do
 not redraw while an agent's long action holds the project, and never
 waits for the project to ask. `avatar_get` gives the body's waist, hips
@@ -100,8 +111,8 @@ and look at the result, either headless or live in the user's open app.
 - **Modes**:
   - Headless (M2): `r3d mcp --project <dir>` over stdio; creates the
     project if missing and saves after every successful change.
-  - Attached: `r3d mcp --attach` relays to the running desktop app over a
-    local socket. Changes appear live in the UI and are undoable there.
+  - Attached: `r3d mcp --attach` passes the calls to the running desktop
+    app over a local socket. Changes appear live in the UI and are undoable there.
 - **Safety**: file paths, read (`import.pattern`) or written (exports), are
   confined to the project folder; destructive
   commands require `confirm: true`; the app shows an indicator while an agent
@@ -113,3 +124,7 @@ and look at the result, either headless or live in the user's open app.
   non-empty image with the expected size.
 - The tool list is identical to the registry (snapshot test).
 - A path outside the project folder is refused with an explicit error.
+- Attached, the server starts and lists its tools with the app closed;
+  its calls go through once the app is opened, and again after it was
+  closed and reopened; disconnected by the user, it stays so until
+  allowed again.

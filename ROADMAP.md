@@ -441,20 +441,6 @@ linked mirror copy).
 
 ## Open points of closed milestones
 
-- **MCP connector while the app is closed (2026-12-14, maintainer)**:
-  Claude Desktop shows "Impossible de démarrer le connecteur Rustle3D"
-  just because the app is not open; other assistants that start their
-  servers themselves likely do the same. Cause: `r3d mcp --attach`
-  (`r3d_mcp::attach::relay`) only relays. With no app to connect to it
-  exits (code 2) before answering `initialize`, which the assistant
-  reads as a broken connector, and it exits too when the app closes
-  during a session. Lead: the server stays up without the app. It
-  answers `initialize` and `tools/list` itself (the registry is built
-  into `r3d`), connects to the app at the first call that needs it and
-  again after the app restarts (new port and token in `agent.json`), and
-  meanwhile a call returns a plain tool error: open Rustle3D and allow
-  agents. To test: start without the app, then open it; close and
-  reopen it in mid-session (spec 09).
 - **T-shirt at rest on an Intel GPU (2026-12-09)**: slow cloth damped
   since 2026-12-14 (docs/physics.md §4, "Coming to rest"), which settles
   it on an RTX 2080; still to check on the Iris Xe:

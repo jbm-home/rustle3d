@@ -78,7 +78,8 @@ where `library.*` steps in scripts and over MCP find saved patterns
   its strain, area, distance to the body, nearby cloth and seam gap;
   every seam's gap; the worst faces.
 - `r3d mcp --project path`: MCP server over a folder; `r3d mcp --attach
-  [--endpoint file]`: relay to the project open in the app (see 09).
+  [--endpoint file]`: MCP server for the project open in the app, which
+  may be opened later (see 09).
 - `r3d export <project> --format svg|pdf|dxf|glb|obj|game [--paper a4|letter|single]
   [--avatar] [--sizes 36,44|all] [--out path]`: the pattern (in some sizes
   of its range, nested, with `--sizes`; spec 18; `all` without a range:

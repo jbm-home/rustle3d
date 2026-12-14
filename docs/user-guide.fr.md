@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: aae6de3c456c4361
+source-sha256: 698fb9a5eabffa3d
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1456,7 +1456,11 @@ Rustle3D peut être piloté par un agent IA via MCP (Model Context Protocol) :
   ouvert ; le bouton affiche « Agent connecté » tant qu’un agent est
   attaché, même pendant une action longue comme un tombé. Vous voyez
   chaque modification en direct et pouvez l’annuler, ou déconnecter les
-  agents depuis le guide.
+  agents depuis le guide : ils restent dehors jusqu’à ce que vous
+  désactiviez puis réactiviez **Autoriser les agents IA**. L’agent peut
+  être lancé avant l’application : tant qu’elle est fermée ou que les
+  agents ne sont pas autorisés, il lui est répondu de vous demander
+  d’ouvrir Rustle3D, et il retrouve l’application dès que vous le faites.
 - **Sans l’application** : `r3d mcp --project My.r3d` sert un projet sans
   fenêtre. Les tombés faits ainsi (et avec `r3d simulate`) tournent sur le
   processeur, ils donnent donc le même résultat à chaque fois. Un tombé

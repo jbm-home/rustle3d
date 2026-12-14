@@ -53,7 +53,7 @@ zune-jpeg = "0.4"
 miniz_oxide = "0.9"
 pollster = "1"
 proptest = "1"
-rmcp = { version = "3", features = ["server", "transport-io"] }
+rmcp = { version = "3", features = ["client", "server", "transport-io"] }
 schemars = "1"
 serde = { version = "1", features = ["derive"] }
 spade = "2"
