@@ -14,6 +14,7 @@ struct Globals {
 @group(0) @binding(0) var<uniform> g: Globals;
 
 struct Material {
+    // Colour; how much the cloth hides, seen face on (1: opaque)
     base: vec4<f32>,
     sheen: vec4<f32>,
     // x: sheen amount; y: 1 to use the vertex colours (a fit map); z: 1
@@ -163,6 +164,12 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
     if !front {
         n = -n;
     }
+    let v = normalize(g.eye.xyz - i.world);
+    // A sheer cloth lets through, between its threads, the share
+    // `openness` face on; at a slant the light crosses 1/cos times as
+    // much of it (Beer-Lambert), so folds and edges look denser.
+    let openness = 1.0 - m.base.a;
+    let through = pow(openness, 1.0 / max(abs(dot(n, v)), 0.05));
     // GGX alpha (roughness²) of the specular lobe.
     var alpha = max(m.surface.x * m.surface.x, 0.02);
     if m.surface.w > 0.5 {
@@ -180,7 +187,6 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
         let ft = len / (len + s * (1.0 - len));
         alpha = sqrt(2.0 / (ft * s + 2.0));
     }
-    let v = normalize(g.eye.xyz - i.world);
     // Studio lights: key high on the left, soft fill low on the right.
     let key = normalize(vec3<f32>(-0.6, 0.7, 0.4));
     let fill = normalize(vec3<f32>(0.8, 0.2, 0.35));
@@ -211,9 +217,10 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
         c += vec3<f32>(spec * 1.25 * PI);
     }
     if !front && !cutout {
-        c = c * 0.55;
+        // The inside of a garment is darker, unless light comes through.
+        c = c * mix(0.55, 1.0, openness);
     }
     // ACES-like filmic curve (Narkowicz fit).
     c = clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), vec3<f32>(0.0), vec3<f32>(1.0));
-    return vec4<f32>(srgb(c), 1.0);
+    return vec4<f32>(srgb(c), 1.0 - through);
 }

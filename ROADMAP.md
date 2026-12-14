@@ -467,11 +467,12 @@ connector.
     during its drapes, photos and exports.
   - Done: the agent's drape shown in the app's 3D view as it is
     computed, then left there for the user to go on from.
-- **Missing**:
-  - Fabrics: no tulle and no organza (a very light silk is the closest
-    today).
-  - Templates: no tights or leggings, and no circle skirt (only the
-    shape, **Shapes → Circle skirt**, to sew and place by hand).
+- **Missing, done 2026-12-14**:
+  - Fabrics: tulle and organza, seen through in the 3D view, photos and
+    exports (spec 05).
+  - Templates: leggings, and a circle skirt on a waistband (spec 11).
+    Left: the leggings settle on the hips, about 10 cm under the waist;
+    the circle skirt has no opening.
 
 ## Open points of closed milestones
 

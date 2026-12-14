@@ -4800,7 +4800,7 @@ Remove a quilting and its padding.
 
 ### `garment.set_fabric`
 
-Choose what the garment is made of: cotton, denim, jersey, silk or wool. Sets how it drapes and how it looks.
+Choose what the garment is made of: cotton, denim, jersey, silk, wool, or the sheer tulle and organza. Sets how it drapes and how it looks.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -4809,14 +4809,28 @@ Choose what the garment is made of: cotton, denim, jersey, silk or wool. Sets ho
   "$defs": {
     "Fabric": {
       "description": "The built-in fabrics (physical and visual presets).",
-      "enum": [
-        "cotton",
-        "denim",
-        "jersey",
-        "silk",
-        "wool"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "cotton",
+            "denim",
+            "jersey",
+            "silk",
+            "wool"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "tulle",
+          "description": "A light, stiff net seen through.",
+          "type": "string"
+        },
+        {
+          "const": "organza",
+          "description": "A thin, crisp, sheer plain weave.",
+          "type": "string"
+        }
+      ]
     },
     "GarmentId": {
       "description": "Identifier of a garment, e.g. `garment:1`.",
@@ -4830,7 +4844,7 @@ Choose what the garment is made of: cotton, denim, jersey, silk or wool. Sets ho
   "properties": {
     "fabric": {
       "$ref": "#/$defs/Fabric",
-      "description": "`cotton`, `denim`, `jersey`, `silk` or `wool`."
+      "description": "`cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`\nor `organza` (both seen through)."
     },
     "garment": {
       "anyOf": [
@@ -5472,7 +5486,7 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
 
 ### `garment.remove_relief`
 
-Take the garment's own relief off: it shows its fabric's usual weave again (cotton plain, denim and wool twill, silk satin, jersey knit). Image files stay in the project folder.
+Take the garment's own relief off: it shows its fabric's usual weave again (cotton plain, denim and wool twill, silk satin, jersey knit, tulle and organza plain). Image files stay in the project folder.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -5836,14 +5850,28 @@ Add a garment to the project, in its own fabric and colour, worn over the others
   "$defs": {
     "Fabric": {
       "description": "The built-in fabrics (physical and visual presets).",
-      "enum": [
-        "cotton",
-        "denim",
-        "jersey",
-        "silk",
-        "wool"
-      ],
-      "type": "string"
+      "oneOf": [
+        {
+          "enum": [
+            "cotton",
+            "denim",
+            "jersey",
+            "silk",
+            "wool"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "tulle",
+          "description": "A light, stiff net seen through.",
+          "type": "string"
+        },
+        {
+          "const": "organza",
+          "description": "A thin, crisp, sheer plain weave.",
+          "type": "string"
+        }
+      ]
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -6343,7 +6371,7 @@ Set how a contour point moves from size to size (its grade rule): either `step`,
 
 ### `template.apply`
 
-Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, jeans, shorts, dress, straight_skirt, a_line_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.
+Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -6363,7 +6391,7 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, jeans, short
           ]
         },
         "ease_cm": {
-          "description": "Room added to the body measurements (hips for skirts and trousers,\nchest for tops and a set's top).",
+          "description": "Room added to the body measurements (hips for skirts and trousers,\nchest for tops and a set's top); less than 0 for a garment that\nstretches over the body (leggings).",
           "format": "double",
           "type": [
             "number",
@@ -6427,6 +6455,11 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, jeans, short
           "type": "string"
         },
         {
+          "const": "circle_skirt",
+          "description": "A circle skirt: two half circles hanging from a waistband.",
+          "type": "string"
+        },
+        {
           "const": "t_shirt",
           "description": "A T-shirt: front, back and two short sleeves.",
           "type": "string"
@@ -6449,6 +6482,11 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, jeans, short
         {
           "const": "joggers",
           "description": "Joggers: the trousers' block in jersey, pulled on: an elastic\nwaist and elastic ankles, no fly.",
+          "type": "string"
+        },
+        {
+          "const": "leggings",
+          "description": "Leggings in jersey: cut smaller than the legs, they stretch over\nthem.",
           "type": "string"
         },
         {
@@ -6520,7 +6558,7 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, jeans, short
     },
     "template": {
       "$ref": "#/$defs/Template",
-      "description": "`t_shirt`, `shirt`, `trousers`, `hoodie`, `joggers`, `jeans`,\n`shorts`, `dress`, `straight_skirt`, `a_line_skirt`, `tote_bag`,\n`sweatshirt`, `bodysuit`, `pyjama`, `pyjama_top`, `pyjama_bottoms`\nor `jogging_suit`."
+      "description": "`t_shirt`, `shirt`, `trousers`, `hoodie`, `joggers`, `jeans`,\n`leggings`, `shorts`, `dress`, `straight_skirt`, `a_line_skirt`,\n`circle_skirt`, `tote_bag`,\n`sweatshirt`, `bodysuit`, `pyjama`, `pyjama_top`, `pyjama_bottoms`\nor `jogging_suit`."
     }
   },
   "required": [

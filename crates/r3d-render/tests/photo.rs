@@ -71,6 +71,20 @@ fn skirt_scene_with(
     print: Option<&Texture>,
     relief: Option<&Texture>,
 ) -> PhotoScene {
+    skirt_scene_in(Surface::fabric(fabric, None), fabric, print, relief)
+}
+
+/// The plain skirt with a surface of one's own.
+fn skirt_scene_of(surface: Surface) -> PhotoScene {
+    skirt_scene_in(surface, Fabric::Cotton, None, None)
+}
+
+fn skirt_scene_in(
+    surface: Surface,
+    fabric: Fabric,
+    print: Option<&Texture>,
+    relief: Option<&Texture>,
+) -> PhotoScene {
     let model = BodyModel::builtin().unwrap();
     let body = r3d_avatar::presets::builtin()[2].body; // Women M
     let fitted = fit(&model, &body);
@@ -112,7 +126,6 @@ fn skirt_scene_with(
             m
         })
         .collect();
-    let surface = Surface::fabric(fabric, None);
     let cloth: Vec<Cloth<'_>> = pieces
         .iter()
         .map(|mesh| Cloth {
@@ -481,4 +494,37 @@ fn a_close_up_shows_the_denim_weave() {
     );
     let (a, b) = (mean_luma(&woven), mean_luma(&smooth));
     assert!((a - b).abs() < 0.25 * b, "{a} vs {b}");
+}
+
+#[test]
+fn a_photo_sees_through_tulle() {
+    let Some(gpu) = gpu() else { return };
+    // The skirt's front, over the hips: skin behind it, or the cloth.
+    let camera = OrbitCamera {
+        target: glam::Vec3::new(0.0, 0.85, 0.0),
+        distance: 0.3,
+        ..OrbitCamera::facing(0.0)
+    };
+    let settings = Settings {
+        samples: 32,
+        ..Settings::new(Quality::Quick, Lighting::Studio)
+    };
+    let shoot = |fabric: Fabric, openness: Option<f32>, name: &str| {
+        let mut scene_fabric = Surface::fabric(fabric, Some("#101010"));
+        if let Some(o) = openness {
+            scene_fabric.openness = o;
+        }
+        let scene = skirt_scene_of(scene_fabric);
+        let png = photo::render_png(&gpu, &scene, &camera, settings, 160, 120).unwrap();
+        keep(name, &png);
+        mean_luma(&pixels(&png).2)
+    };
+    // Black cloth over a light dress form: the more open, the lighter.
+    let closed = shoot(Fabric::Tulle, Some(0.0), "photo-tulle-closed.png");
+    let organza = shoot(Fabric::Organza, None, "photo-organza.png");
+    let tulle = shoot(Fabric::Tulle, None, "photo-tulle.png");
+    assert!(
+        closed + 10.0 < organza && organza + 10.0 < tulle,
+        "{closed} {organza} {tulle}"
+    );
 }

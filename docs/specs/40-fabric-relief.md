@@ -71,6 +71,8 @@ add both to the garment with their repeat and see its slubs.
   | Jersey | knit | 0.7 × 0.55 | one stitch |
   | Silk | satin (5-end) | 0.75 × 0.75 | 5 × 5 at 0.15 mm |
   | Wool | twill (3/1) | 2.4 × 2.4 | 4 × 4 at 0.6 mm |
+  | Tulle | plain (stands for its net) | 1.6 × 1.6 | 2 × 2 at 0.8 mm |
+  | Organza | plain | 0.4 × 0.4 | 2 × 2 at 0.2 mm |
 
   A garment without a relief of its own follows its fabric (changing
   the fabric changes the weave).

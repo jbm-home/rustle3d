@@ -68,8 +68,9 @@ front straight down to the shoulder across): it hangs from its shoulder,
 not its neckline, and is left as it was (it went from 0° to 99° about
 its neckline's centre). Angles are measured within half a turn of the
 arc's middle, so the shoulders above a neckline's centre do not wrap
-round. No template has a flared piece (an A-line skirt's waist curves a
-few degrees): their drapes do not change.
+round. Of the templates only the circle skirt (2026-12-14) has flared
+pieces (an A-line skirt's waist curves a few degrees): the others' drapes
+do not change.
 
 ### Its start
 
@@ -113,4 +114,5 @@ few degrees): their drapes do not change.
   sewn to) start at their own length, not gathered.
 - A circle skirt sewn only at its waist, without a waistband, slides
   down: its waist on the bias stretches past the hips (67 % at the side
-  on cotton). That is the waist's hold (M58).
+  on cotton). That is the waist's hold (M58). The circle skirt template
+  has a waistband, which holds.

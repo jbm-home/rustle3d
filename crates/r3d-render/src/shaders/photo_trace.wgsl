@@ -32,7 +32,7 @@ struct Surface {
     base: vec4<f32>,   // linear albedo, translucency
     sheen: vec4<f32>,  // sheen colour, sheen roughness
     spec: vec4<f32>,   // roughness, specular strength, print (image index + 1; 0: none), 1: cut out
-    relief: vec4<f32>, // relief (image index + 1; 0: none), strength, roughness factor
+    relief: vec4<f32>, // relief (image index + 1; 0: none), strength, roughness factor, openness
 };
 
 struct Light {
@@ -82,6 +82,9 @@ struct Params {
 // ---------------------------------------------------------------- random
 
 var<private> rng_state: u32;
+// The pixel traced, and whether the ray is the camera's.
+var<private> pixel_index: u32;
+var<private> camera_ray: bool;
 
 // PCG hash (Jarzynski and Olano 2020, "Hash Functions for GPU Rendering").
 fn pcg(v: u32) -> u32 {
@@ -135,6 +138,34 @@ fn cut_out(tri: Triangle, u: f32, v: f32) -> bool {
     return print_alpha(u32(s.spec.z), uv) < 0.5;
 }
 
+// Whether a ray along `d` passes between the threads of a sheer cloth's
+// `tri`: at random, the share `openness` of the rays face on, fewer at a
+// slant, where they cross 1/cos times as much cloth (Beer-Lambert). What
+// is let through averages out over the samples, for camera, bounced and
+// shadow rays alike. A camera ray's draws follow an additive recurrence
+// over the samples (Weyl's equidistribution, steps of irrational numbers:
+// one for each side, so the front and the back of a garment draw apart)
+// from a start of its own per pixel and triangle: the cloth and what is
+// behind it take their even shares of the samples, and what shows through
+// is not grainy.
+fn passes_between(tri: Triangle, k: u32, d: vec3<f32>) -> bool {
+    let openness = surfaces[u32(tri.p0.w)].relief.w;
+    if openness <= 0.0 {
+        return false;
+    }
+    let n = normalize(cross(tri.p1.xyz - tri.p0.xyz, tri.p2.xyz - tri.p0.xyz));
+    let c = dot(n, d);
+    var r = 0.0;
+    if camera_ray {
+        let start = f32(pcg(pixel_index ^ pcg(k)) >> 8u) * (1.0 / 16777216.0);
+        let step = select(0.61803399, 0.41421356, c > 0.0);
+        r = fract(start + fract(f32(params.sample_index) * step));
+    } else {
+        r = rand();
+    }
+    return r < pow(openness, 1.0 / max(abs(c), 0.05));
+}
+
 // Closest hit closer than `t_max` (Möller and Trumbore 1997); with `any`,
 // the first hit found (shadow rays).
 fn intersect(o: vec3<f32>, d: vec3<f32>, t_max: f32, any_hit: bool) -> Hit {
@@ -176,7 +207,7 @@ fn intersect(o: vec3<f32>, d: vec3<f32>, t_max: f32, any_hit: bool) -> Hit {
                     continue;
                 }
                 let t = dot(e2, qv) * inv;
-                if t > 0.0 && t < hit.t && !cut_out(tri, u, v) {
+                if t > 0.0 && t < hit.t && !cut_out(tri, u, v) && !passes_between(tri, k, d) {
                     hit.t = t;
                     hit.tri = k;
                     hit.u = u;
@@ -693,6 +724,7 @@ fn trace(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
     let pixel = id.y * params.size.x + id.x;
+    pixel_index = pixel;
     rng_state = pcg(pixel + pcg(params.sample_index + 0x9e3779b9u));
 
     // A ray through a random point of the pixel.
@@ -715,7 +747,9 @@ fn trace(@builtin(global_invocation_id) id: vec3<u32>) {
     var last_pdf = 0.0;
 
     for (var bounce = 0u; bounce <= params.bounces; bounce++) {
+        camera_ray = bounce == 0u;
         let hit = intersect(o, d, FAR, false);
+        camera_ray = false;
         // Soft boxes light the scene and show in reflections, but the
         // camera does not see them (they stand out of frame in a studio).
         var light = vec2<f32>(hit.t, -1.0);

@@ -932,6 +932,7 @@ fn add_garment(
             roughness: look.roughness,
             double_sided: shell.is_none(),
             alpha_mask: false,
+            opacity: 1.0 - look.openness,
             base_colour,
             normal_map,
         });
@@ -980,6 +981,7 @@ fn add_avatar(
             roughness: m.roughness,
             double_sided: m.double_sided,
             alpha_mask: m.alpha_mask,
+            opacity: 1.0,
             base_colour,
             normal_map: None,
         });

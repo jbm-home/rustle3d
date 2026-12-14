@@ -8,6 +8,7 @@
 //! the stature.
 
 use std::collections::BTreeMap;
+use std::f64::consts::PI;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use rayon::prelude::*;
@@ -25,7 +26,7 @@ use crate::commands::{
     ButtonAdd, CurveSpec, EdgeSetCurve, EdgeSplit, ElasticAdd, GarmentAdd, GarmentRename,
     GarmentSetFabric, InterfacingAdd, InternalLineAdd, NotchAdd, PanelCreatePolygon, PanelMirror,
     PanelPlace, PanelSetGarment, PanelSetSeamAllowance, PanelUnlink, PinAdd, SeamAdd, SeamSideSpec,
-    SegmentSpec, TopstitchAdd, ZipperAdd, mirrored_source, waist_height_cm,
+    SegmentSpec, TopstitchAdd, ZipperAdd, arcs, mirrored_source, waist_height_cm,
 };
 use crate::drape::arm_drop;
 use crate::error::{CommandError, positive};
@@ -41,6 +42,8 @@ pub enum Template {
     StraightSkirt,
     /// An A-line skirt: the straight skirt flared towards the hem.
     ALineSkirt,
+    /// A circle skirt: two half circles hanging from a waistband.
+    CircleSkirt,
     /// A T-shirt: front, back and two short sleeves.
     TShirt,
     /// A shirt: two fronts, a back, long sleeves with cuffs and a stand
@@ -55,6 +58,9 @@ pub enum Template {
     /// Joggers: the trousers' block in jersey, pulled on: an elastic
     /// waist and elastic ankles, no fly.
     Joggers,
+    /// Leggings in jersey: cut smaller than the legs, they stretch over
+    /// them.
+    Leggings,
     /// Jeans: the trousers' block in denim with five pockets, a back
     /// yoke, a fly and a waistband with belt loops.
     Jeans,
@@ -88,17 +94,19 @@ pub enum Template {
 }
 
 impl Template {
-    pub const ALL: [Template; 18] = [
+    pub const ALL: [Template; 20] = [
         Template::TShirt,
         Template::Shirt,
         Template::Trousers,
         Template::Hoodie,
         Template::Joggers,
+        Template::Leggings,
         Template::Jeans,
         Template::Shorts,
         Template::Dress,
         Template::StraightSkirt,
         Template::ALineSkirt,
+        Template::CircleSkirt,
         Template::ToteBag,
         Template::Cushion,
         Template::Sweatshirt,
@@ -124,6 +132,7 @@ impl Template {
         match self {
             Template::StraightSkirt => "straight_skirt",
             Template::ALineSkirt => "a_line_skirt",
+            Template::CircleSkirt => "circle_skirt",
             Template::ToteBag => "tote_bag",
             Template::Cushion => "cushion",
             Template::TShirt => "t_shirt",
@@ -131,6 +140,7 @@ impl Template {
             Template::Trousers => "trousers",
             Template::Hoodie => "hoodie",
             Template::Joggers => "joggers",
+            Template::Leggings => "leggings",
             Template::Jeans => "jeans",
             Template::Shorts => "shorts",
             Template::Dress => "dress",
@@ -149,12 +159,15 @@ impl Template {
             Template::TShirt | Template::Shirt | Template::Hoodie | Template::Sweatshirt => {
                 PatternKind::Tops
             }
-            Template::Trousers | Template::Joggers | Template::Jeans | Template::Shorts => {
-                PatternKind::Bottoms
-            }
-            Template::Dress | Template::StraightSkirt | Template::ALineSkirt => {
-                PatternKind::DressesAndSkirts
-            }
+            Template::Trousers
+            | Template::Joggers
+            | Template::Leggings
+            | Template::Jeans
+            | Template::Shorts => PatternKind::Bottoms,
+            Template::Dress
+            | Template::StraightSkirt
+            | Template::ALineSkirt
+            | Template::CircleSkirt => PatternKind::DressesAndSkirts,
             Template::ToteBag | Template::Cushion => PatternKind::Accessories,
             Template::Bodysuit
             | Template::Pyjama
@@ -169,6 +182,7 @@ impl Template {
         match self {
             Template::StraightSkirt => "Straight skirt",
             Template::ALineSkirt => "A-line skirt",
+            Template::CircleSkirt => "Circle skirt",
             Template::ToteBag => "Tote bag",
             Template::Cushion => "Cushion",
             Template::TShirt => "T-shirt",
@@ -176,6 +190,7 @@ impl Template {
             Template::Trousers => "Trousers",
             Template::Hoodie => "Hoodie",
             Template::Joggers => "Joggers",
+            Template::Leggings => "Leggings",
             Template::Jeans => "Jeans",
             Template::Shorts => "Shorts",
             Template::Dress => "Dress",
@@ -195,9 +210,11 @@ impl Template {
             | Template::ALineSkirt
             | Template::Trousers
             | Template::Joggers
+            | Template::Leggings
             | Template::Jeans
             | Template::Shorts
             | Template::PyjamaBottoms => &["waist_cm", "hips_cm", "length_cm", "ease_cm"],
+            Template::CircleSkirt => &["waist_cm", "length_cm"],
             Template::TShirt
             | Template::Shirt
             | Template::Hoodie
@@ -244,7 +261,8 @@ pub struct Sizes {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sleeve_cm: Option<f64>,
     /// Room added to the body measurements (hips for skirts and trousers,
-    /// chest for tops and a set's top).
+    /// chest for tops and a set's top); less than 0 for a garment that
+    /// stretches over the body (leggings).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ease_cm: Option<f64>,
 }
@@ -425,6 +443,9 @@ const TROUSER_HEM_CM: f64 = 4.0;
 const WAIST_ELASTIC: f64 = 0.9;
 /// Joggers end higher, their elastic cuffs at the ankles (cm).
 const JOGGER_HEM_CM: f64 = 10.0;
+/// Leggings are cut this much smaller than the body, as a share of its
+/// girths: a jersey's usual negative ease.
+const LEGGINGS_STRETCH: f64 = 0.08;
 /// Shorts end this far below the crotch by default (cm): above the knee;
 /// on a leg shorter than [`SHORT_LEG_CM`] (a child's), in proportion.
 const SHORTS_INSEAM_CM: f64 = 22.0;
@@ -443,8 +464,13 @@ impl Sizes {
         let (length, ease) = match template {
             Template::StraightSkirt => (0.33 * h, 2.0),
             Template::ALineSkirt => (0.36 * h, 2.0),
+            Template::CircleSkirt => (0.33 * h, 0.0),
             Template::Trousers => (waist_height_cm - TROUSER_HEM_CM, 4.0),
             Template::Joggers => (waist_height_cm - JOGGER_HEM_CM, 8.0),
+            Template::Leggings => (
+                waist_height_cm - JOGGER_HEM_CM,
+                round1(-LEGGINGS_STRETCH * body.hips_cm),
+            ),
             Template::Jeans => (waist_height_cm - TROUSER_HEM_CM, 4.0),
             Template::Shorts => (
                 waist_height_cm - stature.crotch * h + leg * SHORTS_INSEAM_CM,
@@ -1580,6 +1606,7 @@ fn draft_in(
     match template {
         Template::StraightSkirt => skirt(&mut d, &sizes, &avatar.body, 0.0)?,
         Template::ALineSkirt => skirt(&mut d, &sizes, &avatar.body, 0.2)?,
+        Template::CircleSkirt => circle_skirt(&mut d, &sizes)?,
         Template::TShirt => {
             t_shirt(&mut d, &sizes, &avatar, Top::TShirt)?;
         }
@@ -1602,6 +1629,7 @@ fn draft_in(
         Template::Shirt => shirt(&mut d, &sizes, &avatar.body)?,
         Template::Trousers => trousers(&mut d, &sizes, &avatar, Legs::Trousers)?,
         Template::Joggers => trousers(&mut d, &sizes, &avatar, Legs::Joggers)?,
+        Template::Leggings => leggings(&mut d, &sizes, &avatar)?,
         Template::Jeans => trousers(&mut d, &sizes, &avatar, Legs::Jeans)?,
         Template::Shorts => trousers(&mut d, &sizes, &avatar, Legs::Shorts)?,
         Template::Dress => dress(&mut d, &sizes, &avatar.body)?,
@@ -1612,6 +1640,7 @@ fn draft_in(
         Template::TShirt
         | Template::Hoodie
         | Template::Joggers
+        | Template::Leggings
         | Template::Sweatshirt
         | Template::Bodysuit
         | Template::PyjamaTop
@@ -1738,6 +1767,59 @@ fn skirt(d: &mut Draft, s: &Sizes, body: &Body, flare: f64) -> Result<(), Comman
     let (left_cb, right_cb) = (left_box.max.x, right_box.min.x);
     d.place_at(&back, Around::Body, 180.0, top, 30.0, Some(left_cb))?;
     d.place_at(&right, Around::Body, 180.0, top, 30.0, Some(right_cb))?;
+    Ok(())
+}
+
+/// A full circle skirt: two half circles whose inner arcs are the waist,
+/// hanging from a waistband in two halves. The band holds the waist: cut
+/// on the bias at the sides, the arcs alone stretch and slide off the
+/// hips.
+fn circle_skirt(d: &mut Draft, s: &Sizes) -> Result<(), CommandError> {
+    let half = mm("waist_cm", s.waist_cm)? / 2.0;
+    // The band lies across the waist; the skirt starts under it.
+    let len = mm("length_cm", s.length_cm)? - WAISTBAND_MM / 2.0;
+    positive("length_cm", len)?;
+    let r = half / PI;
+    let outer = r + len;
+    let centre = p(0.0, outer);
+    let cubic = |(at, c1, c2)| (at, Some([c1, c2]));
+    // Edges: 0, 1 hem, 2 side (+x), 3, 4 waist, 5 side (−x).
+    let mut outline: Vec<_> = arcs(centre, outer, DVec2::ONE, -PI, 0.0)
+        .into_iter()
+        .map(cubic)
+        .collect();
+    outline.push((centre + p(outer, 0.0), None));
+    outline.extend(arcs(centre, r, DVec2::ONE, 0.0, -PI).into_iter().map(cubic));
+    outline.push((centre - p(r, 0.0), None));
+    let front = d.panel("Front", &outline)?;
+    let back = d.mirror(&front, "Back")?;
+    // Edges: 0 bottom, 1 side (+x), 2 top, 3 side (−x).
+    let band = d.panel(
+        "Waistband front",
+        &[
+            (p(-half / 2.0, 0.0), None),
+            (p(half / 2.0, 0.0), None),
+            (p(half / 2.0, WAISTBAND_MM), None),
+            (p(-half / 2.0, WAISTBAND_MM), None),
+        ],
+    )?;
+    let band_back = d.mirror(&band, "Waistband back")?;
+    for (a, b, sides) in [(&front, &back, [2, 5]), (&band, &band_back, [1, 3])] {
+        for k in sides {
+            d.sew(a.edge(k)?, b.edge(k)?)?;
+        }
+    }
+    let top = waist_height_cm(d.tx.project())? + WAISTBAND_MM / 20.0;
+    for (skirt, band, angle) in [(&front, &band, 0.0), (&back, &band_back, 180.0)] {
+        let waist = SeamSideSpec {
+            reversed: Some(true),
+            ..d.run(skirt, &[3, 4])?
+        };
+        d.sew_sides(whole(band.edge(0)?), waist)?;
+        d.interface(band.id)?;
+        d.place(band, Around::Body, angle, top)?;
+        d.place(skirt, Around::Body, angle, top - WAISTBAND_MM / 10.0)?;
+    }
     Ok(())
 }
 
@@ -2607,6 +2689,182 @@ fn trousers(d: &mut Draft, s: &Sizes, avatar: &Avatar, legs: Legs) -> Result<(),
         (&back, Around::LeftLeg, 180.0, b.back_top()),
         (&front_right, Around::RightLeg, 0.0, b.waist_top),
         (&back_right, Around::RightLeg, 180.0, b.back_top()),
+    ] {
+        d.place_at(piece, around, angle, top, 30.0, Some(piece.origin_x))?;
+    }
+    Ok(())
+}
+
+/// Where the calf is fullest and the knee bends, as fractions of stature
+/// (general anthropometry).
+const CALF_HEIGHT: f64 = 0.21;
+const KNEE_HEIGHT: f64 = 0.28;
+/// A pair of leggings' rise, as a share of the body's from the waist to
+/// the crotch: the whole rise hung under the crotch, the cloth tight on
+/// the thighs pulling it down.
+const LEGGINGS_RISE: f64 = 0.7;
+/// Their top, as a share of the body's waist less the stretch: it holds
+/// by itself on the top of the hips, a few centimetres under the waist.
+/// (An elastic there bunched its edge into teeth.)
+const LEGGINGS_WAIST: f64 = 0.85;
+/// Their girths at the knee (and the calf) and the ankle, over the body's
+/// less the stretch: the knee's has to cover the fullest of the calf.
+const LEGGINGS_KNEE: f64 = 1.14;
+const LEGGINGS_ANKLE: f64 = 1.03;
+/// How much wider a pair of leggings' backs are than their fronts, on
+/// each side of the leg's crease (mm).
+const LEGGINGS_BACK_MM: f64 = 5.0;
+
+/// Leggings: for each leg a front and a back following the leg (ankle,
+/// calf, knee, thigh), every girth smaller than the body's by the same
+/// share, that of the (negative) ease on the hips: the cloth stretches
+/// over the leg and holds by itself, without elastic or closure. The
+/// seams match as the trousers' do: side seams of the same shape, the
+/// back's crotch point lowered until its inseam is as long as the
+/// front's.
+fn leggings(d: &mut Draft, s: &Sizes, avatar: &Avatar) -> Result<(), CommandError> {
+    let waist = mm("waist_cm", s.waist_cm)?;
+    let hips = mm("hips_cm", s.hips_cm)?;
+    let worn = mm("length_cm", s.length_cm)?;
+    let cut = hips + s.ease_cm.unwrap_or_default() * 10.0;
+    positive("ease_cm", cut)?;
+    let snug = cut / hips;
+    // Shorter too: tight on legs that narrow downwards, the cloth slides
+    // until something pulls it up; cut at the worn length, it bunched at
+    // the ankles and hung under the crotch.
+    let len = worn * snug;
+    let h = avatar.body.height_cm;
+    let waist_top = waist_height_cm(d.tx.project())?;
+    // Heights in the draft, up from the hem.
+    let at = |height_cm: f64| len - (waist_top - height_cm) * 10.0 * snug;
+    let rise = ((waist_top - Stature::of(&avatar.body).crotch * h) * 10.0 * snug * LEGGINGS_RISE)
+        .clamp(0.1 * len, 0.6 * len);
+    let y_c = len - rise;
+    let y_h = len - (HIP_DEPTH * h * 10.0 * snug).min(0.8 * rise);
+    // Cut short (above the knee or the calf), the hem takes their places.
+    let y_knee = at(KNEE_HEIGHT * h).clamp(0.2 * y_c, 0.8 * y_c);
+    let y_calf = at(CALF_HEIGHT * h).clamp(0.1 * y_c, 0.9 * y_knee);
+    let (ankle, knee) = (
+        avatar.measure(Measure::Ankle).cm * 10.0 * snug * LEGGINGS_ANKLE,
+        avatar.measure(Measure::Knee).cm * 10.0 * snug * LEGGINGS_KNEE,
+    );
+    // Half widths of the front at the hem, the calf (about as big round
+    // as the knee) and the knee; the back's are wider.
+    let e = LEGGINGS_BACK_MM;
+    let (f_hem, f_knee) = (ankle / 4.0 - e, knee / 4.0 - e);
+    let (b_hem, b_knee) = (f_hem + 2.0 * e, f_knee + 2.0 * e);
+    // The hip line, then the crotch extensions: as deep as the body is.
+    let (front_hip, back_hip) = (cut / 4.0 - 10.0, cut / 4.0 + 10.0);
+    let (ext_f, ext_b) = (0.05 * cut, 0.1 * cut);
+    let side = (front_hip + ext_f) / 2.0;
+    let cf = side - front_hip;
+    let cb = back_hip - side - 2.0 * e;
+    // The top, shaped as the trousers' waist.
+    let (cf_in, cb_in, cb_up) = (10.0, 25.0, 15.0);
+    let drafted = waist * snug * LEGGINGS_WAIST;
+    let side_in = ((cut - drafted) / 4.0 - (cf_in + cb_in) / 2.0).max(0.0);
+    let crotch_f = p(-side, y_c);
+    let crotch_bx = cb + ext_b;
+    // An inseam from the crotch down to the knee, nearly straight: a
+    // hollow one, tight under the crotch, pulled it down.
+    let inseam = |from: DVec2, to: DVec2| {
+        let down = to - from;
+        CubicBez::new(
+            from,
+            from + p(0.0, 0.1 * down.y),
+            to - p(0.64 * down.x, 0.4 * down.y),
+            to,
+        )
+    };
+    let front_inseam = inseam(crotch_f, p(-f_knee, y_knee));
+    // The height of the back's crotch point where its inseam is as long:
+    // longer the higher it is.
+    let back_inseam = |y: f64| inseam(p(crotch_bx, y), p(b_knee, y_knee));
+    let (mut low, mut high) = (y_knee, y_c);
+    for _ in 0..40 {
+        let y = (low + high) / 2.0;
+        if back_inseam(y).arc_length(0.01) < front_inseam.arc_length(0.01) {
+            low = y;
+        } else {
+            high = y;
+        }
+    }
+    let y_cb = (low + high) / 2.0;
+    let back_inseam = back_inseam(y_cb).reversed();
+    // A side seam above the knee, `out` from the crease on the side
+    // `sign` points to; the back's is the front's, moved by 2e.
+    let side_seam = |sign: f64, more: f64| {
+        let (from, top) = (
+            p(sign * (f_knee + more), y_knee),
+            p(sign * (side - side_in + more), len),
+        );
+        let [c1, c2] = side_curve(from, p(sign * (side + more), y_h), top, len - y_h);
+        CubicBez::new(from, c1, c2, top)
+    };
+    let front_side = side_seam(1.0, 0.0);
+    let back_side = side_seam(-1.0, 2.0 * e).reversed();
+    // Edges: 0 hem, 1–3 side (up), 4 waist, 5 centre front, 6–8 inseam
+    // (down).
+    let front = d.panel(
+        "Front left",
+        &[
+            (p(-f_hem, 0.0), None),
+            (p(f_hem, 0.0), None),
+            (p(f_knee, y_calf), None),
+            (front_side.p0, controls(&front_side)),
+            (front_side.p3, None),
+            (
+                p(cf + cf_in, len),
+                Some([p(cf, y_c + 0.3 * rise), p(cf - 0.35 * ext_f, y_c)]),
+            ),
+            (crotch_f, controls(&front_inseam)),
+            (p(-f_knee, y_knee), None),
+            (p(-f_knee, y_calf), None),
+        ],
+    )?;
+    let slant = cb_in / (len + cb_up - y_h);
+    // Edges: 0 hem, 1–3 inseam (up), 4 centre back, 5 waist, 6–8 side
+    // (down).
+    let back = d.panel(
+        "Back left",
+        &[
+            (p(-b_hem, 0.0), None),
+            (p(b_hem, 0.0), None),
+            (p(b_knee, y_calf), None),
+            (back_inseam.p0, controls(&back_inseam)),
+            (
+                p(crotch_bx, y_cb),
+                Some([
+                    p(cb + 0.35 * ext_b, y_cb),
+                    p(cb + slant * (y_h - y_cb - 0.35 * rise), y_cb + 0.35 * rise),
+                ]),
+            ),
+            (p(cb - cb_in, len + cb_up), None),
+            (back_side.p0, controls(&back_side)),
+            (back_side.p3, None),
+            (p(-b_knee, y_calf), None),
+        ],
+    )?;
+    let front_right = d.mirror(&front, "Front right")?;
+    let back_right = d.mirror(&back, "Back right")?;
+    for (f, bk) in [(&front, &back), (&front_right, &back_right)] {
+        for (ours, theirs) in [([1, 2, 3], [6, 7, 8]), ([6, 7, 8], [1, 2, 3])] {
+            let theirs = SeamSideSpec {
+                reversed: Some(true),
+                ..d.run(bk, &theirs)?
+            };
+            let ours = d.run(f, &ours)?;
+            d.sew_sides(ours, theirs)?;
+        }
+    }
+    d.sew(front.edge(5)?, front_right.edge(5)?)?;
+    d.sew(back.edge(4)?, back_right.edge(4)?)?;
+    let back_top = waist_top + cb_up / 10.0;
+    for (piece, around, angle, top) in [
+        (&front, Around::LeftLeg, 0.0, waist_top),
+        (&back, Around::LeftLeg, 180.0, back_top),
+        (&front_right, Around::RightLeg, 0.0, waist_top),
+        (&back_right, Around::RightLeg, 180.0, back_top),
     ] {
         d.place_at(piece, around, angle, top, 30.0, Some(piece.origin_x))?;
     }

@@ -111,6 +111,8 @@ fn starter_garments_drape_on_the_gpu_as_on_the_cpu() {
         "dress",
         "straight_skirt",
         "a_line_skirt",
+        "circle_skirt",
+        "leggings",
         "tote_bag",
     ] {
         let scene = garment(template);

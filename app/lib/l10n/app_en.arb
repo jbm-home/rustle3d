@@ -28,12 +28,16 @@
   "templateHoodieBlurb": "Jersey, long sleeves, a hood, gathered at the wrists and the hem.",
   "templateJoggers": "Joggers",
   "templateJoggersBlurb": "Jersey, pulled on: an elastic waist and elastic ankles.",
+  "templateLeggings": "Leggings",
+  "templateLeggingsBlurb": "Jersey, cut close: they stretch over the legs, down to the ankles.",
   "templateDress": "Dress",
   "templateDressBlurb": "Sleeveless, gently shaped, knee length.",
   "templateStraightSkirt": "Straight skirt",
   "templateStraightSkirtBlurb": "Close-fitting over the hips, from the waist to the knee.",
   "templateALineSkirt": "A-line skirt",
   "templateALineSkirtBlurb": "Flares gently from the hips to the hem.",
+  "templateCircleSkirt": "Circle skirt",
+  "templateCircleSkirtBlurb": "Two half circles on a waistband: it falls in folds.",
   "templateToteBag": "Tote bag",
   "templateToteBagBlurb": "Two pieces and four seams: the easiest start.",
   "sectionNew": "New",
@@ -168,6 +172,17 @@
   },
   "fieldName": "Name",
   "fieldBody": "Body",
+  "sizeMustBeNumber": "{size} must be a number of {unit}.",
+  "@sizeMustBeNumber": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
   "sizeMustBePositive": "{size} must be a positive number of {unit}.",
   "@sizeMustBePositive": {
     "placeholders": {
@@ -192,7 +207,7 @@
   "sizeWidth": "Width",
   "sizeWidthHint": "Across the bag",
   "sizeEase": "Ease",
-  "sizeEaseHint": "Room added to the body",
+  "sizeEaseHint": "Room added to the body; below 0, cut smaller than the body to stretch over it",
   "pieceFront": "Front",
   "pieceBack": "Back",
   "pieceBackLeft": "Back left",
@@ -695,6 +710,10 @@
   "fabricSilkBlurb": "Light and fluid",
   "fabricWool": "Wool",
   "fabricWoolBlurb": "Soft, with body",
+  "fabricTulle": "Tulle",
+  "fabricTulleBlurb": "A light net, seen through",
+  "fabricOrganza": "Organza",
+  "fabricOrganzaBlurb": "Sheer and crisp",
   "edgeLength": "Edge · {length}",
   "@edgeLength": {
     "placeholders": {

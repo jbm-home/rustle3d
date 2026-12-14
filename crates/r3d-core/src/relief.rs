@@ -167,6 +167,8 @@ impl Fabric {
             Fabric::Jersey => (Weave::Knit, 0.7),
             Fabric::Silk => (Weave::Satin, 0.75),
             Fabric::Wool => (Weave::Twill, 2.4),
+            Fabric::Tulle => (Weave::Plain, 1.6),
+            Fabric::Organza => (Weave::Plain, 0.4),
         };
         Relief {
             source: ReliefSource::Weave(weave),
@@ -483,13 +485,7 @@ mod tests {
 
     #[test]
     fn the_fabrics_reliefs_are_valid_and_follow_the_weave() {
-        for f in [
-            Fabric::Cotton,
-            Fabric::Denim,
-            Fabric::Jersey,
-            Fabric::Silk,
-            Fabric::Wool,
-        ] {
+        for f in Fabric::ALL {
             assert!(f.relief().is_valid(), "{f:?}");
         }
         let jersey = Fabric::Jersey.relief().repeat_mm(9.0);

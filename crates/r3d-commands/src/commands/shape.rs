@@ -19,7 +19,7 @@ use crate::spec::{CommandOutput, CommandSpec, Described};
 /// The cubic arcs of a circle (centre `c`, radius `r`, scaled by `scale`
 /// on x and y) from angle `a0` to `a1` (radians, either way round): the
 /// start of each arc with its handles.
-fn arcs(c: DVec2, r: f64, scale: DVec2, a0: f64, a1: f64) -> Vec<(DVec2, DVec2, DVec2)> {
+pub(crate) fn arcs(c: DVec2, r: f64, scale: DVec2, a0: f64, a1: f64) -> Vec<(DVec2, DVec2, DVec2)> {
     let sweep = a1 - a0;
     let n = ((sweep.abs() / FRAC_PI_2) - 1e-9).ceil().max(1.0) as usize;
     let step = sweep / n as f64;

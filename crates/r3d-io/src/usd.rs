@@ -346,6 +346,8 @@ impl Layer {
         if material.alpha_mask && material.texture.is_some() {
             self.line(4, &format!("float inputs:opacity{}", source("Colour", "a")));
             self.line(4, "float inputs:opacityThreshold = 0.5");
+        } else if material.opacity < 1.0 {
+            self.line(4, &format!("float inputs:opacity = {}", material.opacity));
         }
         self.line(4, "float inputs:metallic = 0");
         if roughness.is_some() {

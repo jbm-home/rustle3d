@@ -31,11 +31,13 @@ const _templates = [
   ('trousers', Icons.accessibility_new_rounded),
   ('hoodie', Icons.checkroom_outlined),
   ('joggers', Icons.directions_run_rounded),
+  ('leggings', Icons.airline_seat_legroom_extra_rounded),
   ('jeans', Icons.accessibility_rounded),
   ('shorts', Icons.wb_sunny_outlined),
   ('dress', Icons.dry_cleaning_rounded),
   ('straight_skirt', Icons.straighten_rounded),
   ('a_line_skirt', Icons.change_history_rounded),
+  ('circle_skirt', Icons.circle_outlined),
   ('tote_bag', Icons.shopping_bag_outlined),
   ('cushion', Icons.weekend_outlined),
   ('bodysuit', Icons.child_care_rounded),
@@ -59,11 +61,13 @@ const _startPreset = {
   'trousers' => (l.templateTrousers, l.templateTrousersBlurb),
   'hoodie' => (l.templateHoodie, l.templateHoodieBlurb),
   'joggers' => (l.templateJoggers, l.templateJoggersBlurb),
+  'leggings' => (l.templateLeggings, l.templateLeggingsBlurb),
   'jeans' => (l.templateJeans, l.templateJeansBlurb),
   'shorts' => (l.templateShorts, l.templateShortsBlurb),
   'dress' => (l.templateDress, l.templateDressBlurb),
   'straight_skirt' => (l.templateStraightSkirt, l.templateStraightSkirtBlurb),
   'a_line_skirt' => (l.templateALineSkirt, l.templateALineSkirtBlurb),
+  'circle_skirt' => (l.templateCircleSkirt, l.templateCircleSkirtBlurb),
   'tote_bag' => (l.templateToteBag, l.templateToteBagBlurb),
   'cushion' => (l.templateCushion, l.templateCushionBlurb),
   'sweatshirt' => (l.templateSweatshirt, l.templateSweatshirtBlurb),
@@ -1378,9 +1382,14 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
     final sizes = <String, double>{};
     for (final e in _sizes.entries) {
       final v = _sizesExact[e.key] ?? cmOf(context.region, e.value.text);
-      if (v == null || v <= 0) {
+      // An ease may be 0, or negative on a garment that stretches.
+      final ease = e.key == 'ease_cm';
+      if (v == null || (v <= 0 && !ease)) {
+        final message = ease
+            ? context.l.sizeMustBeNumber
+            : context.l.sizeMustBePositive;
         setState(
-          () => _error = context.l.sizeMustBePositive(
+          () => _error = message(
             _sizeText(context.l, e.key).$1,
             context.region.cmUnit(context.l),
           ),
@@ -1541,8 +1550,12 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
                               decimal: true,
                             ),
                             inputFormatters: [
+                              // Stretch garments are cut smaller than the
+                              // body: their ease is negative.
                               FilteringTextInputFormatter.allow(
-                                RegExp(r'[0-9.,]'),
+                                RegExp(
+                                  e.key == 'ease_cm' ? r'[-0-9.,]' : r'[0-9.,]',
+                                ),
                               ),
                             ],
                             onChanged: (_) => _sizesExact.remove(e.key),

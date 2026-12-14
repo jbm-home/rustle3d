@@ -14,7 +14,8 @@ use crate::templates::{Sizes, Template, draft};
 #[serde(deny_unknown_fields)]
 pub struct TemplateApply {
     /// `t_shirt`, `shirt`, `trousers`, `hoodie`, `joggers`, `jeans`,
-    /// `shorts`, `dress`, `straight_skirt`, `a_line_skirt`, `tote_bag`,
+    /// `leggings`, `shorts`, `dress`, `straight_skirt`, `a_line_skirt`,
+    /// `circle_skirt`, `tote_bag`,
     /// `sweatshirt`, `bodysuit`, `pyjama`, `pyjama_top`, `pyjama_bottoms`
     /// or `jogging_suit`.
     pub template: Template,
@@ -24,7 +25,7 @@ pub struct TemplateApply {
 }
 
 impl Described for TemplateApply {
-    const SUMMARY: &'static str = "Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, jeans, shorts, dress, straight_skirt, a_line_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.";
+    const SUMMARY: &'static str = "Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.";
 }
 
 impl CommandSpec for TemplateApply {

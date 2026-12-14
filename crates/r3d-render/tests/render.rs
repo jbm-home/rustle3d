@@ -234,6 +234,90 @@ fn skirt_mesh(fabric: Fabric) -> (Mesh, Mesh) {
     (skirt, avatar)
 }
 
+/// Mean colour of the pixels in the middle of an image.
+fn middle(w: u32, px: &[u8]) -> [f64; 3] {
+    let (w, h) = (w as usize, px.len() / 4 / w as usize);
+    let mut sum = [0.0; 3];
+    let mut n = 0.0;
+    for y in h * 2 / 5..h * 3 / 5 {
+        for x in w * 2 / 5..w * 3 / 5 {
+            let i = (y * w + x) * 4;
+            for (s, c) in sum.iter_mut().zip(&px[i..i + 3]) {
+                *s += f64::from(*c);
+            }
+            n += 1.0;
+        }
+    }
+    sum.map(|s| s / n)
+}
+
+#[test]
+fn view3d_sees_through_sheer_cloth_whatever_the_order() {
+    let Some(gpu) = gpu() else { return };
+    let theme = Theme::LIGHT;
+    let (w, h) = (200, 200);
+    let mut renderer = ViewRenderer3d::new(&gpu, PNG_FORMAT);
+    // Upright squares facing the camera: a red wall, two layers before it.
+    let square = |z: f32| {
+        let mut m = Mesh {
+            positions: vec![
+                glam::Vec3::new(-0.5, 0.3, z),
+                glam::Vec3::new(0.5, 0.3, z),
+                glam::Vec3::new(0.5, 1.3, z),
+                glam::Vec3::new(-0.5, 1.3, z),
+            ],
+            indices: vec![0, 1, 2, 0, 2, 3],
+            ..Default::default()
+        };
+        m.recompute_normals();
+        m
+    };
+    let (wall, far, near) = (square(0.0), square(0.1), square(0.2));
+    let camera = OrbitCamera {
+        target: glam::Vec3::new(0.0, 0.8, 0.0),
+        ..OrbitCamera::facing(0.0)
+    };
+    let draw = |mesh, material| Draw {
+        mesh,
+        material,
+        print: None,
+        relief: None,
+    };
+    let red = Material::fabric(Fabric::Cotton, Some("#C02020"));
+    let mut shoot = |draws: &[Draw<'_>]| {
+        let png = render_png(&gpu, w, h, |view| {
+            let target = Target {
+                view,
+                width: w,
+                height: h,
+            };
+            renderer.render(&gpu, target, &camera, draws, &theme);
+        })
+        .unwrap();
+        middle(w, &rgba(&png).1)
+    };
+    let white = Material::fabric(Fabric::Tulle, Some("#FFFFFF"));
+    let blue = Material::fabric(Fabric::Organza, Some("#2020C0"));
+    let bare = shoot(&[draw(&wall, red)]);
+    let one = shoot(&[draw(&wall, red), draw(&far, white)]);
+    let hidden = shoot(&[
+        draw(&wall, red),
+        draw(&far, Material::fabric(Fabric::Cotton, Some("#FFFFFF"))),
+    ]);
+    // The wall's red shows through the tulle, paler.
+    assert!(
+        bare[1] < one[1] && one[1] < hidden[1],
+        "{bare:?} {one:?} {hidden:?}"
+    );
+    assert!(one[0] > one[1] + 40.0, "{one:?}");
+    // Two layers: the same whichever is drawn first, and before the wall.
+    let a = shoot(&[draw(&wall, red), draw(&far, white), draw(&near, blue)]);
+    let b = shoot(&[draw(&near, blue), draw(&far, white), draw(&wall, red)]);
+    assert_eq!(a, b);
+    let swapped = shoot(&[draw(&wall, red), draw(&far, blue), draw(&near, white)]);
+    assert!((a[2] - swapped[2]).abs() > 5.0 || (a[0] - swapped[0]).abs() > 5.0);
+}
+
 #[test]
 fn view3d_shows_the_weave_close_up_and_the_satin_shines() {
     let Some(gpu) = gpu() else { return };

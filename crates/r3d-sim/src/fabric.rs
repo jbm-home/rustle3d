@@ -139,15 +139,19 @@ pub enum FabricPreset {
     Jersey,
     Silk,
     Wool,
+    Tulle,
+    Organza,
 }
 
 impl FabricPreset {
-    pub const ALL: [FabricPreset; 5] = [
+    pub const ALL: [FabricPreset; 7] = [
         FabricPreset::Cotton,
         FabricPreset::Denim,
         FabricPreset::Jersey,
         FabricPreset::Silk,
         FabricPreset::Wool,
+        FabricPreset::Tulle,
+        FabricPreset::Organza,
     ];
 
     /// Initial estimates from general textile knowledge (fabric weights,
@@ -163,6 +167,12 @@ impl FabricPreset {
             FabricPreset::Jersey => (180.0, 0.60, 300.0, 150.0, 10.0, 4.0, 0.50),
             FabricPreset::Silk => (80.0, 0.15, 5000.0, 4000.0, 15.0, 1.5, 0.25),
             FabricPreset::Wool => (260.0, 0.60, 10000.0, 8000.0, 60.0, 20.0, 0.45),
+            // A net: light, it gives between its knots, and stands out
+            // for its weight (a bending length of about 3.5 cm).
+            FabricPreset::Tulle => (25.0, 0.25, 3000.0, 2500.0, 20.0, 10.0, 0.30),
+            // Crisp: the bending length of a light canvas (about 4 cm) at
+            // a third of a cotton's weight.
+            FabricPreset::Organza => (40.0, 0.15, 5000.0, 4000.0, 25.0, 25.0, 0.30),
         };
         FabricParams {
             density: gsm / 1000.0,

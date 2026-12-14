@@ -50,6 +50,9 @@ pub struct GameMaterial {
     pub double_sided: bool,
     /// Hair: the base colour's transparent texels are cut out.
     pub alpha_mask: bool,
+    /// How opaque a sheer cloth is, 0–1 (1: not seen through; glTF's
+    /// `BLEND` alpha mode below).
+    pub opacity: f32,
     pub base_colour: Option<usize>,
     pub normal_map: Option<usize>,
 }
@@ -117,7 +120,7 @@ fn material_json(m: &GameMaterial) -> Value {
     let mut out = json!({
         "name": m.name,
         "pbrMetallicRoughness": {
-            "baseColorFactor": [r, g, b, 1.0],
+            "baseColorFactor": [r, g, b, m.opacity],
             "metallicFactor": 0.0,
             "roughnessFactor": m.roughness,
         },
@@ -126,10 +129,12 @@ fn material_json(m: &GameMaterial) -> Value {
     if m.alpha_mask {
         out["alphaMode"] = json!("MASK");
         out["alphaCutoff"] = json!(0.5);
+    } else if m.opacity < 1.0 {
+        out["alphaMode"] = json!("BLEND");
     }
     if let Some(i) = m.base_colour {
         let pbr = &mut out["pbrMetallicRoughness"];
-        pbr["baseColorFactor"] = json!([1.0, 1.0, 1.0, 1.0]);
+        pbr["baseColorFactor"] = json!([1.0, 1.0, 1.0, m.opacity]);
         pbr["baseColorTexture"] = json!({ "index": i });
     }
     if let Some(i) = m.normal_map {
@@ -339,6 +344,7 @@ mod tests {
                 roughness: 0.8,
                 double_sided: true,
                 alpha_mask: false,
+                opacity: 1.0,
                 base_colour: None,
                 normal_map: Some(0),
             }],

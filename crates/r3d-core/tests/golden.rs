@@ -129,7 +129,8 @@ fn sample() -> Project {
         outer,
         Garment {
             name: "Jacket".into(),
-            fabric: Fabric::Wool,
+            // A sheer fabric (v38).
+            fabric: Fabric::Organza,
             color: Some("#334455".into()),
             layer: 1,
             template: Some(TemplateRef {

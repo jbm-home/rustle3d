@@ -2283,26 +2283,20 @@ impl Engine {
     /// default (ARGB), so swatches match the 3D view.
     #[frb(sync)]
     pub fn fabrics() -> Vec<FabricSwatch> {
-        [
-            Fabric::Cotton,
-            Fabric::Denim,
-            Fabric::Jersey,
-            Fabric::Silk,
-            Fabric::Wool,
-        ]
-        .into_iter()
-        .map(|f| {
-            let [r, g, b, _] = Material::fabric(f, None).base;
-            let byte = |c: f32| (c.clamp(0.0, 1.0) * 255.0).round() as u32;
-            FabricSwatch {
-                id: serde_json::to_value(f)
-                    .ok()
-                    .and_then(|v| v.as_str().map(str::to_owned))
-                    .unwrap_or_default(),
-                argb: 0xFF00_0000 | byte(r) << 16 | byte(g) << 8 | byte(b),
-            }
-        })
-        .collect()
+        Fabric::ALL
+            .into_iter()
+            .map(|f| {
+                let [r, g, b, _] = Material::fabric(f, None).base;
+                let byte = |c: f32| (c.clamp(0.0, 1.0) * 255.0).round() as u32;
+                FabricSwatch {
+                    id: serde_json::to_value(f)
+                        .ok()
+                        .and_then(|v| v.as_str().map(str::to_owned))
+                        .unwrap_or_default(),
+                    argb: 0xFF00_0000 | byte(r) << 16 | byte(g) << 8 | byte(b),
+                }
+            })
+            .collect()
     }
 
     /// Attach a view rendering into a UI texture (`surface`: platform handle

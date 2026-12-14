@@ -271,6 +271,18 @@ abstract class L {
   /// **'Jersey, pulled on: an elastic waist and elastic ankles.'**
   String get templateJoggersBlurb;
 
+  /// No description provided for @templateLeggings.
+  ///
+  /// In en, this message translates to:
+  /// **'Leggings'**
+  String get templateLeggings;
+
+  /// No description provided for @templateLeggingsBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Jersey, cut close: they stretch over the legs, down to the ankles.'**
+  String get templateLeggingsBlurb;
+
   /// No description provided for @templateDress.
   ///
   /// In en, this message translates to:
@@ -306,6 +318,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Flares gently from the hips to the hem.'**
   String get templateALineSkirtBlurb;
+
+  /// No description provided for @templateCircleSkirt.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle skirt'**
+  String get templateCircleSkirt;
+
+  /// No description provided for @templateCircleSkirtBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Two half circles on a waistband: it falls in folds.'**
+  String get templateCircleSkirtBlurb;
 
   /// No description provided for @templateToteBag.
   ///
@@ -631,6 +655,12 @@ abstract class L {
   /// **'Body'**
   String get fieldBody;
 
+  /// No description provided for @sizeMustBeNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} must be a number of {unit}.'**
+  String sizeMustBeNumber(String size, String unit);
+
   /// No description provided for @sizeMustBePositive.
   ///
   /// In en, this message translates to:
@@ -718,7 +748,7 @@ abstract class L {
   /// No description provided for @sizeEaseHint.
   ///
   /// In en, this message translates to:
-  /// **'Room added to the body'**
+  /// **'Room added to the body; below 0, cut smaller than the body to stretch over it'**
   String get sizeEaseHint;
 
   /// No description provided for @pieceFront.
@@ -2610,6 +2640,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Soft, with body'**
   String get fabricWoolBlurb;
+
+  /// No description provided for @fabricTulle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tulle'**
+  String get fabricTulle;
+
+  /// No description provided for @fabricTulleBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A light net, seen through'**
+  String get fabricTulleBlurb;
+
+  /// No description provided for @fabricOrganza.
+  ///
+  /// In en, this message translates to:
+  /// **'Organza'**
+  String get fabricOrganza;
+
+  /// No description provided for @fabricOrganzaBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheer and crisp'**
+  String get fabricOrganzaBlurb;
 
   /// No description provided for @edgeLength.
   ///

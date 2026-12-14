@@ -20,13 +20,7 @@ fn ok(s: &mut Session, v: Value) -> Value {
 
 #[test]
 fn usual_weights_are_the_drapes() {
-    for f in [
-        Fabric::Cotton,
-        Fabric::Denim,
-        Fabric::Jersey,
-        Fabric::Silk,
-        Fabric::Wool,
-    ] {
+    for f in Fabric::ALL {
         let density = fabric_preset(f).params().density;
         assert!(
             ((f.weight_gsm() / 1000.0) as f32 - density).abs() < 1e-7,

@@ -82,6 +82,9 @@ pub fn to_obj(scene: &Scene3d, stem: &str) -> ObjFiles {
     for (m, name) in scene.materials.iter().zip(&names) {
         let [r, g, b] = linear_rgb(m.rgb);
         let _ = writeln!(mtl, "\nnewmtl {name}\nKd {r} {g} {b}\nKs 0 0 0\nillum 1");
+        if m.opacity < 1.0 {
+            let _ = writeln!(mtl, "d {}", m.opacity);
+        }
         if let Some(image) = &m.texture {
             let file = format!("{stem}_{}.{}", textures.len() + 1, image.extension());
             let _ = writeln!(mtl, "map_Kd {file}");

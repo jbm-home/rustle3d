@@ -249,7 +249,7 @@ pub struct GarmentRemoveRelief {
 }
 
 impl Described for GarmentRemoveRelief {
-    const SUMMARY: &'static str = "Take the garment's own relief off: it shows its fabric's usual weave again (cotton plain, denim and wool twill, silk satin, jersey knit). Image files stay in the project folder.";
+    const SUMMARY: &'static str = "Take the garment's own relief off: it shows its fabric's usual weave again (cotton plain, denim and wool twill, silk satin, jersey knit, tulle and organza plain). Image files stay in the project folder.";
 }
 
 impl CommandSpec for GarmentRemoveRelief {

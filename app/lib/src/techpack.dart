@@ -106,5 +106,7 @@ Map<String, String> techpackLabels(L l) {
     'jersey': l.fabricJersey,
     'silk': l.fabricSilk,
     'wool': l.fabricWool,
+    'tulle': l.fabricTulle,
+    'organza': l.fabricOrganza,
   };
 }

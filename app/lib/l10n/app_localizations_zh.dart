@@ -94,6 +94,12 @@ class LZh extends L {
   String get templateJoggersBlurb => '汗布，套穿式：松紧腰，松紧裤脚。';
 
   @override
+  String get templateLeggings => '打底裤';
+
+  @override
+  String get templateLeggingsBlurb => '汗布，贴身裁剪：沿腿部拉伸，长至脚踝。';
+
+  @override
   String get templateDress => '连衣裙';
 
   @override
@@ -110,6 +116,12 @@ class LZh extends L {
 
   @override
   String get templateALineSkirtBlurb => '从臀部到下摆微微张开。';
+
+  @override
+  String get templateCircleSkirt => '圆裙';
+
+  @override
+  String get templateCircleSkirtBlurb => '两个半圆接腰头，自然垂成褶。';
 
   @override
   String get templateToteBag => '托特包';
@@ -298,6 +310,11 @@ class LZh extends L {
   String get fieldBody => '人体';
 
   @override
+  String sizeMustBeNumber(String size, String unit) {
+    return '$size必须是数字（单位：$unit）。';
+  }
+
+  @override
   String sizeMustBePositive(String size, String unit) {
     return '$size必须是正数（单位：$unit）。';
   }
@@ -342,7 +359,7 @@ class LZh extends L {
   String get sizeEase => '松量';
 
   @override
-  String get sizeEaseHint => '在人体尺寸上增加的余量';
+  String get sizeEaseHint => '在人体尺寸上增加的余量；小于 0 时裁得比人体小，穿着时拉伸贴身';
 
   @override
   String get pieceFront => '前片';
@@ -1368,6 +1385,18 @@ class LZh extends L {
 
   @override
   String get fabricWoolBlurb => '柔软有骨感';
+
+  @override
+  String get fabricTulle => '薄纱';
+
+  @override
+  String get fabricTulleBlurb => '轻盈透明的网纱';
+
+  @override
+  String get fabricOrganza => '欧根纱';
+
+  @override
+  String get fabricOrganzaBlurb => '透明挺括';
 
   @override
   String edgeLength(String length) {

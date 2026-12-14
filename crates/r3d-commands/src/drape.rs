@@ -2192,6 +2192,8 @@ pub fn fabric_preset(f: Fabric) -> FabricPreset {
         Fabric::Jersey => FabricPreset::Jersey,
         Fabric::Silk => FabricPreset::Silk,
         Fabric::Wool => FabricPreset::Wool,
+        Fabric::Tulle => FabricPreset::Tulle,
+        Fabric::Organza => FabricPreset::Organza,
     }
 }
 
@@ -4167,6 +4169,7 @@ pub fn scene3d(
                 roughness: relief.map_or(look.roughness, |r| r.roughness_factor),
                 double_sided: true,
                 alpha_mask: false,
+                opacity: 1.0 - look.openness,
                 texture: print.map(|p| Image3d {
                     bytes: p.file.clone(),
                     mime: p.mime,
@@ -4228,6 +4231,7 @@ pub fn scene3d(
             roughness: m.roughness,
             double_sided: m.double_sided,
             alpha_mask: m.alpha_mask,
+            opacity: 1.0,
             texture: m.png.map(|bytes| Image3d {
                 bytes,
                 mime: "image/png",

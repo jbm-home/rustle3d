@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 2915a805996eddbd
+source-sha256: 56965a4d09dc9c1b
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -71,13 +71,16 @@ que le fichier est arrivé intact.
   (boutonnée devant, manches longues à poignets boutonnés et col officier),
   pantalon (avec une braguette à fermeture éclair), sweat à capuche (en
   jersey, une capuche, froncé aux poignets et en bas), jogging (en jersey,
-  une taille élastique et des chevilles élastiques, sans braguette), jean
+  une taille élastique et des chevilles élastiques, sans braguette), legging
+  (en jersey, coupé plus petit que les jambes pour s’étirer dessus : son
+  aisance est négative), jean
   (en denim, cinq poches, un empiècement dos, une braguette et une ceinture
   à passants), short (arrêté une main au-dessus du genou), robe, jupe
-  droite, jupe trapèze, sac cabas (le plus simple pour commencer) ou
+  droite, jupe trapèze, jupe cercle (deux demi-cercles sur une ceinture),
+  sac cabas (le plus simple pour commencer) ou
   coussin, ou un projet vierge. Les modèles sont tracés aux mesures du
   corps. Pour une chemise, la longueur de manche comprend le poignet ; un
-  pantalon, un jogging, un jean et un short se mesurent de la taille à
+  pantalon, un jogging, un legging, un jean et un short se mesurent de la taille à
   l’ourlet.
 - **Un nouveau projet** ouvre une fenêtre : son nom ; pour un projet vierge
   ou un sac cabas, s’il s’agit d’un **Vêtement** (porté, drapé sur un
@@ -754,7 +757,10 @@ miroir liée doit d’abord être déliée.
 
 ## Le tissu et les vêtements
 Quand rien n’est sélectionné, le panneau de droite liste les vêtements du
-projet : choisissez le tissu de chacun (coton, denim, jersey, soie, laine).
+projet : choisissez le tissu de chacun (coton, denim, jersey, soie, laine,
+tulle, organza). Le tulle et l’organza sont transparents : le corps et les
+vêtements du dessous se voient au travers, moins là où le tissu se
+superpose.
 Le panneau d’une pièce sélectionnée montre aussi le tissu de son vêtement ;
 le changer là change toutes les pièces de ce vêtement.
 Le tissu change la façon dont un vêtement tombe et son aspect ; le tombé
@@ -821,7 +827,7 @@ rayures de part et d’autre d’une couture.
 Sous l’imprimé, **Relief** est le grain des fils : la lumière accroche
 leurs reliefs quand vous zoomez sur le vêtement en 3D et sur les photos.
 Chaque tissu a le sien (**Celui du tissu**, le choix habituel) : une toile
-pour le coton, un sergé avec ses côtes en diagonale pour le denim et la
+pour le coton, le tulle et l’organza, un sergé avec ses côtes en diagonale pour le denim et la
 laine, un satin aux longs fils lisses pour la soie, les mailles en V d’un
 tricot pour le jersey, tous dessinés à un nombre de fils réel le long du
 droit-fil. Choisissez un autre tissage (**Toile**, **Sergé**, **Satin**,

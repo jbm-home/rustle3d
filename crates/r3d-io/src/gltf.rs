@@ -171,7 +171,7 @@ pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
             let mut material = json!({
                 "name": m.name,
                 "pbrMetallicRoughness": {
-                    "baseColorFactor": [r, g, bl, 1.0],
+                    "baseColorFactor": [r, g, bl, m.opacity],
                     "metallicFactor": 0.0,
                     "roughnessFactor": m.roughness,
                 },
@@ -180,6 +180,8 @@ pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
             if m.alpha_mask {
                 material["alphaMode"] = json!("MASK");
                 material["alphaCutoff"] = json!(0.5);
+            } else if m.opacity < 1.0 {
+                material["alphaMode"] = json!("BLEND");
             }
             // One texture per image, all through the one sampler.
             let mut embed = |image: &Image3d| {
@@ -190,7 +192,7 @@ pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
             if let Some(image) = &m.texture {
                 let index = embed(image);
                 let pbr = &mut material["pbrMetallicRoughness"];
-                pbr["baseColorFactor"] = json!([1.0, 1.0, 1.0, 1.0]);
+                pbr["baseColorFactor"] = json!([1.0, 1.0, 1.0, m.opacity]);
                 pbr["baseColorTexture"] = json!({ "index": index });
             }
             if let Some(relief) = &m.relief {
@@ -280,6 +282,19 @@ pub(crate) mod tests {
     use crate::scene3d::{Material3d, Relief3d};
 
     #[test]
+    fn sheer_cloth_is_blended() {
+        let mut scene = sample();
+        let text = |s: &Scene3d| String::from_utf8_lossy(&to_glb(s)).into_owned();
+        assert!(!text(&scene).contains("BLEND"));
+        scene.materials[0].opacity = 0.25;
+        let glb = text(&scene);
+        assert!(glb.contains(r#""alphaMode":"BLEND""#));
+        assert!(glb.contains("[1.0,1.0,1.0,0.25]"), "over its print");
+        let mtl = crate::obj::to_obj(&scene, "skirt").mtl;
+        assert!(mtl.contains("\nd 0.25\n"), "{mtl}");
+    }
+
+    #[test]
     fn without_relief_one_set_of_coordinates_is_left() {
         let text = |scene: &Scene3d| String::from_utf8_lossy(&to_glb(scene)).into_owned();
         let full = text(&sample());
@@ -322,6 +337,7 @@ pub(crate) mod tests {
                     roughness: 0.85,
                     double_sided: true,
                     alpha_mask: false,
+                    opacity: 1.0,
                     texture: Some(Image3d {
                         bytes: crate::texture::encode_png(&r3d_core::print::builtin(
                             r3d_core::BuiltinPrint::Stripes,
@@ -348,6 +364,7 @@ pub(crate) mod tests {
                     roughness: 0.7,
                     double_sided: false,
                     alpha_mask: false,
+                    opacity: 1.0,
                     texture: None,
                     relief: None,
                 },

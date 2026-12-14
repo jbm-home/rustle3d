@@ -630,6 +630,10 @@ pub enum Fabric {
     Jersey,
     Silk,
     Wool,
+    /// A light, stiff net seen through.
+    Tulle,
+    /// A thin, crisp, sheer plain weave.
+    Organza,
 }
 
 /// How a fabric looks: shared by the 3D view, the photorealistic renderer
@@ -653,9 +657,24 @@ pub struct FabricLook {
     /// Share of the light a single layer lets through (0–1): thin silk
     /// and cotton glow against the light, denim does not.
     pub translucency: f32,
+    /// Share of the light that goes straight through, between the
+    /// threads, seen face on (0: opaque): a sheer cloth shows what is
+    /// behind it, less so at a slant and through its folds.
+    pub openness: f32,
 }
 
 impl Fabric {
+    /// Every fabric, in the order front-ends list them.
+    pub const ALL: [Fabric; 7] = [
+        Fabric::Cotton,
+        Fabric::Denim,
+        Fabric::Jersey,
+        Fabric::Silk,
+        Fabric::Wool,
+        Fabric::Tulle,
+        Fabric::Organza,
+    ];
+
     /// The fabric's usual weight (g/m²), general textile knowledge; the
     /// drape's areal density unless a garment sets its own.
     pub const fn weight_gsm(self) -> f64 {
@@ -665,6 +684,8 @@ impl Fabric {
             Fabric::Jersey => 180.0,
             Fabric::Silk => 80.0,
             Fabric::Wool => 260.0,
+            Fabric::Tulle => 25.0,
+            Fabric::Organza => 40.0,
         }
     }
 
@@ -676,6 +697,13 @@ impl Fabric {
             Fabric::Jersey => (0x9A5A6A, 0.5, 0.5, 0.8, 0.25, 0.12),
             Fabric::Silk => (0xC9A46C, 1.6, 0.3, 0.3, 0.9, 0.25),
             Fabric::Wool => (0x5F5B58, 0.9, 0.9, 0.95, 0.1, 0.05),
+            Fabric::Tulle => (0xF1E4E0, 0.4, 0.5, 0.7, 0.2, 0.3),
+            Fabric::Organza => (0xE8D3CF, 1.2, 0.3, 0.35, 0.7, 0.3),
+        };
+        let openness = match self {
+            Fabric::Tulle => 0.7,
+            Fabric::Organza => 0.45,
+            _ => 0.0,
         };
         FabricLook {
             rgb,
@@ -684,6 +712,7 @@ impl Fabric {
             roughness,
             specular,
             translucency,
+            openness,
         }
     }
 }

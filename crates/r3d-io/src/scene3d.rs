@@ -39,6 +39,9 @@ pub struct Material3d {
     /// Hair: the texture's transparent texels are cut out (glTF's
     /// `MASK` alpha mode).
     pub alpha_mask: bool,
+    /// How opaque a sheer cloth is, 0–1 (1: not seen through; glTF's
+    /// `BLEND` alpha mode below).
+    pub opacity: f32,
     /// The print, drawn over the whole surface (the colour above is then
     /// its average, for the sheen's tint).
     pub texture: Option<Image3d>,

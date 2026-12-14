@@ -1,6 +1,7 @@
 //! The 3D view: backdrop, ground and surfaces (avatar, cloth).
 
 use bytemuck::{Pod, Zeroable};
+use glam::Vec3;
 
 use crate::camera::OrbitCamera;
 use crate::gpu::Gpu;
@@ -37,6 +38,9 @@ pub struct Material {
     /// Strands drawn on cards (hair): the print's transparent texels are
     /// cut out, and the back is lit as the front.
     pub cutout: bool,
+    /// How much a sheer cloth hides what is behind it, seen face on
+    /// (1: opaque; less: drawn over the opaque surfaces, blended).
+    pub opacity: f32,
 }
 
 impl Material {
@@ -55,6 +59,7 @@ impl Material {
             roughness: look.roughness,
             specular: look.specular,
             cutout: false,
+            opacity: 1.0 - look.openness,
         }
     }
 
@@ -68,6 +73,7 @@ impl Material {
             roughness: 1.0,
             specular: 0.0,
             cutout: false,
+            opacity: 1.0,
         }
     }
 
@@ -109,6 +115,7 @@ impl Material {
                     roughness: 0.6,
                     specular: 0.15,
                     cutout: false,
+                    opacity: 1.0,
                 }
             }
         }
@@ -125,9 +132,44 @@ pub struct Draw<'a> {
     pub relief: Option<ReliefMap<'a>>,
 }
 
+/// A triangle of sheer cloth, to sort by distance.
+struct SheerTriangle {
+    /// From the eye to its middle, squared.
+    distance: f32,
+    corners: [u32; 3],
+    /// Its mesh's first vertex in the packed buffer, and its draw.
+    base_vertex: i32,
+    draw: usize,
+}
+
+fn sheer_triangles(
+    mesh: &Mesh,
+    eye: Vec3,
+    base_vertex: i32,
+    draw: usize,
+) -> impl Iterator<Item = SheerTriangle> + '_ {
+    mesh.indices
+        .as_chunks::<3>()
+        .0
+        .iter()
+        .filter_map(move |corners| {
+            let mut middle = Vec3::ZERO;
+            for c in corners {
+                middle += *mesh.positions.get(*c as usize)? / 3.0;
+            }
+            Some(SheerTriangle {
+                distance: middle.distance_squared(eye),
+                corners: *corners,
+                base_vertex,
+                draw,
+            })
+        })
+}
+
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct MaterialUniform {
+    /// Colour, opacity.
     base: [f32; 4],
     sheen: [f32; 4],
     params: [f32; 4],
@@ -186,6 +228,8 @@ pub struct ViewRenderer3d {
     backdrop: wgpu::RenderPipeline,
     ground: wgpu::RenderPipeline,
     surface: wgpu::RenderPipeline,
+    /// The same for sheer cloth: blended, its depth not kept.
+    sheer: wgpu::RenderPipeline,
     globals: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     material_layout: wgpu::BindGroupLayout,
@@ -350,9 +394,18 @@ impl ViewRenderer3d {
                 &surface_layout,
                 "vs_surface",
                 "fs_surface",
-                &[Some(vertex_layout)],
+                &[Some(vertex_layout.clone())],
                 depth(true, wgpu::CompareFunction::Less),
                 None,
+            ),
+            sheer: pipeline(
+                "sheer surface",
+                &surface_layout,
+                "vs_surface",
+                "fs_surface",
+                &[Some(vertex_layout)],
+                depth(false, wgpu::CompareFunction::Less),
+                Some(wgpu::BlendState::ALPHA_BLENDING),
             ),
             globals,
             bind_group,
@@ -367,6 +420,9 @@ impl ViewRenderer3d {
     }
 
     /// Draw the scene (backdrop, ground, then `draws`) seen by `camera`.
+    /// Sheer cloth goes last, its triangles sorted from the farthest to
+    /// the nearest across all the draws, so each layer tints those behind
+    /// it (a fit map is drawn opaque: its colours are read on a scale).
     pub fn render(
         &mut self,
         gpu: &Gpu,
@@ -396,12 +452,14 @@ impl ViewRenderer3d {
         // Pack every mesh into one vertex and one index buffer.
         let mut vertices: Vec<Vertex> = Vec::new();
         let mut indices: Vec<u32> = Vec::new();
-        let mut ranges = Vec::with_capacity(draws.len());
+        // What to draw, in order: indices, the mesh's first vertex, its
+        // draw; the sheer ones from `sheer_from` on.
+        let mut runs: Vec<(std::ops::Range<u32>, i32, usize)> = Vec::with_capacity(draws.len());
+        let mut sheer: Vec<SheerTriangle> = Vec::new();
         let mut material_bytes = vec![0u8; draws.len() * MATERIAL_STRIDE as usize];
         let mut prints = Vec::with_capacity(draws.len());
         let mut reliefs = Vec::with_capacity(draws.len());
         for (i, d) in draws.iter().enumerate() {
-            let first_index = indices.len() as u32;
             let base_vertex = vertices.len() as i32;
             let painted = d.mesh.colors.len() == d.mesh.positions.len();
             let print = d
@@ -438,10 +496,17 @@ impl ViewRenderer3d {
                         relief_uv: d.mesh.relief_uvs.get(k).copied().unwrap_or_default(),
                     }),
             );
-            indices.extend_from_slice(&d.mesh.indices);
-            ranges.push((first_index..indices.len() as u32, base_vertex));
+            let opacity = if painted { 1.0 } else { d.material.opacity };
+            if opacity < 1.0 {
+                sheer.extend(sheer_triangles(d.mesh, eye, base_vertex, i));
+            } else {
+                let first_index = indices.len() as u32;
+                indices.extend_from_slice(&d.mesh.indices);
+                runs.push((first_index..indices.len() as u32, base_vertex, i));
+            }
+            let [r, g, b, _] = d.material.base;
             let uniform = MaterialUniform {
-                base: d.material.base,
+                base: [r, g, b, opacity],
                 sheen: d.material.sheen,
                 params: [
                     d.material.sheen_amount,
@@ -463,6 +528,17 @@ impl ViewRenderer3d {
             let at = i * MATERIAL_STRIDE as usize;
             material_bytes[at..at + std::mem::size_of::<MaterialUniform>()]
                 .copy_from_slice(bytemuck::bytes_of(&uniform));
+        }
+        let sheer_from = runs.len();
+        sheer.sort_by(|a, b| b.distance.total_cmp(&a.distance));
+        for t in &sheer {
+            let first_index = indices.len() as u32;
+            indices.extend_from_slice(&t.corners);
+            let end = indices.len() as u32;
+            match runs.get_mut(sheer_from..).and_then(|r| r.last_mut()) {
+                Some((range, _, draw)) if *draw == t.draw => range.end = end,
+                _ => runs.push((first_index..end, t.base_vertex, t.draw)),
+            }
         }
         if !indices.is_empty() {
             Growable::write(
@@ -528,7 +604,10 @@ impl ViewRenderer3d {
                 pass.set_pipeline(&self.surface);
                 pass.set_vertex_buffer(0, v.buffer.slice(..));
                 pass.set_index_buffer(i.buffer.slice(..), wgpu::IndexFormat::Uint32);
-                for (n, (range, base_vertex)) in ranges.into_iter().enumerate() {
+                for (k, (range, base_vertex, n)) in runs.into_iter().enumerate() {
+                    if k == sheer_from {
+                        pass.set_pipeline(&self.sheer);
+                    }
                     pass.set_bind_group(1, materials, &[(n as u64 * MATERIAL_STRIDE) as u32]);
                     let print = prints.get(n).copied().flatten();
                     pass.set_bind_group(2, self.prints.get(print), &[]);

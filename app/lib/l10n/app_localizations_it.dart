@@ -98,6 +98,13 @@ class LIt extends L {
       'In jersey, da infilare: vita e caviglie elastiche.';
 
   @override
+  String get templateLeggings => 'Leggings';
+
+  @override
+  String get templateLeggingsBlurb =>
+      'In jersey, aderenti: si tendono sulle gambe, fino alle caviglie.';
+
+  @override
   String get templateDress => 'Abito';
 
   @override
@@ -117,6 +124,13 @@ class LIt extends L {
   @override
   String get templateALineSkirtBlurb =>
       'Si allarga dolcemente dai fianchi all’orlo.';
+
+  @override
+  String get templateCircleSkirt => 'Gonna a ruota';
+
+  @override
+  String get templateCircleSkirtBlurb =>
+      'Due semicerchi su un cinturino: cade in pieghe.';
 
   @override
   String get templateToteBag => 'Borsa shopper';
@@ -312,6 +326,11 @@ class LIt extends L {
   String get fieldBody => 'Corpo';
 
   @override
+  String sizeMustBeNumber(String size, String unit) {
+    return '$size deve essere un numero di $unit.';
+  }
+
+  @override
   String sizeMustBePositive(String size, String unit) {
     return '$size deve essere un numero positivo di $unit.';
   }
@@ -357,7 +376,8 @@ class LIt extends L {
   String get sizeEase => 'Agio';
 
   @override
-  String get sizeEaseHint => 'Spazio aggiunto al corpo';
+  String get sizeEaseHint =>
+      'Spazio aggiunto al corpo; sotto 0, tagliato più piccolo del corpo per tendersi su di esso';
 
   @override
   String get pieceFront => 'Davanti';
@@ -1424,6 +1444,18 @@ class LIt extends L {
 
   @override
   String get fabricWoolBlurb => 'Morbida, con corpo';
+
+  @override
+  String get fabricTulle => 'Tulle';
+
+  @override
+  String get fabricTulleBlurb => 'Una rete leggera e trasparente';
+
+  @override
+  String get fabricOrganza => 'Organza';
+
+  @override
+  String get fabricOrganzaBlurb => 'Trasparente e sostenuta';
 
   @override
   String edgeLength(String length) {

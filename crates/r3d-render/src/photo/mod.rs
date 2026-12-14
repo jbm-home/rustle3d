@@ -189,6 +189,9 @@ pub struct Surface {
     /// Strands drawn on cards (hair): rays pass through the print's
     /// transparent texels.
     pub cutout: bool,
+    /// Share of the rays that pass straight between a sheer cloth's
+    /// threads, face on (0: opaque).
+    pub openness: f32,
 }
 
 /// sRGB channel (0..1) to linear.
@@ -225,6 +228,7 @@ impl Surface {
             specular: look.specular,
             translucency: look.translucency,
             cutout: false,
+            openness: look.openness,
         }
     }
 
@@ -239,6 +243,7 @@ impl Surface {
             specular: 0.3,
             translucency: 0.0,
             cutout: false,
+            openness: 0.0,
         }
     }
 
@@ -254,6 +259,7 @@ impl Surface {
                 specular: 0.5,
                 translucency: 0.0,
                 cutout: false,
+                openness: 0.0,
             },
             Some(rgb) => Self {
                 albedo: linear_rgb(rgb),
@@ -263,6 +269,7 @@ impl Surface {
                 specular: 0.35,
                 translucency: 0.0,
                 cutout: false,
+                openness: 0.0,
             },
         }
     }
@@ -276,6 +283,7 @@ impl Surface {
             specular: 0.0,
             translucency: 0.0,
             cutout: false,
+            openness: 0.0,
         }
     }
 }
@@ -490,7 +498,7 @@ struct GpuSurface {
     /// 1 to cut out the print's transparent texels.
     spec: [f32; 4],
     /// Relief (image index + 1; 0: none), its strength, what multiplies
-    /// its map's roughness.
+    /// its map's roughness; openness.
     relief: [f32; 4],
 }
 
@@ -507,7 +515,7 @@ impl From<&Surface> for GpuSurface {
                 0.0,
                 if s.cutout { 1.0 } else { 0.0 },
             ],
-            relief: [0.0; 4],
+            relief: [0.0, 0.0, 0.0, s.openness.clamp(0.0, 1.0)],
         }
     }
 }
@@ -891,7 +899,7 @@ impl PhotoRenderer {
         }
         for r in &scene.relief_of {
             if let Some(s) = gpu_surfaces.get_mut(r.surface as usize) {
-                s.relief = [(r.image + 1) as f32, r.strength, r.roughness, 0.0];
+                s.relief = [(r.image + 1) as f32, r.strength, r.roughness, s.relief[3]];
             }
         }
 

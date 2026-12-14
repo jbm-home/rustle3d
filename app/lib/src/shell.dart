@@ -7264,6 +7264,8 @@ class _FabricPicker extends StatelessWidget {
     'jersey' => (l.fabricJersey, l.fabricJerseyBlurb),
     'silk' => (l.fabricSilk, l.fabricSilkBlurb),
     'wool' => (l.fabricWool, l.fabricWoolBlurb),
+    'tulle' => (l.fabricTulle, l.fabricTulleBlurb),
+    'organza' => (l.fabricOrganza, l.fabricOrganzaBlurb),
     _ => (id, ''),
   };
 

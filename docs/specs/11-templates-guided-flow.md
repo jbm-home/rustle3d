@@ -4,8 +4,8 @@ Provenance: maintainer's functional brief (2026-11-14); general garment-making k
 
 ## Status (2026-11-25)
 
-Implemented: T-shirt, shirt, trousers, hoodie, joggers, jeans, shorts,
-dress, straight skirt, A-line skirt and tote bag as
+Implemented: T-shirt, shirt, trousers, hoodie, joggers, leggings, jeans,
+shorts, dress, straight skirt, A-line skirt, circle skirt and tote bag as
 Rust recipes in `r3d_commands::templates` (`template.apply`,
 `template.list`; sizes in cm, filled in from the avatar); the start screen
 with rendered thumbnails and a sizes sheet per body; the Learn panel (task
@@ -35,7 +35,17 @@ jersey, pulled on: no waist shaping at the sides, no fly (the centre
 front sewn all the way), an elastic along each piece's waist (relaxed
 to 90 % of the body's waist, so it grips) and hem (relaxed to the ankle + 6 cm), 10 cm
 shorter than the waist's height (8 until 2026-12-14: once no waist
-folded through itself held them up, hems came to 1 cm of the floor). The jeans (M38, spec 32) are the
+folded through itself held them up, hems came to 1 cm of the floor).
+The leggings (2026-12-14) are a front and a back per leg in jersey, cut
+8 % smaller than the hips, the thighs and the ankles (a negative ease)
+and 8 % shorter: they stretch over the legs and hold by themselves,
+their top on the hips about 10 cm under the waist. No elastic: along
+their waist it gathered the edge into teeth. Their rise is 70 % of the
+body's: cut whole, it hung 8 to 10 cm under the crotch (2.5 cm now). The
+circle skirt (2026-12-14) is two half circles, a third of the stature
+long, under an interfaced waistband 4 cm high in two halves: the band
+holds the waist, whose bias would stretch past the hips. It has no
+opening yet. The jeans (M38, spec 32) are the
 trousers' block in denim with a level back waist: the fronts' side
 seams cut by a scooped pocket mouth (9 cm down the side, 11 cm along
 the waist) over a facing sewn under the front, a coin pocket on the

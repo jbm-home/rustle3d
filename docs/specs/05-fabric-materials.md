@@ -7,7 +7,8 @@ As a designer, I pick a fabric from a short list and see the garment behave
 differently. If needed, I can fine-tune it with understandable sliders.
 
 ## Behavior
-- Built-in presets: **Cotton, Denim, Jersey, Silk, Wool** with our own
+- Built-in presets: **Cotton, Denim, Jersey, Silk, Wool, Tulle,
+  Organza** with our own
   documented parameters (density, thickness, warp/weft stretch, shear,
   stretch limit, warp/weft bending, friction, damping).
 - A material is assigned per garment (spec 17: a project holds several,
@@ -17,6 +18,11 @@ differently. If needed, I can fine-tune it with understandable sliders.
   (positive, within physical ranges).
 - Visual properties: base color, and a print over it (built-in or the
   user's image, M21, spec 25).
+- Sheer fabrics (2026-12-14): tulle and organza are seen through in the
+  3D view, in photos and in the 3D exports (`FabricLook::openness`, the
+  share of light passing between the threads: 0.7 and 0.45;
+  `docs/rendering.md` §2). Two layers hide more than one, and cloth seen
+  at a slant more than face on.
 
 ## UX
 - The fabric picker shows swatch cards with a short description ("Soft knit,

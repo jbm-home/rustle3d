@@ -418,6 +418,60 @@ fn joggers_hang_from_their_elastic_waist() {
 }
 
 #[test]
+fn a_circle_skirt_hangs_from_its_waistband() {
+    let s = draft("circle_skirt");
+    let p = s.project();
+    assert_eq!(p.garments().values().next().unwrap().name, "Circle skirt");
+    // Two half circles and the two halves of the band; their sides, and
+    // each half circle to its band.
+    assert_eq!(p.panels().len(), 4);
+    assert_eq!(p.seams().len(), 6);
+    let (low, high) = drape(&s, 180);
+    eprintln!("circle skirt: {low:.3}..{high:.3}");
+    // The band stays across the waist (1.04 m); the hem 55 cm below it.
+    assert!(high > 1.03 && high < 1.08, "top at {high}");
+    assert!(low > 0.42 && low < 0.6, "hem at {low}");
+}
+
+#[test]
+fn leggings_stretch_over_the_legs() {
+    let s = draft("leggings");
+    let p = s.project();
+    assert_eq!(p.garments().values().next().unwrap().name, "Leggings");
+    assert_eq!(p.panels().len(), 4);
+    assert_eq!(p.seams().len(), 6);
+    // Smaller than the body: they hold by stretching.
+    assert!(p.elastics().count() == 0 && p.zippers().is_empty());
+    let (low, high) = drape(&s, 180);
+    eprintln!("leggings: {low:.3}..{high:.3}");
+    // From the top of the hips to the ankles.
+    assert!(high > 0.98, "leggings slid down: top at {high}");
+    assert!(low > 0.06 && low < 0.14, "hem at {low}");
+}
+
+#[test]
+fn leggings_hold_on_other_bodies() {
+    // A girl of 8, and a woman in a large size.
+    let girl = child(0.0, [8.0, 128.0, 66.0, 58.0, 69.0], "leggings");
+    let (low, high) = drape(&girl, 180);
+    eprintln!("girl: {low:.3}..{high:.3}");
+    assert!(high > 0.7 && low > 0.03 && low < 0.14, "{low}..{high}");
+    let mut large = Session::new(Project::new("Untitled"));
+    run(
+        &mut large,
+        json!({"type": "avatar.set", "body": {"masculinity": 0, "height_cm": 168,
+            "bust_cm": 118, "waist_cm": 102, "hips_cm": 124}}),
+    );
+    run(
+        &mut large,
+        json!({"type": "template.apply", "template": "leggings"}),
+    );
+    let (low, high) = drape(&large, 180);
+    eprintln!("large: {low:.3}..{high:.3}");
+    assert!(high > 0.9 && low > 0.03 && low < 0.14, "{low}..{high}");
+}
+
+#[test]
 fn jeans_have_five_pockets_a_yoke_and_a_waistband() {
     let s = draft("jeans");
     let p = s.project();

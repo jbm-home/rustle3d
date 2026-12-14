@@ -508,6 +508,8 @@ measurement-based calibration on the roadmap.
 | Jersey (knit) | 180 | 0.60 | 300 / 150 | 10 | – | 4 / 3 | 0.50 |
 | Silk (charmeuse) | 80 | 0.15 | 5000 / 4000 | 15 | 3 % | 1.5 / 1.2 | 0.25 |
 | Wool (suiting) | 260 | 0.60 | 10000 / 8000 | 60 | 3 % | 20 / 15 | 0.45 |
+| Tulle | 25 | 0.25 | 3000 / 2500 | 20 | – | 10 | 0.30 |
+| Organza | 40 | 0.15 | 5000 / 4000 | 25 | – | 25 | 0.30 |
 
 Shear k_s is an order of magnitude below tension, as measured on wovens
 (Kawabata shear rigidity ≈ 0.5–2 gf/cm/° ≈ 30–110 N/m for shirtings and

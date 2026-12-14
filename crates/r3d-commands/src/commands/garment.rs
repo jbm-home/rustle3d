@@ -38,12 +38,13 @@ pub struct GarmentSetFabric {
     /// Defaults to the project's garment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
-    /// `cotton`, `denim`, `jersey`, `silk` or `wool`.
+    /// `cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`
+    /// or `organza` (both seen through).
     pub fabric: Fabric,
 }
 
 impl Described for GarmentSetFabric {
-    const SUMMARY: &'static str = "Choose what the garment is made of: cotton, denim, jersey, silk or wool. Sets how it drapes and how it looks.";
+    const SUMMARY: &'static str = "Choose what the garment is made of: cotton, denim, jersey, silk, wool, or the sheer tulle and organza. Sets how it drapes and how it looks.";
 }
 
 impl CommandSpec for GarmentSetFabric {

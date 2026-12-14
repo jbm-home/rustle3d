@@ -98,6 +98,13 @@ class LEn extends L {
       'Jersey, pulled on: an elastic waist and elastic ankles.';
 
   @override
+  String get templateLeggings => 'Leggings';
+
+  @override
+  String get templateLeggingsBlurb =>
+      'Jersey, cut close: they stretch over the legs, down to the ankles.';
+
+  @override
   String get templateDress => 'Dress';
 
   @override
@@ -116,6 +123,13 @@ class LEn extends L {
   @override
   String get templateALineSkirtBlurb =>
       'Flares gently from the hips to the hem.';
+
+  @override
+  String get templateCircleSkirt => 'Circle skirt';
+
+  @override
+  String get templateCircleSkirtBlurb =>
+      'Two half circles on a waistband: it falls in folds.';
 
   @override
   String get templateToteBag => 'Tote bag';
@@ -311,6 +325,11 @@ class LEn extends L {
   String get fieldBody => 'Body';
 
   @override
+  String sizeMustBeNumber(String size, String unit) {
+    return '$size must be a number of $unit.';
+  }
+
+  @override
   String sizeMustBePositive(String size, String unit) {
     return '$size must be a positive number of $unit.';
   }
@@ -356,7 +375,8 @@ class LEn extends L {
   String get sizeEase => 'Ease';
 
   @override
-  String get sizeEaseHint => 'Room added to the body';
+  String get sizeEaseHint =>
+      'Room added to the body; below 0, cut smaller than the body to stretch over it';
 
   @override
   String get pieceFront => 'Front';
@@ -1418,6 +1438,18 @@ class LEn extends L {
 
   @override
   String get fabricWoolBlurb => 'Soft, with body';
+
+  @override
+  String get fabricTulle => 'Tulle';
+
+  @override
+  String get fabricTulleBlurb => 'A light net, seen through';
+
+  @override
+  String get fabricOrganza => 'Organza';
+
+  @override
+  String get fabricOrganzaBlurb => 'Sheer and crisp';
 
   @override
   String edgeLength(String length) {

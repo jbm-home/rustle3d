@@ -34,6 +34,7 @@ impl Part {
                 roughness: 0.6,
                 specular: 0.15,
                 cutout: false,
+                opacity: 1.0,
             },
             Kind::Eye => Material {
                 base: [1.0; 4],
@@ -42,6 +43,7 @@ impl Part {
                 roughness: 0.15,
                 specular: 1.0,
                 cutout: false,
+                opacity: 1.0,
             },
             // Hair shines along its strands; a soft gloss here.
             Kind::Hair => Material {
@@ -51,6 +53,7 @@ impl Part {
                 roughness: 0.45,
                 specular: 0.3,
                 cutout: true,
+                opacity: 1.0,
             },
         }
     }

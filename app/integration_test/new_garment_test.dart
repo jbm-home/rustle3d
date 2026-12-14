@@ -47,6 +47,25 @@ void main() {
       create.evaluate().isNotEmpty &&
       tester.widget<ButtonStyleButton>(create).onPressed != null;
 
+  testWidgets('leggings take a negative ease', (tester) async {
+    await tester.pumpWidget(Rustle3dApp(store: newStore()));
+    await until(tester, () => find.text('Leggings').evaluate().isNotEmpty);
+    await tester.ensureVisible(find.text('Leggings').first);
+    await tester.pump();
+    await tester.tap(find.text('Leggings').first);
+    await until(tester, () => ready(tester));
+    final ease = find.widgetWithText(TextField, 'Ease');
+    String text() => tester.widget<TextField>(ease).controller!.text;
+    expect(text(), startsWith('-'));
+    await tester.enterText(ease, '-6.5');
+    expect(text(), '-6.5');
+    await tester.ensureVisible(create);
+    await tester.pump();
+    await tester.tap(create);
+    // The window closes once the garment is drafted: the ease went through.
+    await until(tester, () => create.evaluate().isEmpty);
+  });
+
   testWidgets('the body is chosen by size and the sizes follow it', (
     tester,
   ) async {

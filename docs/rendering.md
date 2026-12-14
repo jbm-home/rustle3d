@@ -157,10 +157,27 @@ toward the viewer; orthonormal basis of Duff et al. 2017):
 | Jersey | 0.5 | 0.5 | 0.8 | 0.25 | 0.12 |
 | Silk | 1.6 | 0.3 | 0.3 | 0.9 | 0.25 |
 | Wool | 0.9 | 0.9 | 0.95 | 0.1 | 0.05 |
+| Tulle | 0.4 | 0.5 | 0.7 | 0.2 | 0.3 |
+| Organza | 1.2 | 0.3 | 0.35 | 0.7 | 0.3 |
 
 Sheen strength is on the 3D view's scale (1.6 = full); the photo and the
 glTF export use `sheen / 1.6` times the fibres' lighter tint as the sheen
 colour.
+
+**Sheer cloth** (tulle, organza). `FabricLook::openness` is the share of
+light passing straight between the threads, face on: 0.7 and 0.45, 0 for
+the others. At a slant the light crosses more threads: `openness^(1/|cos θ|)`
+(Beer–Lambert's law).
+- Photo: a ray crossing the cloth passes through with that probability
+  (stochastic transparency, Enderton et al. 2010), camera and shadow rays
+  alike, so sheer cloth casts a pale shadow. Camera rays draw from an
+  additive sequence per pixel and triangle instead of white noise: less
+  grain at few samples.
+- 3D view: opaque cloth and the body first, then the sheer triangles of
+  every garment sorted from far to near, blended, without writing depth.
+  Triangles that cross are sorted by their centres only.
+- Exports: an opacity of `1 − openness` (glTF and GLB `BLEND`, USD
+  `inputs:opacity`, OBJ `d`), the same at every angle.
 
 The avatar: a dress form in satin (albedo #CFCBC5, roughness 0.45,
 specular 0.5), or skin (spec 51) with a soft gloss (roughness 0.55,
