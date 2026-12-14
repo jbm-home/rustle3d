@@ -28,8 +28,8 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use r3d_commands::fit::FitMap;
 use r3d_commands::{
-    Action, Command, CommandError, Info, Progress, Query, Status, Step, Workspace, WorkspaceError,
-    step,
+    Action, Command, CommandError, Info, Progress, Query, Status, Step, Watch, Workspace,
+    WorkspaceError, step,
 };
 use r3d_core::{Localizable, Message};
 use r3d_render::Gpu;
@@ -97,6 +97,8 @@ pub type OnChange = Arc<dyn Fn() + Send + Sync>;
 pub struct Server {
     ws: Arc<Mutex<Workspace>>,
     on_change: Option<OnChange>,
+    /// Who follows the agents' drapes (the app's 3D view).
+    watch: Option<Watch>,
     /// The calls under way.
     activities: Activities,
     /// Held by an action working on a copy of the project: they take
@@ -345,11 +347,20 @@ impl Server {
         Self {
             ws,
             on_change,
+            watch: None,
             activities: Activities::default(),
             turn: Arc::default(),
             gpu: Arc::new(Mutex::new(None)),
             tools: Arc::new(tools),
             targets: Arc::new(targets),
+        }
+    }
+
+    /// The same server, `watch` following the agents' drapes.
+    pub fn watched(self, watch: Watch) -> Self {
+        Self {
+            watch: Some(watch),
+            ..self
         }
     }
 
@@ -652,7 +663,8 @@ impl ServerHandler for Server {
                 });
             },
             cancel,
-        );
+        )
+        .watched(self.watch.clone());
         let server = self.clone();
         let result = tokio::task::spawn_blocking(move || {
             let result = server.call_with(&request.name, request.arguments, &progress);

@@ -26,6 +26,8 @@ enum Control {
     /// Untangle the cloth again (and run).
     Untangle,
     Clear,
+    /// Drop the solver; the positions published stay.
+    Unload,
     Stop,
 }
 
@@ -143,6 +145,28 @@ impl SimThread {
         let _ = self.tx.send(Control::Clear);
     }
 
+    /// Publish a cloth computed elsewhere from now on
+    /// ([`Self::show_at`]), in place of the solver's.
+    pub fn show_other(&self, positions: Vec<Vec3>) {
+        let _ = self.tx.send(Control::Unload);
+        self.publish_now(|p| {
+            *p = Published {
+                positions,
+                loaded: true,
+                backend: "cpu",
+                ..Published::default()
+            }
+        });
+    }
+
+    /// Where the cloth computed elsewhere is now, at `time` (s).
+    pub fn show_at(&self, positions: Vec<Vec3>, time: f32) {
+        self.publish_now(|p| {
+            p.positions = positions;
+            p.time = time;
+        });
+    }
+
     /// The latest published state.
     pub fn latest(&self) -> Published {
         self.published
@@ -221,7 +245,7 @@ fn run(rx: &Receiver<Control>, out: &Mutex<Published>) {
         };
         // Moving a grab changes nothing visible until the next step; a
         // due frame of a failed solver does not step.
-        let mut changed = !matches!(message, Some(Control::GrabTo(_)));
+        let mut changed = !matches!(message, Some(Control::GrabTo(_) | Control::Unload));
         match message {
             Some(Control::Load(s)) => {
                 solver = Some(s);
@@ -260,7 +284,7 @@ fn run(rx: &Receiver<Control>, out: &Mutex<Published>) {
                     }
                 }
             }
-            Some(Control::Clear) => {
+            Some(Control::Clear | Control::Unload) => {
                 solver = None;
                 failed = None;
                 running = false;

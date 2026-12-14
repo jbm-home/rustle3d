@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: af7ba12088438326
+source-sha256: 2915a805996eddbd
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1462,9 +1462,12 @@ Rustle3D peut être piloté par un agent IA via MCP (Model Context Protocol) :
   une photo ou exporte, une carte au-dessus des vues le dit, avec son
   avancement et, quand l’action peut être interrompue, un bouton
   **Arrêter** ; vous pouvez continuer à travailler, et l’agent est averti
-  que son résultat porte sur le patron tel qu’il était. Ce tombé est celui
-  de l’agent : la vue 3D continue de montrer le vôtre. Vous pouvez aussi
-  déconnecter les agents depuis le guide : ils restent dehors jusqu’à ce que vous
+  que son résultat porte sur le patron tel qu’il était. La vue 3D montre le
+  tombé de l’agent au fil du calcul, mouvement de l’avatar compris, à la
+  place du vôtre, qui s’arrête ; à la fin il reste en place, en pause, et
+  **Simuler** repart de là. Modifier le patron, appuyer sur **Simuler** ou
+  tirer le tissu vous rend aussitôt la vue 3D, et l’agent termine de son
+  côté. Vous pouvez aussi déconnecter les agents depuis le guide : ils restent dehors jusqu’à ce que vous
   désactiviez puis réactiviez **Autoriser les agents IA**. L’agent peut
   être lancé avant l’application : tant qu’elle est fermée ou que les
   agents ne sont pas autorisés, il lui est répondu de vous demander

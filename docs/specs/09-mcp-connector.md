@@ -53,9 +53,17 @@ result has `project_changed: true`, and is of the project as it was at
 the start. Changes hold the project while they run, a template graded in
 every size included. `avatar_get` gives the body's waist, hips
 and crotch heights, to place hand-drafted skirts and trousers.
-`render_3d` and `render_photo` in attached mode still draw the cached or
-starting drape, not the app's live one, and the app does not show the
-agent's drape (next step: showing it as it is computed).
+`render_3d` and `render_photo` in attached mode draw the cached or
+starting drape, not the app's live one.
+
+The app's 3D view shows the agent's `simulate` frame by frame, with its
+motion, in place of the app's own drape, which is paused. Finished or
+stopped, the cloth stays where it is, paused, and the app's solver goes
+on from there when the user runs it. The user takes the view back by
+editing the pattern, running the drape or pulling the cloth; the agent's
+drape then ends unseen. A drape of a project edited since it started is
+not shown. The moving cloth of `export_usd` with a `motion` is not shown
+either.
 
 ## User story
 As an AI agent, I can inspect, create and modify garments, run the simulation
@@ -144,5 +152,7 @@ and look at the result, either headless or live in the user's open app.
   allowed again.
 - During an agent's `simulate`, the app's project can be read and edited;
   the card shows it, and Stop ends it and tells the agent who did.
+- An agent's `simulate` shows in the 3D view while it runs, and ends with
+  the cloth where the agent's result has it.
 - An agent's piece drawn out of view is brought into view, unless the
   user zoomed or panned.

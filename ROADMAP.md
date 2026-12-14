@@ -448,9 +448,8 @@ connector.
   - Done: the board follows the agent's pieces; a card says what the
     agent is doing, with its progress and Stop; the app stays usable
     during its drapes, photos and exports.
-  - Next: the agent's drape shown in the app's 3D view, as it is
-    computed and once done (today it is cached for the agent's renders
-    and the app keeps its own).
+  - Done: the agent's drape shown in the app's 3D view as it is
+    computed, then left there for the user to go on from.
 - **Missing**:
   - Fabrics: no tulle and no organza (a very light silk is the closest
     today).

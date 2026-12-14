@@ -23,6 +23,7 @@ use r3d_io::scene3d::{Motion3d, Scene3d};
 use r3d_sim::{CpuSolver, SimScene, Solver};
 use r3d_sim_gpu::{GpuContext, GpuSolver};
 
+use crate::agent_drape::{AgentDrape, News};
 use crate::cloth::{
     Adjust, CORNER_PICK_PX, ClothHit, ClothPiece, EDGE_PICK_MM, EDGE_PICK_PX, Held, Hit, LiveBody,
     PICK_PX, RESYNC_EVERY, SEAM_END, SNAP_PX, STROKE_STEP_MM, Sync, Tool, ray_triangle,
@@ -734,6 +735,11 @@ pub struct Engine {
     /// count the selection was last checked at.
     agent_changes: Arc<AtomicU64>,
     agent_changes_seen: AtomicU64,
+    /// The agents' drape, for the 3D view to show as it is computed.
+    agent_drape: AgentDrape,
+    /// Held while the 3D view takes the agents' drape up, or gives it over
+    /// to the app's solver.
+    following: Mutex<()>,
     /// Accepting agents, while allowed.
     agents: Mutex<Option<r3d_mcp::attach::Host>>,
     /// The cloth under the pointer since it went down, if any.
@@ -878,6 +884,8 @@ impl Engine {
             sync: Arc::new(Mutex::new(Sync::default())),
             agent_changes: Arc::new(AtomicU64::new(0)),
             agent_changes_seen: AtomicU64::new(0),
+            agent_drape: AgentDrape::default(),
+            following: Mutex::default(),
             agents: Mutex::new(None),
             held: Mutex::new(None),
             stroke: Mutex::new(None),
@@ -1036,6 +1044,7 @@ impl Engine {
     /// a copy of the document: fitting a new body takes seconds, and the
     /// UI's calls must not wait for it.
     fn rebuild(&self, carry: bool) -> Result<(), ApiError> {
+        self.agent_drape.leave();
         let project = self.workspace()?.session().project().clone();
         let key = FormKey::of(&project);
         let form = self.form_now(key.clone())?;
@@ -1133,6 +1142,76 @@ impl Engine {
         Ok(())
     }
 
+    /// Show the agents' drape as it is computed, in place of the app's
+    /// own, which is paused; once it is over, the app's solver is ready to
+    /// go on from there. A drape of a project edited since is not shown,
+    /// and an edit or the user running the drape ends it ([`Self::own_drape`]).
+    fn follow_agent_drape(&self) -> Result<(), ApiError> {
+        // Another view is at it.
+        let Ok(_following) = self.following.try_lock() else {
+            return Ok(());
+        };
+        while let Some(news) = self.agent_drape.news() {
+            match news {
+                News::Start {
+                    drape,
+                    fingerprint,
+                    animation,
+                } => self.show_agent_drape(drape, fingerprint, animation)?,
+                News::At { positions, time } => {
+                    let sim = self.sim()?;
+                    // Unless a rebuild has begun meanwhile.
+                    if let Some(thread) = sim.as_ref().filter(|_| self.agent_drape.shown()) {
+                        thread.show_at(positions, time);
+                    }
+                }
+                News::Over => self.rebuild(true)?,
+            }
+        }
+        Ok(())
+    }
+
+    fn show_agent_drape(
+        &self,
+        drape: Box<Drape>,
+        fingerprint: u64,
+        animation: Option<Animation>,
+    ) -> Result<(), ApiError> {
+        let key = {
+            let ws = self.workspace()?;
+            let project = ws.session().project();
+            if drape::fingerprint(project).map_err(err)? != fingerprint {
+                self.agent_drape.leave();
+                return Ok(());
+            }
+            // It is of the document with its last edits.
+            self.sync.lock().map_err(|_| poisoned())?.pending = false;
+            FormKey::of(project)
+        };
+        let sim = self.sim()?;
+        let thread = sim.as_ref().ok_or_else(poisoned)?;
+        if !self.agent_drape.shown() {
+            return Ok(()); // A rebuild has begun meanwhile.
+        }
+        let mut cloth = self.cloth.lock().map_err(|_| poisoned())?;
+        thread.show_other(drape.scene.particles.iter().map(|p| p.position).collect());
+        *self.draped_on.lock().map_err(|_| poisoned())? = key;
+        *self.animation.lock().map_err(|_| poisoned())? = animation;
+        *cloth = Some(*drape);
+        *self.marks.lock().map_err(|_| poisoned())? = None;
+        Ok(())
+    }
+
+    /// Before the app's solver is used: while the 3D view shows an agent's
+    /// drape, the app's own takes over from where it is.
+    fn own_drape(&self) -> Result<(), ApiError> {
+        let _following = self.following.lock().map_err(|_| poisoned())?;
+        if self.agent_drape.shown() {
+            self.rebuild(true)?;
+        }
+        Ok(())
+    }
+
     /// Note that the document changed: the drape follows on a next frame.
     fn edited(&self) -> Result<(), ApiError> {
         self.sync.lock().map_err(|_| poisoned())?.pending = true;
@@ -1153,6 +1232,9 @@ impl Engine {
         if running && !self.simulation_status()?.loaded {
             self.reset_simulation()?;
         }
+        if running {
+            self.own_drape()?;
+        }
         if let Some(thread) = self.sim()?.as_ref() {
             thread.set_running(running);
         }
@@ -1163,6 +1245,7 @@ impl Engine {
     /// seconds of drape (as when the drape starts), and run. Nothing
     /// happens while no garment is loaded.
     pub fn untangle_simulation(&self) -> Result<SimStatus, ApiError> {
+        self.own_drape()?;
         if let Some(thread) = self.sim()?.as_ref() {
             thread.untangle();
         }
@@ -1361,7 +1444,9 @@ impl Engine {
             }
             changes.fetch_add(1, Ordering::SeqCst);
         });
-        let server = r3d_mcp::Server::shared(self.ws.clone(), Some(notify));
+        let shown = self.agent_drape.clone();
+        let server = r3d_mcp::Server::shared(self.ws.clone(), Some(notify))
+            .watched(Arc::new(move |now| shown.draping(now)));
         let host = r3d_mcp::attach::Host::start(server, Path::new(&library_dir), &name)
             .map_err(|e| ApiError::new("agents", e.to_string()))?;
         *agents = Some(host);
@@ -2340,6 +2425,7 @@ impl Engine {
         let start = Instant::now();
         self.fall_back_if_failed()?;
         self.resync_if_due()?;
+        self.follow_agent_drape()?;
         let selected = self.selected()?.clone();
         let edges = self.selected_edges.lock().map_err(|_| poisoned())?.clone();
         let ws = self.workspace()?;
@@ -4249,6 +4335,9 @@ impl Engine {
         drop(slot);
         let tool = match held.tool {
             Tool::Pull { pulling } => {
+                if !pulling {
+                    self.own_drape()?;
+                }
                 if let Some(thread) = self.sim()?.as_ref() {
                     if !pulling {
                         thread.grab(held.particle);
@@ -4889,6 +4978,95 @@ mod tests {
         let status = after_rebuild();
         assert!(status.time_s < before, "{} vs {before}", status.time_s);
         assert!(status.loaded && status.running);
+    }
+
+    /// An agent's drape shows in the 3D view as it is computed, and is the
+    /// app's own afterwards.
+    #[test]
+    fn an_agents_drape_is_shown_and_taken_over() {
+        let tmp = tempfile::tempdir().unwrap();
+        let engine = Engine::open(tmp.path().join("P.r3d").to_string_lossy().into()).unwrap();
+        engine.cpu_only.store(true, Ordering::Relaxed);
+        for step in [
+            r#"{"type":"avatar.set","preset":"Women M","body":{"masculinity":0,"height_cm":168,"bust_cm":90,"waist_cm":73,"hips_cm":98}}"#,
+            r#"{"type":"template.apply","template":"a_line_skirt"}"#,
+        ] {
+            engine.run_long(step.into()).unwrap();
+        }
+        engine.reset_simulation().unwrap();
+        let time = || engine.simulation_status().unwrap().time_s;
+        // As `simulate` does on the agent's thread; `at` is called after
+        // each frame, in the place of the views.
+        let drape = |at: &dyn Fn(u32)| {
+            let project = engine.workspace().unwrap().session().project().clone();
+            let cancel = Arc::new(AtomicBool::new(false));
+            std::thread::scope(|s| {
+                let (frame_tx, frame_rx) = std::sync::mpsc::sync_channel(0);
+                let to = engine.agent_drape.clone();
+                let watch: r3d_commands::Watch = Arc::new(move |now| {
+                    to.draping(now);
+                    if let drape::Draping::Frame { .. } = now {
+                        let _ = frame_tx.send(());
+                        // Until the views have looked.
+                        let _ = frame_tx.send(());
+                    }
+                });
+                let job = s.spawn(move || {
+                    let progress = Progress::new(|_| {}, cancel).watched(Some(watch));
+                    drape::simulate(&project, 6, None, &progress).unwrap()
+                });
+                let mut frame = 0;
+                while frame_rx.recv().is_ok() {
+                    frame += 1;
+                    engine.follow_agent_drape().unwrap();
+                    at(frame);
+                    let _ = frame_rx.recv();
+                    if frame == 6 {
+                        break;
+                    }
+                }
+                job.join().unwrap().positions
+            })
+        };
+        let shown = || engine.sim().unwrap().as_ref().unwrap().latest().positions;
+
+        // Frame by frame, then the app's solver stands where it ended.
+        let end = drape(&|frame| assert!((time() - f64::from(frame) / 60.0).abs() < 1e-6));
+        assert!(engine.agent_drape.shown());
+        engine.follow_agent_drape().unwrap();
+        assert!(!engine.agent_drape.shown());
+        let far = |a: &[glam::Vec3], b: &[glam::Vec3]| {
+            assert_eq!(a.len(), b.len());
+            a.iter()
+                .zip(b)
+                .map(|(a, b)| a.distance(*b))
+                .fold(0.0, f32::max)
+        };
+        assert!(far(&shown(), &end) < 1e-4);
+        assert!(!engine.simulation_status().unwrap().running);
+
+        // An edit on the way: the app's drape goes on from there alone.
+        drape(&|frame| {
+            if frame == 3 {
+                engine
+                    .run(r#"{"type":"project.rename","name":"Q"}"#.into())
+                    .unwrap();
+                engine.rebuild(true).unwrap();
+            }
+            assert!(time() < 3.5 / 60.0);
+        });
+        engine.follow_agent_drape().unwrap();
+        assert!((time() - 3.0 / 60.0).abs() < 1e-6);
+
+        // The user runs the drape on the way: it is theirs.
+        drape(&|frame| {
+            if frame == 2 {
+                engine.run_simulation(true).unwrap();
+            }
+        });
+        engine.follow_agent_drape().unwrap();
+        assert!(engine.simulation_status().unwrap().running);
+        engine.run_simulation(false).unwrap();
     }
 
     #[test]

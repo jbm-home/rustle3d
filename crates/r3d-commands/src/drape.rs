@@ -3810,6 +3810,22 @@ fn barycentric(p: Vec2, a: Vec2, b: Vec2, c: Vec2) -> Option<Vec3> {
     Some(Vec3::new(1.0 - v - w, v, w))
 }
 
+/// A headless drape as it goes on, for a front-end to show.
+#[derive(Debug, Clone, Copy)]
+pub enum Draping<'a> {
+    /// It starts, made from the document with this [`fingerprint`].
+    Start {
+        drape: &'a Drape,
+        fingerprint: u64,
+        /// The avatar's motion, if it moves.
+        animation: Option<&'a Animation>,
+    },
+    /// The cloth, one position per particle, at `time` (s).
+    Frame { positions: &'a [Vec3], time: f32 },
+    /// Finished, or stopped before.
+    End,
+}
+
 /// What a headless drape produced.
 #[derive(Debug, Clone)]
 pub struct Simulated {
@@ -3844,21 +3860,19 @@ pub fn simulate(
         drape.scene.motion = f.body_motion(a);
     }
     let mut solver = CpuSolver::new(drape.scene.clone());
-    let start = Instant::now();
-    for frame in 1..=frames {
-        progress.check()?;
-        solver
-            .step(1.0 / 60.0)
-            .map_err(|e| CommandError::internal(e.to_string()))?;
-        if frame % PROGRESS_FRAMES == 0 || frame == frames {
-            progress.report(&Status {
-                task: "simulate.frames",
-                done: frame,
-                total: frames,
-                item: String::new(),
-            });
-        }
+    if let Some(watch) = progress.watch() {
+        watch(Draping::Start {
+            drape: &drape,
+            fingerprint: fingerprint(project)?,
+            animation: animation.as_ref(),
+        });
     }
+    let start = Instant::now();
+    let stepped = step_frames(&mut solver, frames, progress);
+    if let Some(watch) = progress.watch() {
+        watch(Draping::End);
+    }
+    stepped?;
     let ms_per_frame = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames.max(1));
     Ok(Simulated {
         positions: solver.positions().to_vec(),
@@ -3869,6 +3883,35 @@ pub fn simulate(
         ms_per_frame,
         animation,
     })
+}
+
+/// Step `frames` frames, telling `progress`, until it asks to stop.
+fn step_frames(
+    solver: &mut CpuSolver,
+    frames: u32,
+    progress: &Progress,
+) -> Result<(), CommandError> {
+    for frame in 1..=frames {
+        progress.check()?;
+        solver
+            .step(1.0 / 60.0)
+            .map_err(|e| CommandError::internal(e.to_string()))?;
+        if let Some(watch) = progress.watch() {
+            watch(Draping::Frame {
+                positions: solver.positions(),
+                time: frame as f32 / 60.0,
+            });
+        }
+        if frame % PROGRESS_FRAMES == 0 || frame == frames {
+            progress.report(&Status {
+                task: "simulate.frames",
+                done: frame,
+                total: frames,
+                item: String::new(),
+            });
+        }
+    }
+    Ok(())
 }
 
 /// How often a headless drape reports its progress (frames).

@@ -13,6 +13,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
 
+use crate::drape::Draping;
 use crate::error::CommandError;
 
 /// Where a long step is.
@@ -34,12 +35,16 @@ pub struct Status {
 
 type Report = Arc<dyn Fn(&Status) + Send + Sync>;
 
+/// Follows a headless drape (`simulate`) as it goes on.
+pub type Watch = Arc<dyn Fn(Draping<'_>) + Send + Sync>;
+
 /// Handed to long steps: where to report, and whether to stop. The
 /// default reports nowhere and never stops.
 #[derive(Clone, Default)]
 pub struct Progress {
     report: Option<Report>,
     cancel: Option<Arc<AtomicBool>>,
+    watch: Option<Watch>,
 }
 
 impl fmt::Debug for Progress {
@@ -57,7 +62,18 @@ impl Progress {
         Self {
             report: Some(Arc::new(report)),
             cancel: Some(cancel),
+            watch: None,
         }
+    }
+
+    /// The same, a headless drape shown to `watch` as it goes on.
+    pub fn watched(self, watch: Option<Watch>) -> Self {
+        Self { watch, ..self }
+    }
+
+    /// Who follows the headless drape, if anyone does.
+    pub(crate) fn watch(&self) -> Option<&Watch> {
+        self.watch.as_ref()
     }
 
     pub fn report(&self, status: &Status) {

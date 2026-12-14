@@ -56,7 +56,7 @@ pub mod versions;
 pub mod workspace;
 
 pub use error::{CommandError, Invalid};
-pub use progress::{Progress, Status};
+pub use progress::{Progress, Status, Watch};
 pub use registry::{Action, Command, Query};
 pub use script::{Script, ScriptError};
 pub use session::Session;

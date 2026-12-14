@@ -125,6 +125,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.text('The agent is simulating the garment'), findsOneWidget);
+    // The 3D view shows that drape, the app's own being paused.
+    expect(engine.simulationStatus().timeS, greaterThan(0));
+    expect(engine.simulationStatus().running, isFalse);
     // The project answers meanwhile.
     expect(jsonDecode(engine.run(stepJson: '{"type":"panel.list"}')), isList);
     // (The agents' dialog is over the card.)
