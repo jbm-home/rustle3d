@@ -424,7 +424,7 @@ const TROUSER_HEM_CM: f64 = 4.0;
 /// floor.
 const WAIST_ELASTIC: f64 = 0.9;
 /// Joggers end higher, their elastic cuffs at the ankles (cm).
-const JOGGER_HEM_CM: f64 = 8.0;
+const JOGGER_HEM_CM: f64 = 10.0;
 /// Shorts end this far below the crotch by default (cm): above the knee;
 /// on a leg shorter than [`SHORT_LEG_CM`] (a child's), in proportion.
 const SHORTS_INSEAM_CM: f64 = 22.0;
@@ -1910,7 +1910,7 @@ fn t_shirt(
         }
     }
     if top == Top::Hoodie {
-        hood(d, body, &front, &back)?;
+        hood(d, body, &front, &back, top_cm)?;
     }
     Ok((front, back))
 }
@@ -1928,13 +1928,17 @@ fn whole(edge: EdgeId) -> SeamSideSpec {
 /// stature; a child's follow its head, larger for its stature.
 const HOOD_HEIGHT: f64 = 0.21;
 const HOOD_DEPTH: f64 = 0.14;
-/// A hood starts this far over the head's top (cm).
-const HOOD_OVER_HEAD_CM: f64 = 2.0;
 
 /// A hood in two halves sewn down the middle, over the head, and to the
-/// neckline of `front` and `back` (their edge 4), the halves meeting at
-/// the centre front.
-fn hood(d: &mut Draft, body: &Body, front: &Piece, back: &Piece) -> Result<(), CommandError> {
+/// neckline of `front` and `back` (their edge 4, its ends `neckline_cm`
+/// high), the halves meeting at the centre front.
+fn hood(
+    d: &mut Draft,
+    body: &Body,
+    front: &Piece,
+    back: &Piece,
+    neckline_cm: f64,
+) -> Result<(), CommandError> {
     let len = |d: &Draft, e: EdgeId| d.tx.project().edge_length(e).unwrap_or_default();
     // Each half takes half of each neckline.
     let (f, b) = (len(d, front.edge(4)?) / 2.0, len(d, back.edge(4)?) / 2.0);
@@ -1982,16 +1986,18 @@ fn hood(d: &mut Draft, body: &Body, front: &Piece, back: &Piece) -> Result<(), C
         whole(right.edge(1)?),
         stretch(back.edge(4)?, None, Some(b), true),
     )?;
-    // Its top just over the head, the middle seam at the back (as a
-    // skirt's backs): it settles over the head and falls down the back.
-    // Started its height above the neck, 11 cm above the head, it
-    // crumpled at the nape.
+    // Its neck edge at the neckline, the middle seam at the back (as a
+    // skirt's backs): it stands around the head, then falls down the back.
+    // Started lower, its top just over the head, it was wrapped around
+    // the shoulders, stretched up to three times its length, and sprang
+    // back into a heap through itself and the back (docs/physics.md §5,
+    // "A start without crossings").
     let bbox = |piece: &Piece| d.tx.project().panel_bounding_box(piece.id);
     let (Some(left_box), Some(right_box)) = (bbox(&left), bbox(&right)) else {
         return Err(CommandError::internal("a hood piece has no outline"));
     };
     let (left_back, right_back) = (left_box.max.x, right_box.min.x);
-    let hood_top = body.height_cm + HOOD_OVER_HEAD_CM;
+    let hood_top = neckline_cm + height / 10.0;
     d.place_at(&left, Around::Body, 180.0, hood_top, 30.0, Some(left_back))?;
     d.place_at(
         &right,

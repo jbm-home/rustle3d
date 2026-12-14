@@ -29,12 +29,13 @@ The hoodie (test report 2026-11-24) is the T-shirt's block in jersey,
 an elastic at each wrist (relaxed to the wrist + 4 cm) and along the
 hem (relaxed to the hips), and a hood in two halves (21 % of the
 stature high, 14 % deep), sewn down the middle and to both necklines,
-the halves meeting at the centre front; the hood starts just over the
-head and falls down the back. The joggers are the trousers' block in
+the halves meeting at the centre front; the hood starts standing around
+the head, its neck edge at the neckline, and falls down the back. The joggers are the trousers' block in
 jersey, pulled on: no waist shaping at the sides, no fly (the centre
 front sewn all the way), an elastic along each piece's waist (relaxed
-to 90 % of the body's waist, so it grips) and hem (relaxed to the ankle + 6 cm), 8 cm
-shorter than the waist's height. The jeans (M38, spec 32) are the
+to 90 % of the body's waist, so it grips) and hem (relaxed to the ankle + 6 cm), 10 cm
+shorter than the waist's height (8 until 2026-12-14: once no waist
+folded through itself held them up, hems came to 1 cm of the floor). The jeans (M38, spec 32) are the
 trousers' block in denim with a level back waist: the fronts' side
 seams cut by a scooped pocket mouth (9 cm down the side, 11 cm along
 the waist) over a facing sewn under the front, a coin pocket on the
