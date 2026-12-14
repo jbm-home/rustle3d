@@ -95,7 +95,7 @@ element's rest area or length as each method prescribes.
 | Avatar contact | Unilateral SDF constraint `φ(x) ≥ h` | [6], [7] | Thickness `h` from the fabric. |
 | Self-contact | Particle–particle unilateral distance `≥ h`, excluding rest neighbors | [7], [8] | Basic self-collision for the MVP; see §5. |
 | Friction | Position-based Coulomb friction (static/kinetic) on contacts | [7] | Separate cloth–body and cloth–cloth coefficients. |
-| Damping | XPBD constraint damping plus light global velocity damping | [2] | Air drag later. |
+| Damping | Light global velocity damping, stronger as the cloth comes to rest | [2] | See "Coming to rest" in §4. Air drag later. |
 | Stuffing (objects) | Pressure force along each closed triangle's area-weighted normal | [1], [27] | Weightless scenes only; see "Objects" in §5. |
 
 ### Welded seams (M58)
@@ -607,6 +607,22 @@ A garment's fabric can take what the user measured on a sample
   no better (back views, three backends, five other garments), and every
   start pose changes, which flips the bit-sensitive drape tests. Worth
   reopening if garments start tangled at the first frame.
+- **Coming to rest** (2026-12-14): under 5 cm/s (`SETTLING_SPEED`) a
+  particle's velocity is damped more, up to 10/s at rest
+  (`SETTLING_DAMPING`) on top of the fabric's 1/s, as the friction
+  between its yarns stops real cloth (`solver::damped`). Before, a T-shirt
+  hung without end at 0.002 to 0.008 m/s on average, on the CPU and on an
+  RTX 2080 alike, depending on micrometres at its start: mapped over the
+  cloth, a swing of a tenth of a millimetre, mostly at 1–2 Hz, with no
+  net motion. Rounding a position near 1 m (10⁻⁷ m) every substep feeds
+  about that much to so little damping; on an Intel Iris Xe it was 0.007
+  to 0.011 m/s. It is now 0.0006 to 0.0009 (DX12, Vulkan and the CPU).
+  Not checked on the Intel GPU: with 3 µm of noise added to each substep,
+  which gives the CPU the Intel's figures (0.007 to 0.009), it falls to
+  0.005. Dropped: freezing the particles slower than 3 mm/s (particle
+  sleeping, [7] §4.5), which stops all motion but holds cloth pulled by
+  less than half its weight where it is, since the velocity restarts from
+  zero each substep.
 - Simulated time is decoupled from wall time. If a frame is late, we drop
   simulated time rather than take larger steps.
 
@@ -970,6 +986,19 @@ the 10 mm seam and settling thresholds, both ways), crossings at the end
 GarmentCode two-piece sleeve's cap left open too (the same rule on each
 piece; 41 clean, seams 11.2 mm on average).
 
+The hoodie's crossings (about 50 at rest since M50, open after M65) were
+not its knit's: drawn on the drape, all lay in the hood (2026-12-14).
+Started with its top just over the head, the hood had its neck edge 10 cm
+below the neckline, wrapped around the shoulders, its edges stretched up
+to three times their length; in the first frame it sprang back into a
+flat heap at the nape, its halves through each other and through the
+back. It now starts with its neck edge at the neckline, standing around
+the head. Crossings after 1.5 s, mean of 16 starts moved by 10 µm: 65 to
+3 on the CPU, 83 to 3 on the GPU; with joggers under it (6 starts) 93 to
+39 and 83 to 51, some of them the joggers'. The other knit templates have
+0 to 3, the joggers alone 22 on the CPU (a waist folded over at the back,
+on some starts) and 2 on the GPU.
+
 Around the legs (spec 48, "Step 1, trousers"): a leg's elastics (a
 waist, an ankle) start gathered, the cloth at their ratio of its width
 on them and its own width 4 cm away (`ELASTIC_BAND_MM`); a piece placed
@@ -1070,6 +1099,15 @@ particles that did, substep by substep:
   back at once, it left at 36 m/s and tore the seams; moved back without
   the speed of the move (pre-stabilisation [7]), it dragged its
   neighbours through and six times more cloth ended on the wrong side.
+  The speed counts from where the particle was at the substep's start
+  (`layers::recovery`, 2026-12-14), as for a closure: a push of at most
+  0.28 mm on top of what the membranes had just done lost to them where
+  the shirt was gathered into a bulge (they pushed it out by 0.5 to 0.75
+  mm a substep), and a point stayed 6 to 11 mm outside the trousers for
+  good (on the GPU 3 drapes of 32, up to 4 points; the CPU could not
+  bring them back either). The particle coming back moves alone: shared
+  with the triangle's corners, its push was diluted by the GPU's
+  averages (1 point left in 2 drapes of 32).
   It is not pulled back over a fold of that garment turned over (some of
   its triangles near it have the particle on their right side), nor
   through a triangle at a free edge of the cloth (a waistline, a hem):
@@ -1107,9 +1145,7 @@ particles that did, substep by substep:
 A shirt under trousers drapes tucked into them and a T-shirt over them
 hides them, on both solvers (`tests/garments.rs`: no shirt seen through
 the trousers from the front or the back, from the hips to under the
-waistband; the same on the GPU, but for one point of the shirt's back
-since the women's body got its cup, 2026-12-08: it slips through the
-trousers' centre back seam as it closes, see ROADMAP). Garments still start `LAYER_GAP_M`
+waistband; the same on the GPU, on 32 starts moved by 10 µm). Garments still start `LAYER_GAP_M`
 (25 mm) apart: at 10 mm, more than twice as much of a tucked shirt
 started outside the trousers. Not done: edge–edge contacts (two edges
 crossing where no vertex is over the other cloth); contacts within a
@@ -1194,6 +1230,19 @@ Baraff, Witkin and Kass, "Untangling Cloth" (SIGGRAPH 2003):
   moved a ring in. The gap is not the cloth's thickness: a quilting's
   loft counts in it, and pushed 4–8 cm a puffer's cloth went through
   the next channel.
+  The speed counts from the substep's start too (2026-12-14): capped
+  from where the membranes had left the particle, the push lost to them
+  in gathered cloth, and knots stayed. Crossings after 2.5 s, mean of 8
+  starts, with the same change between garments: on the CPU joggers 21 to
+  0, a shirt under trousers 10 to 0, a T-shirt over jeans 88 to 65; on
+  the GPU a hoodie over joggers 50 to 28 (39 with the damping of §4,
+  within the spread between starts), a shirt under trousers 38 to
+  24, a T-shirt over jeans 150 to 112. The GPU now untangles before the
+  contacts between garments, as the CPU: after them, it pushed the shirt
+  through the trousers. Corpus (100 patterns, one run each, with the
+  damping of §4): crossings 7424 to 3471, median 14 to 0; 42 patterns
+  clean (39), 34 not settled (47), 17 sliding (17), 26 with an open seam
+  (23; 21 without the damping, so within the spread between runs).
 - **Repulsion off across a crossing**: an edge's two ends and the
   corners of the triangle it crosses do not repel each other while it
   is undone (Baraff et al.): the spheres would hold them crossed.

@@ -70,8 +70,21 @@ pub const RECOVER: f32 = 0.02;
 /// left at 36 m/s and tore the seams; moved back at once without the
 /// speed of the move (pre-stabilisation, as for the body), it dragged
 /// its neighbours through instead, and six times more cloth ended on the
-/// wrong side.
+/// wrong side. The speed is that of its progress since the substep's
+/// start, as for a closure ([`crate::solver::closure_target`]): a push of
+/// at most this speed × the substep, on top of what the cloth's
+/// constraints had just done, lost to them where the cloth was gathered,
+/// and a shirt's point bulging out through the trousers stayed there.
 pub const RECOVERY_SPEED: f32 = 0.5;
+
+/// How far to push cloth coming back through other cloth in a substep of
+/// `h`: to `gap` past it, at most [`RECOVERY_SPEED`] × `h` farther than
+/// where it was at the substep's start (`before`), from where it is now
+/// (`at`); all signed distances on the side it goes to. Nothing to push
+/// when not positive.
+pub fn recovery(gap: f32, before: f32, at: f32, h: f32) -> f32 {
+    gap.min(before + RECOVERY_SPEED * h) - at
+}
 
 /// Near the body, a triangle whose normal points into it more than this
 /// (cosine with the body's outward normal) is turned over (the inner
@@ -513,6 +526,7 @@ impl LayerContact {
                 continue;
             };
             let side = self.side(p, touch.triangle as usize);
+            let mut back = false;
             let gap = self.gap(thickness, p, t);
             let mut depth = gap - side * d;
             if depth <= 0.0 {
@@ -522,12 +536,17 @@ impl LayerContact {
                 // On which side of the triangle's plane it was: a fast
                 // particle may then have lain over a neighbour of it.
                 let [a, b, c] = t.map(|v| prev[v as usize]);
-                let normal = (b - a).cross(c - a);
-                if side * (prev[p] - a).dot(normal) < 0.0 {
+                let normal = (b - a).cross(c - a).normalize_or_zero();
+                let before = side * (prev[p] - a).dot(normal);
+                if before < 0.0 {
                     if free & BORDER != 0 {
                         continue;
                     }
-                    depth = depth.min(RECOVERY_SPEED * h);
+                    depth = recovery(gap, before, side * d, h);
+                    if depth <= 0.0 {
+                        continue;
+                    }
+                    back = true;
                 }
             }
             let corners = t.map(|v| v as usize);
@@ -540,8 +559,9 @@ impl LayerContact {
                     self.welded_w(x, cloth.w, i)
                 }
             };
-            let wp = held(p, side < 0.0);
-            let wc = corners.map(|v| held(v, side > 0.0));
+            // Cloth coming back moves alone.
+            let wp = held(p, side < 0.0 && !back);
+            let wc = corners.map(|v| if back { 0.0 } else { held(v, side > 0.0) });
             let denom = wp + wc.iter().zip(bary).map(|(wv, b)| b * b * wv).sum::<f32>();
             if denom <= 1e-12 {
                 continue;

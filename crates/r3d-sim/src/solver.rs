@@ -87,6 +87,22 @@ pub fn hinge_compliance(hinge: &crate::model::Hinge, stiffening: f32) -> f32 {
     1.0 / (k + (k_sewing - k) * stiffening)
 }
 
+/// Velocity damping added to the fabric's as a particle comes to rest (per
+/// second), in full at rest and none from [`SETTLING_SPEED`] on: the
+/// friction between its yarns that stops real cloth. With the fabric's
+/// alone (1/s), the rounding of positions and the contacts' chatter kept
+/// a hanging T-shirt swinging by a tenth of a millimetre without end,
+/// more on GPUs that round more (docs/physics.md §4).
+pub const SETTLING_DAMPING: f32 = 10.0;
+/// The speed under which [`SETTLING_DAMPING`] acts (m/s).
+pub const SETTLING_SPEED: f32 = 0.05;
+
+/// Velocity `v` after a substep of `h`, with the fabric's `damping`.
+pub fn damped(v: Vec3, damping: f32, h: f32) -> Vec3 {
+    let settling = SETTLING_DAMPING * (1.0 - v.length() / SETTLING_SPEED).max(0.0);
+    v * (1.0 - (damping + settling) * h).max(0.0)
+}
+
 /// How far the sewing phase has gone at `time` (0 → 1).
 pub fn sewing_ramp(time: f32) -> f32 {
     (time / SEWING_TIME).clamp(0.0, 1.0)
@@ -404,6 +420,20 @@ mod tests {
         assert!((at(SEWING_TIME + RELAXING_TIME) - 1.0).abs() < 1e-6);
         // Nothing is sewn without seams.
         assert_eq!(stiffening(0.0, false), 0.0);
+    }
+
+    #[test]
+    fn slow_cloth_is_damped_to_rest_and_fast_cloth_is_not() {
+        let (damping, h) = (1.0, 1.0 / 1800.0);
+        // Fast: the fabric's own damping only.
+        let fast = Vec3::X * 2.0 * SETTLING_SPEED;
+        assert_eq!(damped(fast, damping, h), fast * (1.0 - damping * h));
+        // At rest, a tenth of a second divides what is left by e.
+        let mut v = Vec3::X * 1e-3;
+        for _ in 0..180 {
+            v = damped(v, damping, h);
+        }
+        assert!(v.x < 1e-3 * 0.4 && v.x > 0.0, "{v}");
     }
 
     #[test]

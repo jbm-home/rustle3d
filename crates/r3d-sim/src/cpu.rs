@@ -33,8 +33,8 @@ use crate::motion::{Posed, touch};
 use crate::scene::{SimScene, Stack};
 use crate::solver::{
     BAND_COMPLIANCE, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, SUBSTEPS, Solver,
-    StepError, StepStats, closure_target, dihedral, elastic_target, grabbed, hinge_compliance,
-    inflation, sewing, stiffening, stuffing,
+    StepError, StepStats, closure_target, damped, dihedral, elastic_target, grabbed,
+    hinge_compliance, inflation, sewing, stiffening, stuffing,
 };
 use crate::untangle::{self, Tangles, Untangling};
 use crate::weld::Welds;
@@ -227,6 +227,7 @@ impl CpuSolver {
             self.untangling.triangles(),
             &self.model.self_contact,
             &mut self.x,
+            &self.prev,
             w,
             h,
         );
@@ -256,8 +257,7 @@ impl CpuSolver {
         self.collide(posed.as_ref(), h);
         self.welds.fold(&mut self.x);
         for i in 0..self.x.len() {
-            self.v[i] = (self.x[i] - self.prev[i]) / h;
-            self.v[i] *= (1.0 - self.model.damping[i] * h).max(0.0);
+            self.v[i] = damped((self.x[i] - self.prev[i]) / h, self.model.damping[i], h);
         }
     }
 

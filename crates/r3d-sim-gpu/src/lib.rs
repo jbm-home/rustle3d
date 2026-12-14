@@ -39,8 +39,9 @@ use r3d_sim::model::Model;
 use r3d_sim::motion::{BodyMotion, ITERATIONS, ON_SKIN};
 use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
-    BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SEWING_TIME,
-    SKIN, SUBSTEPS, StepError, StepStats, gathering, grabbed, inflation, sewing, stiffening,
+    BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR,
+    SETTLING_DAMPING, SETTLING_SPEED, SEWING_TIME, SKIN, SUBSTEPS, StepError, StepStats, gathering,
+    grabbed, inflation, sewing, stiffening,
 };
 use r3d_sim::untangle::{Tangles, UNTANGLE_GAP, Untangling};
 use r3d_sim::weld::{Welds, all_welded};
@@ -340,7 +341,7 @@ mod kernel {
         ("elastic", &[X, ELASTICS, PRESS, WELDS]),
         ("share", &[X, PREV, PRESS, PARTNER]),
         ("inflate", &[X, VEL, PDATA, INCIDENT, TRIANGLES]),
-        ("untangle", &[X, PDATA, DELTA, SEWN, FIXES]),
+        ("untangle", &[X, PREV, PDATA, DELTA, SEWN, FIXES]),
         ("stack", &[X, PREV, PDATA, STACKS, WELDS]),
         ("weld_fold", &[X, PDATA, WELDS]),
         ("weld_spread", &[X, WELDS]),
@@ -410,6 +411,8 @@ impl GpuContext {
              const MAX_TOUCHES: u32 = {MAX_TOUCHES}u;\nconst LAYER_SKIN: f32 = {LAYER_SKIN:?};\n\
              const OVERHANG: f32 = {OVERHANG:?};\nconst RECOVER: f32 = {RECOVER:?};\n\
              const RECOVERY_SPEED: f32 = {RECOVERY_SPEED:?};\n\
+             const SETTLING_DAMPING: f32 = {SETTLING_DAMPING:?};\n\
+             const SETTLING_SPEED: f32 = {SETTLING_SPEED:?};\n\
              const OPEN_SEAM: f32 = {OPEN_SEAM:?};\nconst BORDER: u32 = {BORDER}u;\n\
              const MARGIN: f32 = {MARGIN:?};\nconst FIXED: f32 = {FIXED:?};\n\
              const LAYER_RELAXATION: f32 = {LAYER_RELAXATION:?};\n\
@@ -1409,6 +1412,9 @@ impl GpuSolver {
             substep_passes.push(all(SELF_GATHER));
             substep_passes.push(all(SELF_APPLY));
         }
+        // Before the contacts between garments, as on the CPU: they have
+        // the last word over cloth pushed back through its own garment.
+        let untangle_at = substep_passes.len();
         if layered {
             frame_passes.push(turned);
             frame_passes.push(all(LAYER_FIND));
@@ -1419,7 +1425,6 @@ impl GpuSolver {
         if self_collision || layered {
             frame_passes.push(one(LAYER_RESET));
         }
-        let untangle_at = substep_passes.len();
         let pull_at = substep_passes.len();
         substep_passes.push(all(SHARE));
         substep_passes.push(all(COLLIDE));

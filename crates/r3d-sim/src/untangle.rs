@@ -22,7 +22,7 @@
 use glam::Vec3;
 use rayon::prelude::*;
 
-use crate::layers::RECOVERY_SPEED;
+use crate::layers::recovery;
 use crate::model::Model;
 use crate::selfcollide::SelfContact;
 use crate::solver::SEWING_TIME;
@@ -401,10 +401,11 @@ impl Untangler {
 }
 
 /// Push each fixed particle back to its side of its triangles,
-/// [`UNTANGLE_GAP`] past them, by the mean of its pushes, each at most
-/// [`RECOVERY_SPEED`] × `h` per substep (moved back at once, a patch
-/// dragged its neighbours through after it, as between garments,
-/// [`crate::layers`]); its welded seam partners move with it. `fixes` are
+/// [`UNTANGLE_GAP`] past them, by the mean of its pushes, each at a
+/// bounded speed from where it was at the substep's start `prev`
+/// ([`recovery`]; moved back at once, a patch dragged its neighbours
+/// through after it, as between garments, [`crate::layers`]); its welded
+/// seam partners move with it. `fixes` are
 /// sorted by particle. Only the particle moves, as on the GPU, where a
 /// push gathered per particle never writes another one.
 pub fn solve(
@@ -412,9 +413,17 @@ pub fn solve(
     triangles: &[[u32; 3]],
     contact: &SelfContact,
     x: &mut [Vec3],
+    prev: &[Vec3],
     w: &[f32],
     h: f32,
 ) {
+    // The particle's distance past the triangle, on its side, and the
+    // triangle's normal.
+    let past = |x: &[Vec3], p: usize, t: &[u32; 3], side: f32| {
+        let [a, b, c] = t.map(|v| x[v as usize]);
+        let n = (b - a).cross(c - a).normalize_or_zero();
+        (side * (x[p] - a).dot(n), n)
+    };
     for row in fixes.chunk_by(|a, b| a.particle == b.particle) {
         let Some(p) = row.first().map(|f| f.particle as usize) else {
             continue;
@@ -427,12 +436,12 @@ pub fn solve(
             let Some(t) = triangles.get(fix.triangle as usize) else {
                 continue;
             };
-            let [a, b, c] = t.map(|v| x[v as usize]);
-            let n = (b - a).cross(c - a).normalize_or_zero();
+            let (at, n) = past(x, p, t, fix.side);
             if n == Vec3::ZERO {
                 continue;
             }
-            let depth = (UNTANGLE_GAP - fix.side * (x[p] - a).dot(n)).min(RECOVERY_SPEED * h);
+            let (before, _) = past(prev, p, t, fix.side);
+            let depth = recovery(UNTANGLE_GAP, before, at, h);
             if depth > 0.0 {
                 sum += n * (fix.side * depth);
             }

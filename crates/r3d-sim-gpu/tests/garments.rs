@@ -300,11 +300,7 @@ fn dress_walks(gpu: &'static r3d_sim_gpu::GpuContext, s: &Session) {
 
 /// A shirt worn under trousers drapes tucked into them on the GPU as on
 /// the CPU (`r3d-commands`' `a_shirt_under_trousers_is_tucked_in`): no
-/// shirt shows through the trousers from the hips to under the waistband,
-/// but one point: since the cup (2026-12-08) one point of the shirt's
-/// back slips through the trousers' centre back on the second frame,
-/// while that seam closes, and stays 6 mm out (the CPU keeps it in; see
-/// ROADMAP, open points).
+/// shirt shows through the trousers from the hips to under the waistband.
 #[test]
 fn a_shirt_under_trousers_is_tucked_in_on_the_gpu() {
     let Some(gpu) = gpu::context() else {
@@ -336,7 +332,7 @@ fn a_shirt_under_trousers_is_tucked_in_on_the_gpu() {
         .fold(0.0f32, f32::max);
     let seen = common::seen_through(&scene, x, 0, 1, 0.85, top - 0.03);
     assert!(
-        seen.len() <= 1,
+        seen.is_empty(),
         "shirt showing through the trousers below {top}: {:?}",
         seen.iter().map(|i| (i, x[*i])).collect::<Vec<_>>()
     );

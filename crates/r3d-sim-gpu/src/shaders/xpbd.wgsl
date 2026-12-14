@@ -9,7 +9,8 @@
 // Prepended by the Rust side: SKIN, NEAR, BAND, BRICK, MAX_NEIGHBOURS,
 // ITERATIONS, ON_SKIN, CLOSURE_COMPLIANCE, CLOSING_SPEED, BAND_COMPLIANCE,
 // MAX_TOUCHES,
-// LAYER_SKIN, OVERHANG, RECOVER, RECOVERY_SPEED, OPEN_SEAM, BORDER,
+// LAYER_SKIN, OVERHANG, RECOVER, RECOVERY_SPEED, SETTLING_DAMPING,
+// SETTLING_SPEED, OPEN_SEAM, BORDER,
 // MARGIN, FIXED, LAYER_RELAXATION, TURNED.
 
 struct Step {
@@ -247,7 +248,9 @@ fn velocity(@builtin(global_invocation_id) id: vec3u) {
     }
     let h = step.gravity_h.w;
     let v = (x[i].xyz - prev[i].xyz) / h;
-    vel[i] = vec4f(v * max(1.0 - pdata[i].w * h, 0.0), 0.0);
+    // r3d-sim's `solver::damped`.
+    let settling = SETTLING_DAMPING * max(1.0 - length(v) / SETTLING_SPEED, 0.0);
+    vel[i] = vec4f(v * max(1.0 - (pdata[i].w + settling) * h, 0.0), 0.0);
 }
 
 // ---------------------------------------------------------------------------
@@ -1261,7 +1264,10 @@ fn untangle(@builtin(global_invocation_id) id: vec3u) {
                 continue;
             }
             let nrm = normal / area;
-            let depth = min(UNTANGLE_GAP - side * dot(p - a, nrm), RECOVERY_SPEED * step.gravity_h.w);
+            let pa = prev[fixes[k]].xyz;
+            let was = cross(prev[fixes[k + 1u]].xyz - pa, prev[fixes[k + 2u]].xyz - pa);
+            let before = side * dot(prev[i].xyz - pa, was) / max(length(was), 1e-12);
+            let depth = recovery(UNTANGLE_GAP, before, side * dot(p - a, nrm));
             if depth > 0.0 {
                 sum += nrm * (side * depth);
             }
@@ -1286,6 +1292,13 @@ fn untangle(@builtin(global_invocation_id) id: vec3u) {
 // +1 if particle i (of garment g) belongs on the side triangle t faces.
 fn layer_side(g: u32, t: LayerTri) -> f32 {
     return select(-1.0, 1.0, g > (t.v.w & 0xffffu));
+}
+
+// The push on cloth coming back through other cloth (r3d-sim's
+// `layers::recovery`): to `gap` past it, at most RECOVERY_SPEED × h
+// farther than `before`, where it was at the substep's start, from `at`.
+fn recovery(gap: f32, before: f32, at: f32) -> f32 {
+    return min(gap, before + RECOVERY_SPEED * step.gravity_h.w) - at;
 }
 
 fn layer_gap(i: u32, t: LayerTri) -> f32 {
@@ -1597,20 +1610,29 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
         if depth <= 0.0 {
             continue;
         }
+        var back = false;
         if side * o.d < 0.0 {
             // On which side of the triangle's plane it was at the
             // substep's start.
             let pa = prev[t.v.x].xyz;
             let normal = cross(prev[t.v.y].xyz - pa, prev[t.v.z].xyz - pa);
-            if side * dot(prev[i].xyz - pa, normal) < 0.0 {
+            let before = side * dot(prev[i].xyz - pa, normal) / max(length(normal), 1e-12);
+            if before < 0.0 {
                 if (free & BORDER) != 0u {
                     continue;
                 }
-                depth = min(depth, RECOVERY_SPEED * h);
+                depth = recovery(layer_gap(i, t), before, side * o.d);
+                if depth <= 0.0 {
+                    continue;
+                }
+                back = true;
             }
         }
-        let wp = held_w(i, side < 0.0);
-        let w3 = vec3f(held_w(t.v.x, side > 0.0), held_w(t.v.y, side > 0.0), held_w(t.v.z, side > 0.0));
+        // Cloth coming back moves alone: shared, its push was diluted by
+        // the averages of the triangle's corners and lost to the cloth's
+        // own constraints.
+        let wp = held_w(i, side < 0.0 && !back);
+        let w3 = select(1.0, 0.0, back) * vec3f(held_w(t.v.x, side > 0.0), held_w(t.v.y, side > 0.0), held_w(t.v.z, side > 0.0));
         let denom = wp + dot(o.bary * o.bary, w3);
         if denom <= 1e-12 {
             continue;

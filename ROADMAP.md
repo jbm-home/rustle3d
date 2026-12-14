@@ -75,7 +75,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M62 | The user's own fabric, measured, spec 49 (done 2026-12-07) | A denim measured at home with a scale, a ruler, weights and a table edge becomes a fabric that drapes like the sample |
 | M63 | Spanish, Italian and Chinese, spec 50 (done 2026-12-07; translations to reread by native speakers) | A user picks Español, Italiano or 中文 in the language menu; every screen, error and number of the app reads in that language, nothing cut off or missing |
 | M64 | In the app stores and package managers, spec 55 (step 1 done 2026-12-09; on AppImageHub since 2026-12-11; winget submitted, awaiting review; Flathub and Homebrew paused 2026-12-10) | A user installs Rustle3D with `winget install`, `brew install --cask`, from Flathub or AppImageHub, and gets each new version the usual way |
-| M65 | Cloth that holds without folding through itself, spec 57 (done 2026-12-11: woven cloth stiffer while sewn; the sliding left is mostly physical; knits such as the hoodie unchanged) | Trousers stay on the hips and a hoodie drapes with no cloth through itself, as many crossings as before M58 or fewer |
+| M65 | Cloth that holds without folding through itself, spec 57 (done 2026-12-11: woven cloth stiffer while sewn; the sliding left is mostly physical; the hoodie's hood fixed 2026-12-14) | Trousers stay on the hips and a hoodie drapes with no cloth through itself, as many crossings as before M58 or fewer |
 | M66 | Drawing pieces with ease, spec 56 (done 2026-12-10) | A yoke drawn with Line and Curve lines up with the other pieces' corners, takes a typed length, an arc dragged from a corner, closes on its first point and keeps its level sides when a corner is dragged |
 | M67 | Underwear on the avatar, spec 58 (done 2026-12-11) | A dress shown on a body in a skin tone has charcoal underwear under it; one button in the 3D view takes it off |
 | M68 | The garment in the usual 3D programs, spec 59 (2026-12-12: one dialog with the body, USD, STL, and FBX through the user's Blender and the simulated cloth in USD done; the skeleton in USD next, if Maya and 3ds Max read it) | A dress on its body, exported with the default settings, opens in Blender, Maya, 3ds Max and Unreal with its colours; its cloth moves as simulated in USD |
@@ -363,8 +363,9 @@ Proposed 2026-12-09 by the maintainer:
   the body is as wide as their waist (physical); the crossings lay in
   tight folds made while the seams pull the garment shut, which
   untangling no longer undid. Woven cloth now bends twelve times stiffer
-  while it is sewn, then eases back to its own. Open: knits (the hoodie
-  keeps its ~50 crossings).
+  while it is sewn, then eases back to its own. The hoodie's
+  ~50 crossings left were its hood's start, fixed 2026-12-14 (3 on
+  average, docs/physics.md §5).
 
 - **M67 — Underwear on the avatar** (maintainer, 2026-12-11: the
   bodies in a skin tone are naked under the cloth): briefs, boxers and
@@ -433,30 +434,20 @@ linked mirror copy).
   - Done: in the right-hand panel, each garment is a card set apart with
     a header band (name, layer, under / over arrows); clicking the header
     folds the card, the arrows stay.
-- **Tooling** (open): the `r3d.exe` in the Windows release build folder
-  was older than the app (its scripts knew neither `pattern.arrange` nor
-  `avatar.set_skin` nor `garment.set_relief`), so a headless prototype
-  drapes with another solver than the app.
+- **Tooling** (done 2026-12-14): the `r3d.exe` in the Windows release
+  build folder was older than the app (copied there by hand), so a
+  headless prototype draped with another solver than the app. `cargo
+  xtask run` and `build` now put the one just built next to the app.
 
 ## Open points of closed milestones
 
-- **T-shirt at rest on an Intel GPU (2026-12-09)**: on an Intel Iris Xe
-  (Mesa, Linux) `a_t_shirt_comes_to_rest_on_the_gpu` fails: after 3 s
-  the T-shirt keeps a jitter of 0.007–0.011 m/s on average, around the
-  test's 0.01 m/s, and never settles below it (passes on macOS). To
-  trace: where the residual motion comes from (contacts, the drift of
-  float reductions on this GPU), rather than raising the threshold.
-- **Tucked shirt on the GPU (2026-12-08)**: since the cup (30b17e8),
-  one point of the shirt's back goes through the trousers on the GPU
-  (`a_shirt_under_trousers_is_tucked_in_on_the_gpu` now allows one).
-  Traced: on the second frame, while the trousers' centre back seam
-  closes, the point is 1 mm from the trousers (5 mm on the CPU), crosses
-  a triangle on that seam and stays 6 mm out at any length of drape.
-  Not the 24 candidates' cap (64 changes nothing); the contact rules are
-  the CPU's. Lead: the GPU's averaged pushes while seams close fast.
-  Also, two elastic and trousers tests had their bounds widened by the
-  cup's body: a free sleeve hem at 0.95 of its elastic (0.997 before),
-  the trousers' hem 7 mm above the floor (12 before).
+- **T-shirt at rest on an Intel GPU (2026-12-09)**: fixed 2026-12-14
+  (docs/physics.md §4, "Coming to rest"), to confirm on the Iris Xe:
+  `cargo test -p r3d-sim-gpu --test garments a_t_shirt_comes_to_rest`.
+- **Elastics and the cup (2026-12-08)**: two elastic and trousers tests
+  had their bounds widened by the cup's body: a free sleeve hem at 0.95
+  of its elastic (0.997 before), the trousers' hem 7 mm above the floor
+  (12 before).
 
 - **Avatar hair (spec 52, 2026-12-08)**: the braid keeps a large
   dark patch on its side: its MakeHuman image is painted with its
