@@ -63,6 +63,10 @@ returns an error only when a GPU loses its device.
 - Each panel is triangulated in 2D (constrained Delaunay, `r3d-geom`) with a
   target **particle spacing** (default 10 mm, so ~10k particles for a
   T-shirt). Spacing can be set per panel.
+- The refinement may add as many points as the panel's area needs
+  (`mesh_in_frame`): the library stops at ten times the points of the
+  outline, and left a circle skirt, large for its outline, edges of
+  17 cm that neither folded nor touched the cloth under it well.
 - The triangulation is made in the piece's own frame (its bounding box's
   corner at the origin, positions rounded to 1e-6 mm), then put back:
   moving a piece on the board gives the same triangles and particles, so
@@ -913,7 +917,12 @@ body and its hem caught on one; the cone opens 30° at most
 (`FLARE_MAX_SIN` = 0.5) and past it each row is a section of 8 waves
 (`FLUTES`) about the 30° cone, as deep as its length needs, pushed out
 where the body is wider (`fluted_section`): the skirt starts in the
-folds it falls into, lengths along the pattern kept. Flared pieces leave
+folds it falls into, lengths along the pattern kept. A fluted skirt worn
+over another starts in its folds (`Flutes`), 8 mm out across the cloth
+(`NEST_GAP_M`): started outside the whole reach of the other, its
+crests, it was a smooth ring too wide for its cloth, its side seams 45 cm
+open (54 cm on a third skirt), and they snapped shut through the others
+in the first frame. Flared pieces leave
 the garment's circumference to the others and do not go over to the
 section around the legs. On the corpus (M51, 100 patterns, 5 s each),
 22 patterns have flared pieces (flared skirts, flounces, a curved
@@ -1093,7 +1102,12 @@ particles that did, substep by substep:
 - **Gathered again when the cloth moves.** Candidates come from a spatial
   hash [8] at the start of a frame, and again whenever a particle has
   moved half the 1 cm margin since: half the cloth moves more than 1 cm
-  in the first frame, up to 19 cm.
+  in the first frame, up to 19 cm. The hash holds the triangles, by one
+  point each, its centre (`layers::Probe`; several for a triangle over
+  1.5 times as wide as the median one, or a seam's bridge). Found by
+  their corners, they were met three times, in cells as wide as the
+  longest edge anywhere in the cloth: one edge of 17 cm made a frame of
+  a ball gown take seconds.
 - **Crossings stopped, old ones undone slowly.** A particle that crossed
   a triangle's plane during the substep is stopped at once, as by any
   contact. One already on the wrong side when the substep began (up to
@@ -1118,6 +1132,27 @@ particles that did, substep by substep:
   the trousers without end. Past a free edge a particle lies over no
   triangle (elsewhere up to 20 % of the triangle past an edge counts, for
   creases).
+- **Cloth hanging free is left alone once sewn** (M69, 2026-12-14).
+  Coming back is safe where the body is behind the cloth. In the folds of
+  skirts worn over each other it feeds on itself: a point pulled back
+  through one wall of a fold comes out through the next and drags others,
+  and the outfit flies up in a knot (two circle skirts: from no crossing
+  to 100 000 in a second; a T-shirt, joggers and a hoodie: 3 400
+  crossings on average over 16 starts moved by 10 µm, 111 since). A
+  triangle farther than the field's 2 cm from the body (`Lie::Free`)
+  lets nothing back through it after the sewing; new crossings are still
+  stopped, and that is enough there (two circle skirts stay at none).
+  While the seams close, cloth comes back through it, but only a particle
+  seen to be through: the first time one of its edges goes through that
+  garment, it leaves from the wrong side (`goes_through`; an edge cutting
+  across a fold has both ends on the right one). Needed, because what
+  gets through before the cloth reaches the body is closed over later:
+  without it a tucked shirt showed through the trousers in 5 starts of
+  16, with it in none of 64, as before. Tried and dropped, each still blowing
+  up: coming back only when seen to be through, at any time; sharing the
+  push with the triangle; a tenth of the speed; only after the sewing;
+  any particle while sewn. Also dropped: "on the body" up to 4 or 8 cm
+  from it, which left the shirt out in 1 to 7 starts of 48.
 - **Seams bridged while open.** A seam still closing leaves a gap no
   triangle covers: the shirt slipped through the trousers' centre back
   and the seam closed over it. Two contact-only triangles span each
@@ -1377,9 +1412,10 @@ kernel per stage:
   sewn together and closed move as one, as on the CPU: each adds the
   pushes of its welded partners.
 - **Contacts between garments** (§5, Several garments): a particle's
-  candidate triangles (24 at most, sorted) come from the same hash.
-  Whether the cloth has moved enough to gather them again is a flag the
-  hash kernels read: the GPU cannot leave out a dispatch on its own, so
+  candidate triangles (24 at most, sorted) come from a hash of the
+  triangles, its own.
+  Whether the cloth has moved enough to gather them again is a flag its
+  kernels read: the GPU cannot leave out a dispatch on its own, so
   a check costs its dispatches even when nothing moved. A contact pushes
   a triangle's three corners, which other invocations push too: the
   pushes are summed with integer atomics (units of 0.1 µm, a sum that
@@ -1434,11 +1470,27 @@ pushes, their average, their application with seam partners), and the
 check whether to gather their candidates again six more; checked every
 substep it made a shirt and trousers (5 052 particles) 6 ms slower, so
 the GPU checks every substep only while sewing (0.6 s) and every fifth
-after. The same shirt and trousers step in 13.9 ms on the GPU (RTX
-2080; 6.2 ms with the contacts between garments off), and in about
-120 ms on the CPU. The hash's cells grow to the reach of a contact
-between garments (≈ 7 cm, against 3 cm for self-collision), which the
-self-collision search pays for: a hash of its own is the next lever.
+after. The shirt and trousers stepped in 13.9 ms on the GPU (RTX 2080; 6.2 ms
+with the contacts between garments off), and in about 120 ms on the CPU.
+One hash for self-collision and these contacts, its cells as wide as the
+longest reach, was most of it, and grew with the cube of the longest
+edge: the triangles now have their own (M69, §5).
+
+M69 measures a ball gown: leggings, a silk dress, two tulle circle
+skirts and an organza one (RTX 2080, Ryzen 3700X, 2026-12-15, median per
+frame of the solver alone; the skirts' mesh was too coarse before, §2):
+
+| | Before | After |
+|---|---|---|
+| Particles | 20 023 | 29 194 |
+| GPU, while sewing (0.6 s) | 1.8–4.1 s, flying up | 78–150 ms |
+| GPU, sewn | never in place | 32 ms |
+| CPU, over 5 s | not measured | 1.1 s |
+
+Half of the 32 ms looks for the contacts between garments. Shirt and
+trousers over 2.5 s, averaged over 8 to 16 starts: 54 to 16 ms on the
+GPU, 259 to 105 ms on the CPU.
+
 Not measured yet: Apple M-series (Metal), Linux (Vulkan).
 
 Budget per 30 fps frame: ≤ 20 ms solver, ≤ 3 ms rebuild of the spatial hash,

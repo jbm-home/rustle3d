@@ -557,8 +557,16 @@ fn mesh_in_frame(
     let given = cdt.num_vertices();
     // An equilateral triangle of side `spacing` has this area.
     let target_area = 3f64.sqrt() / 4.0 * spacing * spacing;
+    // The refinement stops after ten times the points it starts with
+    // (spade's default) and leaves the rest of the panel coarse: a circle
+    // skirt, large for its outline, kept edges of 17 cm. Enough for the
+    // panel's area, twice over (a triangle mesh has half as many points as
+    // triangles), and never less than that default, so that panels meshed
+    // within it keep their meshes.
+    let room = (crate::polygon::signed_area(boundary).abs() / target_area).ceil() as usize;
     cdt.refine(
         RefinementParameters::new()
+            .with_max_additional_vertices(room.max(given.saturating_mul(10)))
             .keep_constraint_edges()
             .exclude_outer_faces(true)
             .with_max_allowed_area(target_area * 1.2)
@@ -847,6 +855,30 @@ mod tests {
         assert!(positive);
         // Far from the line, the panel's spacing.
         assert!(fine.vertices.len() < coarse.vertices.len() + 400);
+    }
+
+    #[test]
+    fn a_panel_large_for_its_outline_is_meshed_to_the_end() {
+        // Half a circle skirt, a metre long: the refinement used to run
+        // out of points and leave edges of 17 cm.
+        let arc = |r: f64, from: f64, to: f64| {
+            (0..=90).map(move |i| {
+                let a = from + (to - from) * f64::from(i) / 90.0;
+                DVec2::new(a.cos(), a.sin()) * r
+            })
+        };
+        let pi = std::f64::consts::PI;
+        let outline: Vec<DVec2> = arc(1100.0, 0.0, pi).chain(arc(120.0, pi, 0.0)).collect();
+        let mut outline = resample_closed(&outline, 25.0);
+        outline.dedup_by(|a, b| a.distance(*b) < 1.0);
+        let m = mesh_panel(&outline, &[], &[], &[], 25.0).unwrap();
+        let longest = m
+            .triangles
+            .iter()
+            .flat_map(|t| [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]])
+            .map(|[a, b]| m.vertices[a as usize].distance(m.vertices[b as usize]))
+            .fold(0.0, f64::max);
+        assert!(longest < 50.0, "an edge of {longest} mm");
     }
 
     #[test]

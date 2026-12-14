@@ -27,7 +27,7 @@ use rayon::prelude::*;
 
 use crate::collide::BAND;
 use crate::layers::RECOVERY_SPEED;
-use crate::layers::{Cloth, Touch};
+use crate::layers::{Cloth, Lie, Touch};
 use crate::model::{ElasticLink, Hinge, Membrane, Model, UNSEWN};
 use crate::motion::{Posed, touch};
 use crate::scene::{SimScene, Stack};
@@ -59,8 +59,8 @@ pub struct CpuSolver {
     /// where the cloth was then.
     touches: Vec<Touch>,
     gathered: Vec<Vec3>,
-    /// Per triangle, whether it was turned over at the last gathering.
-    turned: Vec<bool>,
+    /// How each triangle lay at the last gathering.
+    lies: Vec<Lie>,
     /// Particles near the body (within their contact distance + [`NEAR`])
     /// in the last contact pass.
     near: Vec<bool>,
@@ -116,7 +116,7 @@ impl CpuSolver {
             pairs: Vec::new(),
             touches: Vec::new(),
             gathered: Vec::new(),
-            turned: Vec::new(),
+            lies: Vec::new(),
             near: vec![false; n],
             edge_push: vec![(Vec3::ZERO, 0); n],
             press: vec![Vec3::ZERO; n],
@@ -489,27 +489,28 @@ impl Solver for CpuSolver {
         for s in 0..SUBSTEPS {
             if s == 0 || self.model.layers.moved_on(&self.x, &self.gathered) {
                 let m = &self.model;
-                // Only layers between garments read the turned triangles.
+                // Only layers between garments read how triangles lie.
                 if let Some(body) = m.collider.as_ref().filter(|_| m.layers.reach > 0.0) {
                     let posed = m.motion.as_ref().map(|mo| {
                         let now = mo.at(self.time);
                         Posed::new(now.clone(), now)
                     });
-                    m.layers.turned(
+                    m.layers.lies(
                         &self.x,
                         |p| {
                             touch(body, posed.as_ref(), p)
                                 .filter(|(c, _)| c.distance < BAND)
                                 .map(|(c, _)| c.normal)
                         },
-                        &mut self.turned,
+                        &mut self.lies,
                     );
                 }
                 m.layers.candidates(
                     &self.x,
                     &m.inv_mass,
                     &m.thickness,
-                    &self.turned,
+                    &self.lies,
+                    stiffening(self.time, !m.seams.is_empty()) >= 1.0,
                     &mut self.touches,
                 );
                 self.gathered.clone_from(&self.x);

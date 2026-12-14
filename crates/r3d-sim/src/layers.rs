@@ -31,17 +31,19 @@
 //! one facing in pushed the shirt out through the trousers.
 //!
 //! Candidates (a particle and a triangle of another garment, close
-//! enough to touch) are gathered from a spatial hash (Teschner et al.
-//! 2003) once per frame, and again whenever the cloth has moved half of
-//! [`MARGIN`] since; every substep pushes a particle that came closer
+//! enough to touch) are gathered from a spatial hash of the triangles
+//! ([`Probe`], Teschner et al. 2003) once per frame, and again whenever the
+//! cloth has moved half of [`MARGIN`] since; every substep pushes a particle that came closer
 //! than the contact distance back to its side. Sorted, so results are
 //! deterministic.
 
 use std::collections::HashMap;
 
-use glam::Vec3;
+use glam::{IVec3, Vec2, Vec3};
+use rayon::prelude::*;
 
 use crate::selfcollide::MARGIN;
+use crate::untangle::crossing;
 
 /// Distance kept between two layers on top of their thicknesses (m), as
 /// [`crate::solver::SKIN`] is for the body: the cloth's triangles are
@@ -62,6 +64,18 @@ pub const OVERHANG: f32 = 0.2;
 /// outside another to inside it around its free edges (a shirt tucked
 /// in, bloused over the waistband), and pulled back there, the shirt and
 /// the trousers' waist fought without end.
+///
+/// Through cloth hanging free ([`Lie::Free`]), only while the garments are
+/// sewn, and only a particle seen to be through it
+/// ([`LayerContact::goes_through`]). Cloth is where it should be, or pinned
+/// down by the body behind it, only on the body; in the folds of skirts
+/// worn over each other, cloth pulled back through one wall came out
+/// through the next, each point dragging others, and the outfit flew up in
+/// a knot (two circle skirts: from no crossing to 100 000 in a second).
+/// Left alone there, what little crossed stays. While the seams close,
+/// though, what gets through before the cloth reaches the body has to come
+/// back: later the cloth has closed over it, and a tucked shirt stayed
+/// outside the trousers in 5 drapes of 16.
 pub const RECOVER: f32 = 0.02;
 /// Cloth that was on the wrong side of another garment's at the start of
 /// a substep comes back through it at most this fast (m/s); cloth that
@@ -93,6 +107,29 @@ pub fn recovery(gap: f32, before: f32, at: f32, h: f32) -> f32 {
 /// the layer order, the turned sheet of a shirt's fold at the centre back
 /// was pushed out through the trousers, a few millimetres a substep.
 pub const TURNED: f32 = -0.5;
+
+/// How a triangle lies to the body.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lie {
+    /// Near it, facing away from it as it should.
+    OnBody,
+    /// Near it, turned over ([`TURNED`]).
+    Turned,
+    /// Away from it, hanging free.
+    Free,
+}
+
+/// Cloth may stretch this much before a triangle is missed over its
+/// [`Probe`]s.
+const STRETCH: f32 = 1.5;
+/// A triangle this many times as wide as the median one gets several
+/// probes, so that a few long triangles do not widen the search for all.
+const WIDE: f32 = 1.5;
+/// At most this many probes along a triangle's side.
+const MOST_SPLITS: u32 = 8;
+/// Probes of a seam's bridge, across its gap: it is as wide as the seam is
+/// open (tens of centimetres where it starts so).
+const BRIDGE_PROBES: u32 = 6;
 
 /// In [`LayerContact::free`]: the triangle touches a free edge.
 pub const BORDER: u8 = 1 << 3;
@@ -138,11 +175,47 @@ pub struct LayerContact {
     pub free: Vec<u8>,
     /// For each particle, the triangles it is a corner of.
     pub incident: Vec<Vec<u32>>,
-    /// How far from a particle the corners of a triangle it may touch
-    /// within a frame can be (m): the longest edge, stretched, plus the
-    /// largest contact distance and [`MARGIN`], or [`RECOVER`]. 0: a
-    /// single garment.
+    /// Where to look for the triangles.
+    pub probes: Vec<Probe>,
+    /// How far from a particle the nearest probe of a triangle it may
+    /// touch can be (m): 0 for a single garment.
     pub reach: f32,
+}
+
+/// A point of a triangle it is found by in the spatial hash. Found by its
+/// corners, every triangle was met three times, in cells as wide as the
+/// longest edge anywhere in the cloth: one edge of 17 cm made a frame of an
+/// outfit take seconds.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Probe {
+    pub triangle: u32,
+    /// Its weights on the triangle's corners (past the edges too, as far
+    /// as [`OVERHANG`]).
+    pub weights: [f32; 3],
+}
+
+/// The probes of a triangle whose farthest corner is `spread` from its
+/// centre at rest, none farther than `cover` from a point over it, and how
+/// far that is. The points over it ([`OVERHANG`] past its edges) are the
+/// triangle grown about its centre, cut into equal triangles.
+fn probes(spread: f32, cover: f32) -> (Vec<[f32; 3]>, f32) {
+    let grown = 1.0 + 3.0 * OVERHANG;
+    let splits = ((grown * spread / cover).ceil() as u32).clamp(1, MOST_SPLITS);
+    let k = splits as f32;
+    let at = |i: u32, j: u32, o: f32| {
+        let (u, v) = ((i as f32 + o) / k, (j as f32 + o) / k);
+        [u, v, 1.0 - u - v].map(|b| 1.0 / 3.0 + grown * (b - 1.0 / 3.0))
+    };
+    let mut out = Vec::with_capacity((splits * splits) as usize);
+    for i in 0..splits {
+        for j in 0..splits - i {
+            out.push(at(i, j, 1.0 / 3.0));
+            if i + j + 1 < splits {
+                out.push(at(i, j, 2.0 / 3.0));
+            }
+        }
+    }
+    (out, grown * spread / k)
 }
 
 /// A particle and a triangle of another garment that may touch this
@@ -222,16 +295,16 @@ fn bridges(seams: &[[u32; 2]], triangles: &[[u32; 3]]) -> Vec<([u32; 3], u32)> {
 impl LayerContact {
     /// `n` particles; `triangles` with their garments; `seams`: sewn
     /// pairs, in order along each seam; `sewn`: per particle, whether a
-    /// seam or a closure holds it to another; `rest_edge`: the longest
-    /// edge on the flat pattern (m); `thickness`: the largest collision
-    /// thickness (m). Indices are assumed valid.
+    /// seam or a closure holds it to another; `rest`: where they are on
+    /// the flat pattern (m); `thickness`: the largest collision thickness
+    /// (m). Indices are assumed valid.
     pub fn new(
         n: usize,
         triangles: &[[u32; 3]],
         garments: &[u16],
         seams: &[[u32; 2]],
         sewn: &[bool],
-        rest_edge: f32,
+        rest: &[Vec2],
         thickness: f32,
     ) -> Self {
         let several = garments.windows(2).any(|w| w[0] != w[1]);
@@ -293,12 +366,10 @@ impl LayerContact {
                 *bits |= BORDER;
             }
         }
-        // Cloth stretches a little (and much more while it closes over a
-        // gap): a candidate's corner may be farther than the rest edge.
-        let reach = if several {
-            1.5 * rest_edge + (2.0 * thickness + LAYER_SKIN + MARGIN).max(RECOVER)
+        let (probes, reach) = if several {
+            Self::probes(&all, cloth, rest, thickness)
         } else {
-            0.0
+            (Vec::new(), 0.0)
         };
         Self {
             garment,
@@ -309,8 +380,60 @@ impl LayerContact {
             sewn: Vec::new(),
             free,
             incident,
+            probes,
             reach,
         }
+    }
+
+    /// The probes of `triangles`, of which the first `cloth` are the
+    /// cloth's, the others seams' bridges; and [`Self::reach`].
+    fn probes(
+        triangles: &[[u32; 3]],
+        cloth: usize,
+        rest: &[Vec2],
+        thickness: f32,
+    ) -> (Vec<Probe>, f32) {
+        let spreads: Vec<f32> = triangles
+            .iter()
+            .take(cloth)
+            .map(|t| {
+                let p = t.map(|v| rest[v as usize]);
+                let centre = (p[0] + p[1] + p[2]) / 3.0;
+                p.iter().map(|q| q.distance(centre)).fold(0.0, f32::max)
+            })
+            .collect();
+        let mut sorted = spreads.clone();
+        sorted.sort_by(f32::total_cmp);
+        let median = sorted.get(sorted.len() / 2).copied().unwrap_or(0.0);
+        let cover = ((1.0 + 3.0 * OVERHANG) * WIDE * median).max(1e-3);
+        let mut out = Vec::with_capacity(triangles.len());
+        let mut widest = 0.0f32;
+        for (k, spread) in spreads.iter().enumerate() {
+            let (points, far) = probes(*spread, cover);
+            widest = widest.max(far);
+            out.extend(points.into_iter().map(|weights| Probe {
+                triangle: k as u32,
+                weights,
+            }));
+        }
+        // A bridge's first triangle of two has one corner across the seam
+        // (its last), the second two (see [`bridges`]).
+        for k in cloth..triangles.len() {
+            for i in 0..BRIDGE_PROBES {
+                let f = (i as f32 + 0.5) / BRIDGE_PROBES as f32;
+                let weights = if (k - cloth).is_multiple_of(2) {
+                    [(1.0 - f) / 2.0, (1.0 - f) / 2.0, f]
+                } else {
+                    [1.0 - f, f / 2.0, f / 2.0]
+                };
+                out.push(Probe {
+                    triangle: k as u32,
+                    weights,
+                });
+            }
+        }
+        let above = (2.0 * thickness + LAYER_SKIN + MARGIN).max(RECOVER);
+        (out, (STRETCH * widest).hypot(above))
     }
 
     /// Whether the cloth has moved far enough from `gathered` (where it
@@ -399,102 +522,164 @@ impl LayerContact {
         }
     }
 
-    /// Gather into `touches` the particles and triangles of other
-    /// garments that may touch until a particle has moved
-    /// [`MARGIN`] / 2 (see [`Self::moved_on`]).
-    /// Which triangles are turned over ([`TURNED`]): `body` gives the
-    /// body's outward normal at a point near it (`None` farther away).
-    /// Seam bridges never are.
-    pub fn turned(&self, x: &[Vec3], body: impl Fn(Vec3) -> Option<Vec3>, out: &mut Vec<bool>) {
-        out.clear();
-        out.extend(self.triangles.iter().enumerate().map(|(k, t)| {
-            if k >= self.cloth {
-                return false;
-            }
-            let [a, b, c] = t.map(|v| x[v as usize]);
-            let n = (b - a).cross(c - a).normalize_or_zero();
-            body((a + b + c) / 3.0).is_some_and(|g| n.dot(g) < TURNED)
-        }));
+    /// How each triangle lies: `body` gives the body's outward normal at
+    /// a point near it (`None` farther away). A seam's bridge is never
+    /// turned over.
+    pub fn lies(&self, x: &[Vec3], body: impl Fn(Vec3) -> Option<Vec3> + Sync, out: &mut Vec<Lie>) {
+        self.triangles
+            .par_iter()
+            .enumerate()
+            .map(|(k, t)| {
+                let [a, b, c] = t.map(|v| x[v as usize]);
+                let n = (b - a).cross(c - a).normalize_or_zero();
+                match body((a + b + c) / 3.0) {
+                    None => Lie::Free,
+                    Some(g) if k < self.cloth && n.dot(g) < TURNED => Lie::Turned,
+                    Some(_) => Lie::OnBody,
+                }
+            })
+            .collect_into_vec(out);
     }
 
-    /// `turned`: per triangle, whether it is turned over (see
-    /// [`Self::turned`]; empty: none is).
+    /// Gather into `touches` the particles and triangles of other
+    /// garments that may touch until a particle has moved
+    /// [`MARGIN`] / 2 (see [`Self::moved_on`]). `lies`: how each triangle
+    /// lies ([`Self::lies`]); `sewing`: the garments' seams are closing.
     pub fn candidates(
         &self,
         x: &[Vec3],
         w: &[f32],
         thickness: &[f32],
-        turned: &[bool],
+        lies: &[Lie],
+        sewing: bool,
         touches: &mut Vec<Touch>,
     ) {
         touches.clear();
         if self.reach <= 0.0 {
             return;
         }
-        let reach = self.reach;
-        let cell = |p: Vec3| (p / reach).floor().as_ivec3().to_array();
-        let mut grid: HashMap<[i32; 3], Vec<u32>> = HashMap::new();
-        for (i, p) in x.iter().enumerate() {
-            grid.entry(cell(*p)).or_default().push(i as u32);
-        }
-        let mut near: Vec<u32> = Vec::new();
-        // This particle's candidates: triangle, its garment, whether the
+        let cell = |p: Vec3| (p / self.reach).floor().as_ivec3();
+        let hash = |c: IVec3| {
+            u64::from(c.x as u32).wrapping_mul(73_856_093)
+                ^ u64::from(c.y as u32).wrapping_mul(19_349_663)
+                ^ u64::from(c.z as u32).wrapping_mul(83_492_791)
+        };
+        // (cell hash, triangle) of every probe, sorted: a hash shared by
+        // two cells only adds candidates. Bridges over closed seams are
+        // left out, a dozen probes of each at one point.
+        let mut grid: Vec<(u64, u32)> = self
+            .probes
+            .par_iter()
+            .filter(|probe| self.holds(probe.triangle as usize, x))
+            .map(|probe| {
+                let t = self.triangles[probe.triangle as usize];
+                let at = t
+                    .iter()
+                    .zip(probe.weights)
+                    .map(|(v, b)| x[*v as usize] * b)
+                    .sum::<Vec3>();
+                (hash(cell(at)), probe.triangle)
+            })
+            .collect();
+        grid.par_sort_unstable();
+        // A particle's candidates: triangle, its garment, whether the
         // particle is on its side.
-        let mut found: Vec<(u32, u16, bool)> = Vec::new();
-        for (i, p) in x.iter().enumerate() {
-            let own = self.garment[i];
-            near.clear();
-            let c = cell(*p);
+        let near = |i: usize| {
+            let (p, own) = (x[i], self.garment[i]);
+            let c = cell(p);
+            let mut near: Vec<u32> = Vec::new();
             for dz in -1..=1 {
                 for dy in -1..=1 {
                     for dx in -1..=1 {
-                        let Some(list) = grid.get(&[c[0] + dx, c[1] + dy, c[2] + dz]) else {
-                            continue;
-                        };
-                        for &j in list {
-                            let j = j as usize;
-                            if self.garment[j] != own && x[j].distance_squared(*p) <= reach * reach
-                            {
-                                near.extend_from_slice(&self.incident[j]);
-                            }
-                        }
+                        let h = hash(c + IVec3::new(dx, dy, dz));
+                        let from = grid.partition_point(|(g, _)| *g < h);
+                        near.extend(
+                            grid[from..]
+                                .iter()
+                                .take_while(|(g, _)| *g == h)
+                                .map(|(_, k)| *k)
+                                .filter(|k| self.triangle_garment[*k as usize] != own),
+                        );
                     }
                 }
             }
             near.sort_unstable();
             near.dedup();
-            found.clear();
+            let mut found: Vec<(u32, u16, bool)> = Vec::new();
+            // Whether the particle is through a garment, once asked.
+            let mut through: Option<(u16, bool)> = None;
             for &k in &near {
                 let t = self.triangles[k as usize];
+                let lie = lies.get(k as usize).copied().unwrap_or(Lie::Free);
                 if w[i] + t.iter().map(|v| w[*v as usize]).sum::<f32>() == 0.0
-                    || turned.get(k as usize).copied().unwrap_or(false)
+                    || lie == Lie::Turned
                     || !self.holds(k as usize, x)
                 {
                     continue;
                 }
-                let Some((_, _, d)) = over(*p, t.map(|v| x[v as usize]), self.free[k as usize])
+                let Some((_, _, d)) = over(p, t.map(|v| x[v as usize]), self.free[k as usize])
                 else {
                     continue;
                 };
                 let d = d * self.side(i, k as usize);
-                let deepest = if self.free[k as usize] & BORDER != 0 {
+                let left = lie == Lie::Free && !sewing;
+                let deepest = if left || self.free[k as usize] & BORDER != 0 {
                     0.0
                 } else {
                     -RECOVER
                 };
-                if d < self.gap(thickness, i, t) + MARGIN && d >= deepest {
-                    found.push((k, self.triangle_garment[k as usize], d >= 0.0));
+                if d >= self.gap(thickness, i, t) + MARGIN || d < deepest {
+                    continue;
                 }
-            }
-            for &(k, g, right) in &found {
-                if right || !found.iter().any(|(_, h, r)| *h == g && *r) {
-                    touches.push(Touch {
-                        particle: i as u32,
-                        triangle: k,
-                    });
+                let g = self.triangle_garment[k as usize];
+                if d < 0.0 && lie == Lie::Free {
+                    let known = through.filter(|(h, _)| *h == g);
+                    let (_, yes) =
+                        *through.insert(known.unwrap_or((g, self.goes_through(i, g, &near, x))));
+                    if !yes {
+                        continue;
+                    }
                 }
+                found.push((k, g, d >= 0.0));
             }
-        }
+            let kept: Vec<Touch> = found
+                .iter()
+                .filter(|(_, g, right)| *right || !found.iter().any(|(_, h, r)| h == g && *r))
+                .map(|(k, _, _)| Touch {
+                    particle: i as u32,
+                    triangle: *k,
+                })
+                .collect();
+            kept
+        };
+        touches.par_extend((0..x.len()).into_par_iter().flat_map_iter(near));
+    }
+
+    /// Whether particle `i` is through the cloth of `garment`, whose
+    /// triangles near it are in `near`: the first time one of its edges
+    /// goes through that cloth, it leaves from the side the particle does
+    /// not belong on. An edge cutting across a fold has both its ends on
+    /// the right side.
+    fn goes_through(&self, i: usize, garment: u16, near: &[u32], x: &[Vec3]) -> bool {
+        let mut around: Vec<u32> = self.incident[i]
+            .iter()
+            .filter(|k| (**k as usize) < self.cloth)
+            .flat_map(|k| self.triangles[*k as usize])
+            .filter(|v| *v as usize != i)
+            .collect();
+        around.sort_unstable();
+        around.dedup();
+        around.iter().any(|q| {
+            near.iter()
+                .map(|k| *k as usize)
+                .filter(|k| self.triangle_garment[*k] == garment && self.holds(*k, x))
+                .filter_map(|k| {
+                    let t = self.triangles[k].map(|v| x[v as usize]);
+                    crossing(x[i], x[*q as usize], t).map(|(at, above)| (at, above, k))
+                })
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .is_some_and(|(_, above, k)| above != (self.side(i, k) > 0.0))
+        })
     }
 
     /// Push the particles of `touches` that came too close back to their
@@ -624,6 +809,11 @@ mod tests {
         (x, t)
     }
 
+    /// The sheets' pattern: they lie flat.
+    fn flat(x: &[Vec3]) -> Vec<Vec2> {
+        x.iter().map(|p| Vec2::new(p.x, p.z)).collect()
+    }
+
     #[test]
     fn a_point_lies_over_a_triangle_or_not() {
         let t = [Vec3::ZERO, Vec3::X, Vec3::Z];
@@ -656,7 +846,7 @@ mod tests {
             .chain(upper_tris.iter().map(|_| 1))
             .collect();
         tris.extend(upper_tris);
-        let contact = LayerContact::new(x.len(), &tris, &garments, &[], &[], 0.036, 0.0005);
+        let contact = LayerContact::new(x.len(), &tris, &garments, &[], &[], &flat(&x), 0.0005);
         (x, contact, first_upper)
     }
 
@@ -668,7 +858,7 @@ mod tests {
         let n = x.len();
         let (w, thickness, friction) = (vec![1.0; n], vec![0.0005; n], vec![0.3; n]);
         let mut touches = Vec::new();
-        contact.candidates(&x, &w, &thickness, &[], &mut touches);
+        contact.candidates(&x, &w, &thickness, &[], true, &mut touches);
         assert!(!touches.is_empty());
         // Press the upper sheet 5 mm down, through the lower one.
         let prev = x.clone();
@@ -708,9 +898,10 @@ mod tests {
         let (mut x, contact, first_upper) = two_sheets(-0.015);
         let n = x.len();
         let (w, thickness, friction) = (vec![1.0; n], vec![0.0005; n], vec![0.0; n]);
+        let on_body = vec![Lie::OnBody; contact.triangles.len()];
         let mut touches = Vec::new();
         for _ in 0..10 {
-            contact.candidates(&x, &w, &thickness, &[], &mut touches);
+            contact.candidates(&x, &w, &thickness, &on_body, true, &mut touches);
             let prev = x.clone();
             contact.solve(
                 &touches,
@@ -735,7 +926,7 @@ mod tests {
         let n = x.len();
         let (w, thickness, friction) = (vec![1.0; n], vec![0.0005; n], vec![0.0; n]);
         let mut touches = Vec::new();
-        contact.candidates(prev, &w, &thickness, &[], &mut touches);
+        contact.candidates(prev, &w, &thickness, &[], true, &mut touches);
         for _ in 0..10 {
             contact.solve(
                 &touches,
@@ -792,7 +983,8 @@ mod tests {
             sewn[*a as usize] = true;
             sewn[*b as usize] = true;
         }
-        let contact = LayerContact::new(x.len(), &tris, &garments, &seams, &sewn, 0.036, 0.0005);
+        let contact =
+            LayerContact::new(x.len(), &tris, &garments, &seams, &sewn, &flat(&x), 0.0005);
         assert_eq!(contact.triangles.len() - contact.cloth, 4);
         let prev = x.clone();
         for p in &mut x[first_inner as usize..] {
@@ -822,22 +1014,144 @@ mod tests {
         // the right way; turned over, it is skipped.
         let (x, contact, _) = two_sheets(0.003);
         let up = |_: Vec3| Some(Vec3::Y);
-        let mut turned = Vec::new();
-        contact.turned(&x, up, &mut turned);
-        assert!(turned.iter().all(|t| !t));
+        let mut lies = Vec::new();
+        contact.lies(&x, up, &mut lies);
+        assert!(lies.iter().all(|l| *l == Lie::OnBody));
         let mut flipped = contact.clone();
         for t in &mut flipped.triangles {
             t.swap(1, 2);
         }
-        flipped.turned(&x, up, &mut turned);
-        assert!(turned.iter().all(|t| *t));
+        flipped.lies(&x, up, &mut lies);
+        assert!(lies.iter().all(|l| *l == Lie::Turned));
         let n = x.len();
         let mut touches = Vec::new();
-        flipped.candidates(&x, &vec![1.0; n], &vec![0.0005; n], &turned, &mut touches);
+        flipped.candidates(
+            &x,
+            &vec![1.0; n],
+            &vec![0.0005; n],
+            &lies,
+            false,
+            &mut touches,
+        );
         assert!(touches.is_empty());
         // Far from the body nothing is turned.
-        flipped.turned(&x, |_| None, &mut turned);
-        assert!(turned.iter().all(|t| !t));
+        flipped.lies(&x, |_| None, &mut lies);
+        assert!(lies.iter().all(|l| *l == Lie::Free));
+    }
+
+    #[test]
+    fn cloth_hanging_free_comes_back_only_while_sewn_and_only_if_through() {
+        // The upper sheet under the lower one, its particle 7 above it or
+        // not: one through it, or no edge between them crossing it.
+        let found = |lie: Lie, sewing: bool, through: bool| {
+            let (mut x, contact, first_upper) = two_sheets(-0.015);
+            if through {
+                x[first_upper + 7].y = 0.004;
+            }
+            let n = x.len();
+            let mut touches = Vec::new();
+            let lies = vec![lie; contact.triangles.len()];
+            contact.candidates(
+                &x,
+                &vec![1.0; n],
+                &vec![0.0005; n],
+                &lies,
+                sewing,
+                &mut touches,
+            );
+            touches
+                .iter()
+                .filter(|t| t.particle as usize >= first_upper && x[t.particle as usize].y < 0.0)
+                .count()
+        };
+        assert!(found(Lie::OnBody, false, false) > 0);
+        assert!(found(Lie::Free, true, true) > 0);
+        assert_eq!(found(Lie::Free, true, false), 0);
+        assert_eq!(found(Lie::Free, false, true), 0);
+    }
+
+    #[test]
+    fn an_edge_across_a_fold_is_not_through_it() {
+        // The inner cloth: a ridge along z, its two slopes facing out. The
+        // outer one: a triangle, one edge of it cutting through the ridge
+        // under its crest, its ends outside.
+        let ridge = |x: f32, y: f32, z: f32| Vec3::new(x, y, z);
+        let start = |outer: [Vec3; 3]| {
+            let mut x = vec![
+                ridge(-0.02, 0.0, -0.05),
+                ridge(0.0, 0.03, -0.05),
+                ridge(0.02, 0.0, -0.05),
+                ridge(-0.02, 0.0, 0.05),
+                ridge(0.0, 0.03, 0.05),
+                ridge(0.02, 0.0, 0.05),
+            ];
+            x.extend(outer);
+            x
+        };
+        let tris = [[0, 3, 1], [3, 4, 1], [1, 4, 2], [4, 5, 2], [6, 7, 8]];
+        let through = |outer: [Vec3; 3]| {
+            let x = start(outer);
+            let contact =
+                LayerContact::new(9, &tris, &[0, 0, 0, 0, 1], &[], &[], &flat(&x), 0.0005);
+            contact.goes_through(6, 0, &[0, 1, 2, 3], &x)
+        };
+        let far = Vec3::new(0.03, 0.05, 0.0);
+        let right = Vec3::new(0.03, 0.02, 0.0);
+        assert!(!through([Vec3::new(-0.03, 0.02, 0.0), right, far]));
+        assert!(through([Vec3::new(0.0, 0.02, 0.0), right, far]));
+    }
+
+    #[test]
+    fn every_triangle_a_particle_is_over_is_found() {
+        // Two crumpled sheets, one with a triangle ten times as long as
+        // the others, against looking at every triangle.
+        let (mut x, mut tris) = sheet(8, 0.025, 0.0, 0);
+        let (upper, upper_tris) = sheet(8, 0.025, 0.006, x.len() as u32);
+        let first_upper = x.len();
+        x.extend(upper.iter().map(|p| *p + Vec3::new(0.011, 0.0, 0.007)));
+        let mut garments = vec![0u16; tris.len()];
+        garments.extend(vec![1; upper_tris.len()]);
+        tris.extend(upper_tris);
+        let far = x.len() as u32;
+        x.extend([
+            Vec3::new(-0.05, -0.004, 0.09),
+            Vec3::new(0.25, -0.004, 0.09),
+            Vec3::new(0.25, -0.004, 0.11),
+        ]);
+        tris.push([far, far + 2, far + 1]);
+        garments.push(0);
+        let rest = flat(&x);
+        for (i, p) in x.iter_mut().enumerate() {
+            p.y += 0.004 * (i as f32 * 1.7).sin();
+        }
+        let n = x.len();
+        let contact = LayerContact::new(n, &tris, &garments, &[], &[], &rest, 0.0005);
+        assert!(contact.reach < 0.08, "searched {} m around", contact.reach);
+        let lies = vec![Lie::Free; tris.len()];
+        let thickness = vec![0.0005; n];
+        let mut touches = Vec::new();
+        contact.candidates(&x, &vec![1.0; n], &thickness, &lies, false, &mut touches);
+        let mut all = Vec::new();
+        for (i, p) in x.iter().enumerate() {
+            for (k, t) in tris.iter().enumerate() {
+                if contact.garment[i] == garments[k] {
+                    continue;
+                }
+                let at = over(*p, t.map(|v| x[v as usize]), contact.free[k]);
+                if at.is_some_and(|(_, _, d)| {
+                    let d = d * contact.side(i, k);
+                    d >= 0.0 && d < contact.gap(&thickness, i, *t) + MARGIN
+                }) {
+                    all.push(Touch {
+                        particle: i as u32,
+                        triangle: k as u32,
+                    });
+                }
+            }
+        }
+        assert!(all.iter().any(|t| t.triangle as usize == tris.len() - 1));
+        assert!(all.len() > first_upper);
+        assert_eq!(touches, all);
     }
 
     #[test]
@@ -849,11 +1163,11 @@ mod tests {
             &vec![0; tris.len()],
             &[],
             &[],
-            0.036,
+            &flat(&x),
             0.0005,
         );
         let mut touches = Vec::new();
-        contact.candidates(&x, &[1.0; 9], &[0.0005; 9], &[], &mut touches);
+        contact.candidates(&x, &[1.0; 9], &[0.0005; 9], &[], false, &mut touches);
         assert!(touches.is_empty());
     }
 }

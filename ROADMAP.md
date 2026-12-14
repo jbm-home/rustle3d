@@ -396,6 +396,11 @@ Proposed 2026-12-09 by the maintainer:
   rest or for photos, garments at rest put to sleep, frames drawn at a
   steady rate whatever the solver does. Set a target (outfit, GPU,
   frames per second) before optimising; no loss on the drape corpus.
+  Step 1 (2026-12-15): the maintainer's ball gown (five garments) took
+  2 to 4 s a frame and flew up in a knot; it hangs in place at 32 ms a
+  frame on an RTX 2080 (physics.md §5 and §7). Left: the first 0.6 s
+  (78 to 150 ms a frame), the body's preparation (one core, several
+  seconds), a Mac and a weak GPU, a smocked outfit, the drawing.
 
 ## Test report 2026-11-24 (open points: to take up next)
 

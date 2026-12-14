@@ -553,18 +553,25 @@ pub fn crossings(model: &Model, x: &[Vec3]) -> usize {
 }
 
 /// Whether segment `p`–`q` goes through triangle `[a, b, c]`.
-pub fn crosses(p: Vec3, q: Vec3, [a, b, c]: [Vec3; 3]) -> bool {
+pub fn crosses(p: Vec3, q: Vec3, t: [Vec3; 3]) -> bool {
+    crossing(p, q, t).is_some()
+}
+
+/// Where along segment `p`–`q` (0 to 1) it goes through triangle
+/// `[a, b, c]`, if it does, and whether `p` is on the side it faces.
+pub fn crossing(p: Vec3, q: Vec3, [a, b, c]: [Vec3; 3]) -> Option<(f32, bool)> {
     let n = (b - a).cross(c - a);
     let (dp, dq) = ((p - a).dot(n), (q - a).dot(n));
     if dp * dq >= 0.0 {
-        return false;
+        return None;
     }
     let t = dp / (dp - dq);
     let y = p + (q - p) * t;
     let s1 = (b - a).cross(y - a).dot(n);
     let s2 = (c - b).cross(y - b).dot(n);
     let s3 = (a - c).cross(y - c).dot(n);
-    (s1 >= 0.0 && s2 >= 0.0 && s3 >= 0.0) || (s1 <= 0.0 && s2 <= 0.0 && s3 <= 0.0)
+    let inside = (s1 >= 0.0 && s2 >= 0.0 && s3 >= 0.0) || (s1 <= 0.0 && s2 <= 0.0 && s3 <= 0.0);
+    inside.then_some((t, dp > 0.0))
 }
 
 #[cfg(test)]

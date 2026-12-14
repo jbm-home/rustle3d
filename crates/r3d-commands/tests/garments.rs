@@ -301,6 +301,19 @@ fn trousers_do_not_show_through_a_t_shirt_over_them() {
     );
 }
 
+/// A circle skirt worn over another starts in its folds, none of it
+/// through the other, and hangs apart from it: pulled back through each
+/// other's folds, the two flew up in a knot.
+#[test]
+fn a_circle_skirt_over_another_hangs_in_its_folds() {
+    let scene = layered("circle_skirt", "circle_skirt");
+    let start: Vec<_> = scene.particles.iter().map(|p| p.position).collect();
+    assert_eq!(common::crossings_between(&scene, &start), 0);
+    let x = drape(&scene, 120);
+    let crossings = common::crossings_between(&scene, &x);
+    assert!(crossings < 100, "{crossings} crossings");
+}
+
 #[test]
 fn a_drawn_piece_joins_the_newest_garment_with_an_allowance() {
     // Trousers, then a hoodie: a hood drawn next belongs to the hoodie.

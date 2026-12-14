@@ -10,8 +10,8 @@
 //! write the same particle. Self-collision candidates come from a spatial
 //! hash rebuilt on the GPU once per frame (Teschner et al. 2003) and are
 //! kept sorted, so a run is deterministic on a given GPU. Contacts between
-//! garments (`r3d_sim::layers`) gather their candidates from the same
-//! hash, rebuilt within the frame whenever the cloth has moved enough (a
+//! garments (`r3d_sim::layers`) gather their candidates from a hash of the
+//! triangles, rebuilt within the frame whenever the cloth has moved enough (a
 //! flag the hash kernels read), and push a triangle's corners through
 //! integer atomics, whose sums do not depend on their order.
 //!
@@ -114,12 +114,14 @@ struct SceneUniform {
     sdf_origin: [f32; 4],
     sdf_dims: [u32; 4],
     contact: [f32; 4],
+    /// Particles, hash table size, grabbed particles, probes.
     counts: [u32; 4],
     /// Where the field's nodes' vertices start in its values, bones of a
     /// moving body (0: it stands still), where the skin weights start.
     body: [u32; 4],
-    /// x: how far the corners of a triangle of another garment a
-    /// particle may touch can be (m); 0: a single garment.
+    /// x: how far the nearest probe of a triangle of another garment a
+    /// particle may touch can be (m); 0: a single garment; y: the
+    /// cloth's triangles, z: with the seams' bridges.
     layers: [f32; 4],
 }
 
@@ -141,6 +143,14 @@ struct GpuMembrane {
     v: [u32; 4],
     coef: [f32; 4],
     alpha: [f32; 4],
+}
+
+/// A point a triangle is found by (r3d-sim `Probe`).
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Pod, Zeroable)]
+struct GpuProbe {
+    weights: [f32; 3],
+    triangle: u32,
 }
 
 /// A buttoned band's point held on the other band (r3d-sim `Stack`):
@@ -211,11 +221,18 @@ mod bind {
     pub const STACKS: u32 = 34;
     /// The welded groups (see `weld_words`).
     pub const WELDS: u32 = 35;
+    pub const PROBES: u32 = 36;
+    /// The triangles' hash: no bindings of their own, they take the
+    /// places of the particles' in the kernels of
+    /// [`super::kernel::OF_TRIANGLES`].
+    pub const TRI_CELL_COUNT: u32 = 37;
+    pub const TRI_CELL_START: u32 = 38;
+    pub const TRI_SORTED: u32 = 39;
     /// Bindings the kernels only read.
-    pub const READ_ONLY: [u32; 21] = [
+    pub const READ_ONLY: [u32; 22] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
         BODY, CLOSURES, GARMENT, INCIDENT, TRIANGLES, ELASTICS, PARTNER, LOOSE, FIXES, STACKS,
-        WELDS,
+        WELDS, PROBES,
     ];
 }
 
@@ -242,12 +259,12 @@ mod kernel {
     pub const SELF_GATHER: usize = 15;
     pub const SELF_APPLY: usize = 16;
     pub const CLOSURE: usize = 17;
-    pub const LAYER_MARK: usize = 18;
+    pub const TRI_CLEAR: usize = 18;
     pub const LAYER_RESET: usize = 19;
     pub const LAYER_MOVED: usize = 20;
     pub const LAYER_FIND: usize = 21;
     pub const LAYER_SOLVE: usize = 22;
-    pub const LAYER_TURNED: usize = 23;
+    pub const LAYER_LIE: usize = 23;
     pub const LAYER_AVERAGE: usize = 24;
     pub const ELASTIC: usize = 25;
     pub const SHARE: usize = 26;
@@ -257,7 +274,22 @@ mod kernel {
     pub const WELD_FOLD: usize = 30;
     pub const WELD_SPREAD: usize = 31;
 
-    pub const ALL: [(&str, &[u32]); 32] = [
+    pub const TRI_COUNT: usize = 32;
+    pub const TRI_SCAN: usize = 33;
+    pub const TRI_SCATTER: usize = 34;
+    pub const LAYER_THROUGH: usize = 35;
+
+    /// The kernels whose hash is the triangles'.
+    pub const OF_TRIANGLES: [usize; 6] = [
+        TRI_CLEAR,
+        TRI_COUNT,
+        TRI_SCAN,
+        TRI_SCATTER,
+        LAYER_FIND,
+        LAYER_THROUGH,
+    ];
+
+    pub const ALL: [(&str, &[u32]); 36] = [
         ("predict", &[X, PREV, VEL, PDATA]),
         ("membrane", &[X, MEMBRANES, WELDS]),
         ("hinge", &[X, HINGES, WELDS]),
@@ -275,10 +307,10 @@ mod kernel {
         ),
         ("apply", &[X, DELTA]),
         ("velocity", &[X, PREV, VEL, PDATA]),
-        ("hash_clear", &[CELL_COUNT, TOUCHES]),
-        ("hash_count", &[X, CELL_COUNT, TOUCHES]),
-        ("hash_scan", &[CELL_COUNT, CELL_START, TOUCHES]),
-        ("hash_scatter", &[X, CELL_COUNT, SORTED, TOUCHES]),
+        ("hash_clear", &[CELL_COUNT]),
+        ("hash_count", &[X, CELL_COUNT]),
+        ("hash_scan", &[CELL_COUNT, CELL_START]),
+        ("hash_scatter", &[X, CELL_COUNT, SORTED]),
         (
             "find_neighbours",
             &[
@@ -311,13 +343,13 @@ mod kernel {
         ),
         ("self_apply", &[X, DELTA, SEWN]),
         ("closure", &[X, PREV, CLOSURES, WELDS]),
-        ("layer_mark", &[TOUCHES]),
+        ("tri_clear", &[CELL_COUNT, TOUCHES]),
         ("layer_reset", &[TOUCHES]),
         ("layer_moved", &[X, TOUCHES, GATHERED]),
         (
             "layer_find",
             &[
-                X, PDATA, CELL_START, SORTED, INCIDENT, TRIANGLES, TOUCHES, GATHERED,
+                X, PDATA, CELL_START, SORTED, GARMENT, TRIANGLES, TOUCHES, GATHERED,
             ],
         ),
         (
@@ -334,7 +366,7 @@ mod kernel {
             ],
         ),
         (
-            "layer_turned",
+            "layer_lie",
             &[X, TRIANGLES, TOUCHES, SDF_SLOTS, SDF_VALUES, BODY],
         ),
         ("layer_average", &[X, LAYER_DELTA, DELTA, SEWN]),
@@ -345,6 +377,18 @@ mod kernel {
         ("stack", &[X, PREV, PDATA, STACKS, WELDS]),
         ("weld_fold", &[X, PDATA, WELDS]),
         ("weld_spread", &[X, WELDS]),
+        ("tri_count", &[X, CELL_COUNT, TRIANGLES, TOUCHES, PROBES]),
+        ("tri_scan", &[CELL_COUNT, CELL_START, TOUCHES]),
+        (
+            "tri_scatter",
+            &[X, CELL_COUNT, SORTED, TRIANGLES, TOUCHES, PROBES],
+        ),
+        (
+            "layer_through",
+            &[
+                X, EDGE_ROWS, GARMENT, CELL_START, SORTED, TRIANGLES, TOUCHES,
+            ],
+        ),
     ];
 }
 
@@ -982,11 +1026,24 @@ impl GpuSolver {
         };
         let self_collision = contact.radius > 0.0 && n > 1;
         let reach = 2.0 * contact.radius + MARGIN;
-        let table = (2 * n).next_power_of_two().clamp(256, 1 << 20) as u32;
         // Contacts between garments: their triangles (the cloth's, then
         // the seams' bridges) and each particle's.
         let layers = &model.layers;
         let layered = layers.reach > 0.0 && n > 1;
+        let probes: Vec<GpuProbe> = layers
+            .probes
+            .iter()
+            .map(|p| GpuProbe {
+                weights: p.weights,
+                triangle: p.triangle,
+            })
+            .collect();
+        let probe_count = u32::try_from(probes.len())
+            .map_err(|_| GpuSimError::Setup("too many triangles".into()))?;
+        let table = (2 * n)
+            .max(probes.len())
+            .next_power_of_two()
+            .clamp(256, 1 << 20) as u32;
         let layer_tris: Vec<GpuLayerTri> = layers
             .triangles
             .iter()
@@ -1008,28 +1065,28 @@ impl GpuSolver {
             })
             .collect();
         let incident_csr = csr(layers.incident.iter().map(Vec::as_slice));
-        let garment_of: Vec<u32> = layers.garment.iter().map(|g| u32::from(*g)).collect();
+        let garment_of: Vec<u32> = layers
+            .garment
+            .iter()
+            .zip(&layers.incident)
+            .map(|(g, of)| if of.is_empty() { NONE } else { u32::from(*g) })
+            .collect();
         let rows = u64::from(MAX_TOUCHES + 1) * n as u64;
         let scene = SceneUniform {
             sdf_origin,
             sdf_dims,
             contact: [
                 contact.radius,
-                // The hash's cells hold both kinds of candidates.
-                if layered {
-                    reach.max(layers.reach)
-                } else {
-                    reach
-                },
-                if model.ground { 1.0 } else { 0.0 },
                 reach,
+                if model.ground { 1.0 } else { 0.0 },
+                0.0,
             ],
-            counts: [n32, table, 0, 0],
+            counts: [n32, table, 0, probe_count],
             body: [values, parts, 2 * values, 0],
             layers: [
                 if layered { layers.reach } else { 0.0 },
                 layers.cloth as f32,
-                0.0,
+                layers.triangles.len() as f32,
                 0.0,
             ],
         };
@@ -1163,6 +1220,22 @@ impl GpuSolver {
             ),
             (bind::SORTED, zeroed("hash sorted", 4 * n as u64)),
             (
+                bind::PROBES,
+                storage("layer probes", bytemuck::cast_slice(&probes), U::empty()),
+            ),
+            (
+                bind::TRI_CELL_COUNT,
+                zeroed("layer hash counts", 4 * u64::from(table)),
+            ),
+            (
+                bind::TRI_CELL_START,
+                zeroed("layer hash starts", 4 * (u64::from(table) + 1)),
+            ),
+            (
+                bind::TRI_SORTED,
+                zeroed("layer hash sorted", 4 * u64::from(probe_count)),
+            ),
+            (
                 bind::NEIGHBOURS,
                 zeroed("cloth neighbours", 4 * u64::from(MAX_NEIGHBOURS) * n as u64),
             ),
@@ -1195,12 +1268,12 @@ impl GpuSolver {
                     U::empty(),
                 ),
             ),
-            // The rows, then both flags raised (the first frame gathers),
-            // then whether each cloth triangle is turned over.
+            // The rows, then the flag raised (the first frame gathers),
+            // then how each triangle lies.
             (bind::TOUCHES, {
                 let mut words = vec![0u32; rows as usize];
-                words.extend([1, 1]);
-                words.extend(std::iter::repeat_n(0, layers.cloth));
+                words.push(1);
+                words.extend(std::iter::repeat_n(0, layers.triangles.len()));
                 storage("layer touches", bytemuck::cast_slice(&words), U::empty())
             }),
             (bind::LAYER_DELTA, zeroed("layer pushes", 16 * n as u64)),
@@ -1314,10 +1387,19 @@ impl GpuSolver {
             return Err(GpuSimError::Setup("no untangling buffers".into()));
         };
         let mut bind_groups = Vec::with_capacity(kernel::ALL.len());
-        for ((entry, bindings), (layout, _)) in kernel::ALL.iter().zip(&context.kernels) {
+        for (id, ((entry, bindings), (layout, _))) in
+            kernel::ALL.iter().zip(&context.kernels).enumerate()
+        {
+            let of_triangles = kernel::OF_TRIANGLES.contains(&id);
             let mut entries = Vec::with_capacity(bindings.len());
             for b in *bindings {
-                let buffer = buffer_of(*b)
+                let held = match *b {
+                    bind::CELL_COUNT if of_triangles => bind::TRI_CELL_COUNT,
+                    bind::CELL_START if of_triangles => bind::TRI_CELL_START,
+                    bind::SORTED if of_triangles => bind::TRI_SORTED,
+                    b => b,
+                };
+                let buffer = buffer_of(held)
                     .ok_or_else(|| GpuSimError::Setup(format!("no buffer for binding {b}")))?;
                 entries.push(wgpu::BindGroupEntry {
                     binding: *b,
@@ -1342,18 +1424,29 @@ impl GpuSolver {
             range: 0,
             groups: 1,
         };
-        // Over the cloth's triangles.
-        let turned = Dispatch {
-            kernel: LAYER_TURNED,
+        // Gather the candidates between garments again if the cloth has
+        // moved.
+        let over = |kernel, count| Dispatch {
+            kernel,
             range: 0,
-            groups: groups(u32::try_from(layers.cloth).unwrap_or(u32::MAX)),
+            groups: groups(count),
         };
+        let gather = [
+            all(LAYER_MOVED),
+            over(TRI_CLEAR, table),
+            over(TRI_COUNT, probe_count),
+            one(TRI_SCAN),
+            over(TRI_SCATTER, probe_count),
+            over(
+                LAYER_LIE,
+                u32::try_from(layers.triangles.len()).unwrap_or(u32::MAX),
+            ),
+            all(LAYER_FIND),
+            all(LAYER_THROUGH),
+            one(LAYER_RESET),
+        ];
         let hash = [
-            Dispatch {
-                kernel: HASH_CLEAR,
-                range: 0,
-                groups: groups(table),
-            },
+            over(HASH_CLEAR, table),
             all(HASH_COUNT),
             one(HASH_SCAN),
             all(HASH_SCATTER),
@@ -1370,15 +1463,7 @@ impl GpuSolver {
         if welding {
             substep_passes.push(all(WELD_FOLD));
         }
-        // Gather the candidates again if the cloth has moved.
-        let mut regather_passes = Vec::new();
-        if layered {
-            regather_passes.push(all(LAYER_MOVED));
-            regather_passes.extend(hash);
-            regather_passes.push(turned);
-            regather_passes.push(all(LAYER_FIND));
-            regather_passes.push(one(LAYER_RESET));
-        }
+        let regather_passes = if layered { gather.to_vec() } else { Vec::new() };
         let coloured = |kernel, slots: &[(u32, u32)]| {
             slots
                 .iter()
@@ -1399,14 +1484,8 @@ impl GpuSolver {
         if welding {
             substep_passes.push(all(WELD_SPREAD));
         }
-        if layered {
-            frame_passes.push(all(LAYER_MOVED));
-        }
-        if self_collision || layered {
-            frame_passes.push(one(LAYER_MARK));
-            frame_passes.extend(hash);
-        }
         if self_collision {
+            frame_passes.extend(hash);
             frame_passes.push(all(FIND_NEIGHBOURS));
             substep_passes.push(all(SELF_COUNT));
             substep_passes.push(all(SELF_GATHER));
@@ -1416,14 +1495,10 @@ impl GpuSolver {
         // the last word over cloth pushed back through its own garment.
         let untangle_at = substep_passes.len();
         if layered {
-            frame_passes.push(turned);
-            frame_passes.push(all(LAYER_FIND));
+            frame_passes.extend(gather);
             substep_passes.push(all(LAYER_SOLVE));
             substep_passes.push(all(LAYER_AVERAGE));
             substep_passes.push(all(SELF_APPLY));
-        }
-        if self_collision || layered {
-            frame_passes.push(one(LAYER_RESET));
         }
         let pull_at = substep_passes.len();
         substep_passes.push(all(SHARE));

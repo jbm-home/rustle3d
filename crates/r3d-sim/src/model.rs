@@ -361,10 +361,6 @@ impl Model {
         let rest_positions: Vec<Vec2> = scene.particles.iter().map(|p| p.rest).collect();
         let corners: Vec<[u32; 3]> = triangles.iter().map(|t| t.vertices).collect();
         let garments: Vec<u16> = triangles.iter().map(|t| t.garment).collect();
-        let longest = edges
-            .iter()
-            .map(|[a, b]| rest(*a).distance(rest(*b)))
-            .fold(0.0f32, f32::max);
         let mut sewn = vec![false; n];
         for [a, b] in &ties {
             sewn[*a as usize] = true;
@@ -376,7 +372,7 @@ impl Model {
             &garments,
             &seams,
             &sewn,
-            longest,
+            &rest_positions,
             thickness.iter().copied().fold(0.0, f32::max),
         );
         let weldable = {

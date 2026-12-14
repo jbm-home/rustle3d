@@ -104,3 +104,45 @@ pub fn seen_through(
         .map(|(i, _)| i)
         .collect()
 }
+
+/// How many times an edge of a garment goes through a triangle of another
+/// in `scene`, its particles at `x`.
+pub fn crossings_between(scene: &r3d_sim::SimScene, x: &[glam::Vec3]) -> usize {
+    const CELL: f32 = 0.06;
+    let cells = |a: glam::Vec3, b: glam::Vec3| {
+        let [lo, hi] = [a, b].map(|p| (p / CELL).floor().as_ivec3());
+        (lo.x..=hi.x).flat_map(move |i| {
+            (lo.y..=hi.y).flat_map(move |j| (lo.z..=hi.z).map(move |k| glam::IVec3::new(i, j, k)))
+        })
+    };
+    let mut grid = std::collections::HashMap::<glam::IVec3, Vec<usize>>::new();
+    let mut edges = std::collections::BTreeSet::new();
+    for (k, t) in scene.triangles.iter().enumerate() {
+        let [a, b, c] = t.vertices.map(|v| x[v as usize]);
+        for cell in cells(a.min(b).min(c), a.max(b).max(c)) {
+            grid.entry(cell).or_default().push(k);
+        }
+        for i in 0..3 {
+            let (p, q) = (t.vertices[i], t.vertices[(i + 1) % 3]);
+            edges.insert((p.min(q), p.max(q), t.garment));
+        }
+    }
+    edges
+        .iter()
+        .map(|(p, q, garment)| {
+            let (a, b) = (x[*p as usize], x[*q as usize]);
+            let mut near: Vec<usize> = cells(a.min(b), a.max(b))
+                .filter_map(|c| grid.get(&c))
+                .flatten()
+                .copied()
+                .collect();
+            near.sort_unstable();
+            near.dedup();
+            near.iter()
+                .map(|k| &scene.triangles[*k])
+                .filter(|t| t.garment != *garment)
+                .filter(|t| r3d_sim::untangle::crosses(a, b, t.vertices.map(|v| x[v as usize])))
+                .count()
+        })
+        .sum()
+}

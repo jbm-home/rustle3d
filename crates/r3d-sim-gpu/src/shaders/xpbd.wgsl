@@ -43,18 +43,19 @@ struct Scene {
     sdf_origin: vec4f,
     // xyz: bricks along x, y, z; w: 1 if there is a body.
     sdf_dims: vec4u,
-    // x: self-collision radius (m), y: hash cell size (m), z: 1 to
-    // collide with the ground, w: candidate reach (m).
+    // x: self-collision radius (m), y: candidate reach (m), also the
+    // size of the particles' hash cells, z: 1 to collide with the ground.
     contact: vec4f,
     // x: particles, y: hash table size (power of two), z: grabbed
-    // particles.
+    // particles, w: probes of the triangles (r3d-sim `Probe`).
     counts: vec4u,
     // x: where the nodes' vertices start in `sdf_values`, y: bones of a
     // moving body (0: the body stands still), z: where the skin starts.
     body: vec4u,
-    // x: how far the corners of a triangle of another garment a particle
-    // may touch can be (m); 0: a single garment. y: the cloth's triangles
-    // (before the seams' bridges; exact as a float).
+    // x: how far the nearest probe of a triangle of another garment a
+    // particle may touch can be (m), also the size of the triangles' hash
+    // cells; y: the cloth's triangles (before the seams' bridges), z: all
+    // of them (exact as floats).
     layers: vec4f,
 }
 
@@ -112,6 +113,8 @@ struct Hinge {
 @group(1) @binding(13) var<storage, read> sdf_values: array<f32>;
 // xyz: offset from the target, w: particle index (exact as a float).
 @group(1) @binding(14) var<storage, read> grab: array<vec4f>;
+// A spatial hash: the particles' for the hash_ kernels, the triangles' for
+// the tri_ ones and `layer_find` (bound to buffers of its own).
 @group(1) @binding(15) var<storage, read_write> cell_count: array<atomic<u32>>;
 @group(1) @binding(16) var<storage, read_write> cell_start: array<u32>;
 @group(1) @binding(17) var<storage, read_write> sorted: array<u32>;
@@ -125,15 +128,16 @@ struct Hinge {
 // inverse, and the bone's at the substep's start.
 @group(1) @binding(21) var<storage, read> body: array<vec4f>;
 @group(1) @binding(22) var<storage, read> closures: array<vec2u>;
-// Per particle, its garment (numbered from the body out).
+// Per particle, its garment (numbered from the body out); NONE if it is
+// in no triangle.
 @group(1) @binding(23) var<storage, read> garment: array<u32>;
 // Compressed rows: per particle, the triangles it is a corner of.
 @group(1) @binding(24) var<storage, read> incident_csr: array<u32>;
 @group(1) @binding(25) var<storage, read> triangles: array<LayerTri>;
 // Per particle, a row of 1 + MAX_TOUCHES: how many triangles of other
-// garments it may touch, then those triangles; after the rows, two flags
-// (rebuild the hash, gather the candidates again), then per cloth
-// triangle 1 if it is turned over (see `layer_turned`).
+// garments it may touch, then those triangles; after the rows, a flag
+// (gather the candidates again), then per triangle how it lies (see
+// `layer_lie`).
 @group(1) @binding(26) var<storage, read_write> touches: array<u32>;
 // Per particle, the sum of its pushes from contacts between garments
 // (xyz, in units of FIXED m) and their count.
@@ -178,6 +182,12 @@ struct Stack {
     w: vec4f,
 }
 @group(1) @binding(34) var<storage, read> stacks: array<Stack>;
+// A point a triangle is found by (r3d-sim `Probe`).
+struct Probe {
+    weights: vec3f,
+    triangle: u32,
+}
+@group(1) @binding(36) var<storage, read> probes: array<Probe>;
 // Welded groups (r3d-sim `weld`; Rust `weld_words`): per particle the
 // inverse mass the cloth's constraints use (f32 bits), then compressed rows
 // (offsets from scene.counts.x) of each group's other particles.
@@ -940,8 +950,8 @@ fn apply(@builtin(global_invocation_id) id: vec3u) {
 // Self-collision (Müller et al. 2014): particle spheres, candidates from a
 // spatial hash (Teschner et al. 2003) gathered once per frame.
 
-fn cell_of(p: vec3f) -> vec3i {
-    return vec3i(floor(p / scene.contact.y));
+fn cell_of(p: vec3f, size: f32) -> vec3i {
+    return vec3i(floor(p / size));
 }
 
 fn hash(c: vec3i) -> u32 {
@@ -949,24 +959,17 @@ fn hash(c: vec3i) -> u32 {
     return ((u.x * 73856093u) ^ (u.y * 19349663u) ^ (u.z * 83492791u)) & (scene.counts.y - 1u);
 }
 
-// The hash is rebuilt only when asked (the first flag after the rows of
-// `touches`): at the start of a frame, and when the cloth has moved
-// since the candidates between garments were gathered.
-fn rehash() -> bool {
-    return touches[scene.counts.x * (MAX_TOUCHES + 1u)] != 0u;
-}
-
 @compute @workgroup_size(WG)
 fn hash_clear(@builtin(global_invocation_id) id: vec3u) {
-    if id.x < scene.counts.y && rehash() {
+    if id.x < scene.counts.y {
         atomicStore(&cell_count[id.x], 0u);
     }
 }
 
 @compute @workgroup_size(WG)
 fn hash_count(@builtin(global_invocation_id) id: vec3u) {
-    if id.x < scene.counts.x && rehash() {
-        atomicAdd(&cell_count[hash(cell_of(x[id.x].xyz))], 1u);
+    if id.x < scene.counts.x {
+        atomicAdd(&cell_count[hash(cell_of(x[id.x].xyz, scene.contact.y))], 1u);
     }
 }
 
@@ -974,17 +977,15 @@ const SCAN: u32 = 256u;
 var<workgroup> partial: array<u32, SCAN>;
 var<workgroup> scan_wanted: u32;
 
-// Exclusive prefix sum of the cell counts into `cell_start` (one
-// workgroup; each thread scans a chunk); the counts become write cursors.
 @compute @workgroup_size(SCAN)
 fn hash_scan(@builtin(local_invocation_id) lid: vec3u) {
-    let t = lid.x;
-    if t == 0u {
-        scan_wanted = select(0u, 1u, rehash());
-    }
-    if workgroupUniformLoad(&scan_wanted) == 0u {
-        return;
-    }
+    scan(lid.x);
+}
+
+// Exclusive prefix sum of the cell counts into `cell_start` (one
+// workgroup; each thread `t` scans a chunk); the counts become write
+// cursors.
+fn scan(t: u32) {
     let size = scene.counts.y;
     let chunk = size / SCAN;
     var sum = 0u;
@@ -1018,8 +1019,8 @@ fn hash_scan(@builtin(local_invocation_id) lid: vec3u) {
 
 @compute @workgroup_size(WG)
 fn hash_scatter(@builtin(global_invocation_id) id: vec3u) {
-    if id.x < scene.counts.x && rehash() {
-        let slot = atomicAdd(&cell_count[hash(cell_of(x[id.x].xyz))], 1u);
+    if id.x < scene.counts.x {
+        let slot = atomicAdd(&cell_count[hash(cell_of(x[id.x].xyz, scene.contact.y))], 1u);
         sorted[slot] = id.x;
     }
 }
@@ -1053,8 +1054,8 @@ fn find_neighbours(@builtin(global_invocation_id) id: vec3u) {
     }
     let p = x[i].xyz;
     let wi = pdata[i].x;
-    let reach2 = scene.contact.w * scene.contact.w;
-    let c = cell_of(p);
+    let reach2 = scene.contact.y * scene.contact.y;
+    let c = cell_of(p, scene.contact.y);
     var list: array<u32, MAX_NEIGHBOURS>;
     var n = 0u;
     for (var dz = -1; dz <= 1; dz++) {
@@ -1283,10 +1284,10 @@ fn untangle(@builtin(global_invocation_id) id: vec3u) {
 // Contacts between garments (r3d-sim's `layers.rs`; Bridson et al. 2002):
 // a particle stays on its side of the triangles of other garments (the
 // outer garment on the face an inner one's triangles show), a few
-// millimetres away. Candidates are gathered from the spatial hash when
-// the cloth has moved MARGIN / 2 since they last were (checked at the
-// start of a frame and every few substeps; the flags after the rows of
-// `touches`). The pushes are scattered to the triangles' corners as
+// millimetres away. Candidates are gathered from a spatial hash of the
+// triangles when the cloth has moved MARGIN / 2 since they last were
+// (checked at the start of a frame and every few substeps; the flag after
+// the rows of `touches`). The pushes are scattered to the triangles' corners as
 // integers (sums independent of their order) and averaged per particle.
 
 // +1 if particle i (of garment g) belongs on the side triangle t faces.
@@ -1310,15 +1311,7 @@ fn free_bits(t: LayerTri) -> u32 {
     return (t.v.w >> 16u) & 0xffu;
 }
 
-// The garment of particle i (that of its first triangle); NONE if it is
-// in no triangle.
 const NONE: u32 = 0xffffffffu;
-fn garment_of(i: u32) -> u32 {
-    if incident_csr[i] == incident_csr[i + 1u] {
-        return NONE;
-    }
-    return triangles[incident_csr[incident_csr[i]]].v.w & 0xffffu;
-}
 
 struct Over {
     ok: bool,
@@ -1397,25 +1390,84 @@ fn flag_at() -> u32 {
     return scene.counts.x * (MAX_TOUCHES + 1u);
 }
 
-// Ask for the hash (the self-collision candidates need it every frame).
-@compute @workgroup_size(1)
-fn layer_mark() {
-    touches[flag_at()] = 1u;
+fn moved() -> bool {
+    return touches[flag_at()] != 0u;
 }
 
 @compute @workgroup_size(1)
 fn layer_reset() {
     touches[flag_at()] = 0u;
-    touches[flag_at() + 1u] = 0u;
 }
 
-// Whether each cloth triangle is turned over: near the body, its normal
-// points into it (cosine below TURNED). Which side of it another garment
-// belongs on is then not known: it takes no part (r3d-sim's `layers.rs`).
+// The triangles' hash, rebuilt when the cloth has moved. Bridges over
+// closed seams are left out: the dozen probes of each, all at one point,
+// were most of what `layer_find` looked at.
+fn probed(k: u32) -> bool {
+    return holds(triangles[probes[k].triangle]);
+}
+
+fn probe_cell(k: u32) -> u32 {
+    let probe = probes[k];
+    let v = triangles[probe.triangle].v;
+    let w = probe.weights;
+    return hash(cell_of(x[v.x].xyz * w.x + x[v.y].xyz * w.y + x[v.z].xyz * w.z, scene.layers.x));
+}
+
 @compute @workgroup_size(WG)
-fn layer_turned(@builtin(global_invocation_id) id: vec3u) {
+fn tri_clear(@builtin(global_invocation_id) id: vec3u) {
+    if id.x < scene.counts.y && moved() {
+        atomicStore(&cell_count[id.x], 0u);
+    }
+}
+
+@compute @workgroup_size(WG)
+fn tri_count(@builtin(global_invocation_id) id: vec3u) {
+    if id.x < scene.counts.w && moved() && probed(id.x) {
+        atomicAdd(&cell_count[probe_cell(id.x)], 1u);
+    }
+}
+
+@compute @workgroup_size(SCAN)
+fn tri_scan(@builtin(local_invocation_id) lid: vec3u) {
+    if lid.x == 0u {
+        scan_wanted = select(0u, 1u, moved());
+    }
+    if workgroupUniformLoad(&scan_wanted) == 0u {
+        return;
+    }
+    scan(lid.x);
+}
+
+@compute @workgroup_size(WG)
+fn tri_scatter(@builtin(global_invocation_id) id: vec3u) {
+    if id.x < scene.counts.w && moved() && probed(id.x) {
+        sorted[atomicAdd(&cell_count[probe_cell(id.x)], 1u)] = probes[id.x].triangle;
+    }
+}
+
+// How each triangle lies to the body (r3d-sim's `layers::Lie`): on it;
+// near it but turned over, its normal pointing into it (cosine below
+// TURNED), so which side of it another garment belongs on is not known and
+// it takes no part; or away from it, hanging free, where cloth is pulled
+// back through it only while it is sewn (`layer_through`).
+const ON_BODY: u32 = 0u;
+const TURNED_OVER: u32 = 1u;
+const FREE: u32 = 2u;
+
+// While the seams close (r3d-sim `solver::stiffening` is 1).
+fn being_sewn() -> bool {
+    return step.sewing.z >= 1.0;
+}
+
+// In a row of `touches`: the particle is on the wrong side of a triangle
+// hanging free; the bits of the triangle's index.
+const DOUBT: u32 = 0x40000000u;
+const TRIANGLE: u32 = 0x3fffffffu;
+
+@compute @workgroup_size(WG)
+fn layer_lie(@builtin(global_invocation_id) id: vec3u) {
     let k = id.x;
-    if f32(k) >= scene.layers.y || touches[flag_at() + 1u] == 0u {
+    if f32(k) >= scene.layers.z || !moved() {
         return;
     }
     let t = triangles[k].v;
@@ -1425,11 +1477,17 @@ fn layer_turned(@builtin(global_invocation_id) id: vec3u) {
     let nn = cross(b - a, c - a);
     let l = length(nn);
     let g = touch((a + b + c) / 3.0).c;
-    touches[flag_at() + 2u + k] = select(0u, 1u, l > 1e-12 && g.w < BAND && dot(nn / l, g.xyz) < TURNED);
+    var lie = ON_BODY;
+    if g.w >= BAND {
+        lie = FREE;
+    } else if f32(k) < scene.layers.y && l > 1e-12 && dot(nn / l, g.xyz) < TURNED {
+        lie = TURNED_OVER;
+    }
+    touches[flag_at() + 1u + k] = lie;
 }
 
-// Raise both flags if a particle moved MARGIN / 2 since the candidates
-// were gathered (every particle that does writes the same 1s). They start
+// Raise the flag if a particle moved MARGIN / 2 since the candidates were
+// gathered (every particle that does writes the same 1). It starts
 // raised, so the first frame gathers.
 @compute @workgroup_size(WG)
 fn layer_moved(@builtin(global_invocation_id) id: vec3u) {
@@ -1440,90 +1498,83 @@ fn layer_moved(@builtin(global_invocation_id) id: vec3u) {
     let d = x[i].xyz - gathered[i].xyz;
     if dot(d, d) > 0.25 * MARGIN * MARGIN {
         touches[flag_at()] = 1u;
-        touches[flag_at() + 1u] = 1u;
     }
 }
 
 // Each particle's candidate triangles of other garments, sorted: those
 // it may touch on its side, and those it lies on the wrong side of (from
-// up to RECOVER deep, not at a free edge) unless some of that garment's
+// up to RECOVER deep, not at a free edge; marked DOUBT through cloth
+// hanging free, for `layer_through`) unless some of that garment's
 // triangles have it on their right side (then it is over a fold of that
 // garment turned over).
 @compute @workgroup_size(WG)
 fn layer_find(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
-    if i >= scene.counts.x || touches[flag_at() + 1u] == 0u {
+    if i >= scene.counts.x || !moved() {
         return;
     }
     let row = i * (MAX_TOUCHES + 1u);
     let p = x[i].xyz;
     gathered[i] = vec4f(p, 0.0);
-    let own = garment_of(i);
+    let own = garment[i];
     if own == NONE {
         touches[row] = 0u;
         return;
     }
-    let reach = scene.layers.x;
-    let reach2 = reach * reach;
     let wi = pdata[i].x;
     // Triangle index; bit 31: the particle is on its right side.
     var list: array<u32, MAX_TOUCHES>;
     var n = 0u;
-    let c = cell_of(p);
+    let c = cell_of(p, scene.layers.x);
     for (var dz = -1; dz <= 1; dz++) {
         for (var dy = -1; dy <= 1; dy++) {
             for (var dx = -1; dx <= 1; dx++) {
                 let h = hash(c + vec3i(dx, dy, dz));
                 for (var k = cell_start[h]; k < cell_start[h + 1u]; k++) {
-                    let j = sorted[k];
-                    let dj = x[j].xyz - p;
-                    if dot(dj, dj) > reach2 {
+                    let tk = sorted[k];
+                    let t = triangles[tk];
+                    if (t.v.w & 0xffffu) == own {
                         continue;
                     }
-                    for (var r = incident_csr[j]; r < incident_csr[j + 1u]; r++) {
-                        let tk = incident_csr[r];
-                        let t = triangles[tk];
-                        if (t.v.w & 0xffffu) == own {
+                    let free = free_bits(t);
+                    let o = over(p, x[t.v.x].xyz, x[t.v.y].xyz, x[t.v.z].xyz, free);
+                    if !o.ok {
+                        continue;
+                    }
+                    let d = o.d * layer_side(own, t);
+                    if d >= layer_gap(i, t) + MARGIN || d < -RECOVER {
+                        continue;
+                    }
+                    let lie = touches[flag_at() + 1u + tk];
+                    if d < 0.0 && ((lie == FREE && !being_sewn()) || (free & BORDER) != 0u) {
+                        continue;
+                    }
+                    if wi + pdata[t.v.x].x + pdata[t.v.y].x + pdata[t.v.z].x == 0.0 || lie == TURNED_OVER || !holds(t) {
+                        continue;
+                    }
+                    var at = n;
+                    var seen = false;
+                    for (var s = 0u; s < n; s++) {
+                        let e = list[s] & 0x7fffffffu;
+                        if e == tk {
+                            seen = true;
                             break;
                         }
-                        var at = n;
-                        var seen = false;
-                        for (var s = 0u; s < n; s++) {
-                            let e = list[s] & 0x7fffffffu;
-                            if e == tk {
-                                seen = true;
-                                break;
-                            }
-                            if e > tk {
-                                at = s;
-                                break;
-                            }
+                        if e > tk {
+                            at = s;
+                            break;
                         }
-                        if seen || at >= MAX_TOUCHES {
-                            continue;
-                        }
-                        let turned = f32(tk) < scene.layers.y && touches[flag_at() + 2u + tk] != 0u;
-                        if wi + pdata[t.v.x].x + pdata[t.v.y].x + pdata[t.v.z].x == 0.0 || turned || !holds(t) {
-                            continue;
-                        }
-                        let free = free_bits(t);
-                        let o = over(p, x[t.v.x].xyz, x[t.v.y].xyz, x[t.v.z].xyz, free);
-                        if !o.ok {
-                            continue;
-                        }
-                        let d = o.d * layer_side(own, t);
-                        let deepest = select(-RECOVER, 0.0, (free & BORDER) != 0u);
-                        if d >= layer_gap(i, t) + MARGIN || d < deepest {
-                            continue;
-                        }
-                        var s = min(n, MAX_TOUCHES - 1u);
-                        while s > at {
-                            list[s] = list[s - 1u];
-                            s--;
-                        }
-                        list[at] = tk | select(0u, 0x80000000u, d >= 0.0);
-                        n = min(n + 1u, MAX_TOUCHES);
                     }
+                    if seen || at >= MAX_TOUCHES {
+                        continue;
+                    }
+                    var s = min(n, MAX_TOUCHES - 1u);
+                    while s > at {
+                        list[s] = list[s - 1u];
+                        s--;
+                    }
+                    list[at] = tk | select(0u, 0x80000000u, d >= 0.0);
+                    n = min(n + 1u, MAX_TOUCHES);
                 }
             }
         }
@@ -1548,9 +1599,103 @@ fn layer_find(@builtin(global_invocation_id) id: vec3u) {
             // faces (`layer_solve` needs no garments then).
             let tk = e & 0x7fffffffu;
             let above = layer_side(own, triangles[tk]) > 0.0;
-            touches[row + 1u + kept] = tk | select(0u, 0x80000000u, above);
+            let doubt = (e & 0x80000000u) == 0u && touches[flag_at() + 1u + tk] == FREE;
+            touches[row + 1u + kept] = tk | select(0u, 0x80000000u, above) | select(0u, DOUBT, doubt);
             kept += 1u;
         }
+    }
+    touches[row] = kept;
+}
+
+// Where along p–q (0 to 1) it goes through triangle (a, b, c), positive
+// if p is on the side it faces, negative behind it; 2: it does not.
+fn crossing(p: vec3f, q: vec3f, a: vec3f, b: vec3f, c: vec3f) -> f32 {
+    let n = cross(b - a, c - a);
+    let dp = dot(p - a, n);
+    let dq = dot(q - a, n);
+    if dp * dq >= 0.0 {
+        return 2.0;
+    }
+    let t = dp / (dp - dq);
+    let y = p + (q - p) * t;
+    let s1 = dot(cross(b - a, y - a), n);
+    let s2 = dot(cross(c - b, y - b), n);
+    let s3 = dot(cross(a - c, y - c), n);
+    if (s1 >= 0.0 && s2 >= 0.0 && s3 >= 0.0) || (s1 <= 0.0 && s2 <= 0.0 && s3 <= 0.0) {
+        return select(-t, t, dp > 0.0);
+    }
+    return 2.0;
+}
+
+// The most edges looked at around a particle.
+const MOST_EDGES: u32 = 16u;
+
+// Whether particle i is through the cloth of garment g: the first time one
+// of its edges goes through it, it leaves from the side i does not belong
+// on (r3d-sim `LayerContact::goes_through`).
+fn goes_through(i: u32, g: u32) -> bool {
+    let p = x[i].xyz;
+    let side = select(-1.0, 1.0, garment[i] > g);
+    var first: array<f32, MOST_EDGES>;
+    let start = edge_csr[i];
+    let count = min(edge_csr[i + 1u] - start, MOST_EDGES);
+    for (var e = 0u; e < count; e++) {
+        first[e] = 2.0;
+    }
+    let c = cell_of(p, scene.layers.x);
+    for (var dz = -1; dz <= 1; dz++) {
+        for (var dy = -1; dy <= 1; dy++) {
+            for (var dx = -1; dx <= 1; dx++) {
+                let h = hash(c + vec3i(dx, dy, dz));
+                for (var k = cell_start[h]; k < cell_start[h + 1u]; k++) {
+                    let t = triangles[sorted[k]];
+                    if (t.v.w & 0xffffu) != g || !holds(t) {
+                        continue;
+                    }
+                    for (var e = 0u; e < count; e++) {
+                        let at = crossing(p, x[edge_csr[start + e]].xyz, x[t.v.x].xyz, x[t.v.y].xyz, x[t.v.z].xyz);
+                        if abs(at) < abs(first[e]) {
+                            first[e] = at;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for (var e = 0u; e < count; e++) {
+        if first[e] < 2.0 && first[e] * side < 0.0 {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Drop the candidates in DOUBT that particle i is not through.
+@compute @workgroup_size(WG)
+fn layer_through(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    if i >= scene.counts.x || !moved() {
+        return;
+    }
+    let row = i * (MAX_TOUCHES + 1u);
+    let n = touches[row];
+    var kept = 0u;
+    var asked = NONE;
+    var through = false;
+    for (var s = 0u; s < n; s++) {
+        let e = touches[row + 1u + s];
+        if (e & DOUBT) != 0u {
+            let g = triangles[e & TRIANGLE].v.w & 0xffffu;
+            if g != asked {
+                asked = g;
+                through = goes_through(i, g);
+            }
+            if !through {
+                continue;
+            }
+        }
+        touches[row + 1u + kept] = e;
+        kept += 1u;
     }
     touches[row] = kept;
 }
@@ -1593,7 +1738,7 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
     let h = step.gravity_h.w;
     for (var s = 0u; s < touches[row]; s++) {
         let e = touches[row + 1u + s];
-        let t = triangles[e & 0x7fffffffu];
+        let t = triangles[e & TRIANGLE];
         if !holds(t) {
             continue;
         }
@@ -1618,7 +1763,8 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
             let normal = cross(prev[t.v.y].xyz - pa, prev[t.v.z].xyz - pa);
             let before = side * dot(prev[i].xyz - pa, normal) / max(length(normal), 1e-12);
             if before < 0.0 {
-                if (free & BORDER) != 0u {
+                // Found while it was sewn, the row may be older than that.
+                if (free & BORDER) != 0u || ((e & DOUBT) != 0u && !being_sewn()) {
                     continue;
                 }
                 depth = recovery(layer_gap(i, t), before, side * o.d);

@@ -339,3 +339,29 @@ fn a_shirt_under_trousers_is_tucked_in_on_the_gpu() {
         seen.iter().map(|i| (i, x[*i])).collect::<Vec<_>>()
     );
 }
+
+/// Circle skirts worn over each other hang apart on the GPU as on the CPU
+/// (`r3d-commands`' `a_circle_skirt_over_another_hangs_in_its_folds`).
+#[test]
+fn a_circle_skirt_over_another_hangs_in_its_folds_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    let mut s = Session::new(Project::new("Untitled"));
+    common::women_m(&mut s);
+    for _ in 0..2 {
+        s.run_step(
+            &Step::from_value(json!({"type": "template.apply", "template": "circle_skirt"}))
+                .unwrap(),
+        )
+        .unwrap();
+    }
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let scene = build(s.project(), Some(&form), DEFAULT_SPACING_MM)
+        .unwrap()
+        .scene;
+    let mut solver = GpuSolver::new(gpu, scene.clone()).unwrap();
+    drape(&mut solver, &scene, 180);
+    let crossings = common::crossings_between(&scene, solver.positions());
+    assert!(crossings < 100, "{crossings} crossings");
+}

@@ -1130,6 +1130,11 @@ struct Under<'a> {
     /// than the body plus a layer gap at the front and back of the hips,
     /// and a T-shirt started inside them there.
     worn: Profile,
+    /// The same without their fluted pieces, for a fluted piece: it nests
+    /// in their folds instead ([`Flutes`]).
+    unfluted: Profile,
+    /// The fluted pieces under it, innermost first.
+    flutes: &'a [Flutes],
 }
 
 /// A garment starts this much farther out per garment worn under it (m),
@@ -1176,9 +1181,29 @@ impl Under<'_> {
     /// nothing under it: a layer gap per garment under it farther out,
     /// and a layer gap outside where those garments start.
     fn outside(&self, alone: f32, top: f32, below: f32, theta: f32) -> f32 {
-        let worn = self.worn.reach(top, below, theta);
+        self.outside_of(&self.worn, alone, top, below, theta)
+    }
+
+    /// [`Self::outside`], the garments under it reaching as far as `worn`.
+    fn outside_of(&self, worn: &Profile, alone: f32, top: f32, below: f32, theta: f32) -> f32 {
+        let worn = worn.reach(top, below, theta);
         let worn = if worn > 0.0 { worn + LAYER_GAP_M } else { 0.0 };
         (alone + self.layered()).max(worn)
+    }
+
+    /// How far out a fluted piece starts at height `y` in each direction
+    /// of a section, `gap` outside the body between `from` and `from -
+    /// span`: outside the garments under it, in the folds of the fluted
+    /// ones.
+    fn fluted(&self, y: f32, (from, span): (f32, f32), gap: f32) -> [f32; SECTION_SAMPLES] {
+        let outline = std::array::from_fn(|i| {
+            let theta = i as f32 * SECTION_STEP;
+            let alone = self.radius(from, span, theta) + gap;
+            self.outside_of(&self.unfluted, alone, from, span, theta)
+        });
+        self.flutes
+            .iter()
+            .fold(outline, |outline, f| f.around(y, outline))
     }
 
     /// How much farther out than alone the garment starts (m).
@@ -1534,13 +1559,11 @@ fn wrap_body(
                     let slope = sin.min(FLARE_MAX_SIN);
                     let below = (rho - top).max(0.0) * (1.0 - slope * slope).sqrt();
                     let arc = wrapped(d.x.atan2(-d.y) - f.middle) * rho;
-                    let mean = top * sin + (rho - top).max(0.0) * slope;
-                    let length = std::f64::consts::TAU * rho * sin;
                     (
                         below as f32,
                         arc as f32,
                         (rho * sin) as f32,
-                        (sin > FLARE_MAX_SIN).then_some((mean as f32, length as f32)),
+                        (sin > FLARE_MAX_SIN).then(|| fluted_cone(top, rho, sin)),
                     )
                 }
                 _ => {
@@ -1572,10 +1595,7 @@ fn wrap_body(
                 let section = sections
                     .entry(f64::from(length).to_bits())
                     .or_insert_with(|| {
-                        fluted_section(mean, length, &|theta| {
-                            let alone = under.radius(from, span, theta) + gap;
-                            under.outside(alone, from, span, theta)
-                        })
+                        fluted_section(mean, length, &under.fluted(y, (from, span), gap))
                     });
                 let p = section.point(angle0, arc);
                 return Vec3::new(p.x, y, p.y);
@@ -1618,13 +1638,19 @@ const FLARE_MAX_SIN: f64 = 0.5;
 /// front and the back, so pieces placed there meet).
 const FLUTES: f32 = 8.0;
 
+/// The mean radius and the length of a fluted cone's section `rho` from
+/// its arc's centre, its top `top` from it (all m).
+fn fluted_cone(top: f64, rho: f64, sin: f64) -> (f32, f32) {
+    let mean = top * sin + (rho - top).max(0.0) * FLARE_MAX_SIN;
+    (mean as f32, (std::f64::consts::TAU * rho * sin) as f32)
+}
+
 /// A section of a fluted cone, `length` around (m): `FLUTES` waves about
 /// a circle of radius `mean`, as deep as the length needs, pushed out
 /// where `body` (the least radius at an angle) is farther. A garment
 /// fuller than its cone (a circle skirt, two half circles) starts in the
 /// folds it falls into, its lengths along the pattern kept.
-fn fluted_section(mean: f32, length: f32, body: &dyn Fn(f32) -> f32) -> Section {
-    let body: [f32; SECTION_SAMPLES] = std::array::from_fn(|i| body(i as f32 * SECTION_STEP));
+fn fluted_section(mean: f32, length: f32, body: &[f32; SECTION_SAMPLES]) -> Section {
     let at = |depth: f32| {
         Section::new(std::array::from_fn(|i| {
             let wave = (FLUTES * i as f32 * SECTION_STEP).cos();
@@ -1634,6 +1660,76 @@ fn fluted_section(mean: f32, length: f32, body: &dyn Fn(f32) -> f32) -> Section 
     let depth = largest(|d| at(d).perimeter() <= length, 0.0, mean);
     at(depth)
 }
+
+/// Where a fluted piece starts, for another garment's to start around it:
+/// its sections from its top down, `PROFILE_STEP` apart.
+///
+/// Pushed out of the whole reach of the skirt under it, its crests, a
+/// circle skirt over another started a smooth ring too wide for its
+/// cloth: its side seams were 45 cm open, 54 cm on a third, and snapped
+/// shut through the others in the first frame. In the same folds, it
+/// needs hardly more cloth than it has.
+struct Flutes {
+    top: f32,
+    sections: Vec<[f32; SECTION_SAMPLES]>,
+}
+
+impl Flutes {
+    /// The start of `l`, on a fluted cone of half-angle sine `sin`.
+    fn new(l: &Laid, sin: f64, under: &Under) -> Option<Self> {
+        let f = l.flare.filter(|_| sin > FLARE_MAX_SIN)?;
+        let top = l.place.top_cm as f32 / 100.0;
+        let radius = f.radius / 1000.0;
+        let reach = l
+            .boundary
+            .iter()
+            .map(|v| v.distance(f.centre) / 1000.0)
+            .fold(radius, f64::max);
+        let drop = (1.0 - FLARE_MAX_SIN * FLARE_MAX_SIN).sqrt();
+        let rows = ((reach - radius) * drop / f64::from(PROFILE_STEP)).ceil() as usize;
+        let sections = (0..=rows)
+            .map(|k| {
+                let below = k as f32 * PROFILE_STEP;
+                let rho = radius + f64::from(below) / drop;
+                let (mean, length) = fluted_cone(radius, rho, sin);
+                let y = top - below;
+                let span = (y + LEG_REACH_SPAN_M, 2.0 * LEG_REACH_SPAN_M);
+                fluted_section(mean, length, &under.fluted(y, span, LIMB_CLEARANCE_M)).radius
+            })
+            .collect();
+        Some(Self { top, sections })
+    }
+
+    /// `outline`, pushed out around the piece at height `y`. Below its
+    /// hem the folds go on as they are there: a longer skirt over it
+    /// keeps its own.
+    fn around(&self, y: f32, outline: [f32; SECTION_SAMPLES]) -> [f32; SECTION_SAMPLES] {
+        if y > self.top + PROFILE_STEP {
+            return outline;
+        }
+        let k = ((self.top - y) / PROFILE_STEP).max(0.0);
+        let last = self.sections.len().saturating_sub(1);
+        let (a, t) = ((k as usize).min(last), k.fract());
+        let (Some(a), Some(b)) = (self.sections.get(a), self.sections.get((a + 1).min(last)))
+        else {
+            return outline;
+        };
+        let r: [f32; SECTION_SAMPLES] = std::array::from_fn(|i| a[i] + t * (b[i] - a[i]));
+        let n = SECTION_SAMPLES;
+        std::array::from_fn(|i| {
+            // `NEST_GAP_M` across the cloth, farther along the radius on
+            // a fold's side.
+            let side =
+                (r[(i + 1) % n] - r[(i + n - 1) % n]) / (2.0 * SECTION_STEP * r[i].max(1e-3));
+            outline[i].max(r[i] + NEST_GAP_M * (1.0 + side * side).sqrt())
+        })
+    }
+}
+
+/// How far apart two fluted skirts worn one over the other start, across
+/// the cloth (m): clear of their contacts (their thicknesses and
+/// [`r3d_sim::layers::LAYER_SKIN`]) with the mesh's chords across a fold.
+const NEST_GAP_M: f32 = 0.008;
 
 /// The section of a garment's start surface around the legs, alone, at
 /// height `y` below the crotch, the garment hanging from `top` (m) and
@@ -2950,24 +3046,32 @@ pub fn build(
     let height = form.map_or(DEFAULT_HEIGHT_M, |f| {
         f.positions.iter().map(|p| p.y).fold(0.0, f32::max)
     });
+    let is_fluted = |k: usize| {
+        cones
+            .get(k)
+            .is_some_and(|c| c.is_some_and(|s| s > FLARE_MAX_SIN))
+    };
+    let mut flutes: Vec<Flutes> = Vec::new();
     for layer in 0..worn.len() {
         // Where the garments under this one start, around the body.
-        let below = laid
-            .iter()
-            .zip(&starts)
-            .filter(|(l, _)| {
-                l.layer < layer
-                    && matches!(
-                        l.place.around,
-                        Around::Body | Around::LeftLeg | Around::RightLeg
-                    )
-            })
-            .flat_map(|(_, s)| s.iter().map(|p| (p.y, Vec2::new(p.x, p.z))));
-        let worn_under = if layer > 0 {
+        let reach_under = |fluted: bool| {
+            let below = laid
+                .iter()
+                .zip(&starts)
+                .enumerate()
+                .filter(|(k, (l, _))| {
+                    l.layer < layer
+                        && (fluted || !is_fluted(*k))
+                        && matches!(
+                            l.place.around,
+                            Around::Body | Around::LeftLeg | Around::RightLeg
+                        )
+                })
+                .flat_map(|(_, (_, s))| s.iter().map(|p| (p.y, Vec2::new(p.x, p.z))));
             Profile::new(height, below)
-        } else {
-            Profile::default()
         };
+        let fluted_here =
+            (0..laid.len()).any(|k| laid.get(k).is_some_and(|l| l.layer == layer) && is_fluted(k));
         let sleeves_under = (0..layer)
             .filter(|below| {
                 laid.iter().any(|l| {
@@ -2981,7 +3085,17 @@ pub fn build(
             depth: layer,
             sleeves_under,
             several: worn.len() > 1,
-            worn: worn_under,
+            worn: if layer > 0 {
+                reach_under(true)
+            } else {
+                Profile::default()
+            },
+            unfluted: if layer > 0 && fluted_here {
+                reach_under(false)
+            } else {
+                Profile::default()
+            },
+            flutes: &flutes,
         };
         let around_hips =
             |y: f32| around(layer, Around::LeftLeg, y) + around(layer, Around::RightLeg, y);
@@ -3063,6 +3177,13 @@ pub fn build(
                 *slot = start;
             }
         }
+        let folds: Vec<Flutes> = laid
+            .iter()
+            .zip(&cones)
+            .filter(|(l, _)| l.layer == layer)
+            .filter_map(|(l, cone)| Flutes::new(l, (*cone)?, &under))
+            .collect();
+        flutes.extend(folds);
     }
 
     // Fabrics of the cloth under details, after the garments' own.
