@@ -1242,7 +1242,8 @@ Baraff, Witkin and Kass, "Untangling Cloth" (SIGGRAPH 2003):
   through the trousers. Corpus (100 patterns, one run each, with the
   damping of §4): crossings 7424 to 3471, median 14 to 0; 42 patterns
   clean (39), 34 not settled (47), 17 sliding (17), 26 with an open seam
-  (23; 21 without the damping, so within the spread between runs).
+  (23; 21 without the damping: spread between runs or a small cost of
+  it, not told apart).
 - **Repulsion off across a crossing**: an edge's two ends and the
   corners of the triangle it crosses do not repel each other while it
   is undone (Baraff et al.): the spheres would hold them crossed.

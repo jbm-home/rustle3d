@@ -441,8 +441,9 @@ linked mirror copy).
 
 ## Open points of closed milestones
 
-- **T-shirt at rest on an Intel GPU (2026-12-09)**: fixed 2026-12-14
-  (docs/physics.md §4, "Coming to rest"), to confirm on the Iris Xe:
+- **T-shirt at rest on an Intel GPU (2026-12-09)**: slow cloth damped
+  since 2026-12-14 (docs/physics.md §4, "Coming to rest"), which settles
+  it on an RTX 2080; still to check on the Iris Xe:
   `cargo test -p r3d-sim-gpu --test garments a_t_shirt_comes_to_rest`.
 - **Elastics and the cup (2026-12-08)**: two elastic and trousers tests
   had their bounds widened by the cup's body: a free sleeve hem at 0.95
