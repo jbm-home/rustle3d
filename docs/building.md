@@ -162,7 +162,7 @@ Type `make` alone to list them; this list comes from the `Makefile`.
 |---|---|---|
 | `make run` | `cargo xtask run` | the app, debug build (hot reload) |
 | `make run-release` | `cargo xtask run --release` | the app, release build (real speed) |
-| `make build` | `cargo xtask build` | builds the `r3d` CLI and the app, debug |
+| `make build` | `cargo xtask build` | builds the `r3d` CLI and the app, debug (on Windows `r3d.exe` goes next to the app, as with `run`) |
 | `make build-release` | `cargo xtask build --release` | the same, release |
 | `make test` | `cargo test --workspace` | the Rust tests |
 | `make check` | `./scripts/check.sh` | everything CI checks; run it before every commit |

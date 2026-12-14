@@ -1,6 +1,7 @@
 //! `cargo xtask run|build [--release] [-- <flutter args>]`: launch or build
 //! the desktop app (and build the CLI) for this machine's OS, in debug or
 //! release. Cargokit builds `r3d-ffi` in the same mode as the Flutter app.
+//! On Windows the CLI goes next to the app, as in the packages.
 //!
 //! Ctrl+C goes to Flutter, which closes the app; this task waits for it
 //! instead of dying first and giving the prompt back over Flutter's output.
@@ -80,6 +81,35 @@ fn status(mut cmd: Command) -> Result<(), String> {
     }
 }
 
+/// Puts the `r3d` just built next to the Windows app, where the app and
+/// agents look for it. Flutter never cleans that folder: a copy left there
+/// would go on draping with an older solver than the app's. (On Linux
+/// Flutter empties the bundle at each build; on macOS a file added to the
+/// app would break its signature.)
+fn place_cli(root: &Path, release: bool) -> Result<(), String> {
+    let (profile, config) = if release {
+        ("release", "Release")
+    } else {
+        ("debug", "Debug")
+    };
+    let target = std::env::var_os("CARGO_TARGET_DIR")
+        .map_or_else(|| root.join("target"), |dir| root.join(dir));
+    let built = target.join(profile).join("r3d.exe");
+    let folder = root.join("app/build/windows/x64/runner").join(config);
+    let placed = folder.join("r3d.exe");
+    let new = std::fs::read(&built).map_err(|e| format!("{}: {e}", built.display()))?;
+    if std::fs::read(&placed).is_ok_and(|old| old == new) {
+        return Ok(());
+    }
+    std::fs::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+    std::fs::write(&placed, new).map_err(|e| {
+        format!(
+            "{}: {e} (older than the app; if an agent runs it, disconnect the agent first)",
+            placed.display()
+        )
+    })
+}
+
 /// `args` are what follows the task name: `--release`, then optionally
 /// `--` and arguments passed through to Flutter (e.g.
 /// `--dart-define=R3D_DEMO=t_shirt`).
@@ -112,14 +142,21 @@ pub fn run(root: &Path, task: Task, args: &[String]) -> Result<(), String> {
     ctrlc::set_handler(|| {}).map_err(|e| format!("Ctrl+C handler: {e}"))?;
     let mut cmd = flutter()?;
     cmd.current_dir(&app);
+    let windows = os == "windows";
     match task {
         Task::Run => {
+            if windows {
+                status(cli)?;
+            }
             cmd.args(["run", "-d", os, mode]);
         }
         Task::Build => {
             status(cli)?;
             cmd.args(["build", os, mode]);
         }
+    }
+    if windows {
+        place_cli(root, release)?;
     }
     cmd.args(passed);
     status(cmd)

@@ -82,7 +82,9 @@ Changes to the split suggested in the brief:
   separate crate can be split out later if it grows too big.
 - An `xtask` crate holds developer tasks: `cargo xtask gen-docs`
   regenerates `docs/commands.md` from the registry; `cargo xtask run|build
-  [--release]` launches or builds the desktop app for the current OS. The
+  [--release]` launches or builds the desktop app for the current OS, on
+  Windows with the `r3d.exe` of the same sources next to it (an older one
+  left there by hand drapes with another solver than the app's). The
   root `Makefile` only gives these tasks short names (`make run`, …), so
   nothing depends on make being installed.
 
