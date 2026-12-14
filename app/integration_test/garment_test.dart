@@ -8,6 +8,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:rustle3d/main.dart';
 import 'package:rustle3d/src/projects.dart';
 import 'package:rustle3d/src/rust/api/engine.dart';
@@ -96,6 +97,17 @@ void main() {
         jsonDecode(engine.run(stepJson: '{"type":"pin.list"}')) as List;
     expect(pins, hasLength(1));
     expect(engine.selection(), isEmpty);
+    // Below the garments' cards in the inspector.
+    await tester.scrollUntilVisible(
+      find.text('Pins'),
+      200,
+      scrollable: find
+          .ancestor(
+            of: find.text('Garments'),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text('Pins'), findsOneWidget);
 
     engine.unpin(pin: pins.first['id'] as String);
