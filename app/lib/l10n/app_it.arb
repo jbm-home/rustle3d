@@ -408,6 +408,8 @@
   "garmentMoveOut": "Indossa sopra",
   "garmentTakeOut": "Escludi dal drappeggio",
   "garmentPutBack": "Rimetti nel drappeggio",
+  "garmentHide3d": "Nascondi nella vista 3D",
+  "garmentShow3d": "Mostra nella vista 3D",
   "garmentOutOfDrape": "Escluso dal drappeggio",
   "garmentRemove": "Elimina il capo e i suoi pezzi",
   "addGarment": "Aggiungi un capo",

@@ -688,6 +688,8 @@
   "garmentMoveOut": "Wear it over",
   "garmentTakeOut": "Take it out of the drape",
   "garmentPutBack": "Put it back in the drape",
+  "garmentHide3d": "Hide it in the 3D view",
+  "garmentShow3d": "Show it in the 3D view",
   "garmentOutOfDrape": "Out of the drape",
   "garmentRemove": "Delete the garment and its pieces",
   "addGarment": "Add a garment",

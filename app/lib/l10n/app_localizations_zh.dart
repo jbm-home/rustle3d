@@ -1340,6 +1340,12 @@ class LZh extends L {
   String get garmentPutBack => '重新参与悬垂';
 
   @override
+  String get garmentHide3d => '在 3D 视图中隐藏';
+
+  @override
+  String get garmentShow3d => '在 3D 视图中显示';
+
+  @override
   String get garmentOutOfDrape => '不参与悬垂';
 
   @override

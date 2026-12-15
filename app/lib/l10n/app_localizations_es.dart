@@ -1397,6 +1397,12 @@ class LEs extends L {
   String get garmentPutBack => 'Devolverla al drapeado';
 
   @override
+  String get garmentHide3d => 'Ocultarla en la vista 3D';
+
+  @override
+  String get garmentShow3d => 'Mostrarla en la vista 3D';
+
+  @override
   String get garmentOutOfDrape => 'Fuera del drapeado';
 
   @override

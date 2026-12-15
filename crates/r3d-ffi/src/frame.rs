@@ -1,6 +1,8 @@
 //! What a view's frame is drawn from. A view whose key has not changed
 //! since its last frame is not drawn again: an idle app costs nothing.
 
+use std::collections::BTreeSet;
+
 use glam::Vec3;
 use r3d_commands::fit::FitMap;
 use r3d_core::{EdgeId, GarmentId, PanelId};
@@ -40,6 +42,8 @@ pub(crate) enum Shown {
         avatar: Option<u64>,
         fit_map: Option<FitMap>,
         tape: Option<Vec<(Vec3, Vec3)>>,
+        /// The garments hidden in the view (spec 60).
+        hidden: BTreeSet<GarmentId>,
         /// A finished photo shown, by its samples.
         photo: Option<u32>,
     },

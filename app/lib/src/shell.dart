@@ -6242,6 +6242,8 @@ class _GarmentCardState extends State<_GarmentCard> {
     );
     final id = garment['id'] as String;
     final draped = garment['draped'] as bool? ?? true;
+    // Hidden in the 3D view, for this session (spec 60).
+    final hidden = engine.garmentHidden(garment: id);
     void setLayer(int to) =>
         run({'type': 'garment.set_layer', 'garment': id, 'layer': to});
     final radius = Radius.circular(Tokens.radius(context));
@@ -6318,6 +6320,21 @@ class _GarmentCardState extends State<_GarmentCard> {
                               overflow: TextOverflow.ellipsis,
                             ),
                         ],
+                      ),
+                    ),
+                    // In the header: it stays at hand when the card is
+                    // folded.
+                    _IconAction(
+                      key: ValueKey('garmentHide:$id'),
+                      icon: hidden
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      tip: hidden ? l.garmentShow3d : l.garmentHide3d,
+                      onTap: () => setState(
+                        () => engine.setGarmentHidden(
+                          garment: id,
+                          hidden: !hidden,
+                        ),
                       ),
                     ),
                     if (count > 1) ...[

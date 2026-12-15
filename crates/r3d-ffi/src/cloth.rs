@@ -233,6 +233,16 @@ pub(crate) fn relief_map(
     })
 }
 
+/// The marks of the garments shown in the 3D view on the loaded drape,
+/// and what they were found for.
+pub(crate) struct MarksFor {
+    /// The document's revision.
+    pub revision: u64,
+    /// The garments hidden in the 3D view (spec 60).
+    pub hidden: std::collections::BTreeSet<r3d_core::GarmentId>,
+    pub marks: std::sync::Arc<r3d_commands::drape::ClothMarks>,
+}
+
 /// The garments' prints as the board fills pieces with them.
 pub(crate) fn board_prints(
     prints: &std::collections::HashMap<

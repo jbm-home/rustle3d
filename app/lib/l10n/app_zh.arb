@@ -408,6 +408,8 @@
   "garmentMoveOut": "穿在外面",
   "garmentTakeOut": "移出悬垂",
   "garmentPutBack": "重新参与悬垂",
+  "garmentHide3d": "在 3D 视图中隐藏",
+  "garmentShow3d": "在 3D 视图中显示",
   "garmentOutOfDrape": "不参与悬垂",
   "garmentRemove": "删除服装及其衣片",
   "addGarment": "添加服装",

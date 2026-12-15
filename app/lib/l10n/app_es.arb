@@ -408,6 +408,8 @@
   "garmentMoveOut": "Ponerla encima",
   "garmentTakeOut": "Sacarla del drapeado",
   "garmentPutBack": "Devolverla al drapeado",
+  "garmentHide3d": "Ocultarla en la vista 3D",
+  "garmentShow3d": "Mostrarla en la vista 3D",
   "garmentOutOfDrape": "Fuera del drapeado",
   "garmentRemove": "Eliminar la prenda y sus piezas",
   "addGarment": "Añadir una prenda",

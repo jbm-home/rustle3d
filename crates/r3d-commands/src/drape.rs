@@ -3744,13 +3744,14 @@ type Anchor = ([usize; 3], Vec3);
 /// stitches of a quilted piece are not looked up again each frame.
 #[derive(Debug, Default)]
 pub struct ClothMarks {
-    lines: Vec<Vec<Anchor>>,
+    /// Each mark with the panel it lies on.
+    lines: Vec<(PanelId, Vec<Anchor>)>,
     /// Each button and its radius (m).
-    buttons: Vec<(Anchor, f32)>,
-    zippers: Vec<Vec<Anchor>>,
+    buttons: Vec<(PanelId, Anchor, f32)>,
+    zippers: Vec<(PanelId, Vec<Anchor>)>,
     /// Each topstitch's or quilting's stitches, its thread's colour
     /// (`0xRRGGBB`) and width (m).
-    stitches: Vec<(Vec<[Anchor; 2]>, u32, f32)>,
+    stitches: Vec<(PanelId, Vec<[Anchor; 2]>, u32, f32)>,
 }
 
 impl ClothMarks {
@@ -3774,7 +3775,7 @@ impl ClothMarks {
                     .iter()
                     .filter_map(|p| anchor(line.panel, *p))
                     .collect();
-                (on.len() > 1).then_some(on)
+                (on.len() > 1).then_some((line.panel, on))
             })
             .collect();
         // A buttoned button sits where it is sewn; so does an unbuttoned
@@ -3782,7 +3783,10 @@ impl ClothMarks {
         let buttons = project
             .buttons()
             .values()
-            .filter_map(|b| Some((anchor(b.panel, b.at)?, (b.diameter_mm / 2000.0) as f32)))
+            .filter_map(|b| {
+                let at = anchor(b.panel, b.at)?;
+                Some((b.panel, at, (b.diameter_mm / 2000.0) as f32))
+            })
             .collect();
         // A zipper's closed stretch, along its first side (both sides
         // meet there).
@@ -3800,7 +3804,7 @@ impl ClothMarks {
                     .into_iter()
                     .filter_map(|p| anchor(panel, p))
                     .collect();
-                (closed > 0.0 && line.len() > 1).then_some(line)
+                (closed > 0.0 && line.len() > 1).then_some((panel, line))
             })
             .collect();
         let stitched = |panel: PanelId, rows: &[Vec<DVec2>], stitch_mm: f64, rgb: u32, width| {
@@ -3809,7 +3813,7 @@ impl ClothMarks {
                 .flat_map(|row| r3d_core::seam::stitches(row, stitch_mm))
                 .filter_map(|[a, b]| Some([anchor(panel, a)?, anchor(panel, b)?]))
                 .collect();
-            (!dashes.is_empty()).then_some((dashes, rgb, width))
+            (!dashes.is_empty()).then_some((panel, dashes, rgb, width))
         };
         let topstitches = project.topstitches().filter_map(|(_, t)| {
             let panel = project.side_panel(&t.side)?;
@@ -3831,16 +3835,25 @@ impl ClothMarks {
         }
     }
 
+    /// Only the marks on the panels `keep` accepts (the garments shown in
+    /// the app's 3D view, spec 60).
+    pub fn retain(&mut self, keep: impl Fn(PanelId) -> bool) {
+        self.lines.retain(|(panel, _)| keep(*panel));
+        self.buttons.retain(|(panel, _, _)| keep(*panel));
+        self.zippers.retain(|(panel, _)| keep(*panel));
+        self.stitches.retain(|(panel, ..)| keep(*panel));
+    }
+
     /// Every internal line of the simulated panels on `cloth`.
     pub fn internal_lines(&self, cloth: &ClothAt) -> Vec<ClothLine> {
-        self.lines.iter().map(|l| cloth.line(l)).collect()
+        self.lines.iter().map(|(_, l)| cloth.line(l)).collect()
     }
 
     /// The buttons on `cloth`: centre, the cloth's normal and radius (m).
     pub fn buttons(&self, cloth: &ClothAt) -> Vec<(Vec3, Vec3, f32)> {
         self.buttons
             .iter()
-            .filter_map(|(a, r)| {
+            .filter_map(|(_, a, r)| {
                 let (at, n) = cloth.at(a)?;
                 Some((at, n, *r))
             })
@@ -3849,14 +3862,14 @@ impl ClothMarks {
 
     /// The zippers' closed stretches on `cloth`.
     pub fn zippers(&self, cloth: &ClothAt) -> Vec<ClothLine> {
-        self.zippers.iter().map(|z| cloth.line(z)).collect()
+        self.zippers.iter().map(|(_, z)| cloth.line(z)).collect()
     }
 
     /// Every topstitch and quilting on `cloth`, stitch by stitch.
     pub fn stitches(&self, cloth: &ClothAt) -> Vec<ClothStitches> {
         self.stitches
             .iter()
-            .map(|(dashes, rgb, width)| {
+            .map(|(_, dashes, rgb, width)| {
                 let on = dashes
                     .iter()
                     .filter_map(|[a, b]| Some([cloth.at(a)?, cloth.at(b)?]))

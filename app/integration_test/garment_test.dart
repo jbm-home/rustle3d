@@ -264,4 +264,70 @@ void main() {
     engine.run(stepJson: '{"type":"history.undo"}');
     expect(moved(), isFalse);
   });
+
+  testWidgets('the eye on a folded garment card hides it in 3D', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('r3d').path;
+    final engine = Engine.open(path: '$dir/Skirt.r3d');
+    engine.run(
+      stepJson: jsonEncode({
+        'type': 'avatar.set',
+        'body': {
+          'masculinity': 0,
+          'height_cm': 168,
+          'bust_cm': 90,
+          'waist_cm': 73,
+          'hips_cm': 98,
+        },
+      }),
+    );
+    engine.run(
+      stepJson: jsonEncode({
+        'type': 'template.apply',
+        'template': 'a_line_skirt',
+      }),
+    );
+    expect((await engine.resetSimulation()).loaded, isTrue);
+    final summary = jsonDecode(
+      engine.run(stepJson: '{"type":"project.summary"}'),
+    );
+    final id = (summary['garments'] as List).first['id'] as String;
+
+    File('$dir/tour-seen').createSync();
+    await tester.pumpWidget(
+      Rustle3dApp(
+        store: ProjectStore(projectsDir: dir, libraryDir: dir),
+        engine: engine,
+      ),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final centre = tester.getCenter(
+      find.byWidgetPredicate(
+        (w) => w is RustView && w.kind == ViewKind.garment,
+      ),
+    );
+
+    // Folded, the card keeps its eye.
+    await tester.tap(find.byKey(ValueKey('garmentFold:$id')));
+    await tester.pump();
+    final eye = find.byKey(ValueKey('garmentHide:$id'));
+    expect(eye, findsOneWidget);
+    await tester.tap(eye);
+    await tester.pump();
+    expect(engine.garmentHidden(garment: id), isTrue);
+    // Not picked: a click where the skirt was selects nothing.
+    await tester.tapAt(centre);
+    await tester.pump();
+    expect(engine.selection(), isEmpty);
+
+    await tester.tap(eye);
+    await tester.pump();
+    expect(engine.garmentHidden(garment: id), isFalse);
+    await tester.tapAt(centre);
+    await tester.pump();
+    expect(engine.selection(), hasLength(1));
+  });
 }

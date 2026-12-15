@@ -1399,6 +1399,12 @@ class LIt extends L {
   String get garmentPutBack => 'Rimetti nel drappeggio';
 
   @override
+  String get garmentHide3d => 'Nascondi nella vista 3D';
+
+  @override
+  String get garmentShow3d => 'Mostra nella vista 3D';
+
+  @override
   String get garmentOutOfDrape => 'Escluso dal drappeggio';
 
   @override

@@ -2551,6 +2551,18 @@ abstract class L {
   /// **'Put it back in the drape'**
   String get garmentPutBack;
 
+  /// No description provided for @garmentHide3d.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide it in the 3D view'**
+  String get garmentHide3d;
+
+  /// No description provided for @garmentShow3d.
+  ///
+  /// In en, this message translates to:
+  /// **'Show it in the 3D view'**
+  String get garmentShow3d;
+
   /// No description provided for @garmentOutOfDrape.
   ///
   /// In en, this message translates to:

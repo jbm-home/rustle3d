@@ -2,7 +2,8 @@
 //! UI displays (the 2D board and the 3D garment), rendered by Rust into
 //! textures the UI composites without copying.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
+use std::ops::Range;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
@@ -26,7 +27,7 @@ use r3d_sim_gpu::{GpuContext, GpuSolver};
 use crate::agent_drape::{AgentDrape, News};
 use crate::cloth::{
     Adjust, CORNER_PICK_PX, ClothHit, ClothPiece, EDGE_PICK_MM, EDGE_PICK_PX, Held, Hit, LiveBody,
-    PICK_PX, RESYNC_EVERY, SEAM_END, SNAP_PX, STROKE_STEP_MM, Sync, Tool, ray_triangle,
+    MarksFor, PICK_PX, RESYNC_EVERY, SEAM_END, SNAP_PX, STROKE_STEP_MM, Sync, Tool, ray_triangle,
 };
 use crate::forms::{FormKey, Forms};
 use crate::frame::{FrameKey, Shown};
@@ -35,8 +36,8 @@ use crate::photo::{Look, OpenScene, PhotoJob, SCENE_SAMPLES, Subject};
 use crate::sim::SimThread;
 use r3d_core::seam::Track;
 use r3d_core::{
-    BodyPoint, EdgeId, Fabric, GuideId, InternalLineId, Localizable, Message, NotchId, PanelId,
-    PointId, SeamSide,
+    BodyPoint, EdgeId, Fabric, GarmentId, GuideId, InternalLineId, Localizable, Message, NotchId,
+    PanelId, PointId, SeamSide,
 };
 use r3d_render::avatar::Appearance;
 use r3d_render::board::BoardView;
@@ -147,6 +148,14 @@ fn offset_along(polyline: &[r3d_geom::DVec2], at: r3d_geom::DVec2) -> f64 {
 
 /// `cloth` (`drape`'s at one frame): one mesh per piece, with normals;
 /// painted with `paint` (one colour per particle, a fit map) if given.
+/// Whether `panel`'s garment is drawn in the 3D view: not one of the
+/// `hidden` ones (spec 60).
+fn shown_in_3d(project: &r3d_core::Project, hidden: &BTreeSet<GarmentId>, panel: PanelId) -> bool {
+    project
+        .panel(panel)
+        .is_none_or(|p| !hidden.contains(&p.garment))
+}
+
 fn piece_meshes(
     drape: &Drape,
     cloth: &ClothAt,
@@ -708,10 +717,13 @@ pub struct Engine {
     sim: Mutex<Option<SimThread>>,
     /// The loaded simulation's scene (pieces, pattern positions).
     cloth: Mutex<Option<Drape>>,
-    /// Where the lines, trims and stitches lie on `cloth`, and the
-    /// document's revision they were found for; cleared when `cloth` is
-    /// rebuilt.
-    marks: Mutex<Option<(u64, Arc<ClothMarks>)>>,
+    /// Where the lines, trims and stitches of the shown garments lie on
+    /// `cloth`, and the document's revision and hidden garments they were
+    /// found for; cleared when `cloth` is rebuilt.
+    marks: Mutex<Option<MarksFor>>,
+    /// The garments hidden in the 3D view (spec 60): not drawn nor
+    /// picked there, still draped. For this session only.
+    hidden: Mutex<BTreeSet<GarmentId>>,
     /// The body the loaded simulation drapes on.
     draped_on: Mutex<Option<FormKey>>,
     /// How the avatar moves while the garment drapes, if it does.
@@ -871,6 +883,7 @@ impl Engine {
             sim: Mutex::new(None),
             cloth: Mutex::new(None),
             marks: Mutex::new(None),
+            hidden: Mutex::new(BTreeSet::new()),
             draped_on: Mutex::new(None),
             animation: Mutex::new(None),
             show_sizes: AtomicBool::new(true),
@@ -2568,6 +2581,7 @@ impl Engine {
                     avatar: g.avatar.as_ref().map(|(id, _)| *id),
                     fit_map: *self.fit_map.lock().map_err(|_| poisoned())?,
                     tape: self.tape.lock().map_err(|_| poisoned())?.clone(),
+                    hidden: self.hidden.lock().map_err(|_| poisoned())?.clone(),
                     photo,
                 }
             }
@@ -2684,16 +2698,69 @@ impl Engine {
         drape: &Drape,
         project: &r3d_core::Project,
         revision: u64,
+        hidden: &BTreeSet<GarmentId>,
     ) -> Result<Arc<ClothMarks>, ApiError> {
         let mut slot = self.marks.lock().map_err(|_| poisoned())?;
-        if let Some((at, marks)) = slot.as_ref()
-            && *at == revision
+        if let Some(found) = slot.as_ref()
+            && found.revision == revision
+            && found.hidden == *hidden
         {
-            return Ok(marks.clone());
+            return Ok(found.marks.clone());
         }
-        let marks = Arc::new(ClothMarks::new(drape, project));
-        *slot = Some((revision, marks.clone()));
+        let mut marks = ClothMarks::new(drape, project);
+        marks.retain(|panel| shown_in_3d(project, hidden, panel));
+        let marks = Arc::new(marks);
+        *slot = Some(MarksFor {
+            revision,
+            hidden: hidden.clone(),
+            marks: marks.clone(),
+        });
         Ok(marks)
+    }
+
+    /// The particles of the pieces whose garment is hidden in the 3D view
+    /// (spec 60), piece by piece.
+    fn hidden_particles(&self, project: &r3d_core::Project) -> Result<Vec<Range<usize>>, ApiError> {
+        let hidden = self.hidden.lock().map_err(|_| poisoned())?.clone();
+        if hidden.is_empty() {
+            return Ok(Vec::new());
+        }
+        Ok(self
+            .cloth
+            .lock()
+            .map_err(|_| poisoned())?
+            .iter()
+            .flat_map(|d| &d.pieces)
+            .filter(|piece| !shown_in_3d(project, &hidden, piece.panel))
+            .map(|piece| piece.particles.clone())
+            .collect())
+    }
+
+    /// Hide `garment` in the 3D view, or show it again (spec 60): a hidden
+    /// garment is not drawn nor picked there, and keeps draping and
+    /// touching the others. Not saved in the project; photos and exports
+    /// still show it.
+    #[frb(sync)]
+    pub fn set_garment_hidden(&self, garment: String, hidden: bool) -> Result<(), ApiError> {
+        let id = garment
+            .parse::<GarmentId>()
+            .map_err(|_| ApiError::new("malformed", format!("not a garment: {garment}")))?;
+        let mut set = self.hidden.lock().map_err(|_| poisoned())?;
+        if hidden {
+            set.insert(id);
+        } else {
+            set.remove(&id);
+        }
+        Ok(())
+    }
+
+    /// Whether `garment` is hidden in the 3D view.
+    #[frb(sync)]
+    pub fn garment_hidden(&self, garment: String) -> Result<bool, ApiError> {
+        let id = garment
+            .parse::<GarmentId>()
+            .map_err(|_| ApiError::new("malformed", format!("not a garment: {garment}")))?;
+        Ok(self.hidden.lock().map_err(|_| poisoned())?.contains(&id))
     }
 
     /// Draw the live garment on the avatar into `view`.
@@ -2723,13 +2790,19 @@ impl Engine {
             .as_ref()
             .map(SimThread::latest)
             .unwrap_or_default();
+        let hidden = self.hidden.lock().map_err(|_| poisoned())?.clone();
         let cloth = self.cloth.lock().map_err(|_| poisoned())?;
         let edge = self
             .selected_edges
             .lock()
             .map_err(|_| poisoned())?
             .first()
-            .copied();
+            .copied()
+            .filter(|e| {
+                project
+                    .edge(*e)
+                    .is_none_or(|edge| shown_in_3d(project, &hidden, edge.panel))
+            });
         // The cloth as drawn (quilted parts puffed), for the pieces and
         // the marks on them.
         let at = cloth
@@ -2737,7 +2810,7 @@ impl Engine {
             .map(|d| ClothAt::new(d, &published.positions));
         let (lines, edge_line, trims) = match (cloth.as_ref(), at.as_ref()) {
             (Some(d), Some(at)) => {
-                let marks = self.marks_of(d, project, revision)?;
+                let marks = self.marks_of(d, project, revision, &hidden)?;
                 let lines: Vec<Mesh> = marks
                     .internal_lines(at)
                     .iter()
@@ -2773,10 +2846,11 @@ impl Engine {
             }
             _ => None,
         };
-        let pieces = match (cloth.as_ref(), at.as_ref()) {
+        let mut pieces = match (cloth.as_ref(), at.as_ref()) {
             (Some(d), Some(at)) => piece_meshes(d, at, paint.as_deref(), project, looks),
             _ => Vec::new(),
         };
+        pieces.retain(|piece| shown_in_3d(project, &hidden, piece.panel));
         drop(cloth);
         let tape = self
             .tape
@@ -2975,12 +3049,13 @@ impl Engine {
     /// cloth is under the pointer.
     #[frb(sync)]
     pub fn tape_at(&self, view: u32, x: f64, y: f64) -> Result<Option<TapeReading>, ApiError> {
+        let hidden = self.hidden_particles(self.workspace()?.session().project())?;
         let hit = {
             let slot = self.graphics()?;
             let Some(v) = slot.as_ref().and_then(|g| g.views.get(&view)) else {
                 return Ok(None);
             };
-            self.cloth_hit(v, &slot, x, y)?
+            self.cloth_hit(v, &slot, x, y, &hidden)?
         };
         let Some(hit) = hit else {
             return Ok(None);
@@ -3020,12 +3095,13 @@ impl Engine {
     /// cloth is under the pointer.
     #[frb(sync)]
     pub fn cloth_point(&self, view: u32, x: f64, y: f64) -> Result<Option<Vec<f64>>, ApiError> {
+        let hidden = self.hidden_particles(self.workspace()?.session().project())?;
         let slot = self.graphics()?;
         let Some(v) = slot.as_ref().and_then(|g| g.views.get(&view)) else {
             return Ok(None);
         };
         Ok(self
-            .cloth_hit(v, &slot, x, y)?
+            .cloth_hit(v, &slot, x, y, &hidden)?
             .map(|hit| hit.point.to_array().map(f64::from).to_vec()))
     }
 
@@ -3472,6 +3548,7 @@ impl Engine {
         let frozen = self.frozen_board(view)?;
         let ws = self.workspace()?;
         let project = ws.session().project();
+        let hidden = self.hidden_particles(project)?;
         let slot = self.graphics()?;
         let v = slot
             .as_ref()
@@ -3495,7 +3572,7 @@ impl Engine {
                 }
             }
             (ViewKind::Board, None) => (None, None),
-            (ViewKind::Garment, _) => match self.cloth_hit(v, &slot, x, y)? {
+            (ViewKind::Garment, _) => match self.cloth_hit(v, &slot, x, y, &hidden)? {
                 Some(hit) => (
                     Some(hit.panel),
                     project.edge_near(
@@ -3923,12 +4000,13 @@ impl Engine {
             let panel = BoardScene::from_project(ws.session().project(), &[]).panel_at(at);
             return Ok(panel.map(|panel| (panel, at)));
         }
+        let hidden = self.hidden_particles(self.workspace()?.session().project())?;
         let slot = self.graphics()?;
         let Some(v) = slot.as_ref().and_then(|g| g.views.get(&view)) else {
             return Ok(None);
         };
         Ok(self
-            .cloth_hit(v, &slot, x, y)?
+            .cloth_hit(v, &slot, x, y, &hidden)?
             .map(|hit| (hit.panel, hit.at)))
     }
 
@@ -4093,6 +4171,7 @@ impl Engine {
         graphics: &Option<Graphics>,
         x: f64,
         y: f64,
+        hidden: &[Range<usize>],
     ) -> Result<Option<ClothHit>, ApiError> {
         let Some(g) = graphics.as_ref() else {
             return Ok(None);
@@ -4110,7 +4189,11 @@ impl Engine {
             return Ok(None);
         };
         let mut best: Option<(f32, ClothHit)> = None;
-        for piece in &drape.pieces {
+        for piece in drape
+            .pieces
+            .iter()
+            .filter(|p| !hidden.contains(&p.particles))
+        {
             for t in piece.indices.as_chunks::<3>().0 {
                 let idx = t.map(|i| piece.particles.start + i as usize);
                 let (Some(a), Some(b), Some(c)) = (
@@ -4149,13 +4232,14 @@ impl Engine {
     }
 
     /// The cloth particle under pixel (`x`, `y`) of a 3D view: the front
-    /// one within `PICK_PX` pixels.
+    /// one within `PICK_PX` pixels, of the shown garments.
     fn pick_cloth(
         &self,
         v: &View,
         graphics: &Option<Graphics>,
         x: f64,
         y: f64,
+        hidden: &[Range<usize>],
         only: &dyn Fn(usize) -> bool,
     ) -> Result<Option<Hit>, ApiError> {
         let Some(g) = graphics.as_ref() else {
@@ -4172,7 +4256,7 @@ impl Engine {
         let best = positions
             .iter()
             .enumerate()
-            .filter(|(i, _)| only(*i))
+            .filter(|(i, _)| only(*i) && !hidden.iter().any(|r| r.contains(i)))
             .filter_map(|(i, p)| {
                 let (pixel, depth) = g.camera.project(*p, v.width, v.height)?;
                 (pixel.distance(cursor) < PICK_PX).then_some((i, *p, depth))
@@ -4207,6 +4291,7 @@ impl Engine {
     #[frb(sync)]
     pub fn press(&self, view: u32, x: f64, y: f64, gesture: Gesture) -> Result<bool, ApiError> {
         let adjust = gesture == Gesture::Adjust;
+        let hidden = self.hidden_particles(self.workspace()?.session().project())?;
         // Particles on contour edges, and what dragging them adjusts.
         let mut open: HashMap<usize, Adjust> = HashMap::new();
         if adjust {
@@ -4247,7 +4332,7 @@ impl Engine {
             return self.press_board(view, x, y);
         }
         let only = |i: usize| !adjust || open.contains_key(&i);
-        let Some(hit) = self.pick_cloth(v, &slot, x, y, &only)? else {
+        let Some(hit) = self.pick_cloth(v, &slot, x, y, &hidden, &only)? else {
             return Ok(false);
         };
         drop(slot);
@@ -4617,11 +4702,12 @@ impl Engine {
     /// is no cloth under the cursor.
     #[frb(sync)]
     pub fn pin_at(&self, view: u32, x: f64, y: f64) -> Result<Option<String>, ApiError> {
+        let hidden = self.hidden_particles(self.workspace()?.session().project())?;
         let slot = self.graphics()?;
         let Some(v) = slot.as_ref().and_then(|g| g.views.get(&view)) else {
             return Ok(None);
         };
-        let Some(hit) = self.pick_cloth(v, &slot, x, y, &|_| true)? else {
+        let Some(hit) = self.pick_cloth(v, &slot, x, y, &hidden, &|_| true)? else {
             return Ok(None);
         };
         drop(slot);
@@ -5099,6 +5185,69 @@ mod tests {
             .unwrap();
         assert!(engine.render_view(board).unwrap().is_some());
         assert!(engine.render_view(board).unwrap().is_none());
+    }
+
+    /// A garment hidden in the 3D view is neither drawn nor picked there,
+    /// and shows again (spec 60).
+    #[test]
+    fn a_hidden_garment_is_not_drawn_nor_picked() {
+        let tmp = tempfile::tempdir().unwrap();
+        let engine = Engine::open(tmp.path().join("P.r3d").to_string_lossy().into()).unwrap();
+        engine.cpu_only.store(true, Ordering::Relaxed);
+        for step in [
+            r#"{"type":"avatar.set","preset":"Women M","body":{"masculinity":0,"height_cm":168,"bust_cm":90,"waist_cm":73,"hips_cm":98}}"#,
+            r#"{"type":"template.apply","template":"a_line_skirt"}"#,
+        ] {
+            engine.run_long(step.into()).unwrap();
+        }
+        // Without a GPU (some CI machines) there is no view to draw.
+        let Ok(view) = engine.attach_view(ViewKind::Garment, None, 160, 240) else {
+            return;
+        };
+        engine.reset_simulation().unwrap();
+        let garment = engine
+            .workspace()
+            .unwrap()
+            .session()
+            .project()
+            .garments()
+            .keys()
+            .next()
+            .copied()
+            .unwrap()
+            .to_string();
+        // A pixel on the skirt.
+        let on_cloth = (0..240)
+            .step_by(4)
+            .flat_map(|y| {
+                (0..160)
+                    .step_by(4)
+                    .map(move |x| (f64::from(x), f64::from(y)))
+            })
+            .find(|(x, y)| engine.cloth_point(view, *x, *y).unwrap().is_some())
+            .unwrap();
+        assert!(engine.render_view(view).unwrap().is_some());
+        assert!(engine.render_view(view).unwrap().is_none());
+
+        engine.set_garment_hidden(garment.clone(), true).unwrap();
+        assert!(engine.garment_hidden(garment.clone()).unwrap());
+        assert!(engine.render_view(view).unwrap().is_some());
+        let (x, y) = on_cloth;
+        assert!(engine.cloth_point(view, x, y).unwrap().is_none());
+        assert!(!engine.press(view, x, y, Gesture::Pull).unwrap());
+        assert!(engine.click(view, x, y, false).unwrap().is_empty());
+
+        engine.set_garment_hidden(garment.clone(), false).unwrap();
+        assert!(engine.render_view(view).unwrap().is_some());
+        assert!(engine.cloth_point(view, x, y).unwrap().is_some());
+        assert_eq!(
+            engine
+                .set_garment_hidden("panel:1".into(), true)
+                .err()
+                .unwrap()
+                .code,
+            "malformed"
+        );
     }
 
     #[test]

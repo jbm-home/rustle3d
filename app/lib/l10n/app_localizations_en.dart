@@ -1393,6 +1393,12 @@ class LEn extends L {
   String get garmentPutBack => 'Put it back in the drape';
 
   @override
+  String get garmentHide3d => 'Hide it in the 3D view';
+
+  @override
+  String get garmentShow3d => 'Show it in the 3D view';
+
+  @override
   String get garmentOutOfDrape => 'Out of the drape';
 
   @override

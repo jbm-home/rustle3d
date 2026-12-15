@@ -1403,6 +1403,12 @@ class LFr extends L {
   String get garmentPutBack => 'Le remettre dans le drapé';
 
   @override
+  String get garmentHide3d => 'Le cacher dans la vue 3D';
+
+  @override
+  String get garmentShow3d => 'L’afficher dans la vue 3D';
+
+  @override
   String get garmentOutOfDrape => 'Hors du drapé';
 
   @override

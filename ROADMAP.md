@@ -80,7 +80,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M67 | Underwear on the avatar, spec 58 (done 2026-12-11) | A dress shown on a body in a skin tone has charcoal underwear under it; one button in the 3D view takes it off |
 | M68 | The garment in the usual 3D programs, spec 59 (2026-12-12: one dialog with the body, USD, STL, and FBX through the user's Blender and the simulated cloth in USD done; the skeleton in USD next, if Maya and 3ds Max read it) | A dress on its body, exported with the default settings, opens in Blender, Maya, 3ds Max and Unreal with its colours; its cloth moves as simulated in USD |
 | M69 | Complex outfits stay fluid (step 1 done 2026-12-15: the ball gown hangs in place at 32 ms a frame, much more fluid in the app for the maintainer) | An outfit of several garments with pockets, trims and layers drapes and is worked on without the frame rate dropping |
-| M70 | Show or hide a garment in the 3D view | In a ball gown, the overskirts are hidden with one click to put the dress under them back in place or look at its details; hidden, they still drape and touch the others, and show again where they hang |
+| M70 | Show or hide a garment in the 3D view, spec 60 (done 2026-12-15; photos and exports still show a hidden garment: open question) | In a ball gown, the overskirts are hidden with one click to put the dress under them back in place or look at its details; hidden, they still drape and touch the others, and show again where they hang |
 
 Next: M68 (the skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
 
@@ -412,7 +412,11 @@ Proposed 2026-12-09 by the maintainer:
   hidden garment is only not drawn, and maybe not picked; it keeps
   draping and touching the others. Decided by the maintainer
   (2026-12-15): hidden only for the session (not saved in the project);
-  photos and exports leave a hidden garment out.
+  the eye stays on a folded card. Done 2026-12-15 (spec 60): the eye on
+  each garment card, not drawn nor picked in the 3D view; not seen on
+  screen by the maintainer yet. Open question: photos and exports
+  still show a hidden garment (leaving it out needs a parameter on
+  those commands, since the hiding is not in the document).
 
 ## Test report 2026-11-24 (open points: to take up next)
 
