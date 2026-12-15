@@ -1189,41 +1189,53 @@ abstract class L {
   /// **'None'**
   String get hairNone;
 
-  /// No description provided for @hairAfro.
-  ///
-  /// In en, this message translates to:
-  /// **'Afro'**
-  String get hairAfro;
-
   /// No description provided for @hairBob.
   ///
   /// In en, this message translates to:
   /// **'Bob {n}'**
   String hairBob(int n);
 
-  /// No description provided for @hairBraid.
-  ///
-  /// In en, this message translates to:
-  /// **'Braid'**
-  String get hairBraid;
-
   /// No description provided for @hairLong.
   ///
   /// In en, this message translates to:
-  /// **'Long'**
-  String get hairLong;
-
-  /// No description provided for @hairPonytail.
-  ///
-  /// In en, this message translates to:
-  /// **'Ponytail'**
-  String get hairPonytail;
+  /// **'Long {n}'**
+  String hairLong(int n);
 
   /// No description provided for @hairShort.
   ///
   /// In en, this message translates to:
   /// **'Short {n}'**
   String hairShort(int n);
+
+  /// No description provided for @hairTied.
+  ///
+  /// In en, this message translates to:
+  /// **'Tied {n}'**
+  String hairTied(int n);
+
+  /// No description provided for @hairGroupShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Short'**
+  String get hairGroupShort;
+
+  /// No description provided for @hairGroupBob.
+  ///
+  /// In en, this message translates to:
+  /// **'Bob'**
+  String get hairGroupBob;
+
+  /// No description provided for @hairGroupLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Long'**
+  String get hairGroupLong;
+
+  /// No description provided for @hairGroupTied.
+  ///
+  /// In en, this message translates to:
+  /// **'Tied up'**
+  String get hairGroupTied;
 
   /// No description provided for @hairBlack.
   ///

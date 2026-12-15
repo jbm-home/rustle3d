@@ -595,26 +595,36 @@ class LZh extends L {
   String get hairNone => '无';
 
   @override
-  String get hairAfro => '爆炸头';
-
-  @override
   String hairBob(int n) {
     return '波波头 $n';
   }
 
   @override
-  String get hairBraid => '辫子';
-
-  @override
-  String get hairLong => '长发';
-
-  @override
-  String get hairPonytail => '马尾';
+  String hairLong(int n) {
+    return '长发 $n';
+  }
 
   @override
   String hairShort(int n) {
     return '短发 $n';
   }
+
+  @override
+  String hairTied(int n) {
+    return '盘发 $n';
+  }
+
+  @override
+  String get hairGroupShort => '短发';
+
+  @override
+  String get hairGroupBob => '波波头';
+
+  @override
+  String get hairGroupLong => '长发';
+
+  @override
+  String get hairGroupTied => '盘发';
 
   @override
   String get hairBlack => '黑色';

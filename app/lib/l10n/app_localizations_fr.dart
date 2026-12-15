@@ -625,26 +625,36 @@ class LFr extends L {
   String get hairNone => 'Aucun';
 
   @override
-  String get hairAfro => 'Afro';
-
-  @override
   String hairBob(int n) {
     return 'Carré $n';
   }
 
   @override
-  String get hairBraid => 'Tresse';
-
-  @override
-  String get hairLong => 'Longs';
-
-  @override
-  String get hairPonytail => 'Queue-de-cheval';
+  String hairLong(int n) {
+    return 'Longs $n';
+  }
 
   @override
   String hairShort(int n) {
     return 'Courts $n';
   }
+
+  @override
+  String hairTied(int n) {
+    return 'Attachés $n';
+  }
+
+  @override
+  String get hairGroupShort => 'Courts';
+
+  @override
+  String get hairGroupBob => 'Carrés';
+
+  @override
+  String get hairGroupLong => 'Longs';
+
+  @override
+  String get hairGroupTied => 'Attachés';
 
   @override
   String get hairBlack => 'Noirs';

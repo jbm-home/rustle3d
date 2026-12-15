@@ -26,8 +26,6 @@ use sha2::{Digest, Sha256};
 
 use crate::makehuman_head::{self as head, Body};
 
-const ASSETS_URL: &str = "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip";
-const ASSETS_SHA256: &str = "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107";
 /// Side of the skin images written (pixels).
 const SKIN_SIDE: u32 = 1024;
 const EYE_SIDE: u32 = 512;
@@ -62,21 +60,95 @@ pub const SKINS: [(&str, &str); 6] = [
 
 pub type Archive = zip::ZipArchive<std::io::Cursor<Vec<u8>>>;
 
-/// The system assets, downloaded once into `target/` and checked.
-fn assets(root: &Path) -> Result<Archive, String> {
-    let cache = root.join("target/makehuman_system_assets_cc0.zip");
+/// Our copy of the archives, should their site go away: a release of
+/// our repository holding them as they are (their SHA-256 is checked
+/// all the same).
+const MIRROR: &str = "https://github.com/jbm-home/rustle3d/releases/download/sources-makehuman";
+
+/// A MakeHuman asset archive: the system assets, or a community pack of
+/// hairstyles (spec 61).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Pack {
+    System,
+    Hair01,
+    Hair02,
+    Hair03,
+}
+
+impl Pack {
+    /// Its file name, its URL and its SHA-256.
+    fn source(self) -> (&'static str, &'static str, &'static str) {
+        match self {
+            Pack::System => (
+                "makehuman_system_assets_cc0.zip",
+                "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+                "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+            ),
+            Pack::Hair01 => (
+                "hair01_cc0.zip",
+                "https://files.makehumancommunity.org/asset_packs/hair01/hair01_cc0.zip",
+                "49445d69848a313ec41a9970f6a0fe4bcf925c9f1c6ef40a76f119c2e07940c9",
+            ),
+            Pack::Hair02 => (
+                "hair02_ccby.zip",
+                "https://files.makehumancommunity.org/asset_packs/hair02/hair02_ccby.zip",
+                "c681e5efd37df4007a52253a8d071aedbfe3b614f199d8dae4ae76d5bd7d95c9",
+            ),
+            Pack::Hair03 => (
+                "hair03_ccby.zip",
+                "https://files.makehumancommunity.org/asset_packs/hair03/hair03_ccby.zip",
+                "776c277cb6bcebc32907e05fa94d119e48742cdc1c34183996fc3e65e17a2740",
+            ),
+        }
+    }
+
+    /// Its file name, as the provenance names it.
+    pub fn file(self) -> &'static str {
+        self.source().0
+    }
+}
+
+/// The archives, each downloaded once into `target/`, checked, and
+/// opened when first read.
+pub struct Archives {
+    root: std::path::PathBuf,
+    open: Vec<(Pack, Archive)>,
+}
+
+impl Archives {
+    pub fn new(root: &Path) -> Self {
+        Self {
+            root: root.to_path_buf(),
+            open: Vec::new(),
+        }
+    }
+
+    pub fn get(&mut self, pack: Pack) -> Result<&mut Archive, String> {
+        if !self.open.iter().any(|(p, _)| *p == pack) {
+            let archive = fetch(&self.root, pack)?;
+            self.open.push((pack, archive));
+        }
+        self.open
+            .iter_mut()
+            .find(|(p, _)| *p == pack)
+            .map(|(_, a)| a)
+            .ok_or_else(|| format!("{pack:?}: not open"))
+    }
+}
+
+/// `pack`, from `target/` or downloaded there (from its site, else from
+/// our copy), checked.
+fn fetch(root: &Path, pack: Pack) -> Result<Archive, String> {
+    let (file, url, sha256) = pack.source();
+    let cache = root.join("target").join(file);
     let bytes = match std::fs::read(&cache) {
         Ok(b) => b,
         Err(_) => {
-            eprintln!("fetch {ASSETS_URL} (280 MB)");
-            let b = ureq::get(ASSETS_URL)
-                .call()
-                .map_err(|e| format!("{ASSETS_URL}: {e}"))?
-                .body_mut()
-                .with_config()
-                .limit(512 << 20)
-                .read_to_vec()
-                .map_err(|e| format!("{ASSETS_URL}: {e}"))?;
+            let mirror = format!("{MIRROR}/{file}");
+            let b = download(url).or_else(|first| {
+                eprintln!("{first}; trying our copy");
+                download(&mirror)
+            })?;
             std::fs::write(&cache, &b).map_err(|e| format!("{}: {e}", cache.display()))?;
             b
         }
@@ -85,13 +157,25 @@ fn assets(root: &Path) -> Result<Archive, String> {
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect();
-    if sum != ASSETS_SHA256 {
+    if sum != sha256 {
         return Err(format!(
-            "{}: checksum {sum}, expected {ASSETS_SHA256}",
+            "{}: checksum {sum}, expected {sha256}",
             cache.display()
         ));
     }
-    zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| format!("system assets: {e}"))
+    zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| format!("{file}: {e}"))
+}
+
+fn download(url: &str) -> Result<Vec<u8>, String> {
+    eprintln!("fetch {url}");
+    ureq::get(url)
+        .call()
+        .map_err(|e| format!("{url}: {e}"))?
+        .body_mut()
+        .with_config()
+        .limit(512 << 20)
+        .read_to_vec()
+        .map_err(|e| format!("{url}: {e}"))
 }
 
 pub fn read(zip: &mut Archive, name: &str) -> Result<Vec<u8>, String> {
@@ -102,6 +186,39 @@ pub fn read(zip: &mut Archive, name: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// A PNG file's width, height and pixels, RGBA (grey ones as grey).
+fn decode_png(bytes: &[u8], name: &str) -> Result<(u32, u32, Vec<u8>), String> {
+    let bad = |e: png::DecodingError| format!("{name}: {e}");
+    let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
+    decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
+    let mut reader = decoder.read_info().map_err(bad)?;
+    let (w, h) = reader.info().size();
+    let mut buf = vec![0; reader.output_buffer_size().ok_or("too large")?];
+    let info = reader.next_frame(&mut buf).map_err(bad)?;
+    let channels = match info.color_type {
+        png::ColorType::Grayscale => 1,
+        png::ColorType::GrayscaleAlpha => 2,
+        png::ColorType::Rgb => 3,
+        png::ColorType::Rgba => 4,
+        other => return Err(format!("{name}: {other:?} pixels")),
+    };
+    let mut rgba = Vec::with_capacity((w * h * 4) as usize);
+    for row in buf.chunks(info.line_size).take(h as usize) {
+        for px in row.chunks(channels).take(w as usize) {
+            let (rgb, alpha) = match px {
+                [g] => ([*g; 3], 255),
+                [g, a] => ([*g; 3], *a),
+                [r, g, b] => ([*r, *g, *b], 255),
+                [r, g, b, a, ..] => ([*r, *g, *b], *a),
+                _ => return Err(format!("{name}: short row")),
+            };
+            rgba.extend_from_slice(&rgb);
+            rgba.push(alpha);
+        }
+    }
+    Ok((w, h, rgba))
+}
+
 /// An image's pixels, RGBA.
 pub struct Image {
     pub side: u32,
@@ -110,29 +227,29 @@ pub struct Image {
 
 impl Image {
     pub fn png(bytes: &[u8], name: &str) -> Result<Self, String> {
-        let bad = |e: png::DecodingError| format!("{name}: {e}");
-        let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
-        decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
-        let mut reader = decoder.read_info().map_err(bad)?;
-        let (w, h) = reader.info().size();
+        let (w, h, rgba) = decode_png(bytes, name)?;
         if w != h {
             return Err(format!("{name}: not square"));
         }
-        let mut buf = vec![0; reader.output_buffer_size().ok_or("too large")?];
-        let info = reader.next_frame(&mut buf).map_err(bad)?;
-        let channels = match info.color_type {
-            png::ColorType::Rgb => 3,
-            png::ColorType::Rgba => 4,
-            other => return Err(format!("{name}: {other:?} pixels")),
-        };
-        let mut rgba = Vec::with_capacity((w * h * 4) as usize);
-        for row in buf.chunks(info.line_size).take(h as usize) {
-            for px in row.chunks(channels).take(w as usize) {
-                rgba.extend_from_slice(&px[..3]);
-                rgba.push(if channels == 4 { px[3] } else { 255 });
-            }
-        }
         Ok(Self { side: w, rgba })
+    }
+
+    /// A PNG image as RGBA, stretched to `side` pixels square when it is
+    /// not square (its texture coordinates run over the whole image, so
+    /// stretching it keeps them).
+    pub fn any(bytes: &[u8], name: &str, side: u32) -> Result<Self, String> {
+        let (w, h, rgba) = decode_png(bytes, name)?;
+        if w == h {
+            return Ok(Self { side: w, rgba });
+        }
+        let decoded = image::RgbaImage::from_raw(w, h, rgba)
+            .ok_or_else(|| format!("{name}: short pixels"))?;
+        let square =
+            image::imageops::resize(&decoded, side, side, image::imageops::FilterType::Triangle);
+        Ok(Self {
+            side,
+            rgba: square.into_raw(),
+        })
     }
 
     /// Fills the pixels of `mask` with the colours around them: layer by
@@ -266,7 +383,8 @@ pub fn run(
     units: &FaceUnits,
 ) -> Result<(Look, Vec<String>), String> {
     let (positions, triangles) = (body.positions, body.triangles);
-    let mut zip = assets(root)?;
+    let mut archives = Archives::new(root);
+    let zip = archives.get(Pack::System)?;
     let out = root.join("assets/avatars/skins");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let mut files = Vec::new();
@@ -279,7 +397,7 @@ pub fn run(
             .find(|n| n.starts_with(&dir) && n.ends_with(".png"))
             .map(|n| n.into_owned())
             .ok_or(format!("no image in {dir}"))?;
-        let mut image = Image::png(&read(&mut zip, &name)?, &name)?;
+        let mut image = Image::png(&read(zip, &name)?, &name)?;
         let mask =
             groin.get_or_insert_with(|| groin_mask(image.side, positions, triangles, corner_uvs));
         image.fill(mask);
@@ -289,7 +407,7 @@ pub fn run(
         files.push(name);
     }
     let eye_name = "eyes/materials/brownlight_eye.png";
-    let mut eye_image = Image::png(&read(&mut zip, eye_name)?, eye_name)?;
+    let mut eye_image = Image::png(&read(zip, eye_name)?, eye_name)?;
     eye_image.darken_iris();
     let path = out.join("eye.jpg");
     std::fs::write(&path, eye_image.jpeg(EYE_SIDE)?)
@@ -297,10 +415,8 @@ pub fn run(
     files.push(eye_name.to_owned());
 
     let (vertices, uvs, look_triangles) = textured(triangles, corner_uvs);
-    let obj =
-        String::from_utf8_lossy(&read(&mut zip, "eyes/high-poly/high-poly.obj")?).into_owned();
-    let clo =
-        String::from_utf8_lossy(&read(&mut zip, "eyes/high-poly/high-poly.mhclo")?).into_owned();
+    let obj = String::from_utf8_lossy(&read(zip, "eyes/high-poly/high-poly.obj")?).into_owned();
+    let clo = String::from_utf8_lossy(&read(zip, "eyes/high-poly/high-poly.mhclo")?).into_owned();
     files.push("eyes/high-poly/high-poly.obj".into());
     files.push("eyes/high-poly/high-poly.mhclo".into());
     let eyes = eyes(body.all, body.floor, positions, &obj, &clo, &eye_image)?;
@@ -316,7 +432,7 @@ pub fn run(
         head::expression(body, head_frame, skel, skin, &units.bvh, &units.json)?;
     let hair_dir = root.join("assets/avatars/hair");
     std::fs::create_dir_all(&hair_dir).map_err(|e| format!("{}: {e}", hair_dir.display()))?;
-    let (proxies, proxy_files) = head::proxies(&mut zip, body, head_frame, &hair_dir)?;
+    let (proxies, proxy_files) = head::proxies(&mut archives, body, head_frame, &hair_dir)?;
     files.extend(proxy_files);
     Ok((
         Look {

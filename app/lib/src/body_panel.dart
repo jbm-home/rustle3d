@@ -61,34 +61,95 @@ String _skinName(L l, String skin) => switch (skin) {
   _ => l.skinMannequin,
 };
 
-/// The hairstyles, as `avatar.set_hair` names them.
-const _hairstyles = [
-  'none',
-  'afro',
-  'bob1',
-  'bob2',
-  'braid',
-  'long',
-  'ponytail',
-  'short1',
-  'short2',
-  'short3',
-  'short4',
+/// The hairstyles, as `avatar.set_hair` names them, by group
+/// (`r3d_core::HairGroup`), in `Hairstyle::ALL`'s order.
+const _hairGroups = <(String, List<String>)>[
+  (
+    'short',
+    [
+      'short1',
+      'short2',
+      'short3',
+      'short4',
+      'afro',
+      'messy',
+      'crew',
+      'layered',
+      'side_part',
+    ],
+  ),
+  (
+    'bob',
+    [
+      'bob1',
+      'bob2',
+      'bob_cut',
+      'blunt_bob',
+      'blunt_bob_fringe',
+      'curled_bob',
+      'curled_bob_fringe',
+      'inverted_bob',
+      'inverted_bob_fringe',
+      'asymmetric_bob',
+      'short_bob',
+      'shoulder_bob',
+    ],
+  ),
+  (
+    'long',
+    [
+      'long',
+      'long_straight',
+      'long_loose',
+      'long_side_part',
+      'long_fringe',
+      'shaggy',
+      'tousled',
+      'long_flower',
+      'feathered',
+    ],
+  ),
+  (
+    'tied',
+    [
+      'ponytail',
+      'braid',
+      'double_braid',
+      'french_braid',
+      'braided_bun',
+      'loose_braid',
+      'bun',
+      'headband',
+      'updo',
+      'half_up',
+      'half_up_loose',
+      'bun_braids',
+    ],
+  ),
 ];
 
-String _hairstyleName(L l, String style) => switch (style) {
-  'afro' => l.hairAfro,
-  'bob1' => l.hairBob(1),
-  'bob2' => l.hairBob(2),
-  'braid' => l.hairBraid,
-  'long' => l.hairLong,
-  'ponytail' => l.hairPonytail,
-  'short1' => l.hairShort(1),
-  'short2' => l.hairShort(2),
-  'short3' => l.hairShort(3),
-  'short4' => l.hairShort(4),
-  _ => l.hairNone,
+String _hairGroupName(L l, String group) => switch (group) {
+  'short' => l.hairGroupShort,
+  'bob' => l.hairGroupBob,
+  'long' => l.hairGroupLong,
+  _ => l.hairGroupTied,
 };
+
+/// A hairstyle's name: its group and its rank there.
+String _hairstyleName(L l, String style) {
+  for (final (group, styles) in _hairGroups) {
+    final n = styles.indexOf(style) + 1;
+    if (n > 0) {
+      return switch (group) {
+        'short' => l.hairShort(n),
+        'bob' => l.hairBob(n),
+        'long' => l.hairLong(n),
+        _ => l.hairTied(n),
+      };
+    }
+  }
+  return l.hairNone;
+}
 
 /// The hair colours, as `avatar.set_hair` names them, with their colour
 /// (`r3d_core::HairColour::rgb`).
@@ -652,9 +713,16 @@ class _BodyPanelState extends State<_BodyPanel> {
   }
 
   /// The hair (drawn on a skin, not on the dress form): one round swatch
-  /// per colour, then every style as a picture of the body's head
-  /// wearing it, the current one ringed.
+  /// per colour, then no hair and every style group by group, each a
+  /// picture of the body's head wearing it, the current one ringed.
   Widget _hairSection(L l, {required bool enabled}) {
+    Widget hairTile(String style) => _HairTile(
+      key: Key('hair_$style'),
+      name: _hairstyleName(l, style),
+      picture: enabled ? _previews[style] : null,
+      chosen: style == _hairStyle,
+      onTap: enabled ? () => _setHair(style: style) : null,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -676,20 +744,24 @@ class _BodyPanelState extends State<_BodyPanel> {
           ],
         ),
         const SizedBox(height: Space.m),
-        Wrap(
-          spacing: Space.s,
-          runSpacing: Space.s,
-          children: [
-            for (final style in _hairstyles)
-              _HairTile(
-                key: Key('hair_$style'),
-                name: _hairstyleName(l, style),
-                picture: enabled ? _previews[style] : null,
-                chosen: style == _hairStyle,
-                onTap: enabled ? () => _setHair(style: style) : null,
-              ),
-          ],
-        ),
+        hairTile('none'),
+        for (final (group, styles) in _hairGroups) ...[
+          const SizedBox(height: Space.m),
+          Text(
+            _hairGroupName(l, group),
+            style: ts(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Tokens.of(context).textMuted,
+            ),
+          ),
+          const SizedBox(height: Space.s),
+          Wrap(
+            spacing: Space.s,
+            runSpacing: Space.s,
+            children: [for (final style in styles) hairTile(style)],
+          ),
+        ],
       ],
     );
   }

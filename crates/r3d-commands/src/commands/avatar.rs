@@ -170,8 +170,8 @@ impl CommandSpec for AvatarSetSkin {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AvatarSetHair {
-    /// `none` or a hairstyle: `afro`, `bob1`, `bob2`, `braid`, `long`,
-    /// `ponytail`, `short1`, `short2`, `short3`, `short4`.
+    /// `none` or one of the hairstyles the schema lists, short ones
+    /// first, then bobs, long and tied-up ones.
     pub style: Hairstyle,
     /// `black`, `dark_brown`, `brown`, `auburn`, `blonde` or `grey`; left
     /// out, the current colour stays.
@@ -180,7 +180,7 @@ pub struct AvatarSetHair {
 }
 
 impl Described for AvatarSetHair {
-    const SUMMARY: &'static str = "Set the avatar's hair: a `style` (`none`, `afro`, `bob1`, `bob2`, `braid`, `long`, `ponytail`, `short1` to `short4`) and a `colour` (`black`, `dark_brown`, `brown`, `auburn`, `blonde`, `grey`; left out, it stays), which the eyebrows take too. Shown on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; the hair is not simulated and garments pass through it.";
+    const SUMMARY: &'static str = "Set the avatar's hair: a `style` (`none` or one of 42 hairstyles, listed in the schema: short ones such as `short1` or `afro`, bobs such as `bob1` or `blunt_bob_fringe`, long ones such as `long` or `long_straight`, tied-up ones such as `ponytail`, `braid` or `bun`) and a `colour` (`black`, `dark_brown`, `brown`, `auburn`, `blonde`, `grey`; left out, it stays), which the eyebrows take too. Shown on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; the hair is not simulated and garments pass through it.";
 }
 
 impl CommandSpec for AvatarSetHair {

@@ -348,7 +348,6 @@
   "skinDark": "Dark",
   "bodyHair": "Hair",
   "hairNone": "None",
-  "hairAfro": "Afro",
   "hairBob": "Bob {n}",
   "@hairBob": {
     "placeholders": {
@@ -357,9 +356,14 @@
       }
     }
   },
-  "hairBraid": "Braid",
-  "hairLong": "Long",
-  "hairPonytail": "Ponytail",
+  "hairLong": "Long {n}",
+  "@hairLong": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "hairShort": "Short {n}",
   "@hairShort": {
     "placeholders": {
@@ -368,6 +372,18 @@
       }
     }
   },
+  "hairTied": "Tied {n}",
+  "@hairTied": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hairGroupShort": "Short",
+  "hairGroupBob": "Bob",
+  "hairGroupLong": "Long",
+  "hairGroupTied": "Tied up",
   "hairBlack": "Black",
   "hairDarkBrown": "Dark brown",
   "hairBrown": "Brown",

@@ -43,7 +43,8 @@ stare frightens; and sends the client a GLB that looks the same.
 - **Eyebrows**: thin for a woman or a child, natural for a man; the
   hair's colour, a little darker. **Eyelashes**: dark, the same for all.
 - **Hair**: `none` (the default), `afro`, `bob1`, `bob2`, `braid`,
-  `long`, `ponytail`, `short1` to `short4` (MakeHuman's ten), in
+  `long`, `ponytail`, `short1` to `short4` (MakeHuman's ten; 32 more
+  since spec 61), in
   `black`, `dark_brown` (the default), `brown`, `auburn`, `blonde` or
   `grey`. Each strand's image is tinted: its median brightness becomes
   the colour, the strands keep their contrast; its transparent texels

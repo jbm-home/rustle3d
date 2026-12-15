@@ -114,16 +114,20 @@ void main() {
     final skin = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
     expect(skin['skin'], 'brown');
 
-    // On a skin, the hair: a style's picture and a colour swatch.
-    final style = find.byKey(const Key('hair_bob1'));
+    // On a skin, the hair: a style's picture, under its group, and a
+    // colour swatch.
+    final style = find.byKey(const Key('hair_blunt_bob_fringe'));
     await tester.ensureVisible(style);
     await frames();
     await tester.tap(style);
     await frames();
-    await tester.tap(find.byKey(const Key('hairColour_blonde')));
+    final blonde = find.byKey(const Key('hairColour_blonde'));
+    await tester.ensureVisible(blonde);
+    await frames();
+    await tester.tap(blonde);
     await frames();
     final hair = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
-    expect(hair['hair'], {'style': 'bob1', 'colour': 'blonde'});
+    expect(hair['hair'], {'style': 'blunt_bob_fringe', 'colour': 'blonde'});
 
     // And the underwear: a bottom from its list, a colour, then hidden.
     final bottom = find.byKey(const Key('underwear_bottom'));

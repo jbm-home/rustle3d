@@ -624,26 +624,36 @@ class LEn extends L {
   String get hairNone => 'None';
 
   @override
-  String get hairAfro => 'Afro';
-
-  @override
   String hairBob(int n) {
     return 'Bob $n';
   }
 
   @override
-  String get hairBraid => 'Braid';
-
-  @override
-  String get hairLong => 'Long';
-
-  @override
-  String get hairPonytail => 'Ponytail';
+  String hairLong(int n) {
+    return 'Long $n';
+  }
 
   @override
   String hairShort(int n) {
     return 'Short $n';
   }
+
+  @override
+  String hairTied(int n) {
+    return 'Tied $n';
+  }
+
+  @override
+  String get hairGroupShort => 'Short';
+
+  @override
+  String get hairGroupBob => 'Bob';
+
+  @override
+  String get hairGroupLong => 'Long';
+
+  @override
+  String get hairGroupTied => 'Tied up';
 
   @override
   String get hairBlack => 'Black';

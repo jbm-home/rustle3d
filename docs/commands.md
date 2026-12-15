@@ -262,7 +262,7 @@ Set how the avatar's body looks: `mannequin` (a dress form's neutral colour, the
 
 ### `avatar.set_hair`
 
-Set the avatar's hair: a `style` (`none`, `afro`, `bob1`, `bob2`, `braid`, `long`, `ponytail`, `short1` to `short4`) and a `colour` (`black`, `dark_brown`, `brown`, `auburn`, `blonde`, `grey`; left out, it stays), which the eyebrows take too. Shown on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; the hair is not simulated and garments pass through it.
+Set the avatar's hair: a `style` (`none` or one of 42 hairstyles, listed in the schema: short ones such as `short1` or `afro`, bobs such as `bob1` or `blunt_bob_fringe`, long ones such as `long` or `long_straight`, tied-up ones such as `ponytail`, `braid` or `bun`) and a `colour` (`black`, `dark_brown`, `brown`, `auburn`, `blonde`, `grey`; left out, it stays), which the eyebrows take too. Shown on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; the hair is not simulated and garments pass through it.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -282,20 +282,52 @@ Set the avatar's hair: a `style` (`none`, `afro`, `bob1`, `bob2`, `braid`, `long
       "type": "string"
     },
     "Hairstyle": {
-      "description": "A hairstyle: MakeHuman's (CC0), numbered where it has several of a\nkind.",
+      "description": "A hairstyle: MakeHuman's, from its system assets (CC0, numbered where\nit has several of a kind) or its community's hair packs (spec 61: CC0\nor CC-BY, their authors in assets/avatars/README.md); the names are\nour own.",
       "oneOf": [
         {
           "enum": [
-            "afro",
-            "bob1",
-            "bob2",
-            "braid",
-            "long",
-            "ponytail",
             "short1",
             "short2",
             "short3",
-            "short4"
+            "short4",
+            "afro",
+            "messy",
+            "crew",
+            "layered",
+            "side_part",
+            "bob1",
+            "bob2",
+            "bob_cut",
+            "blunt_bob",
+            "blunt_bob_fringe",
+            "curled_bob",
+            "curled_bob_fringe",
+            "inverted_bob",
+            "inverted_bob_fringe",
+            "asymmetric_bob",
+            "short_bob",
+            "shoulder_bob",
+            "long",
+            "long_straight",
+            "long_loose",
+            "long_side_part",
+            "long_fringe",
+            "shaggy",
+            "tousled",
+            "long_flower",
+            "feathered",
+            "ponytail",
+            "braid",
+            "double_braid",
+            "french_braid",
+            "braided_bun",
+            "loose_braid",
+            "bun",
+            "headband",
+            "updo",
+            "half_up",
+            "half_up_loose",
+            "bun_braids"
           ],
           "type": "string"
         },
@@ -324,7 +356,7 @@ Set the avatar's hair: a `style` (`none`, `afro`, `bob1`, `bob2`, `braid`, `long
     },
     "style": {
       "$ref": "#/$defs/Hairstyle",
-      "description": "`none` or a hairstyle: `afro`, `bob1`, `bob2`, `braid`, `long`,\n`ponytail`, `short1`, `short2`, `short3`, `short4`."
+      "description": "`none` or one of the hairstyles the schema lists, short ones\nfirst, then bobs, long and tied-up ones."
     }
   },
   "required": [

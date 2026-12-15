@@ -625,26 +625,36 @@ class LIt extends L {
   String get hairNone => 'Nessuno';
 
   @override
-  String get hairAfro => 'Afro';
-
-  @override
   String hairBob(int n) {
     return 'Caschetto $n';
   }
 
   @override
-  String get hairBraid => 'Treccia';
-
-  @override
-  String get hairLong => 'Lunghi';
-
-  @override
-  String get hairPonytail => 'Coda di cavallo';
+  String hairLong(int n) {
+    return 'Lunghi $n';
+  }
 
   @override
   String hairShort(int n) {
     return 'Corti $n';
   }
+
+  @override
+  String hairTied(int n) {
+    return 'Raccolti $n';
+  }
+
+  @override
+  String get hairGroupShort => 'Corti';
+
+  @override
+  String get hairGroupBob => 'Caschetti';
+
+  @override
+  String get hairGroupLong => 'Lunghi';
+
+  @override
+  String get hairGroupTied => 'Raccolti';
 
   @override
   String get hairBlack => 'Neri';

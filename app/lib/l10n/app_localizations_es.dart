@@ -624,26 +624,36 @@ class LEs extends L {
   String get hairNone => 'Ninguno';
 
   @override
-  String get hairAfro => 'Afro';
-
-  @override
   String hairBob(int n) {
     return 'Bob $n';
   }
 
   @override
-  String get hairBraid => 'Trenza';
-
-  @override
-  String get hairLong => 'Largo';
-
-  @override
-  String get hairPonytail => 'Coleta';
+  String hairLong(int n) {
+    return 'Largo $n';
+  }
 
   @override
   String hairShort(int n) {
     return 'Corto $n';
   }
+
+  @override
+  String hairTied(int n) {
+    return 'Recogido $n';
+  }
+
+  @override
+  String get hairGroupShort => 'Cortos';
+
+  @override
+  String get hairGroupBob => 'Bob';
+
+  @override
+  String get hairGroupLong => 'Largos';
+
+  @override
+  String get hairGroupTied => 'Recogidos';
 
   @override
   String get hairBlack => 'Negro';

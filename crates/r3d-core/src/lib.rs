@@ -40,7 +40,7 @@ pub use detail::{
     QuiltPattern, Quilting, Thread, Topstitch,
 };
 pub use edit::{ChangeSet, Transaction};
-pub use hair::{Hair, HairColour, Hairstyle};
+pub use hair::{Hair, HairColour, HairGroup, Hairstyle};
 pub use id::DetailId;
 pub use id::{
     AnyId, ButtonId, ConstraintId, EdgeId, GarmentId, GuideId, InternalLineId, NotchId, PanelId,

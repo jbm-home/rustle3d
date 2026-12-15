@@ -18,23 +18,58 @@ use r3d_avatar::bvh::Bvh;
 use r3d_avatar::pack::{Influences, Proxy};
 use serde_json::Value;
 
-use crate::makehuman_look::{Archive, Image, cover, read};
+use crate::makehuman_look::{Archives, Image, Pack, cover, read};
 
 /// MakeHuman units are decimetres.
 const TO_METRES: f32 = 0.1;
 
-/// The hairstyles: our name, MakeHuman's folder (`hair/<folder>/`).
-pub const HAIRSTYLES: [&str; 10] = [
-    "afro01",
-    "bob01",
-    "bob02",
-    "braid01",
-    "long01",
-    "ponytail01",
-    "short01",
-    "short02",
-    "short03",
-    "short04",
+/// The hairstyles: MakeHuman's folder (`hair/<folder>/`), its name in
+/// the body pack (`hair-<folder>`), and the archive it comes from: the
+/// system assets' ten, then the community's (spec 61; CC0 in hair01,
+/// CC-BY in hair02 and hair03, their authors in assets/avatars/README.md).
+pub const HAIRSTYLES: [(&str, Pack); 42] = [
+    ("afro01", Pack::System),
+    ("bob01", Pack::System),
+    ("bob02", Pack::System),
+    ("braid01", Pack::System),
+    ("long01", Pack::System),
+    ("ponytail01", Pack::System),
+    ("short01", Pack::System),
+    ("short02", Pack::System),
+    ("short03", Pack::System),
+    ("short04", Pack::System),
+    ("cortu_short_messy_hair", Pack::Hair01),
+    ("culturalibre_hair_01", Pack::Hair01),
+    ("culturalibre_hair_02", Pack::Hair01),
+    ("culturalibre_hair_05", Pack::Hair01),
+    ("elvs_double_mh_braid", Pack::Hair01),
+    ("elvs_french_braid_variation", Pack::Hair01),
+    ("elvs_reverse_french_braid_bun", Pack::Hair01),
+    ("elvs_unkempt_french_braid", Pack::Hair01),
+    ("faydaen_hair_1", Pack::Hair01),
+    ("littleright_bobcut_hair", Pack::Hair01),
+    ("rehmanpolanski_hair_bun_brown", Pack::Hair01),
+    ("sonntag78_blond_with_headband", Pack::Hair01),
+    ("toigo_blunt_bob", Pack::Hair01),
+    ("toigo_blunt_bob_with_bangs", Pack::Hair01),
+    ("toigo_curled_under_bob", Pack::Hair01),
+    ("toigo_curled_under_bob_with_bangs", Pack::Hair01),
+    ("toigo_inverted_bob", Pack::Hair01),
+    ("toigo_inverted_bob_with_bangs", Pack::Hair01),
+    ("elvs_50s_updo", Pack::Hair02),
+    ("elvs_adrienne_hair", Pack::Hair02),
+    ("elvs_ashley_may_hair", Pack::Hair02),
+    ("elvs_hazel_hair", Pack::Hair02),
+    ("elvs_island_princess_hair", Pack::Hair02),
+    ("elvs_katherine_hair", Pack::Hair02),
+    ("elvs_keylth_hair", Pack::Hair02),
+    ("elvs_lady_hippy_hair", Pack::Hair02),
+    ("elvs_maxwell_hair", Pack::Hair02),
+    ("elvs_short_daisy_hair", Pack::Hair02),
+    ("elvs_that_80s_babe_hair", Pack::Hair02),
+    ("elvs_witchy_lil_bob", Pack::Hair02),
+    ("culturalibre_hair_18", Pack::Hair03),
+    ("grinsegold_wig_bun_blonde_braids", Pack::Hair03),
 ];
 
 /// The face's other proxies: our name, MakeHuman's file (without
@@ -52,7 +87,13 @@ const MID_GREY: f32 = 128.0;
 /// The images painted with their lighting: broad dark patches that the
 /// views' own shading darkens again (spec 61). Their light is evened out
 /// over this radius before they are graded ([`even_out`]).
-const PAINTED_LIGHT: [&str; 1] = ["hair-braid01"];
+const PAINTED_LIGHT: [&str; 5] = [
+    "hair-braid01",
+    "hair-elvs_double_mh_braid",
+    "hair-elvs_french_braid_variation",
+    "hair-elvs_reverse_french_braid_bun",
+    "hair-elvs_unkempt_french_braid",
+];
 /// Radius of the light evened out on a 1024-pixel image (pixels): the
 /// strands' detail is smaller and stays.
 const EVEN_RADIUS_PX: f32 = 16.0;
@@ -611,43 +652,53 @@ fn box_pass(from: &[f32], to: &mut [f32], n: usize, r: usize, step: usize, strid
 /// The hairstyles, eyebrows and eyelashes: their proxies, with their
 /// images written to `out` as `<name>.png`; and the files read.
 pub fn proxies(
-    zip: &mut Archive,
+    archives: &mut Archives,
     body: &Body<'_>,
     head: [u32; 3],
     out: &std::path::Path,
 ) -> Result<(Vec<Proxy>, Vec<String>), String> {
-    let mut sources: Vec<(String, String)> = HAIRSTYLES
+    let mut sources: Vec<(String, Pack, String)> = HAIRSTYLES
         .iter()
-        .map(|h| (format!("hair-{h}"), format!("hair/{h}/{h}")))
+        .map(|(h, pack)| (format!("hair-{h}"), *pack, format!("hair/{h}/{h}")))
         .collect();
-    sources.extend(FACE.iter().map(|(n, f)| ((*n).to_owned(), (*f).to_owned())));
+    sources.extend(
+        FACE.iter()
+            .map(|(n, f)| ((*n).to_owned(), Pack::System, (*f).to_owned())),
+    );
     let mut proxies = Vec::new();
     let mut files = Vec::new();
-    for (name, file) in sources {
-        let obj = String::from_utf8_lossy(&read(zip, &format!("{file}.obj"))?).into_owned();
-        let clo = String::from_utf8_lossy(&read(zip, &format!("{file}.mhclo"))?).into_owned();
+    for (name, pack, file) in sources {
+        let zip = archives.get(pack)?;
+        let dir = file.rsplit_once('/').map_or("", |(d, _)| d);
+        let clo_name = format!("{file}.mhclo");
+        let clo = String::from_utf8_lossy(&read(zip, &clo_name)?).into_owned();
+        // The proxy names its mesh and its material; by default they
+        // share its name.
+        let named = |key: &str, ext: &str| {
+            clo.lines()
+                .find_map(|l| l.strip_prefix(key))
+                .map(|f| format!("{dir}/{}", f.trim()))
+                .unwrap_or_else(|| format!("{file}.{ext}"))
+        };
+        let (obj_name, mat_name) = (named("obj_file ", "obj"), named("material ", "mhmat"));
+        let obj = String::from_utf8_lossy(&read(zip, &obj_name)?).into_owned();
         let made = proxy(&name, body, head, &obj, &clo)?;
         // The material names the image.
-        let mat = String::from_utf8_lossy(&read(zip, &format!("{file}.mhmat"))?).into_owned();
+        let mat = String::from_utf8_lossy(&read(zip, &mat_name)?).into_owned();
         let texture = mat
             .lines()
             .find_map(|l| l.strip_prefix("diffuseTexture "))
             .map(str::trim)
             .ok_or(format!("{file}: no diffuse texture"))?;
-        let dir = file.rsplit_once('/').map_or("", |(d, _)| d);
         let image_name = format!("{dir}/{texture}");
-        let image = Image::png(&read(zip, &image_name)?, &image_name)?;
+        let image = Image::any(&read(zip, &image_name)?, &image_name, HAIR_SIDE)?;
         let path = out.join(format!("{name}.png"));
         let painted_light = PAINTED_LIGHT.contains(&name.as_str());
         let png = grey_alpha_png(&image, HAIR_SIDE, &made, painted_light)?;
         std::fs::write(&path, png).map_err(|e| format!("{}: {e}", path.display()))?;
         proxies.push(made);
-        files.extend([
-            format!("{file}.obj"),
-            format!("{file}.mhclo"),
-            format!("{file}.mhmat"),
-            image_name,
-        ]);
+        let from = pack.file();
+        files.extend([clo_name, obj_name, mat_name, image_name].map(|f| format!("{from}:{f}")));
     }
     Ok((proxies, files))
 }

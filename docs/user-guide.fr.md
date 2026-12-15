@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 15775e369242535f
+source-sha256: 4f7aec3f437e08b3
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -190,9 +190,9 @@ cinq teintes de peau, de claire à foncée, avec une peau réaliste (lèvres,
 joues rosées), des yeux, des sourcils et des cils, et un léger sourire :
 cliquez sur une pastille et la vue 3D, les photos, le dossier technique et
 les exports 3D l’affichent ; la forme du corps ne change pas. Avec une
-teinte de peau, **Cheveux** propose six couleurs, du noir au gris, puis dix
-coiffures (afro, deux carrés, une tresse, longs, une queue-de-cheval,
-quatre coupes courtes) ou aucune, chacune en image sur la tête du corps
+teinte de peau, **Cheveux** propose six couleurs, du noir au gris, puis
+aucune coiffure et 42 coiffures en quatre groupes, **Courts**, **Carrés**,
+**Longs** et **Attachés**, chacune en image sur la tête du corps
 lui-même, dans la couleur choisie : cliquez-en une pour la lui mettre. Les
 sourcils prennent la couleur aussi. Sur le mannequin gris, les cheveux et
 les sous-vêtements attendent une teinte de peau. Les

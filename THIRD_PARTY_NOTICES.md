@@ -45,6 +45,23 @@ https://github.com/makehumancommunity/makehuman and MakeHuman's system
 assets archive. Details and changes: `assets/avatars/README.md`. No
 MakeHuman code (AGPL) is used.
 
+Some hairstyles come from the MakeHuman community's hair packs
+(https://files.makehumancommunity.org/asset_packs/): pack 1 under CC0
+1.0 Universal (by Cortu, culturalibre, Elvaerwyn, Faydaen, littleright,
+RehmanPolanski, sonntag78 and Margaret Toigo), packs 2 and 3 under
+Creative Commons Attribution (CC-BY):
+
+- Elvaerwyn: 50s updo, Adrienne, Ashley May, Hazel, Island Princess,
+  Katherine, Keylth, Lady Hippy, Maxwell, Short Daisy, That 80s Babe and
+  Witchy Lil Bob hairs, http://www.makehumancommunity.org;
+- culturalibre, after "Female hairs" by miccall
+  (https://sketchfab.com/3d-models/female-hairs-0a391b6508a241f4b0b399f403ee4602):
+  hair 18;
+- grinsegold: wig bun blonde braids.
+
+Changed: fitted to our head, images to grey and alpha, tinted in the
+app (details in `assets/avatars/README.md`).
+
 ### Photo environments — `assets/environments/`
 
 Five HDR environment maps from Poly Haven (https://polyhaven.com), CC0

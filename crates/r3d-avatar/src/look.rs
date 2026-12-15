@@ -27,7 +27,7 @@ const EYE: &[u8] = include_bytes!("../../../assets/avatars/skins/eye.jpg");
 
 /// The hair, eyebrow and eyelash images: their brightness and coverage,
 /// tinted here. By their name in the body pack.
-const HAIR_IMAGES: [(&str, &[u8]); 13] = [
+const HAIR_IMAGES: [(&str, &[u8]); 45] = [
     (
         "hair-afro01",
         include_bytes!("../../../assets/avatars/hair/hair-afro01.png"),
@@ -45,12 +45,112 @@ const HAIR_IMAGES: [(&str, &[u8]); 13] = [
         include_bytes!("../../../assets/avatars/hair/hair-braid01.png"),
     ),
     (
+        "hair-cortu_short_messy_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-cortu_short_messy_hair.png"),
+    ),
+    (
+        "hair-culturalibre_hair_01",
+        include_bytes!("../../../assets/avatars/hair/hair-culturalibre_hair_01.png"),
+    ),
+    (
+        "hair-culturalibre_hair_02",
+        include_bytes!("../../../assets/avatars/hair/hair-culturalibre_hair_02.png"),
+    ),
+    (
+        "hair-culturalibre_hair_05",
+        include_bytes!("../../../assets/avatars/hair/hair-culturalibre_hair_05.png"),
+    ),
+    (
+        "hair-culturalibre_hair_18",
+        include_bytes!("../../../assets/avatars/hair/hair-culturalibre_hair_18.png"),
+    ),
+    (
+        "hair-elvs_50s_updo",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_50s_updo.png"),
+    ),
+    (
+        "hair-elvs_adrienne_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_adrienne_hair.png"),
+    ),
+    (
+        "hair-elvs_ashley_may_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_ashley_may_hair.png"),
+    ),
+    (
+        "hair-elvs_double_mh_braid",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_double_mh_braid.png"),
+    ),
+    (
+        "hair-elvs_french_braid_variation",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_french_braid_variation.png"),
+    ),
+    (
+        "hair-elvs_hazel_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_hazel_hair.png"),
+    ),
+    (
+        "hair-elvs_island_princess_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_island_princess_hair.png"),
+    ),
+    (
+        "hair-elvs_katherine_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_katherine_hair.png"),
+    ),
+    (
+        "hair-elvs_keylth_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_keylth_hair.png"),
+    ),
+    (
+        "hair-elvs_lady_hippy_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_lady_hippy_hair.png"),
+    ),
+    (
+        "hair-elvs_maxwell_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_maxwell_hair.png"),
+    ),
+    (
+        "hair-elvs_reverse_french_braid_bun",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_reverse_french_braid_bun.png"),
+    ),
+    (
+        "hair-elvs_short_daisy_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_short_daisy_hair.png"),
+    ),
+    (
+        "hair-elvs_that_80s_babe_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_that_80s_babe_hair.png"),
+    ),
+    (
+        "hair-elvs_unkempt_french_braid",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_unkempt_french_braid.png"),
+    ),
+    (
+        "hair-elvs_witchy_lil_bob",
+        include_bytes!("../../../assets/avatars/hair/hair-elvs_witchy_lil_bob.png"),
+    ),
+    (
+        "hair-faydaen_hair_1",
+        include_bytes!("../../../assets/avatars/hair/hair-faydaen_hair_1.png"),
+    ),
+    (
+        "hair-grinsegold_wig_bun_blonde_braids",
+        include_bytes!("../../../assets/avatars/hair/hair-grinsegold_wig_bun_blonde_braids.png"),
+    ),
+    (
+        "hair-littleright_bobcut_hair",
+        include_bytes!("../../../assets/avatars/hair/hair-littleright_bobcut_hair.png"),
+    ),
+    (
         "hair-long01",
         include_bytes!("../../../assets/avatars/hair/hair-long01.png"),
     ),
     (
         "hair-ponytail01",
         include_bytes!("../../../assets/avatars/hair/hair-ponytail01.png"),
+    ),
+    (
+        "hair-rehmanpolanski_hair_bun_brown",
+        include_bytes!("../../../assets/avatars/hair/hair-rehmanpolanski_hair_bun_brown.png"),
     ),
     (
         "hair-short01",
@@ -67,6 +167,34 @@ const HAIR_IMAGES: [(&str, &[u8]); 13] = [
     (
         "hair-short04",
         include_bytes!("../../../assets/avatars/hair/hair-short04.png"),
+    ),
+    (
+        "hair-sonntag78_blond_with_headband",
+        include_bytes!("../../../assets/avatars/hair/hair-sonntag78_blond_with_headband.png"),
+    ),
+    (
+        "hair-toigo_blunt_bob",
+        include_bytes!("../../../assets/avatars/hair/hair-toigo_blunt_bob.png"),
+    ),
+    (
+        "hair-toigo_blunt_bob_with_bangs",
+        include_bytes!("../../../assets/avatars/hair/hair-toigo_blunt_bob_with_bangs.png"),
+    ),
+    (
+        "hair-toigo_curled_under_bob",
+        include_bytes!("../../../assets/avatars/hair/hair-toigo_curled_under_bob.png"),
+    ),
+    (
+        "hair-toigo_curled_under_bob_with_bangs",
+        include_bytes!("../../../assets/avatars/hair/hair-toigo_curled_under_bob_with_bangs.png"),
+    ),
+    (
+        "hair-toigo_inverted_bob",
+        include_bytes!("../../../assets/avatars/hair/hair-toigo_inverted_bob.png"),
+    ),
+    (
+        "hair-toigo_inverted_bob_with_bangs",
+        include_bytes!("../../../assets/avatars/hair/hair-toigo_inverted_bob_with_bangs.png"),
     ),
     (
         "eyebrows-feminine",
@@ -514,6 +642,17 @@ mod tests {
 
     #[test]
     fn hair_takes_its_colour_and_keeps_its_cut_out() {
+        // Modelled as solid shapes, their images opaque.
+        const SOLID: [&str; 8] = [
+            "braid01",
+            "culturalibre_hair_05",
+            "culturalibre_hair_18",
+            "elvs_double_mh_braid",
+            "elvs_french_braid_variation",
+            "elvs_reverse_french_braid_bun",
+            "elvs_unkempt_french_braid",
+            "faydaen_hair_1",
+        ];
         for style in Hairstyle::ALL.iter().filter_map(|h| h.asset()) {
             let (_, t) = hair_image(&format!("hair-{style}"), 0x6B4A33).unwrap();
             let opaque: Vec<&[u8; 4]> = t
@@ -523,9 +662,9 @@ mod tests {
                 .iter()
                 .filter(|p| p[3] >= 128)
                 .collect();
-            // The braid is a solid mesh; the others' strands are cut out.
+            // Braids are solid meshes; most others' strands are cut out.
             let transparent = t.rgba.len() / 4 - opaque.len();
-            assert!(transparent > 0 || style == "braid01", "{style}");
+            assert!(transparent > 0 || SOLID.contains(&style), "{style}");
             assert!(!opaque.is_empty(), "{style}");
         }
         // Mid-grey becomes the colour.
