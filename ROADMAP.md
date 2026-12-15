@@ -83,8 +83,11 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M70 | Show or hide a garment in the 3D view, spec 60 (done 2026-12-15; photos and exports still show a hidden garment: open question) | In a ball gown, the overskirts are hidden with one click to put the dress under them back in place or look at its details; hidden, they still drape and touch the others, and show again where they hang |
 | M71 | The body's appearance on a side of its own, spec 61 (done 2026-12-15) | In the Body panel, Appearance opens a side for the skin, the hair and the underwear; the hairstyles are pictures of the body's own head in the colour chosen; 42 hairstyles in four groups (MakeHuman community packs, CC0 and CC-BY); the braid has no black patches |
 | M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
+| M73 | A solver that holds stiff cloth (proposed 2026-12-15; spike first) | A circle skirt on a waistband cut at 93 % of the waist stays at the waist, its band stretched about 3 %, on the CPU and the GPU, with no more crossings on the corpus than today |
 
-Next: M68 (the skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
+Next: M73's spike (decided 2026-12-15), the 2026-12-15 test report's
+small fixes, M68 (the skeleton in USD, spec 59 step 4, once tried in
+Maya or 3ds Max), then M52.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -443,6 +446,37 @@ Proposed 2026-12-09 by the maintainer:
   of `jbm-home/rustle3d-resources` (its README and SHA256SUMS updated
   locally).
 
+- **M73 — A solver that holds stiff cloth** (decided with the
+  maintainer 2026-12-15, after the ball gown of the 2026-12-15 test
+  report fell): woven cloth in tension is not held by the solver. One
+  Gauss–Seidel membrane pass a substep cannot bring a ring of cloth
+  under load back to its length, whatever the fabric: a silk waistband
+  cut at 93 % of the waist ends stretched 27 % on average (silk locks
+  up near 3 %) and 5 to 11 cm down the hips, and ten times the silk's
+  stiffness changes nothing (iteration-bound, not material-bound). It
+  is M65's "waist ring under load", and most of the solver's
+  compensations (welded seams, stiffer while sewn, friction on seams
+  and elastics) work around it. A converged solver would also undo the
+  violent start: a band that cannot stretch past 3 % cannot stay on
+  hips wider than it, the body pushes it back up to the waist. The
+  stretch limits tried in M65 failed because stiffness was added on top
+  of an unconverged solve (the cloth folded through itself while sewn),
+  not because a converged solve would.
+  - **Step 1, spike** (CPU, outside the backends): prototype a solver
+    that converges on stiff cloth, first candidate Vertex Block Descent
+    (Chen, Liu, Yang, Yuksel, SIGGRAPH 2024; check the paper before
+    relying on it), against XPBD on: the built-in circle skirt at 104 cm
+    on the 168 cm women's body (bust 100, waist 74, hips 100), the
+    joggers and trousers on the hips, the T-shirt at rest, the hoodie,
+    and the corpus (spec 43). Gate: band strain about 3 %, no more
+    crossings or open seams than today, a frame time the GPU can
+    afford.
+  - **Step 2, if the gate passes**: the new solve on both backends,
+    the compensations it makes useless removed (no stacked fixes),
+    docs/physics.md rewritten where it changes, a change-log entry in
+    docs/architecture.md. If it fails, the measurements go to
+    docs/physics.md and we choose again.
+
 ## Test report 2026-11-24 (open points: to take up next)
 
 The maintainer had an agent build a hoodie and joggers over MCP, then
@@ -520,6 +554,108 @@ connector.
     Accepted by the maintainer (2026-12-15): the leggings sit on the hips,
     about 10 cm under the waist (a mid rise), and the circle skirt has no
     opening.
+
+## Test report 2026-12-15
+
+An agent built a yellow cosplay ball gown over MCP in the open app
+(project "DemoProm2": a sweetheart bustier from the `dress` template cut
+to 52 cm with straps of four 12 cm pieces, a lace-like tulle flounce,
+organza shoulder drapes, two circle skirts on waistbands tightened to
+93–94 %), then the maintainer saw it in the app: **the top does not
+hold and the dress falls**.
+
+- **Diagnosis** (2026-12-15, headless on a copy of the project):
+  - The skirts fall: the built-in `circle_skirt`, untouched, slides on
+    this body too (band 4.6 cm under the waist at the default length,
+    11 cm at 104 cm). In the first four frames, gravity still off, the
+    skirt springs out of its start cone and throws its waist and band
+    5.5 cm down (the waist starts 3 cm off the body, nothing holds it);
+    then the band slides down the hips, stretched 27 %. The band alone
+    stays at the waist. Root cause and fix: M73.
+  - The top falls: on the GPU the bustier's top drops from 1.365 m to
+    1.11 m (under the bust) in 0.1 s, its straps to 0.95 m; the CPU
+    keeps it at 1.27 m (the two backends part ways on so violent a
+    start). The agent placed the straps upright in front of the neck
+    (1.38–1.50 m) and sewed front to back across the head: the seam
+    snaps shut through the body in the first frame (25 m/s) and the
+    straps drag the bustier down. Without them it holds at 1.25 m.
+  - The `dress` template's waist is about 7.5 cm above the body's
+    (B6 below): a fitted bodice slides down to the real waist.
+  - The start pose of a waistband over a circle skirt is broken: the
+    top row's ends jump 9 cm inward (arc lengths kept on a circle about
+    an axis the body is not centred on), edges up to +360 %; the skirt's
+    side seams start about 24 cm open at the waist. Left to M73 rather
+    than patched; to look at again if M73 does not settle it.
+- **To fix outside M73**:
+  - A seam whose two sides start with the body between them (straps
+    sewn across the head) is reported, or refused, when sewn or placed;
+    the agent never learnt its straps could not close.
+  - B6: the `dress` template's waist at the body's waist whatever its
+    length (with `length_cm: 52` the narrowest part was at 116 cm for a
+    108.5 cm waist).
+- **Bugs reported by the agent, to take up** (B-numbers are the
+  report's):
+  - B1, critical: seven pins at estimated 3D points blew the drape up
+    (19 956 m/s, cloth thrown 2 m high, a seam 88 mm open, 438
+    crossings) and the app then froze; later drapes ran 25 min instead
+    of 2. Wanted: pins that pull in gradually, an explosion or a
+    non-number stops the drape with a clear error, a pin inside the body
+    or far from the cloth refused or reported.
+  - B2, critical: stopping a background `simulate` from the connector
+    did not stop the app's computation (fire and forget, no
+    confirmation); the app had to be restarted.
+  - B3, critical: no progress for a long background `simulate` (frames
+    done, time spent, time limit): slow and stuck look the same.
+  - B4: `fit.report` gives 15 940 % strain at the sweetheart's dip
+    (point:239), shown in the app too; a degenerate triangle or a
+    diverging computation should be reported as such.
+  - B5: never `settled`, even after 600 frames (max speed 1–7 m/s).
+  - B6: see above.
+  - B7: circle skirts with no ease at the waist slide to about 102 cm
+    (waist 108.5) and drag what is under them (M73).
+  - B8: slow, 170 ms a frame with 10 pieces, 360 ms with the tulle
+    flounces (200 frames in about 70 s; CLI, CPU).
+  - B9: `simulate` counts crossings (62 to 438) without saying which
+    pieces or layers cross, nor where.
+  - B10: `point.remove` keeps the old curve handles; the merged edge
+    goes flat without warning.
+  - B11: `panel.place`'s `top_cm` is the bounding box's top: moving the
+    top points moves the piece in 3D without warning.
+  - B12: pieces made with `panel.create_rect` join the right garment
+    only after a manual `panel.set_garment`.
+  - B13: `render_board` frames the whole board (18 pieces: unreadable);
+    no zoom on a piece or a garment.
+  - B14: a linked mirror copy does not show in `project.summary`; it is
+    found only through the `linked_mirror` error.
+  - B15: `avatar.set_underwear top: none` shows a bare chest in renders;
+    the agent should know before sharing a render.
+  - B16: a stiff crease at the skirt's hem 1 mm above the floor (the
+    floor, probably).
+  - B17: deepening the front neckline from 11 to 16 cm on the pattern
+    changed little in 3D.
+- **Wanted by the agent** (to weigh, none decided):
+  - Garment tools: a bodice/bustier template (strapless, off the
+    shoulder, sweetheart, bust darts or princess seams); boning or
+    inner support so a bustier holds without pins or straps; skirt
+    volume (petticoat, crinoline, hoops, tulle that puffs); generators
+    for a flounce, a strap, a bias binding, a tiered skirt, swags; a
+    neckline's shape and depth as template parameters.
+  - Fabrics: satin, taffeta, brocade, lace (open or as a texture), or
+    at least stiffness and weight settings.
+  - Drape: pins placed on the drape rather than at 3D coordinates (or a
+    tool giving points on the body's surface); a layer offset for skirts
+    worn over each other at the same waist; where the crossings are; a
+    quick low-resolution preview, front and back views before the drape
+    ends; progress and a reliable cancel (B1–B3).
+  - Board: `render_board` zoomed on a piece or a garment (B13); mirror
+    links in `project.summary` or `panel.get` (B14).
+- **What worked** (keep): the connector answers at once and
+  `project.summary` is clear; `template.apply` gives sewn, placed pieces
+  in their fabric in one call; `batch` with a single undo step; an
+  internal line plus a gathered seam makes a convincing flounce; partial
+  seams (`from_mm`/`to_mm`); `drape.diagnose` and `fit.report` explained
+  the sliding bustier; `render_photo` quick in about 1 s; errors with
+  stable codes.
 
 ## Open points of closed milestones
 
