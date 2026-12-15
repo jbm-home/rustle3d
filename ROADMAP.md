@@ -492,8 +492,9 @@ connector.
   - Fabrics: tulle and organza, seen through in the 3D view, photos and
     exports (spec 05).
   - Templates: leggings, and a circle skirt on a waistband (spec 11).
-    Left: the leggings settle on the hips, about 10 cm under the waist;
-    the circle skirt has no opening.
+    Accepted by the maintainer (2026-12-15): the leggings sit on the hips,
+    about 10 cm under the waist (a mid rise), and the circle skirt has no
+    opening.
 
 ## Open points of closed milestones
 
