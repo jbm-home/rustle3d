@@ -79,7 +79,8 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M66 | Drawing pieces with ease, spec 56 (done 2026-12-10) | A yoke drawn with Line and Curve lines up with the other pieces' corners, takes a typed length, an arc dragged from a corner, closes on its first point and keeps its level sides when a corner is dragged |
 | M67 | Underwear on the avatar, spec 58 (done 2026-12-11) | A dress shown on a body in a skin tone has charcoal underwear under it; one button in the 3D view takes it off |
 | M68 | The garment in the usual 3D programs, spec 59 (2026-12-12: one dialog with the body, USD, STL, and FBX through the user's Blender and the simulated cloth in USD done; the skeleton in USD next, if Maya and 3ds Max read it) | A dress on its body, exported with the default settings, opens in Blender, Maya, 3ds Max and Unreal with its colours; its cloth moves as simulated in USD |
-| M69 | Complex outfits stay fluid | An outfit of several garments with pockets, trims and layers drapes and is worked on without the frame rate dropping |
+| M69 | Complex outfits stay fluid (step 1 done 2026-12-15: the ball gown hangs in place at 32 ms a frame, much more fluid in the app for the maintainer) | An outfit of several garments with pockets, trims and layers drapes and is worked on without the frame rate dropping |
+| M70 | Show or hide a garment in the 3D view | In a ball gown, the overskirts are hidden with one click to put the dress under them back in place or look at its details; hidden, they still drape and touch the others, and show again where they hang |
 
 Next: M68 (the skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
 
@@ -401,6 +402,14 @@ Proposed 2026-12-09 by the maintainer:
   frame on an RTX 2080 (physics.md §5 and §7). Left: the first 0.6 s
   (78 to 150 ms a frame), the body's preparation (one core, several
   seconds), a Mac and a weak GPU, a smocked outfit, the drawing.
+
+- **M70 — Show or hide a garment in the 3D view** (maintainer,
+  2026-12-15): a show/hide toggle per garment in the 3D view, to reach
+  a garment under others (put it back in place, look at its details).
+  Not the same as taking a garment out of the drape (v26 `draped`): a
+  hidden garment is only not drawn, and maybe not picked; it keeps
+  draping and touching the others. To settle: saved in the project or
+  only for the session, and whether photos and exports leave it out.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
