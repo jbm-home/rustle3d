@@ -65,10 +65,12 @@ pub type Archive = zip::ZipArchive<std::io::Cursor<Vec<u8>>>;
 /// checked all the same).
 const MIRROR: &str = "https://github.com/jbm-home/rustle3d-resources/releases/download/makehuman";
 
-/// A MakeHuman asset archive: the system assets, or a community pack of
-/// hairstyles (spec 61).
+/// A MakeHuman asset archive: the body's files from MakeHuman's
+/// repository (our copy only, read when the repository fails), the
+/// system assets, or a community pack of hairstyles (spec 61).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pack {
+    Body,
     System,
     Hair01,
     Hair02,
@@ -76,27 +78,35 @@ pub enum Pack {
 }
 
 impl Pack {
-    /// Its file name, its URL and its SHA-256.
-    fn source(self) -> (&'static str, &'static str, &'static str) {
+    /// Its file name, its URL (none when only our copy has it) and its
+    /// SHA-256.
+    fn source(self) -> (&'static str, Option<&'static str>, &'static str) {
         match self {
+            Pack::Body => (
+                "makehuman-data-a8bc2d54.zip",
+                None,
+                "ac5acbb02b2b4b715a1ae2df875f6ad61f09d5e202a5fc583f795cca8ffc0d3c",
+            ),
             Pack::System => (
                 "makehuman_system_assets_cc0.zip",
-                "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+                Some(
+                    "http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+                ),
                 "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
             ),
             Pack::Hair01 => (
                 "hair01_cc0.zip",
-                "https://files.makehumancommunity.org/asset_packs/hair01/hair01_cc0.zip",
+                Some("https://files.makehumancommunity.org/asset_packs/hair01/hair01_cc0.zip"),
                 "49445d69848a313ec41a9970f6a0fe4bcf925c9f1c6ef40a76f119c2e07940c9",
             ),
             Pack::Hair02 => (
                 "hair02_ccby.zip",
-                "https://files.makehumancommunity.org/asset_packs/hair02/hair02_ccby.zip",
+                Some("https://files.makehumancommunity.org/asset_packs/hair02/hair02_ccby.zip"),
                 "c681e5efd37df4007a52253a8d071aedbfe3b614f199d8dae4ae76d5bd7d95c9",
             ),
             Pack::Hair03 => (
                 "hair03_ccby.zip",
-                "https://files.makehumancommunity.org/asset_packs/hair03/hair03_ccby.zip",
+                Some("https://files.makehumancommunity.org/asset_packs/hair03/hair03_ccby.zip"),
                 "776c277cb6bcebc32907e05fa94d119e48742cdc1c34183996fc3e65e17a2740",
             ),
         }
@@ -145,10 +155,13 @@ fn fetch(root: &Path, pack: Pack) -> Result<Archive, String> {
         Ok(b) => b,
         Err(_) => {
             let mirror = format!("{MIRROR}/{file}");
-            let b = download(url).or_else(|first| {
-                eprintln!("{first}; trying our copy");
-                download(&mirror)
-            })?;
+            let b = match url {
+                Some(url) => download(url).or_else(|first| {
+                    eprintln!("{first}; trying our copy");
+                    download(&mirror)
+                })?,
+                None => download(&mirror)?,
+            };
             std::fs::write(&cache, &b).map_err(|e| format!("{}: {e}", cache.display()))?;
             b
         }
@@ -377,13 +390,13 @@ pub struct FaceUnits {
 /// and what it can wear on its head.
 pub fn run(
     root: &Path,
+    archives: &mut Archives,
     body: &mut Body<'_>,
     corner_uvs: &[[[f32; 2]; 3]],
     rig: (&Value, &Value),
     units: &FaceUnits,
 ) -> Result<(Look, Vec<String>), String> {
     let (positions, triangles) = (body.positions, body.triangles);
-    let mut archives = Archives::new(root);
     let zip = archives.get(Pack::System)?;
     let out = root.join("assets/avatars/skins");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
@@ -432,7 +445,7 @@ pub fn run(
         head::expression(body, head_frame, skel, skin, &units.bvh, &units.json)?;
     let hair_dir = root.join("assets/avatars/hair");
     std::fs::create_dir_all(&hair_dir).map_err(|e| format!("{}: {e}", hair_dir.display()))?;
-    let (proxies, proxy_files) = head::proxies(&mut archives, body, head_frame, &hair_dir)?;
+    let (proxies, proxy_files) = head::proxies(archives, body, head_frame, &hair_dir)?;
     files.extend(proxy_files);
     Ok((
         Look {

@@ -104,7 +104,9 @@ Durability: the four archives are pinned by SHA-256 and kept in
 `target/`; if the community's site goes, the xtask downloads them from
 our copy, the release `makehuman` of our repository
 `jbm-home/rustle3d-resources` (archives only, unchanged, with their
-SHA-256 listed).
+SHA-256 listed). The body's files, read one by one from MakeHuman's
+repository, fall back the same way on an archive of them there
+(`makehuman-data-a8bc2d54.zip`).
 
 ## The braid
 

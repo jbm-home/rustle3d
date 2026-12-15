@@ -17,7 +17,10 @@ Rebuild with `cargo xtask fetch-makehuman` (network; the system assets
 are 280 MB and the three hair packs about 400 MB, kept in `target/` and
 checked against the SHA-256 above). Should the MakeHuman community's site go away,
 the xtask downloads the four archives from our copy, unchanged: the
-release `makehuman` of https://github.com/jbm-home/rustle3d-resources. The exact list of
+release `makehuman` of https://github.com/jbm-home/rustle3d-resources;
+should MakeHuman's repository go away, it reads the body's files from
+`makehuman-data-a8bc2d54.zip` there (the 77 files at the commit above,
+unchanged, with MakeHuman's licence files). The exact list of
 source files is stored in the pack's provenance text.
 
 Only MakeHuman's **assets** are used. Its source code is AGPL and is not used:

@@ -14,6 +14,8 @@ use glam::Vec3;
 use r3d_avatar::pack::{BodyPack, Bone, Influences, Target};
 use serde_json::Value;
 
+use crate::makehuman_look::{Archives, Pack, read};
+
 /// MakeHuman commit the assets are taken from.
 const COMMIT: &str = "a8bc2d54ff0ac92e78ff71431b1023eda42bf482";
 const BASE: &str = "https://raw.githubusercontent.com/makehumancommunity/makehuman";
@@ -109,15 +111,25 @@ const BONES: [(&str, Option<&str>, &str, &str); 24] = [
 /// Skin weights below this are dropped (before keeping the four largest).
 const MIN_WEIGHT: f32 = 1e-3;
 
-fn fetch(path: &str) -> Result<String, String> {
+/// A file of MakeHuman's data folder at `COMMIT`, from its repository,
+/// else from our copy of the files used.
+fn fetch(archives: &mut Archives, path: &str) -> Result<String, String> {
     let url = format!("{BASE}/{COMMIT}/makehuman/data/{path}");
     eprintln!("fetch {path}");
-    ureq::get(&url)
+    let fetched = ureq::get(&url)
         .call()
-        .map_err(|e| format!("{url}: {e}"))?
-        .body_mut()
-        .read_to_string()
         .map_err(|e| format!("{url}: {e}"))
+        .and_then(|mut r| {
+            r.body_mut()
+                .read_to_string()
+                .map_err(|e| format!("{url}: {e}"))
+        });
+    fetched.or_else(|first| {
+        eprintln!("{first}; trying our copy");
+        let zip = archives.get(Pack::Body)?;
+        let bytes = read(zip, &format!("makehuman/data/{path}"))?;
+        String::from_utf8(bytes).map_err(|e| format!("{path}: {e}"))
+    })
 }
 
 struct Base {
@@ -384,10 +396,11 @@ fn to_target(name: &str, map: &BTreeMap<u32, Vec3>, base: &Base, rig: &Rig) -> T
 }
 
 pub fn run(root: &Path) -> Result<(), String> {
-    let base = parse_base(&fetch("3dobjs/base.obj")?)?;
-    let skel: Value = serde_json::from_str(&fetch("rigs/default.mhskel")?)
+    let mut archives = Archives::new(root);
+    let base = parse_base(&fetch(&mut archives, "3dobjs/base.obj")?)?;
+    let skel: Value = serde_json::from_str(&fetch(&mut archives, "rigs/default.mhskel")?)
         .map_err(|e| format!("default.mhskel: {e}"))?;
-    let skin: Value = serde_json::from_str(&fetch("rigs/default_weights.mhw")?)
+    let skin: Value = serde_json::from_str(&fetch(&mut archives, "rigs/default_weights.mhw")?)
         .map_err(|e| format!("default_weights.mhw: {e}"))?;
     let rig = parse_rig(&skel)?;
     let weights = skin_weights(&skin, &rig, &base)?;
@@ -400,8 +413,11 @@ pub fn run(root: &Path) -> Result<(), String> {
         })
         .collect();
 
-    let get = |path: &str| -> Result<BTreeMap<u32, Vec3>, String> {
-        Ok(parse_target(&fetch(&format!("targets/{path}"))?))
+    let mut get = |path: &str| -> Result<BTreeMap<u32, Vec3>, String> {
+        Ok(parse_target(&fetch(
+            &mut archives,
+            &format!("targets/{path}"),
+        )?))
     };
     let mut targets = Vec::new();
     let mut files = vec![
@@ -469,8 +485,8 @@ pub fn run(root: &Path) -> Result<(), String> {
         }
     }
     let units = crate::makehuman_look::FaceUnits {
-        bvh: fetch("poseunits/face-poseunits.bvh")?,
-        json: serde_json::from_str(&fetch("poseunits/face-poseunits.json")?)
+        bvh: fetch(&mut archives, "poseunits/face-poseunits.bvh")?,
+        json: serde_json::from_str(&fetch(&mut archives, "poseunits/face-poseunits.json")?)
             .map_err(|e| format!("face-poseunits.json: {e}"))?,
     };
     files.push("poseunits/face-poseunits.bvh".into());
@@ -489,8 +505,14 @@ pub fn run(root: &Path) -> Result<(), String> {
         head_bone,
         eyes: [Vec3::ZERO; 2],
     };
-    let (look, look_files) =
-        crate::makehuman_look::run(root, &mut body, &base.corner_uvs, (&skel, &skin), &units)?;
+    let (look, look_files) = crate::makehuman_look::run(
+        root,
+        &mut archives,
+        &mut body,
+        &base.corner_uvs,
+        (&skel, &skin),
+        &units,
+    )?;
     let pack = BodyPack {
         provenance: format!(
             "MakeHuman assets, CC0 1.0 Universal (https://github.com/makehumancommunity/makehuman, \
