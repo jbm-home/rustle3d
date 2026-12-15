@@ -180,6 +180,8 @@
   "skinBrown": "Brune",
   "skinDark": "Foncée",
   "bodyHair": "Cheveux",
+  "bodyFace": "Visage",
+  "faceName": "Visage {n}",
   "hairNone": "Aucun",
   "hairBob": "Carré {n}",
   "hairLong": "Longs {n}",

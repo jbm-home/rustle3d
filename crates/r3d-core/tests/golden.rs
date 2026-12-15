@@ -361,6 +361,8 @@ fn sample() -> Project {
             colour: r3d_core::UnderwearColour::Navy,
             ..Default::default()
         },
+        // A face (v39).
+        face: r3d_core::Face::new(5).unwrap(),
     }));
     let size = |name: &str, bust_cm: f64| Size {
         name: name.into(),

@@ -83,9 +83,9 @@ impl Pack {
     fn source(self) -> (&'static str, Option<&'static str>, &'static str) {
         match self {
             Pack::Body => (
-                "makehuman-data-a8bc2d54.zip",
+                "makehuman-data-a8bc2d54-2.zip",
                 None,
-                "ac5acbb02b2b4b715a1ae2df875f6ad61f09d5e202a5fc583f795cca8ffc0d3c",
+                "26cfed49a94c3d50a142c1befccf3d30ec266690f6754f6f06270143ade0c802",
             ),
             Pack::System => (
                 "makehuman_system_assets_cc0.zip",

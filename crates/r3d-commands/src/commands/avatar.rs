@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
 use r3d_core::{
-    Avatar, AvatarMesh, Body, BodyPoint, HairColour, Hairstyle, Measure, Skin, Transaction,
+    Avatar, AvatarMesh, Body, BodyPoint, Face, HairColour, Hairstyle, Measure, Skin, Transaction,
     Underwear, UnderwearBottom, UnderwearColour, UnderwearTop, UpAxis,
 };
 use schemars::JsonSchema;
@@ -73,6 +73,7 @@ impl CommandSpec for AvatarSet {
         let skin = current.map(|a| a.skin).unwrap_or_default();
         let hair = current.map(|a| a.hair).unwrap_or_default();
         let underwear = current.map(|a| a.underwear).unwrap_or_default();
+        let face = current.map(|a| a.face).unwrap_or_default();
         tx.set_avatar(Some(Avatar {
             body: self.body,
             preset: self.preset.as_deref().map(str::trim).map(str::to_owned),
@@ -81,6 +82,7 @@ impl CommandSpec for AvatarSet {
             skin,
             hair,
             underwear,
+            face,
         }));
         Ok(CommandOutput::default())
     }
@@ -203,6 +205,37 @@ impl CommandSpec for AvatarSetHair {
     }
 }
 
+/// Set the avatar's face (spec 62).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AvatarSetFace {
+    /// 1 (the body's own) to 13.
+    pub face: Face,
+}
+
+impl Described for AvatarSetFace {
+    const SUMMARY: &'static str = "Set the avatar's face: `face` 1 (the built-in body's own) to 13, each with the same slight smile; the app offers a woman every face but 6, a man every face but 13. It shapes the head of an adult built-in body, in the 3D view, the drape, photos and exports; a child keeps its own face, an imported body its shape. The measurements stay the same.";
+}
+
+impl CommandSpec for AvatarSetFace {
+    fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
+        let avatar = tx
+            .project()
+            .avatar()
+            .cloned()
+            .ok_or_else(|| CommandError::invalid("face", Invalid::NoBody))?;
+        tx.set_avatar(Some(Avatar {
+            face: self.face,
+            ..avatar
+        }));
+        Ok(CommandOutput::default())
+    }
+
+    fn merge_key(&self) -> Option<String> {
+        Some("avatar.set_face".into())
+    }
+}
+
 /// Set the avatar's underwear (spec 58).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -299,6 +332,7 @@ fn use_mesh(tx: &mut Transaction<'_>, mut mesh: AvatarMesh) -> Result<(), Comman
     let skin = current.map(|a| a.skin).unwrap_or_default();
     let hair = current.map(|a| a.hair).unwrap_or_default();
     let underwear = current.map(|a| a.underwear).unwrap_or_default();
+    let face = current.map(|a| a.face).unwrap_or_default();
     tx.set_avatar(Some(Avatar {
         body,
         preset: None,
@@ -307,6 +341,7 @@ fn use_mesh(tx: &mut Transaction<'_>, mut mesh: AvatarMesh) -> Result<(), Comman
         skin,
         hair,
         underwear,
+        face,
     }));
     Ok(())
 }

@@ -180,6 +180,8 @@
   "skinBrown": "棕",
   "skinDark": "深",
   "bodyHair": "头发",
+  "bodyFace": "脸型",
+  "faceName": "脸型 {n}",
   "hairNone": "无",
   "hairBob": "波波头 {n}",
   "hairLong": "长发 {n}",

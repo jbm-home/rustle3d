@@ -495,6 +495,10 @@ pub struct Avatar {
     /// 58).
     #[serde(default, skip_serializing_if = "crate::Underwear::is_default")]
     pub underwear: crate::Underwear,
+    /// The face of the built-in body (spec 62): its own, or another one
+    /// on an adult.
+    #[serde(default, skip_serializing_if = "crate::Face::is_default")]
+    pub face: crate::Face,
 }
 
 impl Avatar {

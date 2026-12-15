@@ -1,23 +1,41 @@
-//! Pictures of the avatar's head in each hairstyle, for the Body panel's
-//! appearance side (spec 61): the project's own body, skin and hair
-//! colour, seen three-quarter from the front.
+//! Pictures of the avatar's head in each hairstyle (spec 61) and with each
+//! face (spec 62), for the Body panel's appearance side: the project's own
+//! body, skin and hair colour, seen three-quarter from the front.
 
 use glam::Vec3;
-use r3d_core::{Hair, Hairstyle};
+use r3d_core::{Face, Hair, Hairstyle};
 use r3d_render::avatar::Appearance;
 use r3d_render::offscreen::{PNG_FORMAT, render_png};
 use r3d_render::{Draw, Gpu, Mesh, OrbitCamera, Printed, Target, Theme, ViewRenderer3d};
 
-/// How far below the top of the head a picture reaches (m): the head and
-/// the top of the shoulders, so long hair and braids show.
-const BELOW_TOP_M: f32 = 0.27;
-/// Room above the head (m), for a high style.
-const ABOVE_TOP_M: f32 = 0.04;
-/// Half the picture's width at the head (m): the afro's breadth.
-const HALF_WIDTH_M: f32 = 0.1;
-/// The camera's turn from the front (radians): the back of a ponytail or a
-/// braid shows beside the face.
-const YAW: f32 = 0.9;
+/// How a picture frames the head: how far below its top it reaches (m),
+/// the room above it (m), half its width at the head (m), and the
+/// camera's turn from the front (radians).
+struct Frame {
+    below_top: f32,
+    above_top: f32,
+    half_width: f32,
+    yaw: f32,
+}
+
+/// The hairstyles: the head and the top of the shoulders, so long hair
+/// and braids show, room for a high style and the afro's breadth; the
+/// back of a ponytail or a braid shows beside the face.
+const HAIR: Frame = Frame {
+    below_top: 0.27,
+    above_top: 0.04,
+    half_width: 0.1,
+    yaw: 0.9,
+};
+
+/// The faces: the head and the top of the neck, the face in
+/// three-quarter view, its nose and chin in profile.
+const FACES: Frame = Frame {
+    below_top: 0.21,
+    above_top: 0.0,
+    half_width: 0.07,
+    yaw: 0.45,
+};
 
 /// One square PNG of `size` pixels per hairstyle, in [`Hairstyle::ALL`]'s
 /// order, of `body` dressed as `appearance` but for its hairstyle.
@@ -27,6 +45,52 @@ pub(crate) fn hairstyles(
     appearance: Appearance,
     size: u32,
 ) -> Result<Vec<(Hairstyle, Vec<u8>)>, String> {
+    let shots: Vec<(&Mesh, Appearance)> = Hairstyle::ALL
+        .iter()
+        .map(|style| {
+            let hair = Hair {
+                style: *style,
+                ..appearance.hair
+            };
+            (body, Appearance { hair, ..appearance })
+        })
+        .collect();
+    let pictures = heads(gpu, &shots, size, &HAIR)?;
+    Ok(Hairstyle::ALL.into_iter().zip(pictures).collect())
+}
+
+/// One square PNG of `size` pixels per face (spec 62), of each of
+/// `bodies` (the same body with each face) dressed as `appearance` but
+/// without hair, which a fringe would hide the face behind.
+pub(crate) fn faces(
+    gpu: &Gpu,
+    bodies: &[(Face, Mesh)],
+    appearance: Appearance,
+    size: u32,
+) -> Result<Vec<(Face, Vec<u8>)>, String> {
+    let look = Appearance {
+        hair: Hair {
+            style: Hairstyle::None,
+            ..appearance.hair
+        },
+        ..appearance
+    };
+    let shots: Vec<(&Mesh, Appearance)> = bodies.iter().map(|(_, b)| (b, look)).collect();
+    let pictures = heads(gpu, &shots, size, &FACES)?;
+    Ok(bodies.iter().map(|(f, _)| *f).zip(pictures).collect())
+}
+
+/// One square PNG of `size` pixels per shot: the head of its body, as it
+/// looks, framed as `frame` says on the first body.
+fn heads(
+    gpu: &Gpu,
+    shots: &[(&Mesh, Appearance)],
+    size: u32,
+    frame: &Frame,
+) -> Result<Vec<Vec<u8>>, String> {
+    let Some((body, _)) = shots.first() else {
+        return Ok(Vec::new());
+    };
     let top = body
         .positions
         .iter()
@@ -44,32 +108,25 @@ pub(crate) fn hairstyles(
         .collect();
     let centre = head.iter().copied().sum::<Vec3>() / head.len().max(1) as f32;
     let lo = Vec3::new(
-        centre.x - HALF_WIDTH_M,
-        top - BELOW_TOP_M,
-        centre.z - HALF_WIDTH_M,
+        centre.x - frame.half_width,
+        top - frame.below_top,
+        centre.z - frame.half_width,
     );
     let hi = Vec3::new(
-        centre.x + HALF_WIDTH_M,
-        top + ABOVE_TOP_M,
-        centre.z + HALF_WIDTH_M,
+        centre.x + frame.half_width,
+        top + frame.above_top,
+        centre.z + frame.half_width,
     );
     let camera = OrbitCamera {
         pitch: 0.05,
-        ..OrbitCamera::framing(lo, hi, YAW)
+        ..OrbitCamera::framing(lo, hi, frame.yaw)
     };
     let theme = Theme::LIGHT;
     let mut renderer = ViewRenderer3d::new(gpu, PNG_FORMAT);
-    Hairstyle::ALL
-        .into_iter()
-        .map(|style| {
-            let look = Appearance {
-                hair: Hair {
-                    style,
-                    ..appearance.hair
-                },
-                ..appearance
-            };
-            let parts = r3d_render::avatar::parts(body, look);
+    shots
+        .iter()
+        .map(|(body, look)| {
+            let parts = r3d_render::avatar::parts(body, *look);
             let draws: Vec<Draw<'_>> = parts
                 .iter()
                 .map(|part| Draw {
@@ -82,7 +139,7 @@ pub(crate) fn hairstyles(
                     relief: None,
                 })
                 .collect();
-            let png = render_png(gpu, size, size, |view| {
+            render_png(gpu, size, size, |view| {
                 let target = Target {
                     view,
                     width: size,
@@ -90,8 +147,7 @@ pub(crate) fn hairstyles(
                 };
                 renderer.render(gpu, target, &camera, &draws, &theme);
             })
-            .map_err(|e| e.to_string())?;
-            Ok((style, png))
+            .map_err(|e| e.to_string())
         })
         .collect()
 }

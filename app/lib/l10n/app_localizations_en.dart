@@ -621,6 +621,14 @@ class LEn extends L {
   String get bodyHair => 'Hair';
 
   @override
+  String get bodyFace => 'Face';
+
+  @override
+  String faceName(int n) {
+    return 'Face $n';
+  }
+
+  @override
   String get hairNone => 'None';
 
   @override

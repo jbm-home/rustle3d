@@ -278,6 +278,14 @@ class _BodyPanelState extends State<_BodyPanel> {
   /// Its underwear (`avatar.get`'s `underwear`).
   Map<String, dynamic> _underwear = const {};
 
+  /// Its face (`avatar.get`'s `face`), and the faces offered its body:
+  /// none for a child.
+  int _face = 1;
+  List<int> _faces = const [];
+
+  /// A picture of the body's head with each face, by face.
+  Map<int, Uint8List> _facePreviews = const {};
+
   /// The appearance side is open on the right.
   bool _lookOpen = false;
 
@@ -332,6 +340,16 @@ class _BodyPanelState extends State<_BodyPanel> {
     _hairStyle = hair?['style'] as String? ?? 'none';
     _hairColour = hair?['colour'] as String? ?? 'dark_brown';
     _underwear = (got['underwear'] as Map<String, dynamic>?) ?? const {};
+    _face = (got['face'] as num?)?.toInt() ?? 1;
+    final body = got['body'] as Map<String, dynamic>?;
+    final masculine = ((body?['masculinity'] as num?) ?? 0) >= 0.5;
+    // Twelve faces each: face 6 for men only, 13 for women only.
+    _faces = body == null || body['age_years'] != null
+        ? const []
+        : [
+            for (var n = 1; n <= 13; n++)
+              if (n != (masculine ? 13 : 6)) n,
+          ];
     _measures = ((got['measures'] as List?) ?? const [])
         .cast<Map<String, dynamic>>();
   }
@@ -637,17 +655,38 @@ class _BodyPanelState extends State<_BodyPanel> {
     }
   }
 
-  /// Draw the hairstyles' pictures for the body as it looks now, off the
-  /// UI thread, while the appearance side is open on a skin.
+  /// Shows the body with face `n` at once.
+  void _setFace(int n) {
+    try {
+      widget.engine.run(
+        stepJson: jsonEncode({'type': 'avatar.set_face', 'face': n}),
+      );
+      setState(() {
+        _error = null;
+        _face = n;
+      });
+      widget.onChanged();
+    } on ApiError catch (e) {
+      setState(() => _error = context.error(e));
+    }
+  }
+
+  /// Draw the faces' pictures, and on a skin the hairstyles', for the
+  /// body as it looks now, off the UI thread, while the appearance side
+  /// is open.
   Future<void> _drawPreviews() async {
-    if (!_lookOpen || _skin == 'mannequin') return;
+    if (!_lookOpen) return;
     final asked = ++_previewsAsked;
     try {
+      final faces = await widget.engine.facePreviews(size: 160);
+      if (!mounted || asked != _previewsAsked) return;
+      setState(() => _facePreviews = {for (final p in faces) p.face: p.png});
+      if (_skin == 'mannequin') return;
       final previews = await widget.engine.hairPreviews(size: 160);
       if (!mounted || asked != _previewsAsked) return;
       setState(() => _previews = {for (final p in previews) p.style: p.png});
     } on ApiError {
-      // No pictures (no graphics card): the styles keep their names.
+      // No pictures (no graphics card): the tiles keep their names.
     }
   }
 
@@ -716,7 +755,7 @@ class _BodyPanelState extends State<_BodyPanel> {
   /// per colour, then no hair and every style group by group, each a
   /// picture of the body's head wearing it, the current one ringed.
   Widget _hairSection(L l, {required bool enabled}) {
-    Widget hairTile(String style) => _HairTile(
+    Widget hairTile(String style) => _PictureTile(
       key: Key('hair_$style'),
       name: _hairstyleName(l, style),
       picture: enabled ? _previews[style] : null,
@@ -762,6 +801,33 @@ class _BodyPanelState extends State<_BodyPanel> {
             children: [for (final style in styles) hairTile(style)],
           ),
         ],
+      ],
+    );
+  }
+
+  /// The faces offered the body (an adult's), each a picture of its head
+  /// with it, named by its rank, the current one ringed.
+  Widget _faceSection(L l) {
+    final rank = _faces.indexOf(_face) + 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(l.bodyFace, rank > 0 ? l.faceName(rank) : null),
+        const SizedBox(height: Space.s),
+        Wrap(
+          spacing: Space.s,
+          runSpacing: Space.s,
+          children: [
+            for (final (i, n) in _faces.indexed)
+              _PictureTile(
+                key: Key('face_$n'),
+                name: l.faceName(i + 1),
+                picture: _facePreviews[n],
+                chosen: n == _face,
+                onTap: () => _setFace(n),
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -880,8 +946,8 @@ class _BodyPanelState extends State<_BodyPanel> {
     ],
   );
 
-  /// The appearance side: the skin, then the hair and the underwear,
-  /// which the dress form does not wear.
+  /// The appearance side: the skin, an adult's face, then the hair and
+  /// the underwear, which the dress form does not wear.
   Widget _lookSide(L l) {
     final p = Tokens.of(context);
     final onSkin = _skin != 'mannequin';
@@ -916,6 +982,10 @@ class _BodyPanelState extends State<_BodyPanel> {
               l.bodyAppearanceHint,
               style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
             ),
+          ],
+          if (_faces.isNotEmpty) ...[
+            const SizedBox(height: Space.xl),
+            _faceSection(l),
           ],
           const SizedBox(height: Space.xl),
           _hairSection(l, enabled: onSkin),
@@ -1256,10 +1326,10 @@ class _BodyPanelState extends State<_BodyPanel> {
   }
 }
 
-/// A hairstyle to pick: a picture of the body's head wearing it (a plain
-/// tile until it is drawn) and its name, ringed when chosen.
-class _HairTile extends StatelessWidget {
-  const _HairTile({
+/// A hairstyle or a face to pick: a picture of the body's head with it
+/// (a plain tile until it is drawn) and its name, ringed when chosen.
+class _PictureTile extends StatelessWidget {
+  const _PictureTile({
     super.key,
     required this.name,
     required this.picture,

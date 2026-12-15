@@ -57,6 +57,14 @@ pub struct HairPreview {
     pub png: Vec<u8>,
 }
 
+/// A face (`avatar.set_face`'s `face`) and a PNG picture of the avatar's
+/// head with it.
+#[derive(Debug)]
+pub struct FacePreview {
+    pub face: u32,
+    pub png: Vec<u8>,
+}
+
 /// A structured, translatable error (see `docs/architecture.md` §7.7).
 #[derive(Debug, Clone)]
 pub struct ApiError {
@@ -2792,6 +2800,44 @@ impl Engine {
             .collect())
     }
 
+    /// Pictures of the avatar's head with each face offered it (spec 62),
+    /// with its skin and without hair, `size` pixels square (32 to 512), for the
+    /// Body panel; empty without an avatar, for a child or an imported
+    /// body.
+    pub fn face_previews(&self, size: u32) -> Result<Vec<FacePreview>, ApiError> {
+        let size = size.clamp(32, 512);
+        let project = self.workspace()?.session().project().clone();
+        let Some(form) = self.form_now(FormKey::of(&project))? else {
+            return Ok(Vec::new());
+        };
+        let bodies: Vec<(r3d_core::Face, Mesh)> = r3d_commands::drape::faces_offered(&project)
+            .map_err(err)?
+            .into_iter()
+            .map(|(face, positions)| {
+                let mut body = Mesh {
+                    positions,
+                    indices: form.triangles.iter().flatten().copied().collect(),
+                    ..Default::default()
+                };
+                body.recompute_normals();
+                (face, body)
+            })
+            .collect();
+        if bodies.is_empty() {
+            return Ok(Vec::new());
+        }
+        let gpu = crate::surface::ui_gpu().map_err(|e| ApiError::new("gpu", e.to_string()))?;
+        let pictures = crate::portrait::faces(&gpu, &bodies, Appearance::of(&project), size)
+            .map_err(|e| ApiError::new("gpu", e))?;
+        Ok(pictures
+            .into_iter()
+            .map(|(face, png)| FacePreview {
+                face: u32::from(face.number()),
+                png,
+            })
+            .collect())
+    }
+
     /// Whether `garment` is hidden in the 3D view.
     #[frb(sync)]
     pub fn garment_hidden(&self, garment: String) -> Result<bool, ApiError> {
@@ -5251,6 +5297,35 @@ mod tests {
         }
         // The styles differ on the picture.
         assert_ne!(previews[0].png, previews[1].png);
+    }
+
+    /// One picture per face offered the body, each a PNG, the faces
+    /// different; none without an avatar or for a child.
+    #[test]
+    fn face_previews_show_the_faces_offered() {
+        let tmp = tempfile::tempdir().unwrap();
+        let engine = Engine::open(tmp.path().join("P.r3d").to_string_lossy().into()).unwrap();
+        assert!(engine.face_previews(64).unwrap().is_empty());
+        for step in [
+            r#"{"type":"avatar.set","preset":"Men M","body":{"masculinity":1,"height_cm":178,"bust_cm":100,"waist_cm":88,"hips_cm":100}}"#,
+            r#"{"type":"avatar.set_skin","skin":"medium"}"#,
+        ] {
+            engine.run_long(step.into()).unwrap();
+        }
+        // Without a GPU (some CI machines) there is nothing to draw.
+        let Ok(previews) = engine.face_previews(64) else {
+            return;
+        };
+        let faces: Vec<u32> = previews.iter().map(|p| p.face).collect();
+        assert_eq!(faces, (1..=12).collect::<Vec<_>>());
+        for p in &previews {
+            assert_eq!(&p.png[1..4], b"PNG", "{}", p.face);
+        }
+        assert_ne!(previews[0].png, previews[1].png);
+        engine
+            .run_long(r#"{"type":"avatar.set","body":{"masculinity":0,"height_cm":140,"bust_cm":70,"waist_cm":62,"hips_cm":74,"age_years":10}}"#.into())
+            .unwrap();
+        assert!(engine.face_previews(64).unwrap().is_empty());
     }
 
     /// A garment hidden in the 3D view is neither drawn nor picked there,

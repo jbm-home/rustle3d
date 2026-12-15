@@ -484,6 +484,36 @@ pub fn run(root: &Path) -> Result<(), String> {
             files.push(format!("targets/measure/{name}.target"));
         }
     }
+    let head_bone = BONES
+        .iter()
+        .position(|b| b.0 == "head")
+        .ok_or("no head bone")? as u8;
+    // The head bone's skin weight of an OBJ vertex (0 off the body).
+    let head = |o: u32| -> f32 {
+        let inf = base.remap.get(&o).and_then(|v| weights.get(*v as usize));
+        inf.map_or(0.0, |inf| {
+            inf.bones
+                .iter()
+                .zip(inf.weights)
+                .filter(|(b, _)| **b == head_bone)
+                .map(|(_, w)| w)
+                .sum()
+        })
+    };
+    let mut read_face = |path: &str| {
+        let file = format!("targets/{path}");
+        if !files.contains(&file) {
+            files.push(file);
+        }
+        get(path)
+    };
+    for (name, map) in crate::makehuman_face::faces(&mut read_face, head, &base.all)? {
+        // The head's shape alone: the skeleton stays the body's.
+        let mut target = to_target(&name, &map, &base, &rig);
+        target.joints.clear();
+        target.joint_offsets.clear();
+        targets.push(target);
+    }
     let units = crate::makehuman_look::FaceUnits {
         bvh: fetch(&mut archives, "poseunits/face-poseunits.bvh")?,
         json: serde_json::from_str(&fetch(&mut archives, "poseunits/face-poseunits.json")?)
@@ -491,10 +521,6 @@ pub fn run(root: &Path) -> Result<(), String> {
     };
     files.push("poseunits/face-poseunits.bvh".into());
     files.push("poseunits/face-poseunits.json".into());
-    let head_bone = BONES
-        .iter()
-        .position(|b| b.0 == "head")
-        .ok_or("no head bone")? as u8;
     let mut body = crate::makehuman_head::Body {
         all: &base.all,
         floor: base.floor,
@@ -519,7 +545,7 @@ pub fn run(root: &Path) -> Result<(), String> {
              commit {COMMIT}). Body only, metres, feet at y = 0; gender targets are the average of \
              the african/asian/caucasian targets of each age (young, child, baby); the default skeleton reduced to {} bones \
              (fingers, toes, face and twist bones merged into the bone they hang from), four skin \
-             weights per vertex. Files: {}. The face's expression from poseunits/face-poseunits (weights our own). The look (texture coordinates, eyes, hair, eyebrows, eyelashes) and the images in assets/avatars/skins and assets/avatars/hair from MakeHuman's CC0 system assets, and hairstyles from the MakeHuman community's hair packs (hair01 CC0, hair02 and hair03 CC-BY, authors in assets/avatars/README.md): {}",
+             weights per vertex. Files: {}. The faces (face-NN targets) are our own mixes of the head, nose, mouth, eyes, eyebrows, chin and cheek targets and of the young population heads minus their average, cut to the head. The face's expression from poseunits/face-poseunits (weights our own). The look (texture coordinates, eyes, hair, eyebrows, eyelashes) and the images in assets/avatars/skins and assets/avatars/hair from MakeHuman's CC0 system assets, and hairstyles from the MakeHuman community's hair packs (hair01 CC0, hair02 and hair03 CC-BY, authors in assets/avatars/README.md): {}",
             rig.bones.len(),
             files.join(", "),
             look_files.join(", ")

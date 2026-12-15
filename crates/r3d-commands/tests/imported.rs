@@ -25,7 +25,7 @@ fn women_m() -> Body {
 
 /// The built-in body (m, Y up, facing +Z) and its triangles.
 fn builtin() -> (Vec<Vec3>, Vec<[u32; 3]>) {
-    let form = Form::of_body(&women_m(), &Default::default()).unwrap();
+    let form = Form::of_body(&women_m(), &Default::default(), Default::default()).unwrap();
     (form.positions.clone(), form.triangles.clone())
 }
 
@@ -285,7 +285,7 @@ fn import_shift(positions: &[Vec3]) -> Vec3 {
 #[test]
 fn a_body_with_a_skeleton_of_its_own_walks_with_it() {
     use r3d_io::game::{GameMesh, GameScene, Joint, to_glb};
-    let built_in = Form::of_body(&women_m(), &Default::default()).unwrap();
+    let built_in = Form::of_body(&women_m(), &Default::default(), Default::default()).unwrap();
     let rig = built_in.rig().unwrap();
     // A game character: our bones under another rig's names, its
     // shoulder twist bones unknown to us.
@@ -384,7 +384,7 @@ fn a_body_with_a_skeleton_of_its_own_walks_with_it() {
 /// arms down, raised with the arms). Also where the import moved it.
 fn t_posed() -> (tempfile::TempDir, Workspace, Vec3) {
     use r3d_avatar::skeleton::{Pose, skin};
-    let built_in = Form::of_body(&women_m(), &Default::default()).unwrap();
+    let built_in = Form::of_body(&women_m(), &Default::default(), Default::default()).unwrap();
     let rig = built_in.rig().unwrap();
     let s = rig.skeleton;
     let mut t_pose = Pose::rest(s.bones.len());
@@ -503,7 +503,7 @@ fn an_imported_body_raises_its_arms_in_a_t_shirt() {
 
 #[test]
 fn a_t_posed_body_walks_with_its_arms_down() {
-    let built_in = Form::of_body(&women_m(), &Default::default()).unwrap();
+    let built_in = Form::of_body(&women_m(), &Default::default(), Default::default()).unwrap();
     let rig = built_in.rig().unwrap();
     let s = rig.skeleton;
     let (_tmp, ws, shift) = t_posed();

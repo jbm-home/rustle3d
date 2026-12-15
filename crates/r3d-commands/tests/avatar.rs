@@ -136,3 +136,52 @@ fn the_underwear_keeps_what_is_left_out_and_follows_the_body() {
     run(&mut s, json!({"type": "avatar.set", "body": man})).unwrap();
     assert_eq!(worn(&mut s), (json!(null), json!("boxers"), json!(false)));
 }
+
+#[test]
+fn a_face_shapes_the_head_alone_and_keeps_the_measurements() {
+    let mut s = Session::new(Project::new("face"));
+    let run = |s: &mut Session, v| s.run_step(&Step::from_value(v).unwrap());
+    assert!(run(&mut s, json!({"type": "avatar.set_face", "face": 3})).is_err());
+    let woman =
+        json!({"masculinity": 0, "height_cm": 168, "bust_cm": 90, "waist_cm": 73, "hips_cm": 98});
+    run(&mut s, json!({"type": "avatar.set", "body": woman})).unwrap();
+    let own = r3d_commands::drape::Form::of_project(s.project())
+        .unwrap()
+        .unwrap();
+    let before = run(&mut s, json!({"type": "avatar.get"})).unwrap();
+    assert!(Step::from_value(json!({"type": "avatar.set_face", "face": 14})).is_err());
+    run(&mut s, json!({"type": "avatar.set_face", "face": 7})).unwrap();
+    let after = run(&mut s, json!({"type": "avatar.get"})).unwrap();
+    assert_eq!(after["face"], json!(7));
+    assert_eq!(after["achieved"], before["achieved"]);
+    assert_eq!(after["measures"], before["measures"]);
+    // Only the head moves, by millimetres.
+    let face = r3d_commands::drape::Form::of_project(s.project())
+        .unwrap()
+        .unwrap();
+    let height = own.positions.iter().map(|p| p.y).fold(0.0, f32::max);
+    let moved: Vec<_> = own
+        .positions
+        .iter()
+        .zip(&face.positions)
+        .filter(|(a, b)| a != b)
+        .collect();
+    assert!(moved.len() > 1000);
+    assert!(moved.iter().all(|(a, _)| a.y > 0.8 * height));
+    assert!(moved.iter().all(|(a, b)| a.distance(**b) < 0.01));
+    // The face stays with new measurements; a child keeps its own.
+    let girl = json!({"masculinity": 0, "height_cm": 140, "bust_cm": 70, "waist_cm": 62,
+        "hips_cm": 74, "age_years": 10});
+    run(&mut s, json!({"type": "avatar.set", "body": girl})).unwrap();
+    assert_eq!(s.project().avatar().unwrap().face.number(), 7);
+    let child = r3d_commands::drape::Form::of_project(s.project())
+        .unwrap()
+        .unwrap();
+    let own_child = r3d_commands::drape::Form::of_body(
+        &s.project().avatar().unwrap().body,
+        &Default::default(),
+        Default::default(),
+    )
+    .unwrap();
+    assert_eq!(child.positions, own_child.positions);
+}

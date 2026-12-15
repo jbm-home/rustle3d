@@ -369,6 +369,40 @@ Set the avatar's hair: a `style` (`none` or one of 42 hairstyles, listed in the 
 
 </details>
 
+### `avatar.set_face`
+
+Set the avatar's face: `face` 1 (the built-in body's own) to 13, each with the same slight smile; the app offers a woman every face but 6, a man every face but 13. It shapes the head of an adult built-in body, in the 3D view, the drape, photos and exports; a child keeps its own face, an imported body its shape. The measurements stay the same.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "Face": {
+      "maximum": 13,
+      "minimum": 1,
+      "type": "integer"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Set the avatar's face (spec 62).",
+  "properties": {
+    "face": {
+      "$ref": "#/$defs/Face",
+      "description": "1 (the body's own) to 13."
+    }
+  },
+  "required": [
+    "face"
+  ],
+  "title": "AvatarSetFace",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `avatar.set_underwear`
 
 Set the avatar's underwear: a `top` (`auto`, `none`, `bra`), a `bottom` (`auto`, `none`, `briefs`, `boxers`), a `colour` (`charcoal`, `black`, `white`, `beige`, `navy`, `rose`) and whether it is `shown`; what is left out stays. `auto` follows the body: a bra and briefs for a woman or a girl of 11 or more, boxers for a man, briefs for a younger child. Painted on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; it changes nothing in the drape.
@@ -8568,7 +8602,7 @@ Length (mm) along a panel contour from one point to another, walking in contour 
 
 ### `avatar.get`
 
-The avatar's requested measurements, its preset, its `skin` (avatar.set_skin), `hair` (avatar.set_hair) and `underwear` (avatar.set_underwear: its settings, and the `top_worn` and `bottom_worn` `auto` gives on this body, null for none), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.
+The avatar's requested measurements, its preset, its `skin` (avatar.set_skin), `hair` (avatar.set_hair), `face` (avatar.set_face) and `underwear` (avatar.set_underwear: its settings, and the `top_worn` and `bottom_worn` `auto` gives on this body, null for none), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.
 
 <details><summary>Parameters (JSON schema)</summary>
 

@@ -622,6 +622,14 @@ class LIt extends L {
   String get bodyHair => 'Capelli';
 
   @override
+  String get bodyFace => 'Viso';
+
+  @override
+  String faceName(int n) {
+    return 'Viso $n';
+  }
+
+  @override
   String get hairNone => 'Nessuno';
 
   @override

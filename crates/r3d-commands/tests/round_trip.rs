@@ -61,6 +61,7 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "avatar.set_skin", "skin": "brown"}));
     h.round_trip(json!({"type": "avatar.set_hair", "style": "bob1", "colour": "auburn"}));
     h.round_trip(json!({"type": "avatar.set_hair", "style": "none"}));
+    h.round_trip(json!({"type": "avatar.set_face", "face": 9}));
     h.round_trip(
         json!({"type": "avatar.set_underwear", "top": "none", "bottom": "boxers",
         "colour": "white"}),
@@ -73,6 +74,7 @@ fn every_command_round_trips() {
     let form = r3d_commands::drape::Form::of_body(
         &serde_json::from_value(body.clone()).unwrap(),
         &Default::default(),
+        Default::default(),
     )
     .unwrap();
     let mut obj = String::new();

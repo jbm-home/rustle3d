@@ -114,6 +114,16 @@ void main() {
     final skin = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
     expect(skin['skin'], 'brown');
 
+    // The faces a woman is offered: twelve, face 6 left out.
+    expect(find.byKey(const Key('face_6')), findsNothing);
+    final face = find.byKey(const Key('face_13'));
+    await tester.ensureVisible(face);
+    await frames();
+    await tester.tap(face);
+    await frames();
+    final faced = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
+    expect(faced['face'], 13);
+
     // On a skin, the hair: a style's picture, under its group, and a
     // colour swatch.
     final style = find.byKey(const Key('hair_blunt_bob_fringe'));

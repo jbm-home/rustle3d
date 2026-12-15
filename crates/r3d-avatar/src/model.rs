@@ -271,6 +271,11 @@ impl BodyModel {
         &self.pack.weights
     }
 
+    /// The offsets of `face`'s head (spec 62), none for the body's own.
+    pub fn face(&self, face: r3d_core::Face) -> Option<&Target> {
+        self.get(&face.target()?)
+    }
+
     fn get(&self, name: &str) -> Option<&Target> {
         self.pack.target(name)
     }

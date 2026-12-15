@@ -82,6 +82,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M69 | Complex outfits stay fluid (step 1 done 2026-12-15: the ball gown hangs in place at 32 ms a frame, much more fluid in the app for the maintainer) | An outfit of several garments with pockets, trims and layers drapes and is worked on without the frame rate dropping |
 | M70 | Show or hide a garment in the 3D view, spec 60 (done 2026-12-15; photos and exports still show a hidden garment: open question) | In a ball gown, the overskirts are hidden with one click to put the dress under them back in place or look at its details; hidden, they still drape and touch the others, and show again where they hang |
 | M71 | The body's appearance on a side of its own, spec 61 (done 2026-12-15) | In the Body panel, Appearance opens a side for the skin, the hair and the underwear; the hairstyles are pictures of the body's own head in the colour chosen; 42 hairstyles in four groups (MakeHuman community packs, CC0 and CC-BY); the braid has no black patches |
+| M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
 
 Next: M68 (the skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
 
@@ -429,6 +430,18 @@ Proposed 2026-12-09 by the maintainer:
   packs, chosen from a contact sheet, in four groups (short, bob, long,
   tied up), the archives pinned and mirrored in the release `makehuman`
   of `jbm-home/rustle3d-resources`; not seen in the app yet.
+
+- **M72 — Several faces for the avatar** (maintainer, 2026-12-15):
+  several faces on the same principle as the hairstyles, the same
+  slight smile for all. A prototype's contact sheets, sorted by
+  averageness, facial proportions and dimorphism; the maintainer kept
+  all thirteen (face 6 for men, 13 for women). Done 2026-12-15 (spec
+  62): `face-NN` targets in the body pack, `avatar.set_face` (schema
+  v39), the Face pictures in the appearance side, the measurements
+  unchanged. Not seen in the app yet. To do by the maintainer: upload
+  `target/makehuman-data-a8bc2d54-2.zip` to the release `makehuman`
+  of `jbm-home/rustle3d-resources` (its README and SHA256SUMS updated
+  locally).
 
 ## Test report 2026-11-24 (open points: to take up next)
 

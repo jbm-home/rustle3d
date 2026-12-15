@@ -180,6 +180,8 @@
   "skinBrown": "Bruna",
   "skinDark": "Scura",
   "bodyHair": "Capelli",
+  "bodyFace": "Viso",
+  "faceName": "Viso {n}",
   "hairNone": "Nessuno",
   "hairBob": "Caschetto {n}",
   "hairLong": "Lunghi {n}",

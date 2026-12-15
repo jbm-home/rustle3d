@@ -12,6 +12,7 @@ pub mod body;
 pub mod constraints;
 pub mod detail;
 pub mod edit;
+pub mod face;
 pub mod file;
 pub mod formula;
 pub mod grading;
@@ -40,6 +41,7 @@ pub use detail::{
     QuiltPattern, Quilting, Thread, Topstitch,
 };
 pub use edit::{ChangeSet, Transaction};
+pub use face::Face;
 pub use hair::{Hair, HairColour, HairGroup, Hairstyle};
 pub use id::DetailId;
 pub use id::{

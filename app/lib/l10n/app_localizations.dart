@@ -1183,6 +1183,18 @@ abstract class L {
   /// **'Hair'**
   String get bodyHair;
 
+  /// No description provided for @bodyFace.
+  ///
+  /// In en, this message translates to:
+  /// **'Face'**
+  String get bodyFace;
+
+  /// No description provided for @faceName.
+  ///
+  /// In en, this message translates to:
+  /// **'Face {n}'**
+  String faceName(int n);
+
   /// No description provided for @hairNone.
   ///
   /// In en, this message translates to:

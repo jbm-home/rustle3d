@@ -143,6 +143,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FabricSwatch dco_decode_fabric_swatch(dynamic raw);
 
   @protected
+  FacePreview dco_decode_face_preview(dynamic raw);
+
+  @protected
   FitLegend dco_decode_fit_legend(dynamic raw);
 
   @protected
@@ -168,6 +171,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FabricSwatch> dco_decode_list_fabric_swatch(dynamic raw);
+
+  @protected
+  List<FacePreview> dco_decode_list_face_preview(dynamic raw);
 
   @protected
   List<HairPreview> dco_decode_list_hair_preview(dynamic raw);
@@ -424,6 +430,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FabricSwatch sse_decode_fabric_swatch(SseDeserializer deserializer);
 
   @protected
+  FacePreview sse_decode_face_preview(SseDeserializer deserializer);
+
+  @protected
   FitLegend sse_decode_fit_legend(SseDeserializer deserializer);
 
   @protected
@@ -453,6 +462,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<FabricSwatch> sse_decode_list_fabric_swatch(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<FacePreview> sse_decode_list_face_preview(SseDeserializer deserializer);
 
   @protected
   List<HairPreview> sse_decode_list_hair_preview(SseDeserializer deserializer);
@@ -754,6 +766,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_fabric_swatch(FabricSwatch self, SseSerializer serializer);
 
   @protected
+  void sse_encode_face_preview(FacePreview self, SseSerializer serializer);
+
+  @protected
   void sse_encode_fit_legend(FitLegend self, SseSerializer serializer);
 
   @protected
@@ -783,6 +798,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_fabric_swatch(
     List<FabricSwatch> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_face_preview(
+    List<FacePreview> self,
     SseSerializer serializer,
   );
 

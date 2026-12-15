@@ -591,6 +591,7 @@ mod tests {
             skin: crate::Skin::Mannequin,
             hair: crate::Hair::default(),
             underwear: crate::Underwear::default(),
+            face: crate::Face::default(),
         }
     }
 

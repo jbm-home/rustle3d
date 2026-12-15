@@ -364,6 +364,27 @@ pub fn fitted_body(model: &BodyModel, fit: &Fit) -> Shaped {
     shaped
 }
 
+/// A fitted body with `face` (spec 62), on an adult: the face's offsets
+/// (the head alone) added to the fitted body, scaled as it is. Measured
+/// bodies stay faceless, so every face keeps the same measurements.
+pub fn fitted_body_with_face(model: &BodyModel, fit: &Fit, face: r3d_core::Face) -> Shaped {
+    let mut shaped = fitted_body(model, fit);
+    add_face(model, fit, &mut shaped.positions, face);
+    shaped
+}
+
+/// Add `face` to the vertices of `fit`'s faceless body, on an adult.
+pub fn add_face(model: &BodyModel, fit: &Fit, positions: &mut [Vec3], face: r3d_core::Face) {
+    let target = model.face(face).filter(|_| fit.shape.age_years.is_none());
+    if let Some(t) = target {
+        for (v, o) in t.vertices.iter().zip(&t.offsets) {
+            if let Some(p) = positions.get_mut(*v as usize) {
+                *p += *o * fit.scale;
+            }
+        }
+    }
+}
+
 /// The upper body of a fitted body as a shirt pattern reads it
 /// (centimetres; heights above the floor, widths from the median plane).
 #[derive(Debug, Clone, Copy, PartialEq)]

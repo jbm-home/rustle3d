@@ -621,6 +621,14 @@ class LEs extends L {
   String get bodyHair => 'Pelo';
 
   @override
+  String get bodyFace => 'Cara';
+
+  @override
+  String faceName(int n) {
+    return 'Cara $n';
+  }
+
+  @override
   String get hairNone => 'Ninguno';
 
   @override

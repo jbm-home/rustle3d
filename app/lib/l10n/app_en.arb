@@ -347,6 +347,15 @@
   "skinBrown": "Brown",
   "skinDark": "Dark",
   "bodyHair": "Hair",
+  "bodyFace": "Face",
+  "faceName": "Face {n}",
+  "@faceName": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "hairNone": "None",
   "hairBob": "Bob {n}",
   "@hairBob": {

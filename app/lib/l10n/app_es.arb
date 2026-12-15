@@ -180,6 +180,8 @@
   "skinBrown": "Morena",
   "skinDark": "Oscura",
   "bodyHair": "Pelo",
+  "bodyFace": "Cara",
+  "faceName": "Cara {n}",
   "hairNone": "Ninguno",
   "hairBob": "Bob {n}",
   "hairLong": "Largo {n}",

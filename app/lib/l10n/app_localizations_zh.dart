@@ -592,6 +592,14 @@ class LZh extends L {
   String get bodyHair => '头发';
 
   @override
+  String get bodyFace => '脸型';
+
+  @override
+  String faceName(int n) {
+    return '脸型 $n';
+  }
+
+  @override
   String get hairNone => '无';
 
   @override

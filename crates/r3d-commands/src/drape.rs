@@ -23,13 +23,13 @@ use std::time::Instant;
 
 use glam::{Vec2, Vec3};
 use r3d_avatar::captured::CapturedMotion;
-use r3d_avatar::fit::{fitted_body, fitted_positions};
+use r3d_avatar::fit::{add_face, fitted_body, fitted_body_with_face, fitted_positions};
 use r3d_avatar::motion::{EASE_IN_S, Motion, ease};
 use r3d_avatar::pack::Influences;
 use r3d_avatar::skeleton::{Pose, Skeleton, skin};
 use r3d_core::seam::{Span, Track};
 use r3d_core::{
-    Around, ButtonId, DetailId, EdgeId, Fabric, GarmentId, PanelId, PinId, PointId, Project,
+    Around, ButtonId, DetailId, EdgeId, Fabric, Face, GarmentId, PanelId, PinId, PointId, Project,
     SeamId, SeamSide, Transaction,
 };
 use r3d_geom::DVec2;
@@ -1018,18 +1018,20 @@ impl Form {
         }
         project
             .shown_avatar()
-            .map(|a| Self::of_body(&a.body, &a.measures))
+            .map(|a| Self::of_body(&a.body, &a.measures, a.face))
             .transpose()
     }
 
     /// The built-in body fitted to `body` and the measurements typed
-    /// besides, with its skeleton (seconds the first time).
+    /// besides, with `face` (spec 62) and its skeleton (seconds the first
+    /// time).
     pub fn of_body(
         body: &r3d_core::Body,
         typed: &r3d_core::Measures,
+        face: r3d_core::Face,
     ) -> Result<Self, CommandError> {
         let model = body_model()?;
-        let shaped = fitted_body(model, &fitted(body, typed)?);
+        let shaped = fitted_body_with_face(model, &fitted(body, typed)?, face);
         let skeleton = Skeleton::new(model, &shaped);
         let arms = clearance::Arms::new(&skeleton, &shaped.positions, model.weights());
         // A child's arms from its skeleton: found as an adult's (by
@@ -1057,6 +1059,29 @@ impl Form {
             None => Self::with_rig(shaped.positions, triangles, Some(rig)),
         })
     }
+}
+
+/// The project's built-in adult body at rest with each face offered it
+/// (spec 62), for the Body panel's pictures; none for an imported body or
+/// a child, or without an avatar.
+pub fn faces_offered(project: &Project) -> Result<Vec<(Face, Vec<Vec3>)>, CommandError> {
+    let Some(avatar) = project
+        .shown_avatar()
+        .filter(|a| a.mesh.is_none() && a.body.age_years.is_none())
+    else {
+        return Ok(Vec::new());
+    };
+    let model = body_model()?;
+    let fit = fitted(&avatar.body, &avatar.measures)?;
+    let faceless = fitted_positions(model, &fit);
+    Ok(Face::offered(avatar.body.masculinity)
+        .into_iter()
+        .map(|face| {
+            let mut positions = faceless.clone();
+            add_face(model, &fit, &mut positions, face);
+            (face, positions)
+        })
+        .collect())
 }
 
 /// Each arm's shoulder, elbow and wrist joints in `skeleton`, left

@@ -622,6 +622,14 @@ class LFr extends L {
   String get bodyHair => 'Cheveux';
 
   @override
+  String get bodyFace => 'Visage';
+
+  @override
+  String faceName(int n) {
+    return 'Visage $n';
+  }
+
+  @override
   String get hairNone => 'Aucun';
 
   @override
