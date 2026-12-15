@@ -81,6 +81,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M68 | The garment in the usual 3D programs, spec 59 (2026-12-12: one dialog with the body, USD, STL, and FBX through the user's Blender and the simulated cloth in USD done; the skeleton in USD next, if Maya and 3ds Max read it) | A dress on its body, exported with the default settings, opens in Blender, Maya, 3ds Max and Unreal with its colours; its cloth moves as simulated in USD |
 | M69 | Complex outfits stay fluid (step 1 done 2026-12-15: the ball gown hangs in place at 32 ms a frame, much more fluid in the app for the maintainer) | An outfit of several garments with pockets, trims and layers drapes and is worked on without the frame rate dropping |
 | M70 | Show or hide a garment in the 3D view, spec 60 (done 2026-12-15; photos and exports still show a hidden garment: open question) | In a ball gown, the overskirts are hidden with one click to put the dress under them back in place or look at its details; hidden, they still drape and touch the others, and show again where they hang |
+| M71 | The body's appearance on a side of its own, spec 61 (done 2026-12-15) | In the Body panel, Appearance opens a side for the skin, the hair and the underwear; the eleven hairstyles are pictures of the body's own head in the colour chosen; the braid has no black patches |
 
 Next: M68 (the skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
 
@@ -418,6 +419,14 @@ Proposed 2026-12-09 by the maintainer:
   still show a hidden garment (leaving it out needs a parameter on
   those commands, since the hiding is not in the document).
 
+- **M71 — The body's appearance on a side of its own** (maintainer,
+  2026-12-15): the Body panel keeps the measurements; Appearance opens
+  a side on its right for the skin, the hair and the underwear, which
+  must be intuitive; a preview of each hairstyle (a grid of pictures
+  drawn by the app with the body, skin and colour of the project); the
+  braid's dark patches fixed with it. Done 2026-12-15 (spec 61); not
+  seen on screen by the maintainer yet.
+
 ## Test report 2026-11-24 (open points: to take up next)
 
 The maintainer had an agent build a hoodie and joggers over MCP, then
@@ -507,13 +516,10 @@ connector.
   of its elastic (0.997 before), the trousers' hem 7 mm above the floor
   (12 before).
 
-- **Avatar hair (spec 52, 2026-12-08)**: the braid keeps a large
-  dark patch on its side: its MakeHuman image is painted with its
-  lighting, and no rule found narrowed it without flattening the other
-  styles' strands (tried: a contrast cap on texels, then on blocks).
-  Take it up with the braid's image alone, or hair shading. Also not
-  checked: the hair in a walk, and the Hair row clicked by hand
-  (integration test written, not run).
+- **Avatar hair (spec 52, 2026-12-08)**: the braid's dark patches
+  are gone (M71, spec 61: its image's light evened out); a slightly
+  darker crown remains in a back view. Not checked: the hair in a
+  walk.
 
 - **The night collection on today's drape (2026-12-04)**: of the 26
   patterns made with 26.12.1 (`Documents/Rustle3D-Collection`), drapes

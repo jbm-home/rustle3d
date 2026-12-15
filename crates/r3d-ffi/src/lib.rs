@@ -12,6 +12,7 @@ mod forms;
 mod frame;
 mod framing;
 mod photo;
+mod portrait;
 mod sew;
 mod sim;
 mod snap;

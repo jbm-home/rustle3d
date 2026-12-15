@@ -562,6 +562,12 @@ class LZh extends L {
   }
 
   @override
+  String get bodyAppearance => '外观';
+
+  @override
+  String get bodyAppearanceHint => '选择一种肤色即可为身体添加头发和内衣：灰色人台没有这些。';
+
+  @override
   String get bodySkin => '肤色';
 
   @override

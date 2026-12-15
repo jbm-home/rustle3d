@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: cde9fe29686ecbf6
+source-sha256: 15775e369242535f
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -182,15 +182,20 @@ le tour sous-poitrine de 11 cm pour AA, puis de 2 cm de plus à chaque
 lettre : 13 pour A, 15 pour B, 17 pour C…) ; il affiche le bonnet du corps
 tant que vous n’en choisissez pas (un B pour les tailles du barème), et
 dessous l’écart entre tour de poitrine et tour sous-poitrine.
-**Appliquer** ajuste le corps et ferme le panneau. Sous les mesures,
+**Appliquer** ajuste le corps et ferme le panneau. **Apparence**, sous le
+modèle, résume l’allure du corps (sa peau et sa coiffure) et ouvre un
+volet à droite du panneau, refermé par le même bouton ou sa croix. Là,
 **Peau** montre le corps en mannequin gris (par défaut) ou dans l’une de
 cinq teintes de peau, de claire à foncée, avec une peau réaliste (lèvres,
 joues rosées), des yeux, des sourcils et des cils, et un léger sourire :
 cliquez sur une pastille et la vue 3D, les photos, le dossier technique et
 les exports 3D l’affichent ; la forme du corps ne change pas. Avec une
-teinte de peau, **Cheveux** propose dix coiffures (afro, deux carrés, une
-tresse, longs, une queue-de-cheval, quatre coupes courtes) ou aucune, et
-six couleurs, du noir au gris ; les sourcils en prennent la couleur. Les
+teinte de peau, **Cheveux** propose six couleurs, du noir au gris, puis dix
+coiffures (afro, deux carrés, une tresse, longs, une queue-de-cheval,
+quatre coupes courtes) ou aucune, chacune en image sur la tête du corps
+lui-même, dans la couleur choisie : cliquez-en une pour la lui mettre. Les
+sourcils prennent la couleur aussi. Sur le mannequin gris, les cheveux et
+les sous-vêtements attendent une teinte de peau. Les
 cheveux ne sont pas simulés : une capuche les traverse. Avec une teinte de
 peau, le corps porte aussi des **Sous-vêtements** : par défaut un
 soutien-gorge et un slip pour une femme ou une fille à partir de 11 ans,

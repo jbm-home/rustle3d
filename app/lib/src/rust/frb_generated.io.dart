@@ -149,6 +149,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Gesture dco_decode_gesture(dynamic raw);
 
   @protected
+  HairPreview dco_decode_hair_preview(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -165,6 +168,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FabricSwatch> dco_decode_list_fabric_swatch(dynamic raw);
+
+  @protected
+  List<HairPreview> dco_decode_list_hair_preview(dynamic raw);
 
   @protected
   List<PickedPoint> dco_decode_list_picked_point(dynamic raw);
@@ -424,6 +430,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Gesture sse_decode_gesture(SseDeserializer deserializer);
 
   @protected
+  HairPreview sse_decode_hair_preview(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -444,6 +453,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<FabricSwatch> sse_decode_list_fabric_swatch(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<HairPreview> sse_decode_list_hair_preview(SseDeserializer deserializer);
 
   @protected
   List<PickedPoint> sse_decode_list_picked_point(SseDeserializer deserializer);
@@ -748,6 +760,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_gesture(Gesture self, SseSerializer serializer);
 
   @protected
+  void sse_encode_hair_preview(HairPreview self, SseSerializer serializer);
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -768,6 +783,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_fabric_swatch(
     List<FabricSwatch> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_hair_preview(
+    List<HairPreview> self,
     SseSerializer serializer,
   );
 

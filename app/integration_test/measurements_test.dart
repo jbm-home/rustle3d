@@ -88,6 +88,23 @@ void main() {
     expect(neck()['estimated'], isTrue);
     expect(find.byKey(const Key('reset_neck')), findsNothing);
 
+    // The appearance side opens on the right; on the dress form, the hair
+    // waits for a skin.
+    expect(find.byKey(const Key('bodyLookSide')), findsNothing);
+    final look = find.byKey(const Key('bodyAppearance'));
+    await tester.ensureVisible(look);
+    await frames();
+    await tester.tap(look);
+    await frames();
+    expect(find.byKey(const Key('bodyLookSide')), findsOneWidget);
+    expect(
+      find.text(
+        'Choose a skin tone to give the body hair and underwear: '
+        'the grey dress form has none.',
+      ),
+      findsOneWidget,
+    );
+
     // A skin swatch shows the body in that tone at once.
     final brown = find.byKey(const Key('skin_brown'));
     await tester.ensureVisible(brown);
@@ -97,13 +114,11 @@ void main() {
     final skin = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
     expect(skin['skin'], 'brown');
 
-    // On a skin, the hair: a style from the list and a colour swatch.
-    final style = find.byKey(const Key('hairStyle'));
+    // On a skin, the hair: a style's picture and a colour swatch.
+    final style = find.byKey(const Key('hair_bob1'));
     await tester.ensureVisible(style);
     await frames();
     await tester.tap(style);
-    await frames();
-    await tester.tap(find.byKey(const Key('hair_bob1')).last);
     await frames();
     await tester.tap(find.byKey(const Key('hairColour_blonde')));
     await frames();
@@ -129,6 +144,12 @@ void main() {
     expect(worn['underwear']['bottom'], 'boxers');
     expect(worn['underwear']['colour'], 'navy');
     expect(worn['underwear']['shown'], false);
+    final close = find.byKey(const Key('bodyLookClose'));
+    await tester.ensureVisible(close);
+    await frames();
+    await tester.tap(close);
+    await frames();
+    expect(find.byKey(const Key('bodyLookSide')), findsNothing);
 
     // A cup chosen types the underbust under the bust when applied, and
     // Apply closes the panel.

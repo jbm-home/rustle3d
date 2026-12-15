@@ -170,6 +170,8 @@
   "measAnkle": "踝围",
   "measAnkleHint": "紧贴踝骨上方",
   "measAvatarReaches": "虚拟人体此处为 {value}：无法再调整。",
+  "bodyAppearance": "外观",
+  "bodyAppearanceHint": "选择一种肤色即可为身体添加头发和内衣：灰色人台没有这些。",
   "bodySkin": "肤色",
   "skinMannequin": "人台",
   "skinLight": "浅",

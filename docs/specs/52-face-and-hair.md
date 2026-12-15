@@ -78,8 +78,8 @@ stare frightens; and sends the client a GLB that looks the same.
 - `assets/avatars/hair/`: 13 images (grey and alpha PNG, the grey
   scaled in linear light and its highlights compressed, s / (1 + s),
   so the median of the texels its mesh shows is mid-grey: the braid's
-  image is opaque all over, on a black ground), written by
-  `cargo xtask fetch-makehuman`.
+  image is opaque all over, on a black ground, and its painted light is
+  evened out first, spec 61), written by `cargo xtask fetch-makehuman`.
 
 ## Commands
 
@@ -93,6 +93,8 @@ stare frightens; and sends the client a GLB that looks the same.
   adult/child and the gender), when a tone is chosen: **Hair**, a
   list of the styles, and six round swatches of the colours, the
   current one ringed; a tooltip names each. A change shows at once.
+  Since spec 61 (2026-12-15): on the Body panel's appearance side, the
+  styles as a grid of pictures.
 
 ## Acceptance criteria
 

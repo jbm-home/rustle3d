@@ -70,3 +70,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 58 | [Underwear on the avatar](58-underwear.md) | M67 |
 | 59 | [The garment in the usual 3D programs](59-3d-export-formats.md) | M68 |
 | 60 | [Show or hide a garment in the 3D view](60-hide-garment-3d.md) | M70 |
+| 61 | [The body's appearance on a side of its own](61-body-appearance.md) | M71 |

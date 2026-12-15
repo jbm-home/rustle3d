@@ -337,6 +337,8 @@
       }
     }
   },
+  "bodyAppearance": "Appearance",
+  "bodyAppearanceHint": "Choose a skin tone to give the body hair and underwear: the grey dress form has none.",
   "bodySkin": "Skin",
   "skinMannequin": "Mannequin",
   "skinLight": "Light",

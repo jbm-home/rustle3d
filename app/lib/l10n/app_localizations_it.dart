@@ -591,6 +591,13 @@ class LIt extends L {
   }
 
   @override
+  String get bodyAppearance => 'Aspetto';
+
+  @override
+  String get bodyAppearanceHint =>
+      'Scegli un tono di pelle per dare al corpo capelli e biancheria intima: il manichino grigio non ne ha.';
+
+  @override
   String get bodySkin => 'Pelle';
 
   @override

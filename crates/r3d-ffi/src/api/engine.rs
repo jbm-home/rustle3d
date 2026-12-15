@@ -49,6 +49,14 @@ use r3d_render::{
     Theme, ViewRenderer3d,
 };
 
+/// A hairstyle (`avatar.set_hair`'s `style`) and a PNG picture of the
+/// avatar's head wearing it.
+#[derive(Debug)]
+pub struct HairPreview {
+    pub style: String,
+    pub png: Vec<u8>,
+}
+
 /// A structured, translatable error (see `docs/architecture.md` §7.7).
 #[derive(Debug, Clone)]
 pub struct ApiError {
@@ -2754,6 +2762,36 @@ impl Engine {
         Ok(())
     }
 
+    /// Pictures of the avatar's head in every hairstyle (spec 61), with
+    /// its body, skin and hair colour, `size` pixels square (32 to 512),
+    /// for the Body panel; empty without an avatar.
+    pub fn hair_previews(&self, size: u32) -> Result<Vec<HairPreview>, ApiError> {
+        let size = size.clamp(32, 512);
+        let project = self.workspace()?.session().project().clone();
+        let Some(form) = self.form_now(FormKey::of(&project))? else {
+            return Ok(Vec::new());
+        };
+        let mut body = Mesh {
+            positions: form.posed(None, 0.0),
+            indices: form.triangles.iter().flatten().copied().collect(),
+            ..Default::default()
+        };
+        body.recompute_normals();
+        let gpu = crate::surface::ui_gpu().map_err(|e| ApiError::new("gpu", e.to_string()))?;
+        let pictures = crate::portrait::hairstyles(&gpu, &body, Appearance::of(&project), size)
+            .map_err(|e| ApiError::new("gpu", e))?;
+        Ok(pictures
+            .into_iter()
+            .map(|(style, png)| HairPreview {
+                style: serde_json::to_value(style)
+                    .ok()
+                    .and_then(|v| v.as_str().map(str::to_owned))
+                    .unwrap_or_default(),
+                png,
+            })
+            .collect())
+    }
+
     /// Whether `garment` is hidden in the 3D view.
     #[frb(sync)]
     pub fn garment_hidden(&self, garment: String) -> Result<bool, ApiError> {
@@ -5185,6 +5223,34 @@ mod tests {
             .unwrap();
         assert!(engine.render_view(board).unwrap().is_some());
         assert!(engine.render_view(board).unwrap().is_none());
+    }
+
+    /// One picture per hairstyle, each a PNG of the size asked; none
+    /// without an avatar.
+    #[test]
+    fn hair_previews_show_every_style() {
+        let tmp = tempfile::tempdir().unwrap();
+        let engine = Engine::open(tmp.path().join("P.r3d").to_string_lossy().into()).unwrap();
+        assert!(engine.hair_previews(64).unwrap().is_empty());
+        for step in [
+            r#"{"type":"avatar.set","preset":"Women M","body":{"masculinity":0,"height_cm":168,"bust_cm":90,"waist_cm":73,"hips_cm":98}}"#,
+            r#"{"type":"avatar.set_skin","skin":"medium"}"#,
+        ] {
+            engine.run_long(step.into()).unwrap();
+        }
+        // Without a GPU (some CI machines) there is nothing to draw.
+        let Ok(previews) = engine.hair_previews(64) else {
+            return;
+        };
+        let styles: Vec<&str> = previews.iter().map(|p| p.style.as_str()).collect();
+        assert_eq!(styles.len(), r3d_core::Hairstyle::ALL.len());
+        assert_eq!(styles.first(), Some(&"none"));
+        assert!(styles.contains(&"braid"));
+        for p in &previews {
+            assert_eq!(&p.png[1..4], b"PNG", "{}", p.style);
+        }
+        // The styles differ on the picture.
+        assert_ne!(previews[0].png, previews[1].png);
     }
 
     /// A garment hidden in the 3D view is neither drawn nor picked there,

@@ -170,6 +170,8 @@
   "measAnkle": "Tobillo",
   "measAnkleHint": "Justo encima del hueso del tobillo",
   "measAvatarReaches": "El avatar mide {value}: su cuerpo no puede ir más allá.",
+  "bodyAppearance": "Apariencia",
+  "bodyAppearanceHint": "Elige un tono de piel para dar al cuerpo pelo y ropa interior: el maniquí gris no tiene.",
   "bodySkin": "Piel",
   "skinMannequin": "Maniquí",
   "skinLight": "Clara",

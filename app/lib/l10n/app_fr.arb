@@ -170,6 +170,8 @@
   "measAnkle": "Tour de cheville",
   "measAnkleHint": "Juste au-dessus de l’os de la cheville",
   "measAvatarReaches": "L’avatar mesure {value} : son corps ne peut pas aller plus loin.",
+  "bodyAppearance": "Apparence",
+  "bodyAppearanceHint": "Choisissez une teinte de peau pour donner au corps des cheveux et des sous-vêtements : le mannequin gris n’en a pas.",
   "bodySkin": "Peau",
   "skinMannequin": "Mannequin",
   "skinLight": "Claire",

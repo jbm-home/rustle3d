@@ -1,5 +1,6 @@
 // The "Body" panel: choose a preset, enter measurements, fit the avatar,
-// and manage the user's own presets.
+// and manage the user's own presets; its appearance (skin, hair,
+// underwear) on a side that opens on the right (spec 61).
 
 import 'dart:convert';
 
@@ -167,13 +168,10 @@ Future<void> showBodyPanel(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(kRadius * 1.4),
       ),
-      child: SizedBox(
-        width: 520,
-        child: _BodyPanel(
-          engine: engine,
-          libraryDir: libraryDir,
-          onChanged: onChanged,
-        ),
+      child: _BodyPanel(
+        engine: engine,
+        libraryDir: libraryDir,
+        onChanged: onChanged,
       ),
     ),
   );
@@ -218,6 +216,16 @@ class _BodyPanelState extends State<_BodyPanel> {
 
   /// Its underwear (`avatar.get`'s `underwear`).
   Map<String, dynamic> _underwear = const {};
+
+  /// The appearance side is open on the right.
+  bool _lookOpen = false;
+
+  /// A picture of the body's head in each hairstyle, by style; drawn
+  /// again when the skin, the hair colour or the body changes.
+  Map<String, Uint8List> _previews = const {};
+
+  /// The last pictures asked for: older answers are dropped.
+  int _previewsAsked = 0;
   String? _error;
   bool _naming = false;
   final _name = TextEditingController();
@@ -429,7 +437,11 @@ class _BodyPanelState extends State<_BodyPanel> {
         _show(got as Map<String, dynamic>);
       });
       widget.onChanged();
-      if (close && mounted) Navigator.pop(context);
+      if (close && mounted) {
+        Navigator.pop(context);
+      } else {
+        _drawPreviews();
+      }
     } on ApiError catch (e) {
       if (mounted) setState(() => _error = context.error(e));
     }
@@ -536,6 +548,7 @@ class _BodyPanelState extends State<_BodyPanel> {
         _skin = skin;
       });
       widget.onChanged();
+      _drawPreviews();
     } on ApiError catch (e) {
       setState(() => _error = context.error(e));
     }
@@ -557,63 +570,126 @@ class _BodyPanelState extends State<_BodyPanel> {
         _hairColour = colour ?? _hairColour;
       });
       widget.onChanged();
+      if (colour != null) _drawPreviews();
     } on ApiError catch (e) {
       setState(() => _error = context.error(e));
     }
   }
 
-  /// The hair (drawn on a skin, not on the dress form): its style, and
-  /// one round swatch per colour.
-  Widget _hairRow(L l) {
+  /// Draw the hairstyles' pictures for the body as it looks now, off the
+  /// UI thread, while the appearance side is open on a skin.
+  Future<void> _drawPreviews() async {
+    if (!_lookOpen || _skin == 'mannequin') return;
+    final asked = ++_previewsAsked;
+    try {
+      final previews = await widget.engine.hairPreviews(size: 160);
+      if (!mounted || asked != _previewsAsked) return;
+      setState(() => _previews = {for (final p in previews) p.style: p.png});
+    } on ApiError {
+      // No pictures (no graphics card): the styles keep their names.
+    }
+  }
+
+  void _toggleLook() {
+    setState(() => _lookOpen = !_lookOpen);
+    _drawPreviews();
+  }
+
+  /// One round swatch, ringed when chosen, named by its tooltip.
+  Widget _swatch({
+    required Key key,
+    required Color color,
+    required String name,
+    required bool chosen,
+    required VoidCallback? onTap,
+    double size = 26,
+  }) {
     final p = Tokens.of(context);
-    return Row(
-      children: [
-        SizedBox(
-          width: 160,
-          child: DropdownButtonFormField<String>(
-            key: const Key('hairStyle'),
-            initialValue: _hairStyle,
-            decoration: InputDecoration(
-              labelText: l.bodyHair,
-              border: const OutlineInputBorder(),
-              isDense: true,
-            ),
-            items: [
-              for (final s in _hairstyles)
-                DropdownMenuItem(
-                  value: s,
-                  key: Key('hair_$s'),
-                  child: Text(_hairstyleName(l, s)),
-                ),
-            ],
-            onChanged: (s) => _setHair(style: s),
-          ),
-        ),
-        const SizedBox(width: Space.m),
-        for (final e in _hairColours.entries)
-          Tooltip(
-            message: _hairColourName(l, e.key),
-            child: InkWell(
-              key: Key('hairColour_${e.key}'),
-              customBorder: const CircleBorder(),
-              onTap: () => _setHair(colour: e.key),
-              child: Container(
-                width: 24,
-                height: 24,
-                margin: const EdgeInsets.only(right: Space.s),
-                decoration: BoxDecoration(
-                  color: e.value,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: e.key == _hairColour
-                        ? p.accent
-                        : p.textMuted.withValues(alpha: 0.3),
-                    width: e.key == _hairColour ? 2.5 : 1,
-                  ),
-                ),
+    return Tooltip(
+      message: name,
+      child: InkWell(
+        key: key,
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Opacity(
+          opacity: onTap == null ? 0.4 : 1,
+          child: Container(
+            width: size,
+            height: size,
+            margin: const EdgeInsets.only(right: Space.s),
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: chosen ? p.accent : p.textMuted.withValues(alpha: 0.3),
+                width: chosen ? 2.5 : 1,
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// A section's title, with what is chosen beside it.
+  Widget _sectionTitle(String title, String? chosen) {
+    final p = Tokens.of(context);
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: title,
+            style: ts(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          if (chosen != null)
+            TextSpan(
+              text: '  ·  $chosen',
+              style: ts(fontSize: 13, color: p.textMuted),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The hair (drawn on a skin, not on the dress form): one round swatch
+  /// per colour, then every style as a picture of the body's head
+  /// wearing it, the current one ringed.
+  Widget _hairSection(L l, {required bool enabled}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(
+          l.bodyHair,
+          enabled ? _hairstyleName(l, _hairStyle) : null,
+        ),
+        const SizedBox(height: Space.s),
+        Row(
+          children: [
+            for (final e in _hairColours.entries)
+              _swatch(
+                key: Key('hairColour_${e.key}'),
+                color: e.value,
+                name: _hairColourName(l, e.key),
+                chosen: e.key == _hairColour,
+                onTap: enabled ? () => _setHair(colour: e.key) : null,
+              ),
+          ],
+        ),
+        const SizedBox(height: Space.m),
+        Wrap(
+          spacing: Space.s,
+          runSpacing: Space.s,
+          children: [
+            for (final style in _hairstyles)
+              _HairTile(
+                key: Key('hair_$style'),
+                name: _hairstyleName(l, style),
+                picture: enabled ? _previews[style] : null,
+                chosen: style == _hairStyle,
+                onTap: enabled ? () => _setHair(style: style) : null,
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -642,12 +718,11 @@ class _BodyPanelState extends State<_BodyPanel> {
 
   /// The underwear (painted on a skin, not on the dress form): shown or
   /// not, its top and bottom, one round swatch per colour.
-  Widget _underwearRows(L l) {
-    final p = Tokens.of(context);
+  Widget _underwearSection(L l, {required bool enabled}) {
     final shown = _underwear['shown'] as bool? ?? true;
     final colour = _underwear['colour'] as String? ?? 'charcoal';
-    Widget pieces(String field, String label, List<String> choices) => SizedBox(
-      width: 160,
+    final open = enabled && shown;
+    Widget pieces(String field, String label, List<String> choices) => Expanded(
       child: DropdownButtonFormField<String>(
         key: Key('underwear_$field'),
         isExpanded: true,
@@ -668,7 +743,7 @@ class _BodyPanelState extends State<_BodyPanel> {
               ),
             ),
         ],
-        onChanged: shown
+        onChanged: open
             ? (c) => c == null ? null : _setUnderwear({field: c})
             : null,
       ),
@@ -678,57 +753,33 @@ class _BodyPanelState extends State<_BodyPanel> {
       children: [
         Row(
           children: [
-            Text(l.bodyUnderwear, style: ts(fontSize: 13.5)),
-            const SizedBox(width: Space.s),
+            Expanded(child: _sectionTitle(l.bodyUnderwear, null)),
             Switch(
               key: const Key('underwearShown'),
               value: shown,
-              onChanged: (v) => _setUnderwear({'shown': v}),
+              onChanged: enabled ? (v) => _setUnderwear({'shown': v}) : null,
             ),
           ],
         ),
         const SizedBox(height: Space.s),
-        Wrap(
-          spacing: Space.m,
-          runSpacing: Space.s,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
           children: [
             pieces('top', l.underwearTop, _underwearTops),
+            const SizedBox(width: Space.m),
             pieces('bottom', l.underwearBottom, _underwearBottoms),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (final e in _underwearColours.entries)
-                  Tooltip(
-                    message: _underwearColourName(l, e.key),
-                    child: InkWell(
-                      key: Key('underwearColour_${e.key}'),
-                      customBorder: const CircleBorder(),
-                      onTap: shown
-                          ? () => _setUnderwear({'colour': e.key})
-                          : null,
-                      child: Opacity(
-                        opacity: shown ? 1 : 0.4,
-                        child: Container(
-                          width: 24,
-                          height: 24,
-                          margin: const EdgeInsets.only(right: Space.s),
-                          decoration: BoxDecoration(
-                            color: e.value,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: e.key == colour
-                                  ? p.accent
-                                  : p.textMuted.withValues(alpha: 0.3),
-                              width: e.key == colour ? 2.5 : 1,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+          ],
+        ),
+        const SizedBox(height: Space.m),
+        Row(
+          children: [
+            for (final e in _underwearColours.entries)
+              _swatch(
+                key: Key('underwearColour_${e.key}'),
+                color: e.value,
+                name: _underwearColourName(l, e.key),
+                chosen: e.key == colour,
+                onTap: open ? () => _setUnderwear({'colour': e.key}) : null,
+              ),
           ],
         ),
       ],
@@ -736,37 +787,147 @@ class _BodyPanelState extends State<_BodyPanel> {
   }
 
   /// The skin, one round swatch per look.
-  Widget _skinRow(L l) {
-    final p = Tokens.of(context);
-    return Row(
-      children: [
-        Text(l.bodySkin, style: ts(fontSize: 13.5)),
-        const SizedBox(width: Space.m),
-        for (final e in _skins.entries)
-          Tooltip(
-            message: _skinName(l, e.key),
-            child: InkWell(
+  Widget _skinSection(L l) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _sectionTitle(l.bodySkin, _skinName(l, _skin)),
+      const SizedBox(height: Space.s),
+      Row(
+        children: [
+          for (final e in _skins.entries)
+            _swatch(
               key: Key('skin_${e.key}'),
-              customBorder: const CircleBorder(),
+              color: e.value,
+              name: _skinName(l, e.key),
+              chosen: e.key == _skin,
               onTap: () => _setSkin(e.key),
-              child: Container(
-                width: 28,
-                height: 28,
-                margin: const EdgeInsets.only(right: Space.s),
+              size: 30,
+            ),
+        ],
+      ),
+    ],
+  );
+
+  /// The appearance side: the skin, then the hair and the underwear,
+  /// which the dress form does not wear.
+  Widget _lookSide(L l) {
+    final p = Tokens.of(context);
+    final onSkin = _skin != 'mannequin';
+    return SingleChildScrollView(
+      key: const Key('bodyLookSide'),
+      padding: const EdgeInsets.all(Space.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.face_retouching_natural_rounded, color: p.accent),
+              const SizedBox(width: Space.s),
+              Text(
+                l.bodyAppearance,
+                style: ts(fontSize: 20, fontWeight: FontWeight.w700),
+              ),
+              const Spacer(),
+              IconButton(
+                key: const Key('bodyLookClose'),
+                onPressed: _toggleLook,
+                icon: Icon(Icons.close_rounded, color: p.textMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.l),
+          _skinSection(l),
+          if (!onSkin) ...[
+            const SizedBox(height: Space.m),
+            Text(
+              l.bodyAppearanceHint,
+              style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
+            ),
+          ],
+          const SizedBox(height: Space.xl),
+          _hairSection(l, enabled: onSkin),
+          const SizedBox(height: Space.xl),
+          _underwearSection(l, enabled: onSkin),
+        ],
+      ),
+    );
+  }
+
+  /// Opens or closes the appearance side; says how the body looks now.
+  Widget _lookButton(L l) {
+    final p = Tokens.of(context);
+    final summary = [
+      _skinName(l, _skin),
+      if (_skin != 'mannequin') _hairstyleName(l, _hairStyle),
+    ].join(' · ');
+    return Material(
+      color: _lookOpen ? p.accent.withValues(alpha: 0.08) : p.surfaceMuted,
+      borderRadius: BorderRadius.circular(kRadius),
+      child: InkWell(
+        key: const Key('bodyAppearance'),
+        borderRadius: BorderRadius.circular(kRadius),
+        onTap: _toggleLook,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Space.m,
+            vertical: Space.s,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
                 decoration: BoxDecoration(
-                  color: e.value,
+                  color: _skins[_skin],
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: e.key == _skin
-                        ? p.accent
-                        : p.textMuted.withValues(alpha: 0.3),
-                    width: e.key == _skin ? 2.5 : 1,
-                  ),
+                  border: Border.all(color: p.textMuted.withValues(alpha: 0.3)),
+                ),
+                child: _skin == 'mannequin'
+                    ? null
+                    : Align(
+                        alignment: Alignment.topCenter,
+                        child: Container(
+                          width: 30,
+                          height: 11,
+                          decoration: BoxDecoration(
+                            color: _hairStyle == 'none'
+                                ? null
+                                : _hairColours[_hairColour],
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(15),
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+              const SizedBox(width: Space.m),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l.bodyAppearance,
+                      style: ts(fontSize: 14, fontWeight: FontWeight.w600),
+                    ),
+                    Text(
+                      summary,
+                      style: ts(fontSize: 12.5, color: p.textMuted),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
               ),
-            ),
+              Icon(
+                _lookOpen
+                    ? Icons.chevron_left_rounded
+                    : Icons.chevron_right_rounded,
+                color: p.textMuted,
+              ),
+            ],
           ),
-      ],
+        ),
+      ),
     );
   }
 
@@ -775,6 +936,33 @@ class _BodyPanelState extends State<_BodyPanel> {
 
   @override
   Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    final l = context.l;
+    // The measurements on the left; the appearance side opens on the
+    // right.
+    return AnimatedSize(
+      duration: Motion.normal,
+      curve: Motion.curve,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(width: 520, child: _measuresSide(context)),
+          if (_lookOpen)
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(left: BorderSide(color: p.border)),
+              ),
+              child: SizedBox(width: 400, child: _lookSide(l)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// The body's model, kind and measurements, its presets and Apply.
+  Widget _measuresSide(BuildContext context) {
     final p = Tokens.of(context);
     final l = context.l;
     final builtin = _presets.where((x) => x['builtin'] == true);
@@ -838,14 +1026,8 @@ class _BodyPanelState extends State<_BodyPanel> {
             ],
             onChanged: _choosePreset,
           ),
-          const SizedBox(height: Space.l),
-          _skinRow(l),
-          if (_skin != 'mannequin') ...[
-            const SizedBox(height: Space.m),
-            _hairRow(l),
-            const SizedBox(height: Space.m),
-            _underwearRows(l),
-          ],
+          const SizedBox(height: Space.m),
+          _lookButton(l),
           const SizedBox(height: Space.l),
           Wrap(
             spacing: Space.m,
@@ -997,6 +1179,84 @@ class _BodyPanelState extends State<_BodyPanel> {
               ],
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// A hairstyle to pick: a picture of the body's head wearing it (a plain
+/// tile until it is drawn) and its name, ringed when chosen.
+class _HairTile extends StatelessWidget {
+  const _HairTile({
+    super.key,
+    required this.name,
+    required this.picture,
+    required this.chosen,
+    required this.onTap,
+  });
+
+  final String name;
+  final Uint8List? picture;
+  final bool chosen;
+
+  /// `null` greys it out (the dress form has no hair).
+  final VoidCallback? onTap;
+
+  /// Side of the picture (logical pixels): four to a row.
+  static const side = 80.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    final radius = BorderRadius.circular(kRadius);
+    final picture = this.picture;
+    return Opacity(
+      opacity: onTap == null ? 0.45 : 1,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: SizedBox(
+          width: side,
+          child: Column(
+            children: [
+              Container(
+                width: side,
+                height: side,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: p.surfaceMuted,
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: chosen ? p.accent : p.border,
+                    width: chosen ? 2.5 : 1,
+                  ),
+                ),
+                child: picture == null
+                    ? Icon(
+                        Icons.face_outlined,
+                        size: 32,
+                        color: p.textMuted.withValues(alpha: 0.5),
+                      )
+                    : Image.memory(
+                        picture,
+                        fit: BoxFit.cover,
+                        gaplessPlayback: true,
+                      ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ts(
+                  fontSize: 12,
+                  fontWeight: chosen ? FontWeight.w600 : FontWeight.w400,
+                  color: chosen ? p.text : p.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

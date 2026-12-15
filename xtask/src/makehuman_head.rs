@@ -49,6 +49,13 @@ pub const FACE: [(&str, &str); 3] = [
 const HAIR_SIDE: u32 = 1024;
 /// The grey the hair images' median brightness is scaled to.
 const MID_GREY: f32 = 128.0;
+/// The images painted with their lighting: broad dark patches that the
+/// views' own shading darkens again (spec 61). Their light is evened out
+/// over this radius before they are graded ([`even_out`]).
+const PAINTED_LIGHT: [&str; 1] = ["hair-braid01"];
+/// Radius of the light evened out on a 1024-pixel image (pixels): the
+/// strands' detail is smaller and stays.
+const EVEN_RADIUS_PX: f32 = 16.0;
 
 /// The relaxed face: MakeHuman's face pose units and how much of each
 /// (our own blend: the corners of the mouth a little up, the cheeks
@@ -449,7 +456,12 @@ fn lifts(
 /// strands' contrast in 8 bits. The median is taken over the opaque
 /// texels the proxy's triangles cover: some images (the braid's) are
 /// opaque all over, on a black ground the mesh never shows.
-fn grey_alpha_png(image: &Image, side: u32, proxy: &Proxy) -> Result<Vec<u8>, String> {
+fn grey_alpha_png(
+    image: &Image,
+    side: u32,
+    proxy: &Proxy,
+    painted_light: bool,
+) -> Result<Vec<u8>, String> {
     let k = (image.side / side).max(1);
     let out_side = image.side / k;
     let mut la: Vec<f32> = Vec::with_capacity((out_side * out_side * 2) as usize);
@@ -478,6 +490,11 @@ fn grey_alpha_png(image: &Image, side: u32, proxy: &Proxy) -> Result<Vec<u8>, St
         let uv = t.map(|i| proxy.uvs.get(i as usize).copied().unwrap_or_default());
         cover(&mut shown, out_side, uv);
     }
+    let linear = |v: f32| (v.max(1.0) / 255.0).powf(2.2);
+    if painted_light {
+        let radius = EVEN_RADIUS_PX * out_side as f32 / 1024.0;
+        even_out(&mut la, &shown, out_side, radius);
+    }
     let mut opaque: Vec<f32> = la
         .chunks(2)
         .zip(&shown)
@@ -487,7 +504,6 @@ fn grey_alpha_png(image: &Image, side: u32, proxy: &Proxy) -> Result<Vec<u8>, St
     opaque.sort_by(f32::total_cmp);
     // A black image (the feminine eyebrows) becomes mid-grey.
     let median = opaque.get(opaque.len() / 2).copied().unwrap_or(128.0);
-    let linear = |v: f32| (v.max(1.0) / 255.0).powf(2.2);
     // Scaled then compressed (Reinhard's s / (1 + s)) rather than
     // clipped: a dark image's highlights (the braid's) would otherwise
     // turn into flat patches. The median lands on mid-grey.
@@ -509,6 +525,87 @@ fn grey_alpha_png(image: &Image, side: u32, proxy: &Proxy) -> Result<Vec<u8>, St
     writer.write_image_data(&la).map_err(|e| e.to_string())?;
     writer.finish().map_err(|e| e.to_string())?;
     Ok(out)
+}
+
+/// Even out the light painted in an image (grey and alpha, `side`
+/// pixels square): each opaque texel the proxy shows is scaled in linear
+/// light by the median over its neighbourhood's mean (a Gaussian of
+/// `radius` pixels, three box blurs), so broad dark and light patches go
+/// and the strands' finer contrast stays: the illumination and
+/// reflectance split of homomorphic filtering (Oppenheim, Schafer and
+/// Stockham, "Nonlinear filtering of multiplied and convolved signals",
+/// Proc. IEEE 1968), as a ratio to a local mean.
+fn even_out(la: &mut [f32], shown: &[bool], side: u32, radius: f32) {
+    /// The most a texel is brightened or darkened.
+    const MOST: f32 = 16.0;
+    let linear = |v: f32| (v.max(1.0) / 255.0).powf(2.2);
+    let mask: Vec<f32> = la
+        .chunks(2)
+        .zip(shown)
+        .map(|(p, s)| if *s && p[1] >= 128.0 { 1.0 } else { 0.0 })
+        .collect();
+    let lit: Vec<f32> = la
+        .chunks(2)
+        .zip(&mask)
+        .map(|(p, m)| linear(p[0]) * m)
+        .collect();
+    let mut kept: Vec<f32> = lit
+        .iter()
+        .zip(&mask)
+        .filter(|(_, m)| **m > 0.0)
+        .map(|(v, _)| *v)
+        .collect();
+    kept.sort_by(f32::total_cmp);
+    let Some(median) = kept.get(kept.len() / 2).copied() else {
+        return;
+    };
+    let near = gaussian(&lit, side, radius);
+    let weight = gaussian(&mask, side, radius);
+    for (i, p) in la.chunks_mut(2).enumerate() {
+        let (Some(m), Some(n), Some(w)) = (mask.get(i), near.get(i), weight.get(i)) else {
+            continue;
+        };
+        if *m == 0.0 || *w <= 1e-6 {
+            continue;
+        }
+        let mean = (n / w).max(1e-6);
+        let v = linear(p[0]) * (median / mean).clamp(1.0 / MOST, MOST);
+        p[0] = v.min(1.0).powf(1.0 / 2.2) * 255.0;
+    }
+}
+
+/// `values` (`side` pixels square) blurred by about a Gaussian of
+/// standard deviation `sigma` pixels: three box blurs each way.
+fn gaussian(values: &[f32], side: u32, sigma: f32) -> Vec<f32> {
+    // Three boxes of half width r have a variance of r (r + 1).
+    let r = ((sigma * sigma + 0.25).sqrt() - 0.5).round().max(1.0) as usize;
+    let n = side as usize;
+    let mut a = values.to_vec();
+    let mut b = vec![0.0; a.len()];
+    for _ in 0..3 {
+        box_pass(&a, &mut b, n, r, 1, n);
+        box_pass(&b, &mut a, n, r, n, 1);
+    }
+    a
+}
+
+/// One box blur of half width `r` along lines of `n` values `step` apart,
+/// lines `stride` apart, edges clamped.
+fn box_pass(from: &[f32], to: &mut [f32], n: usize, r: usize, step: usize, stride: usize) {
+    let width = (2 * r + 1) as f32;
+    for line in 0..n {
+        let at = |k: isize| {
+            let k = k.clamp(0, n as isize - 1) as usize;
+            from.get(line * stride + k * step).copied().unwrap_or(0.0)
+        };
+        let mut sum: f32 = (-(r as isize)..=r as isize).map(at).sum();
+        for k in 0..n {
+            if let Some(out) = to.get_mut(line * stride + k * step) {
+                *out = sum / width;
+            }
+            sum += at(k as isize + r as isize + 1) - at(k as isize - r as isize);
+        }
+    }
 }
 
 /// The hairstyles, eyebrows and eyelashes: their proxies, with their
@@ -541,8 +638,9 @@ pub fn proxies(
         let image_name = format!("{dir}/{texture}");
         let image = Image::png(&read(zip, &image_name)?, &image_name)?;
         let path = out.join(format!("{name}.png"));
-        std::fs::write(&path, grey_alpha_png(&image, HAIR_SIDE, &made)?)
-            .map_err(|e| format!("{}: {e}", path.display()))?;
+        let painted_light = PAINTED_LIGHT.contains(&name.as_str());
+        let png = grey_alpha_png(&image, HAIR_SIDE, &made, painted_light)?;
+        std::fs::write(&path, png).map_err(|e| format!("{}: {e}", path.display()))?;
         proxies.push(made);
         files.extend([
             format!("{file}.obj"),

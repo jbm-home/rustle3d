@@ -591,6 +591,13 @@ class LFr extends L {
   }
 
   @override
+  String get bodyAppearance => 'Apparence';
+
+  @override
+  String get bodyAppearanceHint =>
+      'Choisissez une teinte de peau pour donner au corps des cheveux et des sous-vêtements : le mannequin gris n’en a pas.';
+
+  @override
   String get bodySkin => 'Peau';
 
   @override

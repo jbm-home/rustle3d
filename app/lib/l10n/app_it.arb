@@ -170,6 +170,8 @@
   "measAnkle": "Caviglia",
   "measAnkleHint": "Appena sopra l’osso della caviglia",
   "measAvatarReaches": "L’avatar misura {value}: il suo corpo non può andare oltre.",
+  "bodyAppearance": "Aspetto",
+  "bodyAppearanceHint": "Scegli un tono di pelle per dare al corpo capelli e biancheria intima: il manichino grigio non ne ha.",
   "bodySkin": "Pelle",
   "skinMannequin": "Manichino",
   "skinLight": "Chiara",

@@ -590,6 +590,13 @@ class LEn extends L {
   }
 
   @override
+  String get bodyAppearance => 'Appearance';
+
+  @override
+  String get bodyAppearanceHint =>
+      'Choose a skin tone to give the body hair and underwear: the grey dress form has none.';
+
+  @override
   String get bodySkin => 'Skin';
 
   @override

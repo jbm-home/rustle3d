@@ -590,6 +590,13 @@ class LEs extends L {
   }
 
   @override
+  String get bodyAppearance => 'Apariencia';
+
+  @override
+  String get bodyAppearanceHint =>
+      'Elige un tono de piel para dar al cuerpo pelo y ropa interior: el maniquí gris no tiene.';
+
+  @override
   String get bodySkin => 'Piel';
 
   @override

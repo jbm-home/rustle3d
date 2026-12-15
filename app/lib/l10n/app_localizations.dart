@@ -1123,6 +1123,18 @@ abstract class L {
   /// **'The avatar measures {value}: its body cannot go further.'**
   String measAvatarReaches(String value);
 
+  /// No description provided for @bodyAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get bodyAppearance;
+
+  /// No description provided for @bodyAppearanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a skin tone to give the body hair and underwear: the grey dress form has none.'**
+  String get bodyAppearanceHint;
+
   /// No description provided for @bodySkin.
   ///
   /// In en, this message translates to:
