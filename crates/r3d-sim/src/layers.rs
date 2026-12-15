@@ -42,6 +42,7 @@ use std::collections::HashMap;
 use glam::{IVec3, Vec2, Vec3};
 use rayon::prelude::*;
 
+use crate::collide::BAND;
 use crate::selfcollide::MARGIN;
 use crate::untangle::crossing;
 
@@ -65,13 +66,13 @@ pub const OVERHANG: f32 = 0.2;
 /// in, bloused over the waistband), and pulled back there, the shirt and
 /// the trousers' waist fought without end.
 ///
-/// Through cloth hanging free ([`Lie::Free`]), only while the garments are
-/// sewn, and only a particle seen to be through it
-/// ([`LayerContact::goes_through`]). Cloth is where it should be, or pinned
-/// down by the body behind it, only on the body; in the folds of skirts
-/// worn over each other, cloth pulled back through one wall came out
-/// through the next, each point dragging others, and the outfit flew up in
-/// a knot (two circle skirts: from no crossing to 100 000 in a second).
+/// Through cloth not on the body, only a particle seen to be through it
+/// ([`LayerContact::goes_through`]), and where it hangs free
+/// ([`Lie::Free`]) only while the garments are sewn: in the folds of
+/// skirts worn over each other, with no body behind them, cloth pulled
+/// back through one wall came out through the next, each point dragging
+/// others, and the outfit flew up in a knot (two circle skirts: from no
+/// crossing to 100 000 in a second).
 /// Left alone there, what little crossed stays. While the seams close,
 /// though, what gets through before the cloth reaches the body has to come
 /// back: later the cloth has closed over it, and a tucked shirt stayed
@@ -115,6 +116,8 @@ pub enum Lie {
     OnBody,
     /// Near it, turned over ([`TURNED`]).
     Turned,
+    /// Farther out, up to [`BAND`] more, with the body right under it.
+    OverBody,
     /// Away from it, hanging free.
     Free,
 }
@@ -532,8 +535,12 @@ impl LayerContact {
             .map(|(k, t)| {
                 let [a, b, c] = t.map(|v| x[v as usize]);
                 let n = (b - a).cross(c - a).normalize_or_zero();
-                match body((a + b + c) / 3.0) {
-                    None => Lie::Free,
+                let centre = (a + b + c) / 3.0;
+                match body(centre) {
+                    None => match body(centre - n * BAND) {
+                        Some(g) if n.dot(g) >= -TURNED => Lie::OverBody,
+                        _ => Lie::Free,
+                    },
                     Some(g) if k < self.cloth && n.dot(g) < TURNED => Lie::Turned,
                     Some(_) => Lie::OnBody,
                 }
@@ -632,7 +639,7 @@ impl LayerContact {
                     continue;
                 }
                 let g = self.triangle_garment[k as usize];
-                if d < 0.0 && lie == Lie::Free {
+                if d < 0.0 && lie != Lie::OnBody {
                     let known = through.filter(|(h, _)| *h == g);
                     let (_, yes) =
                         *through.insert(known.unwrap_or((g, self.goes_through(i, g, &near, x))));
@@ -1068,6 +1075,8 @@ mod tests {
         assert!(found(Lie::Free, true, true) > 0);
         assert_eq!(found(Lie::Free, true, false), 0);
         assert_eq!(found(Lie::Free, false, true), 0);
+        assert!(found(Lie::OverBody, false, true) > 0);
+        assert_eq!(found(Lie::OverBody, false, false), 0);
     }
 
     #[test]

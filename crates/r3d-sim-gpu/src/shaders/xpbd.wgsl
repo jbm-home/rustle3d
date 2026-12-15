@@ -1448,11 +1448,13 @@ fn tri_scatter(@builtin(global_invocation_id) id: vec3u) {
 // How each triangle lies to the body (r3d-sim's `layers::Lie`): on it;
 // near it but turned over, its normal pointing into it (cosine below
 // TURNED), so which side of it another garment belongs on is not known and
-// it takes no part; or away from it, hanging free, where cloth is pulled
-// back through it only while it is sewn (`layer_through`).
+// it takes no part; farther out, the body right under it, where cloth is
+// pulled back through it only if seen to be through (`layer_through`); or
+// hanging free, where that is done only while it is sewn.
 const ON_BODY: u32 = 0u;
 const TURNED_OVER: u32 = 1u;
-const FREE: u32 = 2u;
+const OVER_BODY: u32 = 2u;
+const FREE: u32 = 3u;
 
 // While the seams close (r3d-sim `solver::stiffening` is 1).
 fn being_sewn() -> bool {
@@ -1460,7 +1462,8 @@ fn being_sewn() -> bool {
 }
 
 // In a row of `touches`: the particle is on the wrong side of a triangle
-// hanging free; the bits of the triangle's index.
+// not on the body (after `layer_through`: hanging free); the bits of the
+// triangle's index.
 const DOUBT: u32 = 0x40000000u;
 const TRIANGLE: u32 = 0x3fffffffu;
 
@@ -1476,10 +1479,13 @@ fn layer_lie(@builtin(global_invocation_id) id: vec3u) {
     let c = x[t.z].xyz;
     let nn = cross(b - a, c - a);
     let l = length(nn);
-    let g = touch((a + b + c) / 3.0).c;
+    let centre = (a + b + c) / 3.0;
+    let g = touch(centre).c;
     var lie = ON_BODY;
     if g.w >= BAND {
-        lie = FREE;
+        let n = nn / max(l, 1e-12);
+        let under = touch(centre - n * BAND).c;
+        lie = select(FREE, OVER_BODY, under.w < BAND && dot(n, under.xyz) >= -TURNED);
     } else if f32(k) < scene.layers.y && l > 1e-12 && dot(nn / l, g.xyz) < TURNED {
         lie = TURNED_OVER;
     }
@@ -1504,7 +1510,7 @@ fn layer_moved(@builtin(global_invocation_id) id: vec3u) {
 // Each particle's candidate triangles of other garments, sorted: those
 // it may touch on its side, and those it lies on the wrong side of (from
 // up to RECOVER deep, not at a free edge; marked DOUBT through cloth
-// hanging free, for `layer_through`) unless some of that garment's
+// not on the body, for `layer_through`) unless some of that garment's
 // triangles have it on their right side (then it is over a fold of that
 // garment turned over).
 @compute @workgroup_size(WG)
@@ -1599,7 +1605,7 @@ fn layer_find(@builtin(global_invocation_id) id: vec3u) {
             // faces (`layer_solve` needs no garments then).
             let tk = e & 0x7fffffffu;
             let above = layer_side(own, triangles[tk]) > 0.0;
-            let doubt = (e & 0x80000000u) == 0u && touches[flag_at() + 1u + tk] == FREE;
+            let doubt = (e & 0x80000000u) == 0u && touches[flag_at() + 1u + tk] >= OVER_BODY;
             touches[row + 1u + kept] = tk | select(0u, 0x80000000u, above) | select(0u, DOUBT, doubt);
             kept += 1u;
         }
@@ -1670,7 +1676,8 @@ fn goes_through(i: u32, g: u32) -> bool {
     return false;
 }
 
-// Drop the candidates in DOUBT that particle i is not through.
+// Drop the candidates in DOUBT that particle i is not through; those kept
+// over the body are in doubt no more.
 @compute @workgroup_size(WG)
 fn layer_through(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
@@ -1683,7 +1690,7 @@ fn layer_through(@builtin(global_invocation_id) id: vec3u) {
     var asked = NONE;
     var through = false;
     for (var s = 0u; s < n; s++) {
-        let e = touches[row + 1u + s];
+        var e = touches[row + 1u + s];
         if (e & DOUBT) != 0u {
             let g = triangles[e & TRIANGLE].v.w & 0xffffu;
             if g != asked {
@@ -1692,6 +1699,9 @@ fn layer_through(@builtin(global_invocation_id) id: vec3u) {
             }
             if !through {
                 continue;
+            }
+            if touches[flag_at() + 1u + (e & TRIANGLE)] == OVER_BODY {
+                e &= ~DOUBT;
             }
         }
         touches[row + 1u + kept] = e;
