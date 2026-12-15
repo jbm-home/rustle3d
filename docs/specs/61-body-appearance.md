@@ -102,8 +102,9 @@ the same. Cost: about 18.5 MB of images in `assets/avatars/hair` and
 
 Durability: the four archives are pinned by SHA-256 and kept in
 `target/`; if the community's site goes, the xtask downloads them from
-our copy, the release `sources-makehuman` of our repository, uploaded
-unchanged by the maintainer.
+our copy, the release `makehuman` of our repository
+`jbm-home/rustle3d-resources` (archives only, unchanged, with their
+SHA-256 listed).
 
 ## The braid
 

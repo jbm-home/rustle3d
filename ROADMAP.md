@@ -427,8 +427,8 @@ Proposed 2026-12-09 by the maintainer:
   braid's dark patches fixed with it. Done 2026-12-15 (spec 61), tried
   in the app. Then more hairstyles: 32 from the MakeHuman community's
   packs, chosen from a contact sheet, in four groups (short, bob, long,
-  tied up), the archives pinned and mirrored in the release
-  `sources-makehuman` (to upload by hand); not seen in the app yet.
+  tied up), the archives pinned and mirrored in the release `makehuman`
+  of `jbm-home/rustle3d-resources`; not seen in the app yet.
 
 ## Test report 2026-11-24 (open points: to take up next)
 

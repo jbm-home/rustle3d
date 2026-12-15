@@ -61,9 +61,9 @@ pub const SKINS: [(&str, &str); 6] = [
 pub type Archive = zip::ZipArchive<std::io::Cursor<Vec<u8>>>;
 
 /// Our copy of the archives, should their site go away: a release of
-/// our repository holding them as they are (their SHA-256 is checked
-/// all the same).
-const MIRROR: &str = "https://github.com/jbm-home/rustle3d/releases/download/sources-makehuman";
+/// our resources repository holding them as they are (their SHA-256 is
+/// checked all the same).
+const MIRROR: &str = "https://github.com/jbm-home/rustle3d-resources/releases/download/makehuman";
 
 /// A MakeHuman asset archive: the system assets, or a community pack of
 /// hairstyles (spec 61).
