@@ -236,6 +236,69 @@ held at their length, hinges across welded seams, the stiffening only
 after the sewing while untangling (half the gain), every fabric
 stiffened, rest lengths shortened 1–3 % to pull the cloth taut.
 
+### Holding stiff cloth: the M73 spike (2026-12-15)
+
+The question was whether a converged solve holds a woven band at the
+waist (ROADMAP, M73). The scene: the built-in circle skirt at 104 cm
+on the 168 cm women's body (bust 100, waist 74, hips 100), 9 851
+particles; the band's top ring measured against its pattern length
+after 3 s (CPU unless said). Probes and prototype are on the local
+branch `m73-spike`.
+
+| Solve per substep | Band strain | Band drop | CPU ms/frame |
+|---|---|---|---|
+| Today: 30 substeps, 1 pass | +13.9 % | 10.0 cm | 141 |
+| 60 substeps, 1 pass | +4.1 % | 3.4 cm | 274 |
+| 120 substeps, 1 pass | blew up | | 597 |
+| Membranes 2 passes | +6.2 % | 5.2 cm | 194 |
+| Membranes 4 passes | +3.2 % | 2.8 cm | 283 |
+| Membranes, bending, elastics and seams 4 times | +3.6 % | 3.0 cm | 483 |
+| Membranes 4 passes after 1 s only | +8.9 % | 6.8 cm | 238 |
+
+- **The diagnosis holds**: more sweeps hold the band, at the strain
+  the skin margin and the band's thickness give it (about 3 %), without
+  any change to the fabric. Most of what is left of the drop happens
+  in the first four frames, gravity still off: the start pose springs
+  back (the band's top ring starts 9.9 % long).
+- **Converged only after the sewing is too late**: the band, already
+  down, climbs back only slowly against friction.
+- **On the GPU** (RTX 2080): 4 membrane passes take the skirt from
+  11.4 to 15.1 ms a frame (+32 %, the colours' extra dispatches), band
+  +3.8 % and 3.3 cm down instead of +16.2 % and 12.1 cm. Affordable.
+- **On the corpus** (spec 43, 100 patterns, 300 frames, CPU), against
+  the same binary without the change:
+
+| | Clean | Slid | Open seams | Not settled | Garments with crossings | Crossings in all | Time |
+|---|---|---|---|---|---|---|---|
+| Today | 42 | 17 | 26 | 34 | 50 | 3 453 | 1 355 s |
+| Membranes 4 passes | 37 | 11 | 38 | 44 | 77 | 4 594 | 2 492 s |
+| Everything 4 times | 37 | 7 | 27 | 54 | 68 | 6 627 | 4 107 s |
+
+  Garments slide less, but they cross themselves twice as much, as M58
+  found with two passes: cloth held stiff in its plane while the seams
+  pull it shut folds through itself. Iterating the seams with the
+  membranes keeps them closed; membranes alone leave more open.
+- **Vertex Block Descent** [12], prototyped for the membranes and the
+  bending (each vertex one Newton step on its incremental potential,
+  the energies `C²/2α` of our constraints, Gauss–Newton Hessians,
+  Chebyshev acceleration), seams and contacts left as they are: stable
+  on a hanging sheet only from about 10 iterations a substep (1 to 3
+  blow up even with a local line search), and unstable on the skirt in
+  every setting tried (30 substeps × 1–4 iterations, 10 × 10, 15 × 6,
+  with and without Chebyshev): the cloth flies off. With fewer substeps
+  the contacts, seams and friction, still projected once a substep, act
+  too seldom; a fair trial needs them as energies too (the paper's
+  penalty contacts and IPC-like friction), which is a new solver, not
+  a spike. The paper itself notes that its convergence slows with
+  stiffness and that information travels one colour per iteration: the
+  same bottleneck as the Gauss–Seidel sweep here.
+
+**Gate not passed** (band about 3 %, no more crossings or open seams,
+affordable): a converged solve holds the band on both backends at a
+cost the GPU can carry, but doubles the crossings. Holding the ring and
+the crossings are still one problem, and the crossings come from how
+the garment closes, not from the solve at rest.
+
 ### Closures (M20)
 
 A buttoned button holds two points of the garment together (the button

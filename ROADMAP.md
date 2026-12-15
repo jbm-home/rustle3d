@@ -85,7 +85,8 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
 | M73 | A solver that holds stiff cloth (proposed 2026-12-15; spike first) | A circle skirt on a waistband cut at 93 % of the waist stays at the waist, its band stretched about 3 %, on the CPU and the GPU, with no more crossings on the corpus than today |
 
-Next: M73's spike (decided 2026-12-15), the 2026-12-15 test report's
+Next: the choice after M73's spike (done 2026-12-15, gate not
+passed), the 2026-12-15 test report's
 small fixes, M68 (the skeleton in USD, spec 59 step 4, once tried in
 Maya or 3ds Max), then M52.
 
@@ -476,6 +477,22 @@ Proposed 2026-12-09 by the maintainer:
     docs/physics.md rewritten where it changes, a change-log entry in
     docs/architecture.md. If it fails, the measurements go to
     docs/physics.md and we choose again.
+  - **Step 1 done 2026-12-15, gate not passed** (docs/physics.md,
+    "Holding stiff cloth: the M73 spike"; code on the local branch
+    `m73-spike`). Four membrane passes a substep hold the band at
+    +3.2 % (today +13.9 %, 10 cm down), +32 % on the GPU, but the
+    corpus's crossings double (3 453 → 4 594 to 6 627) and clean
+    patterns fall 42 → 37. The VBD prototype (membranes and bending
+    only) was unstable on garments; a fair VBD needs contacts and
+    friction as energies, a new solver. The gate's 93 % band cannot
+    meet 3 %: at the waist it needs about 10 % (1/0.93 plus the skin
+    margin); the 100 % band of the template is the meaningful case.
+    To choose: (a) the converged solve plus a garment that closes
+    without crossing (a start pose that is not stretched, M61's open
+    lead; the circle skirt's band starts 9.9 % long and drops 5 cm in
+    four frames, gravity off), (b) a full VBD with energy contacts as
+    a larger milestone, (c) leave the solver and fix the circle
+    skirt's start pose alone.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
