@@ -401,15 +401,18 @@ Proposed 2026-12-09 by the maintainer:
   2 to 4 s a frame and flew up in a knot; it hangs in place at 32 ms a
   frame on an RTX 2080 (physics.md §5 and §7). Left: the first 0.6 s
   (78 to 150 ms a frame), the body's preparation (one core, several
-  seconds), a Mac and a weak GPU, a smocked outfit, the drawing.
+  seconds), a weak GPU, a smocked outfit, the drawing. On a MacBook Pro
+  M5 Pro the maintainer found it faster still than on the RTX 2080
+  (2026-12-15).
 
 - **M70 — Show or hide a garment in the 3D view** (maintainer,
   2026-12-15): a show/hide toggle per garment in the 3D view, to reach
   a garment under others (put it back in place, look at its details).
   Not the same as taking a garment out of the drape (v26 `draped`): a
   hidden garment is only not drawn, and maybe not picked; it keeps
-  draping and touching the others. To settle: saved in the project or
-  only for the session, and whether photos and exports leave it out.
+  draping and touching the others. Decided by the maintainer
+  (2026-12-15): hidden only for the session (not saved in the project);
+  photos and exports leave a hidden garment out.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
