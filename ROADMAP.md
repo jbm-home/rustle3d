@@ -85,7 +85,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
 | M73 | A sound cloth engine (step 1, the solver spike, done 2026-12-15, gate not passed; refocused 2026-12-16: study the causes first; step 2, the study, done 2026-12-16) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
 
-Next: M73 step 3 (the engine plan, once chosen), the 2026-12-15 test report's
+Next: M73 step 3 (plan A, steps 1 and 2 first), the 2026-12-15 test report's
 small fixes, M68 (the skeleton in USD, spec 59 step 4, once tried in
 Maya or 3ds Max), then M52.
 
@@ -552,7 +552,8 @@ Proposed 2026-12-09 by the maintainer:
     when the cloth has moved 5 mm: no template crosses itself at rest,
     the 14 corpus patterns 1 086 → 110 crossings, CPU time unchanged.
     Proposed: plan A (mend XPBD, six gated steps), plan B (contacts
-    that cannot cross) only after it; awaiting the maintainer's choice.
+    that cannot cross) only after it. Plan A chosen by the maintainer
+    2026-12-16, steps 1 and 2 first.
   - **Step 3 and on**: the plan chosen, on both backends, the
     compensations it makes useless removed.
 
