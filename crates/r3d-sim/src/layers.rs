@@ -440,15 +440,11 @@ impl LayerContact {
     }
 
     /// Whether the cloth has moved far enough from `gathered` (where it
-    /// was when the candidates were gathered) to need new ones: a
-    /// particle and a triangle can then have closed by [`MARGIN`]. The
-    /// first frames move the cloth by up to 19 cm while the seams close.
+    /// was when the candidates were gathered) to need new ones
+    /// ([`crate::selfcollide::moved`]). The first frames move the cloth by
+    /// up to 19 cm while the seams close.
     pub fn moved_on(&self, x: &[Vec3], gathered: &[Vec3]) -> bool {
-        let limit = (MARGIN / 2.0) * (MARGIN / 2.0);
-        self.reach > 0.0
-            && x.iter()
-                .zip(gathered)
-                .any(|(a, b)| a.distance_squared(*b) > limit)
+        self.reach > 0.0 && crate::selfcollide::moved(x, gathered)
     }
 
     /// The distance particle `p` keeps from triangle `t` (m).

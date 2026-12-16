@@ -22,7 +22,8 @@ struct Step {
     // xyz: where the grab pulls its particle.
     grab_target: vec4f,
     // x: how far the elastics have gathered (0–1), y: the stuffing's
-    // pressure (Pa), z: how stiff the cloth still is for sewing (0–1).
+    // pressure (Pa), z: how stiff the cloth still is for sewing (0–1), w: 1
+    // while the cloth keeps no speed (r3d-sim `solver::quiet`).
     sewing: vec4f,
     // The rigid motion taken off the velocities (r3d-sim `Drift`, zero
     // but at a weightless frame's first substep): velocity, spin, centre.
@@ -119,6 +120,8 @@ struct Hinge {
 @group(1) @binding(16) var<storage, read_write> cell_start: array<u32>;
 @group(1) @binding(17) var<storage, read_write> sorted: array<u32>;
 @group(1) @binding(18) var<storage, read_write> neighbours: array<u32>;
+// Per particle, how many it has; after them, a flag: gather them again
+// (`self_moved`).
 @group(1) @binding(19) var<storage, read_write> neighbour_count: array<u32>;
 // Per particle: how many candidates it overlaps this substep.
 @group(1) @binding(20) var<storage, read_write> contacts: array<u32>;
@@ -144,6 +147,9 @@ struct Hinge {
 @group(1) @binding(27) var<storage, read_write> layer_delta: array<atomic<i32>>;
 // Where each particle was when the candidates were gathered.
 @group(1) @binding(28) var<storage, read_write> gathered: array<vec4f>;
+// Where each particle was when its self-collision neighbours were
+// gathered.
+@group(1) @binding(40) var<storage, read_write> paired: array<vec4f>;
 // Elastic segments (r3d-sim `ElasticLink`).
 struct Elastic {
     v: vec2u,
@@ -254,6 +260,10 @@ fn inflate(@builtin(global_invocation_id) id: vec3u) {
 fn velocity(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
     if i >= scene.counts.x {
+        return;
+    }
+    if step.sewing.w > 0.0 {
+        vel[i] = vec4f(0.0);
         return;
     }
     let h = step.gravity_h.w;
@@ -948,7 +958,42 @@ fn apply(@builtin(global_invocation_id) id: vec3u) {
 
 // ---------------------------------------------------------------------------
 // Self-collision (Müller et al. 2014): particle spheres, candidates from a
-// spatial hash (Teschner et al. 2003) gathered once per frame.
+// spatial hash (Teschner et al. 2003) gathered again whenever a particle
+// has moved MARGIN / 2 since the last gathering (r3d-sim
+// `selfcollide::moved`): the kernels below do nothing unless `self_moved`
+// raised the flag.
+
+fn pairs_stale() -> bool {
+    return neighbour_count[scene.counts.x] != 0u;
+}
+
+// Raise the flag if a particle moved MARGIN / 2 since its neighbours were
+// gathered (every particle that does writes the same 1). It starts raised,
+// so the first frame gathers.
+@compute @workgroup_size(WG)
+fn self_moved(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    if i >= scene.counts.x {
+        return;
+    }
+    let d = x[i].xyz - paired[i].xyz;
+    if dot(d, d) > 0.25 * MARGIN * MARGIN {
+        neighbour_count[scene.counts.x] = 1u;
+    }
+}
+
+// After a gathering: where the particles were.
+@compute @workgroup_size(WG)
+fn self_paired(@builtin(global_invocation_id) id: vec3u) {
+    if id.x < scene.counts.x && pairs_stale() {
+        paired[id.x] = x[id.x];
+    }
+}
+
+@compute @workgroup_size(1)
+fn self_reset() {
+    neighbour_count[scene.counts.x] = 0u;
+}
 
 fn cell_of(p: vec3f, size: f32) -> vec3i {
     return vec3i(floor(p / size));
@@ -961,14 +1006,14 @@ fn hash(c: vec3i) -> u32 {
 
 @compute @workgroup_size(WG)
 fn hash_clear(@builtin(global_invocation_id) id: vec3u) {
-    if id.x < scene.counts.y {
+    if id.x < scene.counts.y && pairs_stale() {
         atomicStore(&cell_count[id.x], 0u);
     }
 }
 
 @compute @workgroup_size(WG)
 fn hash_count(@builtin(global_invocation_id) id: vec3u) {
-    if id.x < scene.counts.x {
+    if id.x < scene.counts.x && pairs_stale() {
         atomicAdd(&cell_count[hash(cell_of(x[id.x].xyz, scene.contact.y))], 1u);
     }
 }
@@ -979,6 +1024,12 @@ var<workgroup> scan_wanted: u32;
 
 @compute @workgroup_size(SCAN)
 fn hash_scan(@builtin(local_invocation_id) lid: vec3u) {
+    if lid.x == 0u {
+        scan_wanted = select(0u, 1u, pairs_stale());
+    }
+    if workgroupUniformLoad(&scan_wanted) == 0u {
+        return;
+    }
     scan(lid.x);
 }
 
@@ -1019,7 +1070,7 @@ fn scan(t: u32) {
 
 @compute @workgroup_size(WG)
 fn hash_scatter(@builtin(global_invocation_id) id: vec3u) {
-    if id.x < scene.counts.x {
+    if id.x < scene.counts.x && pairs_stale() {
         let slot = atomicAdd(&cell_count[hash(cell_of(x[id.x].xyz, scene.contact.y))], 1u);
         sorted[slot] = id.x;
     }
@@ -1049,7 +1100,7 @@ fn is_excluded(i: u32, j: u32) -> bool {
 @compute @workgroup_size(WG)
 fn find_neighbours(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
-    if i >= scene.counts.x {
+    if i >= scene.counts.x || !pairs_stale() {
         return;
     }
     let p = x[i].xyz;

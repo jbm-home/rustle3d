@@ -108,6 +108,16 @@ pub fn sewing_ramp(time: f32) -> f32 {
     (time / SEWING_TIME).clamp(0.0, 1.0)
 }
 
+/// Whether the cloth keeps no speed at `time`: while its seams close
+/// (a quasi-static sewing, docs/physics.md §4). The seams snap points
+/// together in a substep or two; kept as speed, that motion whipped the
+/// cloth through itself and the body. Positions are solved as usual, the
+/// velocities set to zero after every substep, and the cloth is let go
+/// when the sewing ends. Without seams nothing is sewn: the cloth falls.
+pub fn quiet(time: f32, has_seams: bool) -> bool {
+    has_seams && time < SEWING_TIME
+}
+
 /// How far the elastics have gathered at `time` (0 → 1).
 pub fn gathering(time: f32) -> f32 {
     (time / GATHERING_TIME).clamp(0.0, 1.0)

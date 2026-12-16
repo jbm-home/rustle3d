@@ -31,10 +31,11 @@ use crate::layers::{Cloth, Lie, Touch};
 use crate::model::{ElasticLink, Hinge, Membrane, Model, UNSEWN};
 use crate::motion::{Posed, touch};
 use crate::scene::{SimScene, Stack};
+use crate::selfcollide;
 use crate::solver::{
     BAND_COMPLIANCE, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, SUBSTEPS, Solver,
     StepError, StepStats, closure_target, damped, dihedral, elastic_target, grabbed,
-    hinge_compliance, inflation, sewing, stiffening, stuffing,
+    hinge_compliance, inflation, quiet, sewing, stiffening, stuffing,
 };
 use crate::untangle::{self, Tangles, Untangling};
 use crate::weld::Welds;
@@ -57,6 +58,8 @@ pub struct CpuSolver {
     pairs: Vec<[u32; 2]>,
     /// Contacts between garments, gathered at least once per frame, and
     /// where the cloth was then.
+    /// Where the particles were when `pairs` were gathered.
+    paired: Vec<Vec3>,
     touches: Vec<Touch>,
     gathered: Vec<Vec3>,
     /// How each triangle lay at the last gathering.
@@ -114,6 +117,7 @@ impl CpuSolver {
             prev: model.positions.clone(),
             v: vec![Vec3::ZERO; n],
             pairs: Vec::new(),
+            paired: Vec::new(),
             touches: Vec::new(),
             gathered: Vec::new(),
             lies: Vec::new(),
@@ -256,8 +260,12 @@ impl CpuSolver {
         self.share_sliding();
         self.collide(posed.as_ref(), h);
         self.welds.fold(&mut self.x);
-        for i in 0..self.x.len() {
-            self.v[i] = damped((self.x[i] - self.prev[i]) / h, self.model.damping[i], h);
+        if quiet(self.time, !self.model.seams.is_empty()) {
+            self.v.fill(Vec3::ZERO);
+        } else {
+            for i in 0..self.x.len() {
+                self.v[i] = damped((self.x[i] - self.prev[i]) / h, self.model.damping[i], h);
+            }
         }
     }
 
@@ -480,13 +488,16 @@ impl Solver for CpuSolver {
             .untangling
             .frame(&self.x, self.time)
             .unwrap_or_default();
-        self.model.self_contact.candidates(
-            &self.x,
-            &self.model.inv_mass,
-            &self.tangles.loose,
-            &mut self.pairs,
-        );
         for s in 0..SUBSTEPS {
+            if s == 0 || selfcollide::moved(&self.x, &self.paired) {
+                self.model.self_contact.candidates(
+                    &self.x,
+                    &self.model.inv_mass,
+                    &self.tangles.loose,
+                    &mut self.pairs,
+                );
+                self.paired.clone_from(&self.x);
+            }
             if s == 0 || self.model.layers.moved_on(&self.x, &self.gathered) {
                 let m = &self.model;
                 // Only layers between garments read how triangles lie.

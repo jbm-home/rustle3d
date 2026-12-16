@@ -41,7 +41,7 @@ use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
     BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR,
     SETTLING_DAMPING, SETTLING_SPEED, SEWING_TIME, SKIN, SUBSTEPS, StepError, StepStats, gathering,
-    grabbed, inflation, sewing, stiffening,
+    grabbed, inflation, quiet, sewing, stiffening,
 };
 use r3d_sim::untangle::{Tangles, UNTANGLE_GAP, Untangling};
 use r3d_sim::weld::{Welds, all_welded};
@@ -62,11 +62,13 @@ const FIXED: f32 = 1e-7;
 const LAYER_RELAXATION: f32 = 1.5;
 /// Marks a triangle of the cloth's own in `GpuLayerTri::bridged`.
 const NONE: u32 = u32::MAX;
-/// Contacts between garments gather their candidates again, if the cloth
-/// has moved enough, every this many substeps once the garment is sewn
-/// (every substep before, when the seams close at up to 20 m/s): a check
-/// is six dispatches, and checked every substep they made the frame of a
-/// shirt and trousers 6 ms longer (RTX 2080).
+/// Self-collision and the contacts between garments gather their
+/// candidates again, if the cloth has moved enough, every this many
+/// substeps once the garment is sewn (every substep before, when the seams
+/// close at up to 20 m/s): a check is a dozen dispatches, and the layers'
+/// alone checked every substep made the frame of a shirt and trousers 6 ms
+/// longer (RTX 2080). Let go after a quiet sewing, cloth falling at 1 m/s
+/// moves 3 mm in that many substeps: within the margin.
 const REGATHER_EVERY: u32 = 5;
 /// Room per particle, while untangling, for the particles it must not
 /// repel and the triangles it goes back through (past it, the highest
@@ -228,6 +230,9 @@ mod bind {
     pub const TRI_CELL_COUNT: u32 = 37;
     pub const TRI_CELL_START: u32 = 38;
     pub const TRI_SORTED: u32 = 39;
+    /// Where the particles were when their self-collision neighbours were
+    /// gathered.
+    pub const PAIRED: u32 = 40;
     /// Bindings the kernels only read.
     pub const READ_ONLY: [u32; 22] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
@@ -278,6 +283,9 @@ mod kernel {
     pub const TRI_SCAN: usize = 33;
     pub const TRI_SCATTER: usize = 34;
     pub const LAYER_THROUGH: usize = 35;
+    pub const SELF_MOVED: usize = 36;
+    pub const SELF_PAIRED: usize = 37;
+    pub const SELF_RESET: usize = 38;
 
     /// The kernels whose hash is the triangles'.
     pub const OF_TRIANGLES: [usize; 6] = [
@@ -289,7 +297,7 @@ mod kernel {
         LAYER_THROUGH,
     ];
 
-    pub const ALL: [(&str, &[u32]); 36] = [
+    pub const ALL: [(&str, &[u32]); 39] = [
         ("predict", &[X, PREV, VEL, PDATA]),
         ("membrane", &[X, MEMBRANES, WELDS]),
         ("hinge", &[X, HINGES, WELDS]),
@@ -307,10 +315,10 @@ mod kernel {
         ),
         ("apply", &[X, DELTA]),
         ("velocity", &[X, PREV, VEL, PDATA]),
-        ("hash_clear", &[CELL_COUNT]),
-        ("hash_count", &[X, CELL_COUNT]),
-        ("hash_scan", &[CELL_COUNT, CELL_START]),
-        ("hash_scatter", &[X, CELL_COUNT, SORTED]),
+        ("hash_clear", &[CELL_COUNT, NEIGHBOUR_COUNT]),
+        ("hash_count", &[X, CELL_COUNT, NEIGHBOUR_COUNT]),
+        ("hash_scan", &[CELL_COUNT, CELL_START, NEIGHBOUR_COUNT]),
+        ("hash_scatter", &[X, CELL_COUNT, SORTED, NEIGHBOUR_COUNT]),
         (
             "find_neighbours",
             &[
@@ -389,6 +397,9 @@ mod kernel {
                 X, EDGE_ROWS, GARMENT, CELL_START, SORTED, TRIANGLES, TOUCHES,
             ],
         ),
+        ("self_moved", &[X, NEIGHBOUR_COUNT, PAIRED]),
+        ("self_paired", &[X, NEIGHBOUR_COUNT, PAIRED]),
+        ("self_reset", &[NEIGHBOUR_COUNT]),
     ];
 }
 
@@ -1239,9 +1250,19 @@ impl GpuSolver {
                 bind::NEIGHBOURS,
                 zeroed("cloth neighbours", 4 * u64::from(MAX_NEIGHBOURS) * n as u64),
             ),
+            // The counts, then the flag raised (the first frame gathers).
+            (bind::NEIGHBOUR_COUNT, {
+                let mut words = vec![0u32; n];
+                words.push(1);
+                storage(
+                    "cloth neighbour counts",
+                    bytemuck::cast_slice(&words),
+                    U::empty(),
+                )
+            }),
             (
-                bind::NEIGHBOUR_COUNT,
-                zeroed("cloth neighbour counts", 4 * n as u64),
+                bind::PAIRED,
+                storage("cloth paired", bytemuck::cast_slice(&start), U::empty()),
             ),
             (bind::CONTACTS, zeroed("cloth contacts", 4 * n as u64)),
             (
@@ -1445,11 +1466,17 @@ impl GpuSolver {
             all(LAYER_THROUGH),
             one(LAYER_RESET),
         ];
-        let hash = [
+        // Gather the self-collision neighbours again if the cloth has
+        // moved.
+        let pair = [
+            all(SELF_MOVED),
             over(HASH_CLEAR, table),
             all(HASH_COUNT),
             one(HASH_SCAN),
             all(HASH_SCATTER),
+            all(FIND_NEIGHBOURS),
+            all(SELF_PAIRED),
+            one(SELF_RESET),
         ];
         let mut frame_passes = Vec::new();
         let mut substep_passes = Vec::new();
@@ -1463,7 +1490,13 @@ impl GpuSolver {
         if welding {
             substep_passes.push(all(WELD_FOLD));
         }
-        let regather_passes = if layered { gather.to_vec() } else { Vec::new() };
+        let mut regather_passes = Vec::new();
+        if self_collision {
+            regather_passes.extend(pair);
+        }
+        if layered {
+            regather_passes.extend(gather);
+        }
         let coloured = |kernel, slots: &[(u32, u32)]| {
             slots
                 .iter()
@@ -1484,9 +1517,8 @@ impl GpuSolver {
         if welding {
             substep_passes.push(all(WELD_SPREAD));
         }
+        frame_passes.extend(regather_passes.iter().cloned());
         if self_collision {
-            frame_passes.extend(hash);
-            frame_passes.push(all(FIND_NEIGHBOURS));
             substep_passes.push(all(SELF_COUNT));
             substep_passes.push(all(SELF_GATHER));
             substep_passes.push(all(SELF_APPLY));
@@ -1495,7 +1527,6 @@ impl GpuSolver {
         // the last word over cloth pushed back through its own garment.
         let untangle_at = substep_passes.len();
         if layered {
-            frame_passes.extend(gather);
             substep_passes.push(all(LAYER_SOLVE));
             substep_passes.push(all(LAYER_AVERAGE));
             substep_passes.push(all(SELF_APPLY));
@@ -1793,7 +1824,7 @@ impl Solver for GpuSolver {
                     gathering(t),
                     self.pressure * inflation(t),
                     stiffening(t, self.has_seams),
-                    0.0,
+                    if quiet(t, self.has_seams) { 1.0 } else { 0.0 },
                 ],
                 drift: if s == 0 { drift } else { [[0.0; 4]; 3] },
             };

@@ -12,8 +12,12 @@
 //! to within a radius of each other move as one when pushed: pushing one
 //! side alone would reopen the seam, since contacts are solved after it.
 //!
-//! Candidate pairs are gathered once per frame with a margin and resolved
-//! at every substep. They are sorted, so results are deterministic.
+//! Candidate pairs are gathered with a margin at each frame's start, and
+//! again within the frame whenever a particle has moved half the margin
+//! since ([`moved`]): the seams close at up to 20–35 m/s, and pairs kept
+//! for a whole frame let the cloth through itself (docs/physics.md, the
+//! M73 study). They are resolved at every substep, sorted, so results are
+//! deterministic.
 
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
@@ -26,6 +30,16 @@ const RADIUS_PER_SPACING: f32 = 0.4;
 const EXCLUDE_RADII: f32 = 4.0;
 /// Extra distance when gathering candidates, for motion within a frame (m).
 pub const MARGIN: f32 = 0.01;
+
+/// Whether the cloth `x` has moved far enough from `gathered` (where it
+/// was when the candidates were gathered) to need new ones: two particles
+/// can then have closed by [`MARGIN`].
+pub fn moved(x: &[Vec3], gathered: &[Vec3]) -> bool {
+    let limit = (MARGIN / 2.0) * (MARGIN / 2.0);
+    x.iter()
+        .zip(gathered)
+        .any(|(a, b)| a.distance_squared(*b) > limit)
+}
 
 /// What self-collision needs to know of the cloth, fixed for a scene.
 #[derive(Debug, Clone, Default)]
