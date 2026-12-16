@@ -10,8 +10,17 @@
 
 use glam::Vec3;
 
-/// Substeps per frame.
-pub const SUBSTEPS: u32 = 30;
+/// Substeps per frame. One constraint iteration per substep leaves a
+/// residual that falls as the square of the substep (Macklin et al.
+/// 2019): a woven strip hung 1 m long stretches 2.4 mm at 30 substeps,
+/// 0.6 mm at 60, where its fabric gives 0.1 (docs/physics.md, "Converged
+/// membranes").
+pub const SUBSTEPS: u32 = 60;
+/// Substeps per frame while the sewing is quiet ([`quiet`]): without
+/// speed, a substep is a relaxation step, not a step in time, and its
+/// size sets how far the bending resists the seams closing; the
+/// sewing keeps the step it was tuned with.
+pub const QUIET_SUBSTEPS: u32 = 30;
 /// Time over which seams pull together (s).
 pub const SEWING_TIME: f32 = 0.6;
 /// Time over which elastics gather to their relaxed length (s): half the
@@ -101,6 +110,15 @@ pub const SETTLING_SPEED: f32 = 0.05;
 pub fn damped(v: Vec3, damping: f32, h: f32) -> Vec3 {
     let settling = SETTLING_DAMPING * (1.0 - v.length() / SETTLING_SPEED).max(0.0);
     v * (1.0 - (damping + settling) * h).max(0.0)
+}
+
+/// Substeps in the frame starting at `time`.
+pub fn substeps(time: f32, has_seams: bool) -> u32 {
+    if quiet(time, has_seams) {
+        QUIET_SUBSTEPS
+    } else {
+        SUBSTEPS
+    }
 }
 
 /// How far the sewing phase has gone at `time` (0 → 1).

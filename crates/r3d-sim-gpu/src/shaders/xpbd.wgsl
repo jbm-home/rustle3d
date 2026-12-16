@@ -267,7 +267,13 @@ fn velocity(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     let h = step.gravity_h.w;
-    let v = (x[i].xyz - prev[i].xyz) / h;
+    // r3d-sim's: the predicted velocity plus what the corrections added,
+    // the prediction recomputed as `predict` made it (the plain
+    // difference of positions loses gravity's g·h² in f32).
+    var v = (x[i].xyz - prev[i].xyz) / h;
+    if pdata[i].x > 0.0 {
+        v = vel[i].xyz + (x[i].xyz - (prev[i].xyz + vel[i].xyz * h)) / h;
+    }
     // r3d-sim's `solver::damped`.
     let settling = SETTLING_DAMPING * max(1.0 - length(v) / SETTLING_SPEED, 0.0);
     vel[i] = vec4f(v * max(1.0 - (pdata[i].w + settling) * h, 0.0), 0.0);

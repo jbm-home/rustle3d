@@ -33,9 +33,9 @@ use crate::motion::{Posed, touch};
 use crate::scene::{SimScene, Stack};
 use crate::selfcollide;
 use crate::solver::{
-    BAND_COMPLIANCE, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, SUBSTEPS, Solver,
-    StepError, StepStats, closure_target, damped, dihedral, elastic_target, grabbed,
-    hinge_compliance, inflation, quiet, sewing, stiffening, stuffing,
+    BAND_COMPLIANCE, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, Solver, StepError,
+    StepStats, closure_target, damped, dihedral, elastic_target, grabbed, hinge_compliance,
+    inflation, quiet, sewing, stiffening, stuffing, substeps,
 };
 use crate::untangle::{self, Tangles, Untangling};
 use crate::weld::Welds;
@@ -263,8 +263,22 @@ impl CpuSolver {
         if quiet(self.time, !self.model.seams.is_empty()) {
             self.v.fill(Vec3::ZERO);
         } else {
+            // The predicted velocity plus what the corrections added:
+            // (x − prev) / h, written v + (x − (prev + v·h)) / h, the
+            // prediction recomputed as it was made (the same rounding;
+            // `prev` carries the contacts' pre-stabilisation). The plain
+            // difference loses gravity: at 60 substeps it moves a
+            // particle g·h² ≈ 0.8 µm a substep, a few units in the last
+            // place of a position in f32 (a free fall at 0.7 g with
+            // smaller steps).
+            let w = &self.model.inv_mass;
             for i in 0..self.x.len() {
-                self.v[i] = damped((self.x[i] - self.prev[i]) / h, self.model.damping[i], h);
+                let v = if w[i] > 0.0 {
+                    self.v[i] + (self.x[i] - (self.prev[i] + self.v[i] * h)) / h
+                } else {
+                    (self.x[i] - self.prev[i]) / h
+                };
+                self.v[i] = damped(v, self.model.damping[i], h);
             }
         }
     }
@@ -466,7 +480,8 @@ impl Solver for CpuSolver {
     }
 
     fn step(&mut self, frame_dt: f32) -> Result<(), StepError> {
-        let h = frame_dt / SUBSTEPS as f32;
+        let substeps = substeps(self.time, !self.model.seams.is_empty());
+        let h = frame_dt / substeps as f32;
         // A free weightless cloth keeps no rigid motion.
         if self.model.weightless
             && let Some(drift) = Drift::of(&self.x, &self.v, &self.model.inv_mass)
@@ -488,7 +503,7 @@ impl Solver for CpuSolver {
             .untangling
             .frame(&self.x, self.time)
             .unwrap_or_default();
-        for s in 0..SUBSTEPS {
+        for s in 0..substeps {
             if s == 0 || selfcollide::moved(&self.x, &self.paired) {
                 self.model.self_contact.candidates(
                     &self.x,

@@ -41,7 +41,7 @@ use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
     BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR,
     SETTLING_DAMPING, SETTLING_SPEED, SEWING_TIME, SKIN, SUBSTEPS, StepError, StepStats, gathering,
-    grabbed, inflation, quiet, sewing, stiffening,
+    grabbed, inflation, quiet, sewing, stiffening, substeps,
 };
 use r3d_sim::untangle::{Tangles, UNTANGLE_GAP, Untangling};
 use r3d_sim::weld::{Welds, all_welded};
@@ -849,14 +849,14 @@ fn field_words(grid: &r3d_sim::collide::Grid<'_>) -> Vec<u32> {
 /// The body buffer's rows for a frame from `time` in substeps of `h`:
 /// per substep and part, its motion at the substep's end (quaternion,
 /// translation), the inverse of that, and its motion at the start.
-fn body_rows(motion: &BodyMotion, time: f32, h: f32, parts: usize) -> Vec<[f32; 4]> {
+fn body_rows(motion: &BodyMotion, time: f32, h: f32, substeps: u32, parts: usize) -> Vec<[f32; 4]> {
     let rigid = |r: &Rigid| {
         let t = r.translation;
         [r.rotation.to_array(), [t.x, t.y, t.z, 0.0]]
     };
-    let mut rows = Vec::with_capacity(SUBSTEPS as usize * parts * 6);
+    let mut rows = Vec::with_capacity(substeps as usize * parts * 6);
     let mut before = motion.at(time);
-    for s in 1..=SUBSTEPS {
+    for s in 1..=substeps {
         let now = motion.at(time + s as f32 * h);
         for k in 0..parts {
             let (Some(n), Some(b)) = (now.get(k), before.get(k)) else {
@@ -1598,7 +1598,7 @@ impl GpuSolver {
         })
     }
 
-    fn encode(&self, encoder: &mut wgpu::CommandEncoder) {
+    fn encode(&self, encoder: &mut wgpu::CommandEncoder, substeps: u32) {
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
             label: Some("cloth frame"),
             timestamp_writes: None,
@@ -1651,7 +1651,7 @@ impl GpuSolver {
         } else {
             REGATHER_EVERY
         };
-        for s in 0..SUBSTEPS {
+        for s in 0..substeps {
             if s > 0 && s % every == 0 {
                 for d in &self.regather_passes {
                     run(d, s);
@@ -1786,8 +1786,9 @@ impl Solver for GpuSolver {
         {
             self.joins.write(&self.context.queue);
         }
-        let h = frame_dt / SUBSTEPS as f32;
-        let mut bytes = vec![0u8; (SLOT * u64::from(SUBSTEPS)) as usize];
+        let substeps = substeps(self.time, self.has_seams);
+        let h = frame_dt / substeps as f32;
+        let mut bytes = vec![0u8; (SLOT * u64::from(substeps)) as usize];
         let target = self.grab.unwrap_or_default();
         // A free weightless cloth keeps no rigid motion: its velocities
         // estimated from the last frame's motion.
@@ -1807,7 +1808,7 @@ impl Solver for GpuSolver {
             .map_or([[0.0; 4]; 3], |d| {
                 [d.velocity, d.spin, d.centre].map(|v| [v.x, v.y, v.z, 0.0])
             });
-        for s in 0..SUBSTEPS as usize {
+        for s in 0..substeps as usize {
             let t = self.time + s as f32 * h;
             let (gravity, seam_alpha) = sewing(t, self.has_seams);
             let gravity = if self.weightless { Vec3::ZERO } else { gravity };
@@ -1839,7 +1840,7 @@ impl Solver for GpuSolver {
         self.write_rows(tangles.as_ref());
         if let Some(motion) = &self.motion {
             let parts = self.scene.body[1] as usize;
-            let body = body_rows(motion, self.time, h, parts);
+            let body = body_rows(motion, self.time, h, substeps, parts);
             // After the parts' boxes.
             let at = 2 * 16 * parts as u64;
             self.context
@@ -1856,7 +1857,7 @@ impl Solver for GpuSolver {
                 .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                     label: Some("cloth frame"),
                 });
-        self.encode(&mut encoder);
+        self.encode(&mut encoder, substeps);
         let result = self.run_frame(encoder);
         if let Some(e) = pollster::block_on(scope.pop()) {
             return Err(StepError::Device(e.to_string()));
