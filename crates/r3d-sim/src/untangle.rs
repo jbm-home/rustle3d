@@ -63,9 +63,13 @@ pub const FIXES_PER_PARTICLE: usize = 2;
 pub const CLEAN_FRAMES: u32 = 10;
 
 /// Untangling also stops once the garment is sewn and this many frames
-/// went by without fewer crossings than ever before: what is left does
+/// went by without fewer crossings than ever since: what is left does
 /// not come undone, and pushing it on held seams open and elastics from
 /// gathering (a jeans' seam 5.7 mm open, a sleeve's hem 3 % longer).
+/// Counted from the end of the sewing: the cloth keeps no speed while it
+/// is sewn ([`crate::solver::quiet`]), knots born then are undone after
+/// it, and the fewest crossings, found as the drape starts, stopped it as
+/// soon as the sewing ended.
 pub const STALL_FRAMES: u32 = 30;
 
 /// A particle pushed back to one side of a triangle.
@@ -460,8 +464,8 @@ pub struct Untangling {
     age: Vec<u8>,
     until: f32,
     clean: u32,
-    /// The fewest crossings found since untangling started, and the
-    /// frames since then.
+    /// The fewest crossings found since the garment is sewn (or since
+    /// untangling started again later), and the frames since then.
     fewest: usize,
     stalled: u32,
     crossings: usize,
@@ -529,13 +533,13 @@ impl Untangling {
         } else {
             self.clean = 0;
         }
-        if tangles.crossings < self.fewest {
+        let sewn = time > SEWING_TIME;
+        if !sewn || tangles.crossings < self.fewest {
             self.fewest = tangles.crossings;
             self.stalled = 0;
         } else {
             self.stalled += 1;
         }
-        let sewn = time > SEWING_TIME;
         if sewn && (self.clean >= CLEAN_FRAMES || (self.clean == 0 && self.stalled >= STALL_FRAMES))
         {
             self.until = time;
