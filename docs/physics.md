@@ -901,6 +901,19 @@ A garment's fabric can take what the user measured on a sample
   simulated time, and in a scene with seams gravity ramps from zero to
   full over the same time, so that panels do not fall before they are
   sewn (a skirt that closed below the waist would slide down the hips).
+  **The sewing is quasi-static** (M73 plan A step 1, 2026-12-16): while
+  the seams close the cloth keeps no speed, its velocities set to zero
+  after every substep (`solver::quiet`, both backends), its positions
+  solved as usual; it is let go when the sewing ends. The seams'
+  snap used to become speed (the peak kinetic energy of every drape, at
+  its first frame: 0.9 J on the T-shirt, 3.1 J on the hoodie, 5.1 J on
+  the M69 gown) and whip the cloth through itself and the body; now the
+  peak comes as the cloth is let go, under 5 % of it on the templates
+  (T-shirt 0.006 J, hoodie 0.012 J, the skirt at 104 cm 0.18 J of
+  3.85), 6 % on the gown. A drape continued after an edit past the
+  sewing keeps its speed (`Solver::continue_at`); before 0.6 s it
+  stays quiet until then. Gravity's ramp no longer matters much: the
+  cloth gathers about 3 µm of fall a substep.
   Seams close in the first frame: even their softest compliance
   (10⁻³ m/N) is stiff for particles of tens of milligrams, so a seam's
   two points meet within a substep or two (up to 35 cm in 16 ms, a
@@ -1540,8 +1553,15 @@ one and the inseam swept through the gap.
   Pairs closer than 4 radii *along the cloth* (bounded Dijkstra over mesh
   edges and seams, at build time) never collide: they touch because the
   cloth folds, and repelling them would stiffen ordinary folds. Candidate
-  pairs come from a spatial hash [8] once per frame (with a 1 cm margin
-  for motion) and are resolved every substep, sorted for determinism.
+  pairs come from a spatial hash [8] (with a 1 cm margin for motion) at
+  each frame's start, and again within the frame as soon as a particle
+  has moved half the margin since the last gathering
+  (`selfcollide::moved`, M73 plan A step 2); they are resolved every
+  substep, sorted for determinism. Gathered once a frame, they let the
+  cloth through itself while the seams closed (792 of the T-shirt's 893
+  crossings at its first frame had no pair, the M73 study). At rest a
+  scene gathers 0.1 to 2 more times a frame, the 29 194-particle gown
+  3.
   Particles sewn together (seam groups, by union–find) that have closed to
   within a radius move as one particle of their summed mass when pushed:
   contacts are solved after the seams, and pushing one side alone held a
@@ -1575,9 +1595,13 @@ Baraff, Witkin and Kass, "Untangling Cloth" (SIGGRAPH 2003):
   again for as long on `Solver::untangle` (the app's Untangle button)
   and on a drape continued after an edit. Once the sewing is done
   (0.6 s) it stops when no crossing was found for 10 frames, or when 30
-  frames went by without fewer crossings than ever before
-  (`STALL_FRAMES`): pushing on what does not come undone held a jeans'
-  seam open and kept a sleeve's elastic hem from gathering.
+  frames went by without fewer crossings than ever since the sewing
+  ended (`STALL_FRAMES`): pushing on what does not come undone held a
+  jeans' seam open and kept a sleeve's elastic hem from gathering.
+  Counted from the drape's start, the quiet sewing (§4) made it stop as
+  the cloth was let go: the fewest crossings came in the first frames,
+  and a knot born later while sewing (the bodysuit's crotch, where the
+  leg elastics gather, on the GPU) was left as it was.
 - **Finding the crossings**: at the start of each frame, every mesh edge
   against the triangles of its own garment near it (a grid of cells
   twice the median edge, sorted cell hashes, in parallel). Not counted:
@@ -1740,9 +1764,13 @@ kernel per stage:
   then applied, so no two invocations write one particle; no atomics on
   positions.
 - **Self-collision.** Candidates come from a spatial hash rebuilt on the
-  GPU once per frame [8] (count, prefix sum, scatter), each particle's
-  list kept sorted by index (32 at most), so a run is deterministic on a
-  given GPU; they are the CPU's pairs exactly (checked). The pushes are
+  GPU [8] (count, prefix sum, scatter), each particle's list kept sorted
+  by index (32 at most), so a run is deterministic on a given GPU; they
+  are the CPU's pairs exactly (checked). As on the CPU they are gathered
+  again when a particle has moved half the margin, through a flag the
+  hash kernels read (after the neighbour counts), checked with the
+  contacts between garments (below): every substep while sewing, every
+  5 after. The pushes are
   gathered and a pair is scaled by 1 / the larger contact count of its
   two particles, the same on both sides. Averaging each particle by its
   own count (constraint averaging [7] §4.2) moved the two sides of a pair
