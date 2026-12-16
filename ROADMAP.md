@@ -83,10 +83,9 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M70 | Show or hide a garment in the 3D view, spec 60 (done 2026-12-15; photos and exports still show a hidden garment: open question) | In a ball gown, the overskirts are hidden with one click to put the dress under them back in place or look at its details; hidden, they still drape and touch the others, and show again where they hang |
 | M71 | The body's appearance on a side of its own, spec 61 (done 2026-12-15) | In the Body panel, Appearance opens a side for the skin, the hair and the underwear; the hairstyles are pictures of the body's own head in the colour chosen; 42 hairstyles in four groups (MakeHuman community packs, CC0 and CC-BY); the braid has no black patches |
 | M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
-| M73 | A solver that holds stiff cloth (proposed 2026-12-15; spike first) | A circle skirt on a waistband cut at 93 % of the waist stays at the waist, its band stretched about 3 %, on the CPU and the GPU, with no more crossings on the corpus than today |
+| M73 | A sound cloth engine (step 1, the solver spike, done 2026-12-15, gate not passed; refocused 2026-12-16: study the causes first) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
 
-Next: the choice after M73's spike (done 2026-12-15, gate not
-passed), the 2026-12-15 test report's
+Next: M73 step 2 (the study of the engine's faults), the 2026-12-15 test report's
 small fixes, M68 (the skeleton in USD, spec 59 step 4, once tried in
 Maya or 3ds Max), then M52.
 
@@ -447,7 +446,7 @@ Proposed 2026-12-09 by the maintainer:
   of `jbm-home/rustle3d-resources` (its README and SHA256SUMS updated
   locally).
 
-- **M73 — A solver that holds stiff cloth** (decided with the
+- **M73 — A sound cloth engine** (first "a solver that holds stiff cloth"; decided with the
   maintainer 2026-12-15, after the ball gown of the 2026-12-15 test
   report fell): woven cloth in tension is not held by the solver. One
   Gauss–Seidel membrane pass a substep cannot bring a ring of cloth
@@ -487,12 +486,64 @@ Proposed 2026-12-09 by the maintainer:
     friction as energies, a new solver. The gate's 93 % band cannot
     meet 3 %: at the waist it needs about 10 % (1/0.93 plus the skin
     margin); the 100 % band of the template is the meaningful case.
-    To choose: (a) the converged solve plus a garment that closes
-    without crossing (a start pose that is not stretched, M61's open
-    lead; the circle skirt's band starts 9.9 % long and drops 5 cm in
-    four frames, gravity off), (b) a full VBD with energy contacts as
-    a larger milestone, (c) leave the solver and fix the circle
-    skirt's start pose alone.
+    Options offered then: (a) the converged solve plus a start that
+    closes without crossing, (b) a full VBD with energy contacts,
+    (c) fix the circle skirt's start pose alone.
+  - **Refocused 2026-12-16 by the maintainer**: none of (a), (b), (c).
+    Cloth crossing and passing through itself must go, not be
+    tolerated; the start's whip and the fabric's behaviour cause
+    trouble too; performance cannot be given away. These faults are
+    linked and come from the engine, and there are surely causes we do
+    not know yet: study them seriously before choosing a fix. M73
+    becomes "a sound cloth engine" (gate in the table above).
+    What we know of the causes so far (docs/physics.md):
+    - Contacts cannot rule out crossings: self-collision is spheres on
+      the particles (gaps between them, no side, no edge–edge, no
+      motion check between substeps); crossings are undone afterwards
+      (M50 untangling), not prevented.
+    - The start injects energy: start poses stretched up to ×4 (hood,
+      the circle skirt's band +9.9 %, edges +360 % on a band over a
+      circle skirt), seams that snap shut within a substep (up to
+      20–35 m/s) and pull pieces through the body and each other.
+    - The solve does not converge on stiff cloth (one sweep a substep,
+      iteration-bound): bands stretch 14–27 %; converging it alone
+      doubles the crossings, because the whip and the closing then fold
+      stiff cloth through itself.
+    - Compensations stacked on these (welded seams M58, stiffer while
+      sewn M65, friction on seams and elastics, the untangling, the
+      settling damping): each may hide or cause faults of its own.
+    - The CPU and GPU part ways on violent starts (the bustier).
+  - **Step 2, the study** (no fix kept in this step): one bench of
+    scenes and measures that every later change is judged on (the
+    templates, the 2026-12-15 ball gown, the corpus; CPU and GPU), and
+    for each fault its measured causes, ranked:
+    - Crossings: when each is born (in the start pose, while sewing,
+      at rest, while moving), where (seam, fold, layer, between
+      garments), how (moved further than a particle's radius in a
+      substep, through a gap between spheres, pushed by a seam, a
+      contact or the untangling), and whether it lasts.
+    - The whip: energy and speed per frame in the first second, and
+      where they come from (start stretch, seams closing, contacts,
+      gravity ramp); what a start that adds no speed would give
+      (positions corrected without velocity, as pre-stabilization in
+      Macklin et al. 2014; rest lengths relaxing from the start pose).
+    - The fabric: strain, bending and sag measured against simple
+      physical tests (cantilever, drape coefficient, a band under
+      load) at today's step count; where convergence is lost.
+    - The compensations: each turned off in turn on the bench, kept
+      only if it still earns its place.
+    - Cost: time per phase on CPU and GPU, what the 30 substeps buy.
+    - Papers for the end state, read before choosing (clean-room:
+      papers only): intersection-free contacts at a GPU price
+      (codimensional IPC, Li et al. 2021; Offset Geometric Contact,
+      Chen et al. 2025, and why M45 stopped; continuous collision
+      checks), stiff solves (Augmented VBD, Giles et al. 2025; strain
+      limiting; multigrid or hierarchical PBD), untangling (Volino and
+      Magnenat-Thalmann 2006; Ye et al. 2017).
+    Output: a diagnosis section in docs/physics.md and one engine plan
+    with its own steps and gates, chosen with the maintainer.
+  - **Step 3 and on**: the plan chosen, on both backends, the
+    compensations it makes useless removed.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
