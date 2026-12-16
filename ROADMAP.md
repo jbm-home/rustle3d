@@ -83,9 +83,9 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M70 | Show or hide a garment in the 3D view, spec 60 (done 2026-12-15; photos and exports still show a hidden garment: open question) | In a ball gown, the overskirts are hidden with one click to put the dress under them back in place or look at its details; hidden, they still drape and touch the others, and show again where they hang |
 | M71 | The body's appearance on a side of its own, spec 61 (done 2026-12-15) | In the Body panel, Appearance opens a side for the skin, the hair and the underwear; the hairstyles are pictures of the body's own head in the colour chosen; 42 hairstyles in four groups (MakeHuman community packs, CC0 and CC-BY); the braid has no black patches |
 | M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
-| M73 | A sound cloth engine (step 1, the solver spike, done 2026-12-15, gate not passed; refocused 2026-12-16: study the causes first) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
+| M73 | A sound cloth engine (step 1, the solver spike, done 2026-12-15, gate not passed; refocused 2026-12-16: study the causes first; step 2, the study, done 2026-12-16) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
 
-Next: M73 step 2 (the study of the engine's faults), the 2026-12-15 test report's
+Next: M73 step 3 (the engine plan, once chosen), the 2026-12-15 test report's
 small fixes, M68 (the skeleton in USD, spec 59 step 4, once tried in
 Maya or 3ds Max), then M52.
 
@@ -542,6 +542,17 @@ Proposed 2026-12-09 by the maintainer:
       Magnenat-Thalmann 2006; Ye et al. 2017).
     Output: a diagnosis section in docs/physics.md and one engine plan
     with its own steps and gates, chosen with the maintainer.
+    Done 2026-12-16 (docs/physics.md, "The engine's faults"; the probes
+    on the local branch `m73-study`): the crossings come from the
+    start's whip moving cloth faster than the self-contact pairs are
+    refreshed (once a frame), from the repulsion pushing slanted layers
+    through, and from start poses already crossed (the corpus); woven
+    cloth stretches 30 times its fabric (one sweep), bends 1.1 to 3.3
+    times too stiff. A quasi-static sewing plus pairs gathered again
+    when the cloth has moved 5 mm: no template crosses itself at rest,
+    the 14 corpus patterns 1 086 → 110 crossings, CPU time unchanged.
+    Proposed: plan A (mend XPBD, six gated steps), plan B (contacts
+    that cannot cross) only after it; awaiting the maintainer's choice.
   - **Step 3 and on**: the plan chosen, on both backends, the
     compensations it makes useless removed.
 
