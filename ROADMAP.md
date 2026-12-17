@@ -569,6 +569,36 @@ Proposed 2026-12-09 by the maintainer:
     ("not settled" 34 → 47), the waist landmark about 6 cm low, then
     step 3 (start pose) and 6 (between garments) if still needed.
     Details: docs/physics.md, "Converged membranes".
+  - **Test 2026-12-17, walking then standing still** (maintainer, project
+    DemoProm: leggings, a cotton dress, three circle-skirt veils in tulle,
+    tulle and organza): the drape is good, but after two walk cycles,
+    back to standing with the simulation on, the veils fly up, go through
+    each other and end in a ball that never settles. Reproduced headless
+    on the GPU (the app's backend): no crossing after the drape, 34 585 at
+    the end of the walk, millions after; not caused by the stop (walking
+    on, or not restarting the untangling, gives the same). Cause: contact
+    candidates go stale while cloth moves fast. The GPU checks whether
+    the cloth moved 5 mm only every 5th substep (the CPU every substep),
+    for self-collision and between garments alike. Checking both every
+    substep: the walk ends with 0 crossings, the bodysuit's 22 go to 0,
+    the templates cost 10–15 % more, but DemoProm goes 80 → 180 ms a frame
+    (one moving particle rebuilds the whole scene's candidates: 5–7 times
+    a frame at rest, about 35 walking, each set off by one or two
+    particles). Separately, the untangling restarted when the app rebuilds
+    the solver at a motion switch creates about 60 crossings on clean
+    cloth. Choice (maintainer, 2026-12-17, after two independent reviews):
+    **option C**, keep the contacts but make their refresh correct and
+    cheap, before any contact model that cannot cross (plan B, or a
+    side-aware hybrid within a garment if a residue remains). Steps, each
+    measured: refresh only around the particles that moved, checked every
+    substep with a trigger that allows for speed (alone, at every 5th
+    substep: 34 585 → 407, free); full candidate lists keep the nearest,
+    not the lowest indices; contacts between garments found by distance,
+    their crossings counted too; pushes between garments that keep
+    momentum, and a speed limit on pushes out of an overlap; then 30 s of
+    walking, turning and raised arms on DemoProm and the M69 gown, three
+    nudged starts. Experiment knobs and the probe: local branch
+    `m73-walk-probe`, not to merge.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
