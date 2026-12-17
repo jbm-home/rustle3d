@@ -24,6 +24,11 @@
   <img alt="Platforms: Windows, macOS, Linux" src="https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey">
   <img alt="Rust stable" src="https://img.shields.io/badge/rust-stable-orange">
   <a href="https://app.rustle3d.com"><img alt="Website: app.rustle3d.com" src="https://img.shields.io/badge/website-app.rustle3d.com-7C5CFF"></a>
+  <a href="https://github.com/jbm-home/rustle3d/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/jbm-home/rustle3d?style=social"></a>
+</p>
+
+<p align="center">
+  ⭐ If Rustle3D is useful to you, a star on GitHub helps other designers find it.
 </p>
 
 ---
@@ -243,6 +248,12 @@ layout. Contributions are welcome: read
 [`CONTRIBUTING.md`](CONTRIBUTING.md) first, including the clean-room
 policy, and see [`ROADMAP.md`](ROADMAP.md) for what is coming. Questions
 and ideas are welcome on [Discord](https://discord.gg/sKCjNEEtEv).
+
+## Support the project
+
+Rustle3D is free and built by one person. You can help by starring the
+repository, sharing what you make with it, or
+[making a donation](https://app.rustle3d.com/donate).
 
 ## License
 
