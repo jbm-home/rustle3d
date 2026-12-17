@@ -90,7 +90,7 @@ element's rest area or length as each method prescribes.
 |---|---|---|---|
 | Stretch warp/weft, shear | Triangle **strain-based** constraint in the material frame (warp = u, weft = v) | Strain Based Dynamics [4] | Gives three independent stiffnesses: warp, weft, shear. Essential for woven vs knit behavior. |
 | Stretch limit (wovens) | Unilateral strain limit (inequality constraint) | [4], [15] | Woven fabrics are nearly inextensible past a small strain. Keeps the main stiffness low enough for good wrinkles. |
-| Bending | **Dihedral angle** on interior edges (4-point stencil), stiffness `6B|e|²/A` of discrete shells | Bridson et al. gradients, Grinspun et al. [47] | Isotropic: one rigidity per fabric (the grain is not weighed). Isometric quadratic bending [5] was the plan; the M73 study found the code dihedral, about 40 % of the CPU frame. Woven cloth bends ×12 stiffer while sewn: see "Stiffer while sewn". |
+| Bending | **Dihedral angle** on interior edges (4-point stencil), stiffness `B|e|²/(A₁+A₂)` (a plate's energy, Seung & Nelson [48]) | Bridson et al. gradients, Grinspun et al. [47] | Isotropic: one rigidity per fabric (the grain is not weighed). Isometric quadratic bending [5] was the plan; the M73 study found the code dihedral, about 40 % of the CPU frame. Cloth bends ×12 stiffer while sewn: see "Stiffer while sewn". |
 | Seams | Zero-rest-length distance constraints between paired seam vertices, compliance ramped from soft to stiff during "sewing" | [2] | Once closed (within 1 mm, after the first frame), the pair is **welded** into one particle: see "Welded seams" below. |
 | Pins / grab | Attachment constraint to a world target, with its own compliance | [2] | The mouse grab uses a soft compliance, so cloth follows the cursor without exploding. |
 | Closures (buttons, zippers) | Stiff distance constraint whose rest length shrinks to zero at a bounded speed | [2] | See "Closures" below: fastened at any time without snapping. |
@@ -201,17 +201,23 @@ is stiff in its plane and supple in bending: pulled hard, it folds
 sharply rather than stretching, and the folds pass through each other
 between the particles' spheres.
 
-So while the garment is sewn (`SEWING_TIME`), woven cloth bends
+So while the garment is sewn (`SEWING_TIME`), cloth bends
 `SEWING_STIFFENING` (12) times stiffer, back to its own bending over
 `RELAXING_TIME` (0.4 s) after; each hinge keeps both compliances and the
 solver interpolates the stiffness (`solver::hinge_compliance`; on the
 GPU the step uniform carries how far, `sewing.z`). The drape at rest is
 the fabric's: only how the garment closes changes.
 
-- Woven means at least `WOVEN_STRETCH` (2 000 N/m) warp and weft. A
-  knit takes the seams' pull by stretching: stiffened, joggers gathered
-  less at their elastics and hung 2 cm lower, cuffs on the floor, and a
-  hoodie's crossings did not drop.
+- Knits too since M73 plan A step 4 (2026-12-17). M65 stiffened only
+  woven cloth (at least 2 000 N/m warp and weft): stiffened, joggers
+  gathered less at their elastics and hung 2 cm lower, cuffs on the
+  floor. That was ×12 on hinges six times a plate's stiffness (×72 in
+  today's units); with the hinges at a plate's, an unstiffened jersey
+  bodysuit folded through itself at the crotch while sewing (0 and 11
+  crossings at rest on two nudged starts), and the old factor 6 had
+  been stiffening knits without saying so. Every fabric at ×12: the
+  bodysuit 0 on four starts, joggers 6.2 cm down (5.6 unstiffened, 8.2
+  before M73), the other knit templates unchanged; ×6 gave the same.
 - Cloth gathered by an elastic (the buckling band, "Elastic") keeps its
   bending: stiffened it could not gather.
 - Not in scenes without seams.
@@ -568,6 +574,90 @@ The study's advice: Plan A, steps 1 and 2 first: they are cheap, they
 remove most crossings and the whip on everything measured, and they
 are the precondition of everything else.
 
+### Converged membranes: M73 plan A step 4 (2026-12-17)
+
+Measured on the M73 bench (the templates on two starts, 14 corpus
+patterns on four, the starts nudged by 10 µm: the corpus drapes are
+chaotic, one run says little), CPU, 300 frames, against the engine
+before the step.
+
+- **Small steps, not more iterations** [3]. One Gauss–Seidel sweep
+  leaves a residual stretch g·h²·L²/(2Δx²): a cotton strip hung 1 m
+  long (25 mm spacing) stretches 2.42 mm at 30 substeps, 0.63 at 60,
+  0.30 at 90, 0.19 at 120. `SUBSTEPS` is 60. Sub-cycling only the
+  membranes inside a substep was tried first: the slow constraints then
+  act once per several steps, which made noise at rest (a pair of
+  jeans' speed p99 0.004 → 2.4 m/s) and broke the settling damping.
+  Every constraint runs at every step.
+- **Velocity from the prediction.** At 60 substeps and more a free fall
+  came out at 0.7 g, then 1.26 g at 120 (f32 rounding of
+  `(x − prev) / h`, §4). With the velocity from the prediction, a
+  free strip falls within 0.05 % of the damped analytic fall at any
+  step.
+- **Bending at a plate's stiffness.** Rolled onto a cylinder, the hinges
+  with the discrete-shells weight `6B|e|²/A` stored 5.2–5.8 times a
+  plate's energy B·A/(2r²) (grid or lattice, either axis, 9 to 33
+  vertices a side); with `B|e|²/(A₁+A₂)` [48], 0.83–0.97
+  (`model::tests::hinge_energy_on_a_cylinder`). Peirce's cantilever
+  [29] (overhang 2.5 bending lengths): at 5 mm spacing, bending length
+  0.85–1.0 of theory for cotton, organza, wool, jersey (silk 0.65,
+  denim 0.83); at 25 mm 0.69–0.78 for cotton, organza and wool, silk,
+  jersey and denim folding over the edge next to the clamp (2–3 edges
+  of overhang). It was 1.4–1.5 (rigidity 2.5–3.3 times the fabric's)
+  at 25 mm. Measured fabrics (spec 49) are fitted in the solver and
+  follow.
+- **Quiet sewing at 30 substeps.** With 60 while sewing, a few
+  crossings were born in the bodysuit (3–6) while the seams closed;
+  the quiet sewing is a relaxation whose result depends on its step,
+  so it keeps 30 (`QUIET_SUBSTEPS`), at half the cost.
+- **Every fabric stiffer while sewn** (see "Stiffer while sewn").
+
+| | before | after |
+|---|---|---|
+| Templates: crossings within a garment at rest | 0 | 0 (bodysuit 0 on four starts) |
+| Templates: hem drops, sum | 84 cm | 60 cm (joggers 8.2 → 6.2, skirt 104 cm 12.0 → 3.0) |
+| Corpus subset: crossings at rest, mean of 4 starts | 63 | 73 (spread per start 40–90 both) |
+| Corpus subset: drops, sum | 278 cm | 133 cm |
+| M69 gown: within / between | 0 / 68 | 0 / 85 |
+| Seam gaps | | no wider |
+
+Cost: the CPU frame about doubles (bench sums 1.37 → 2.81 s for the
+corpus subset, 1.13 → 2.67 s on the templates, all runs sharing the
+machine). GPU (RTX 2080), at 60 substeps throughout: T-shirt 7.5 →
+12.6 ms, hoodie 7.4 → 14.5, skirt 104 cm 9.9 → 16.7, jogging suit
+11.0 → 20.9, M69 gown 48.5 → 86.3 (11.6 fps), within the maintainer's
+floor of 10 fps for this step; 90 substeps would put the gown near 7.
+Winning dispatches back (a Jacobi hinge kernel) is step 5.
+
+Tried and dropped, each measured on four starts:
+
+- A start pose with one radius per panel (a generalized cylinder, arc
+  lengths kept): the start strain of skirts, tops, the dress and the
+  bodysuit went to zero, but the strain at 0.6 s did not move (it is
+  made by the seams closing over the body during the quiet sewing),
+  corpus crossings 81 → 75 (noise), and one pattern fell (drop 3 →
+  94 cm). Trousers, shorts and joggers use `wrap_leg`, unchanged.
+- Kinetic damping (Barnes) instead of the quiet sewing (velocities
+  kept, zeroed at each peak of kinetic energy): the shoulders' strain
+  at 0.6 s fell (43 → 15 % on one pattern) but corpus crossings rose
+  81 → 121 and the peak energy at release ×3.5.
+- No body friction while sewing: the band's strain at 0.6 s 10.8 →
+  10.3 %, nothing.
+
+Found on the way, with the cloth no longer stretched:
+
+- A circle skirt's band (4 cm, no ease) now holds at the body's
+  narrowest girth, 73 cm at about 1.10 m on the women's M body, where
+  the waist landmark says 1.04 m (77 cm there): the landmark is about
+  6 cm low, which the band's 14 % stretch hid. Not changed here: every
+  draft uses it.
+- A cuff resting on a 4-year-old's hand stayed 2 mm inside it: at 5 mm
+  the body's distance field does not resolve fingers about 8 mm thick,
+  and a push along its gradient did not get out. The field's step now
+  shrinks with the stature below 150 cm, as the cloth's spacing does.
+- Pyjama bottoms hang at their cut length, 10 cm above the floor; they
+  used to sag 2 cm onto the feet.
+
 ### Closures (M20)
 
 A buttoned button holds two points of the garment together (the button
@@ -871,29 +961,43 @@ A garment's fabric can take what the user measured on a sample
   with its sides free stretches by ¼ (1/k_u + 1/k_v + 1/k_s) per unit
   tension, so k_s = 1 / (4/k₄₅ − 1/k_u − 1/k_v). A test hangs a heavy
   bias strip under its own weight in the solver: it stretches as the
-  formula says, within 10 %.
+  formula says, within 5 % on a gauge over its lower half (the clamp
+  keeps a width of the strip from shearing; beyond 5 % shear the bias
+  stretches as √(1 + c), less than the linear law).
 - **Bending, fitted in the solver**: Peirce's cantilever [29] run on a
   strip meshed like the drape (25 mm), clamped on a table, its overhang
   hanging under gravity in the CPU solver for 4 s (damping raised to
   10/s: the rest shape does not depend on it); a bisection on the
   bending's logarithm matches the tip's drop. Measured, the mesh is
-  coarse for soft fabrics: on 15 cm of overhang, every rigidity below
-  about 4 µN·m hangs as a limp strip (141 mm of drop, 133 mm at 30
-  µN·m), so a jersey's (bending length 1.3 cm) is told apart only on a
-  short overhang (4 cm: 30 mm of drop at 4 µN·m, 17 mm at 11), and a
-  strip that drops more than a limp one is refused. On a 4 cm overhang
-  the mesh droops more than beam theory says (Peirce's formula gives
-  11 µN·m for a 30 mm drop where the solver needs 4): the fit takes the
-  solver's value, so the drape bends like the sample. The warp's and
+  coarse for soft fabrics. With the hinges at a plate's stiffness (M73
+  plan A step 4; drops in mm at 1 / 4 / 11 / 30 / 60 / 120 / 240
+  µN·m): on 15 cm 146 / 146 / 145 / 145 / 143 / 140 / 132, every
+  rigidity up to about 100 µN·m within 6 mm of a limp strip; on 7.5 cm
+  68 / 68 / 67 / 64 / 58 / 48 / 31; on 4 cm 40 / 39 / 37 / 27 / 19 /
+  10 / 5. A jersey's (bending length 1.3 cm, half an edge) is told
+  apart only on a short overhang, barely, and a strip that drops more
+  than a limp one is refused. The mesh droops more than beam theory
+  says (bending lengths 0.69–0.78 of theory at 25 mm spacing, 0.85–1.0
+  at 5 mm, "Converged membranes"): the fit takes the solver's value,
+  so the drape bends like the sample. The warp's and
   the weft's are combined as their geometric mean (one bending in the
   solver). The fit is made at the adult drape's spacing; a child's finer
   mesh bends a little more freely with it.
 
 ## 4. Time integration
 
-- Fixed frame `dt = 1/60 s`, **N substeps** (30) with 1 iteration each [3].
-  Fewer substeps leave the membrane unconverged on garment-sized meshes: at
-  15, a skirt fitted at the waist slowly creeps down to the hips.
+- Fixed frame `dt = 1/60 s`, **60 substeps** (`SUBSTEPS`) with 1
+  iteration each [3], 30 while the quiet sewing lasts (`QUIET_SUBSTEPS`:
+  a relaxation, not time). One sweep leaves a residual stretch that falls
+  as the square of the step [3]: a strip hung 1 m long
+  stretches 2.4 mm at 30, 0.63 at 60 (M73 plan A step 4, "Converged
+  membranes"). At 15, a skirt fitted at the waist slowly creeps down to
+  the hips.
+- Velocities are the predicted velocity plus what the corrections added,
+  `v + (x − (prev + v·h)) / h`, not `(x − prev) / h`: gravity moves a
+  particle g·h² ≈ 0.8 µm a substep at 60, a few units in the last place
+  of a position in f32, and the plain difference fell at 0.7 g with
+  smaller steps. `prev` carries the contacts' pre-stabilisation.
 - Per substep: predict positions (gravity, external forces) → solve
   constraints in fixed color order → update velocities → apply friction and
   damping.
@@ -1172,9 +1276,13 @@ At each height the radius is the larger of
   side by side) / 2π, so the panels start just touching.
 
 Arc lengths along the pattern are kept at the chosen radius (the angle and
-the radius are settled by two fixed-point steps), so the start pose is not
-stretched: an inconsistent first version stretched the panels at the hips
-and the hem bunched up 7 cm when they relaxed.
+the radius are settled by two fixed-point steps) row by row: an
+inconsistent first version stretched the panels at the hips and the hem
+bunched up 7 cm when they relaxed. Rows of different radii still shear
+the cloth between them by about arc · Δr / r: the M73 study measured
+the start pose stretched up to ×4 (skirt 104 cm warp +103 %, trousers
++54 %); a pose with one radius per panel removes most of it but the
+drapes were no better (M73 plan A step 4, "Converged membranes").
 
 Below the crotch, alone (2026-11-27). A dress down to the ankles started
 with its side seams 13 cm open at the hem and 21–29 cm at the knees and
@@ -1962,5 +2070,6 @@ positions alone, so the CPU and GPU results read alike:
 45. H. Wang, J. O'Brien, R. Ramamoorthi. *Multi-Resolution Isotropic Strain Limiting.* SIGGRAPH Asia 2010.
 46. C. Giles, E. Diaz, C. Yuksel. *Augmented Vertex Block Descent.* ACM TOG 44 (SIGGRAPH 2025).
 47. E. Grinspun, A. N. Hirani, M. Desbrun, P. Schröder. *Discrete Shells.* SCA 2003.
+48. H. S. Seung, D. R. Nelson. *Defects in Flexible Membranes with Crystalline Order.* Physical Review A 38, 1988 (the discrete bending energy of a triangulated sheet).
 
 Reading order for contributors: [1] → [2] → [3] → [4] → [5] → [7] → [8] → [6].

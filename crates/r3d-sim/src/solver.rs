@@ -63,19 +63,16 @@ pub fn closure_target(before: f32, h: f32) -> f32 {
     (before - CLOSING_SPEED * h).max(0.0)
 }
 
-/// Woven cloth bends this many times stiffer while it is sewn: the seams
-/// pull hard then, and cloth that is stiff in its plane but supple in
-/// bending folds flat through itself instead of stretching (the corpus's
-/// waistband corners, puffed sleeves, crotches; docs/physics.md, "Stiffer
-/// while sewn"). Outcomes flip with it on chaotic scenes (a shirt tucked
-/// into trousers on the GPU showed through at 8–10, not at 4–6 or
-/// 11–16): this is the middle of a range where every test passes.
+/// Cloth bends this many times stiffer while it is sewn: the seams pull
+/// hard then, and cloth that is stiff in its plane but supple in bending
+/// folds flat through itself instead of stretching (the corpus's
+/// waistband corners, puffed sleeves, crotches; a jersey bodysuit's
+/// crotch; docs/physics.md, "Stiffer while sewn"). The quiet sewing is a
+/// relaxation, not time, so this only sets how far the folds smooth out
+/// before the cloth is let go. Outcomes flip with it on chaotic scenes (a
+/// shirt tucked into trousers on the GPU showed through at 8–10, not at
+/// 4–6 or 11–16): this is the middle of a range where every test passes.
 pub const SEWING_STIFFENING: f32 = 12.0;
-/// Cloth at least this stiff in its plane, warp and weft (N/m), counts as
-/// woven for [`SEWING_STIFFENING`]. Knits, far softer (a jersey's 150–300
-/// N/m), take the seams' pull by stretching; stiffened they gathered less
-/// at their elastics (joggers' cuffs on the floor).
-pub const WOVEN_STRETCH: f32 = 2000.0;
 /// Time over which the cloth's bending comes back from its sewing
 /// stiffness to its own, after the sewing (s).
 pub const RELAXING_TIME: f32 = 0.4;
@@ -434,7 +431,7 @@ mod tests {
     }
 
     #[test]
-    fn woven_cloth_is_stiffer_while_sewn_then_its_own() {
+    fn cloth_is_stiffer_while_sewn_then_its_own() {
         let hinge = crate::model::Hinge {
             v: [0, 1, 2, 3],
             alpha: 1.0,

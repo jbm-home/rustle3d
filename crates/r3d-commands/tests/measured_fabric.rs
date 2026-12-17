@@ -41,9 +41,14 @@ fn a_preset_s_readings_give_its_parameters_back() {
     // The bias strip of our membrane: ¼ (1/k_u + 1/k_v + 1/k_s) per
     // unit tension.
     let bias = 4.0 / (1.0 / jersey.stretch_warp + 1.0 / jersey.stretch_weft + 1.0 / jersey.shear);
-    let overhang = 150.0;
+    // About 2 bending lengths (3.2 cm), Peirce's regime: farther out the
+    // strip hangs limp in theory too.
+    let overhang = 75.0;
     let drop = cantilever_drop(jersey, overhang).unwrap();
-    assert!(drop > 30.0 && drop < 135.0, "the strip drops {drop} mm");
+    assert!(
+        drop > 0.2 * overhang && drop < 0.9 * overhang,
+        "the strip drops {drop} mm"
+    );
     let m = FabricMeasurements {
         stretch_warp: Some(strip(jersey.stretch_warp)),
         stretch_weft: Some(strip(jersey.stretch_weft)),
@@ -85,7 +90,8 @@ fn a_preset_s_readings_give_its_parameters_back() {
 #[test]
 fn a_soft_fabric_is_measured_on_a_short_overhang() {
     // A jersey's bending length is 1.3 cm: 15 cm of it hangs as limp on
-    // the 25 mm mesh, 4 cm tells it apart.
+    // the 25 mm mesh, 4 cm tells it apart, barely (39 mm of drop against
+    // 40 limp).
     let jersey = fabric_preset(Fabric::Jersey).params();
     let bend = |overhang_mm, drop_mm| FabricMeasurements {
         bend_weft: Some(Cantilever {
@@ -107,13 +113,14 @@ fn a_soft_fabric_is_measured_on_a_short_overhang() {
 #[test]
 fn a_stiffer_fabric_drops_less_over_the_edge() {
     let cotton = fabric_preset(Fabric::Cotton).params();
-    let soft = cantilever_drop(cotton, 150.0).unwrap();
+    // About 2.5 bending lengths of cotton (2.9 cm).
+    let soft = cantilever_drop(cotton, 75.0).unwrap();
     let stiff = cantilever_drop(
         FabricParams {
             bending: cotton.bending * 8.0,
             ..cotton
         },
-        150.0,
+        75.0,
     )
     .unwrap();
     assert!(stiff < 0.8 * soft, "{stiff} mm, against {soft} mm softer");
@@ -194,10 +201,16 @@ fn a_bias_strip_stretches_in_the_solver_as_the_shear_fit_assumes() {
     use r3d_sim::scene::{Particle, Triangle};
     use r3d_sim::{CpuSolver, SimScene, Solver};
     // A 2 × 20 cm strip cut at 45°, hung from its top under its own
-    // weight: it stretches by ρ g L² / (2 k₄₅).
-    let (w, l, nx, ny) = (0.02f32, 0.2f32, 5usize, 41usize);
+    // weight. Its lower half, under the weight of up to 10 cm below,
+    // stretches by ρ g s₀² / (2 k₄₅) (s₀ = 10 cm). A gauge on the lower
+    // half, as an extensometer: the clamp keeps a width of the strip
+    // from shearing. The shear stays under 5 %: beyond, the bias
+    // stretches as √(1 + c), less than the linear law. At 10 mm spacing
+    // the single sweep's residual stretch (docs/physics.md §4) is a few
+    // per cent.
+    let (w, l, nx, ny) = (0.02f32, 0.2f32, 3usize, 21usize);
     let fabric = FabricParams {
-        density: 0.4,
+        density: 0.2,
         stretch_warp: 300.0,
         stretch_weft: 150.0,
         shear: 2.0,
@@ -243,15 +256,18 @@ fn a_bias_strip_stretches_in_the_solver_as_the_shear_fit_assumes() {
     for _ in 0..300 {
         s.step(1.0 / 60.0).unwrap();
     }
-    let bottom = s.positions()[(ny - 1) * nx..]
-        .iter()
-        .map(|p| p.y)
-        .sum::<f32>()
-        / nx as f32;
-    let stretched = f64::from(1.0 - l - bottom);
-    let want = f64::from(fabric.density * 9.81 * l * l / (2.0 * bias));
+    let row = |j: usize| {
+        s.positions()[j * nx..(j + 1) * nx]
+            .iter()
+            .map(|p| p.y)
+            .sum::<f32>()
+            / nx as f32
+    };
+    let gauge = l / 2.0;
+    let stretched = f64::from(row(ny / 2) - row(ny - 1) - gauge);
+    let want = f64::from(fabric.density * 9.81 * gauge * gauge / (2.0 * bias));
     assert!(
-        close(stretched, want, 0.1),
+        close(stretched, want, 0.05),
         "{stretched} m, {want} m by the formula"
     );
 }
