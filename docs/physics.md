@@ -1608,46 +1608,64 @@ particles that did, substep by substep:
   the trousers without end. Past a free edge a particle lies over no
   triangle (elsewhere up to 20 % of the triangle past an edge counts, for
   creases).
-- **Cloth comes back only while the garments are sewn** (M69,
-  2026-12-15; M73, 2026-12-17). In the folds of skirts worn over each
-  other, a point pulled back through one wall of a fold comes out through
-  the next and drags others, and the outfit flies up in a knot (two
-  circle skirts: from no crossing to 100 000 in a second). While the
-  seams close, what comes back depends on how the triangle lies
-  (`layers::Lie`):
+- **Cloth comes back until it is dressed** (M69, 2026-12-15; M73,
+  2026-12-17). In the folds of skirts worn over each other, a point
+  pulled back through one wall of a fold comes out through the next and
+  drags others, and the outfit flies up in a knot (two circle skirts:
+  from no crossing to 100 000 in a second). What comes back depends on
+  how the triangle lies (`layers::Lie`):
 
-  | The triangle | What comes back through it, while sewing |
+  | The triangle | What comes back through it, until dressed |
   |---|---|
   | within 2 cm of the body | any particle, as above |
   | up to 2 cm farther, the body right under it | one seen to be through |
-  | farther, hanging free | one seen to be through |
+  | farther, hanging free | one seen to be through, only while sewing |
 
   A particle is seen to be through when, the first time one of its edges
   goes through that garment, it leaves from the wrong side
   (`goes_through`; an edge cutting across a fold has both ends on the
-  right one). Without the recovery while sewing, what got through before
-  the cloth reached the body was closed over, and a tucked shirt showed
-  through the trousers in 5 starts of 16.
+  right one). Without the recovery, what got through before the cloth
+  reached the body was closed over, and a tucked shirt showed through the
+  trousers in 5 starts of 16.
 
-  Once sewn, nothing comes back: new crossings are stopped at once, and
-  what is through stays. Under M69 the first two rows held at all times
-  (a shirt and trousers walking: 345 crossings between them after 5 s
-  without the second row, about 120 with it). In the M73 engine they made
-  the cloth go through itself as the body moved: a particle pulled back
-  alone, at up to 0.75 m/s, drags a spike of its own garment through
-  itself, which particle spheres do not stop. Veils swept against the
-  legs lie "within 2 cm of the body", where layered skirts change order
-  legitimately. Walking 2.4 s (DemoProm: leggings, dress, three
-  circle-skirt veils; 3 starts moved by 10 µm): crossings within a
-  garment 50 / 80 101 / 149 with recovery after the sewing (candidates
-  gathered every substep), 0 / 0 / 0 without, at the usual cadence too
-  (34 585 before). A shirt and trousers walking 5 s: 2 109 / 1 525
-  within the shirt, 4 / 23 without; between the garments 75 to 110,
-  20 to 40 without. Tried and dropped: recovering near the body only when
-  seen to be through (1 054 / 1 300 / 0), only through cloth touching the
-  body (21 / 418 / 0 on DemoProm). Earlier, in free cloth: coming back
-  when seen to be through, at any time; the push shared with the
-  triangle; a tenth of the speed; only after the sewing; any particle
+  A particle is *dressed* at its first gathering after the sewing where
+  it lies on the wrong side of no other garment (within 2 cm, not at a
+  free edge, but over a fold of it), and stays so; a solver that goes on
+  from a drape past the sewing (a new motion, an edit) starts with every
+  particle dressed, and so does one without seams. Once dressed, nothing
+  comes back: new crossings are stopped at once, and what is through
+  stays. The recovery finishes the dressing, once per particle; cloth
+  found later on the wrong side is a new event. The cloth keeps no speed
+  while sewn (`quiet`), so it reaches the body only after the sewing:
+  stopped with the sewing (0.6 s), the recovery missed a point of a
+  tucked shirt, through from the first frame, that the trousers pressed
+  back at 0.55 to 0.65 s (2 starts of 10 on the GPU). Measured with the
+  rule before (3 starts each): particles never dressed came back at 0.65
+  s mostly, up to 1.25 s; none was left undressed at 2.5 s on the tucked
+  shirt, DemoProm, a long asymmetric dress or a smocked top over a skirt;
+  but on DemoProm standing still 340 to 450 dressed particles went back
+  to the wrong side within 4 s (veils over each other), and these are
+  what was pulled back harmfully.
+
+  Under M69 the first two rows held at all times (a shirt and trousers
+  walking: 345 crossings between them after 5 s without the second row,
+  about 120 with it). In the M73 engine they made the cloth go through
+  itself as the body moved: a particle pulled back alone, at up to 0.75
+  m/s, drags a spike of its own garment through itself, which particle
+  spheres do not stop. Veils swept against the legs lie "within 2 cm of
+  the body", where layered skirts change order legitimately. DemoProm
+  (leggings, dress, three circle-skirt veils; 3 starts moved by 10 µm)
+  walking 2.4 s then standing 4 s: crossings within a garment 50 / 80 101
+  / 149 with recovery at all times (candidates gathered every substep),
+  0 / 0 / 0 once dressed (34 585 before, at the usual cadence). A shirt
+  and trousers walking 5 s: 2 109 / 1 525 within the shirt, 4 / 22 / 0
+  once dressed. The tucked shirt passes 10 starts of 10, two circle
+  skirts have no crossing between them in 10. Tried and dropped:
+  recovering only while sewing (above); recovering near the body only
+  when seen to be through (1 054 / 1 300 / 0), only through cloth
+  touching the body (21 / 418 / 0 on DemoProm). Earlier, in free cloth:
+  coming back when seen to be through, at any time; the push shared with
+  the triangle; a tenth of the speed; only after the sewing; any particle
   while sewn.
 - **Seams bridged while open.** A seam still closing leaves a gap no
   triangle covers: the shirt slipped through the trousers' centre back

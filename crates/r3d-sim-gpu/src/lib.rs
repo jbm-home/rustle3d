@@ -634,6 +634,9 @@ pub struct GpuSolver {
     body_buffer: wgpu::Buffer,
     motion: Option<BodyMotion>,
     x_buffer: wgpu::Buffer,
+    /// Where the particles were when the layers' candidates were gathered,
+    /// and whether each is dressed.
+    gathered_buffer: wgpu::Buffer,
     readback: wgpu::Buffer,
     /// Once per frame, before the substeps.
     frame_passes: Vec<Dispatch>,
@@ -889,6 +892,13 @@ fn body_rows(motion: &BodyMotion, time: f32, h: f32, substeps: u32, parts: usize
 
 fn vec4s(v: &[Vec3]) -> Vec<[f32; 4]> {
     v.iter().map(|p| [p.x, p.y, p.z, 0.0]).collect()
+}
+
+/// The layers' gathering buffer: where each particle was, and whether it
+/// is dressed (r3d-sim `LayerContact::candidates`).
+fn gathered(x: &[Vec3], dressed: bool) -> Vec<[f32; 4]> {
+    let w = if dressed { 1.0 } else { 0.0 };
+    x.iter().map(|p| [p.x, p.y, p.z, w]).collect()
 }
 
 impl GpuSolver {
@@ -1389,7 +1399,11 @@ impl GpuSolver {
             ),
             (
                 bind::GATHERED,
-                storage("layer gathered", bytemuck::cast_slice(&start), U::empty()),
+                storage(
+                    "layer gathered",
+                    bytemuck::cast_slice(&gathered(&model.positions, model.seams.is_empty())),
+                    U::COPY_DST,
+                ),
             ),
         ]
         .into_iter()
@@ -1486,6 +1500,9 @@ impl GpuSolver {
             buffers.get(&bind::FIXES).cloned(),
         ) else {
             return Err(GpuSimError::Setup("no untangling buffers".into()));
+        };
+        let Some(gathered_buffer) = buffers.get(&bind::GATHERED).cloned() else {
+            return Err(GpuSimError::Setup("no layer gathering buffer".into()));
         };
         let mut bind_groups = Vec::with_capacity(kernel::ALL.len());
         for (id, ((entry, bindings), (layout, _))) in
@@ -1650,6 +1667,7 @@ impl GpuSolver {
             body_buffer,
             motion: model.motion.filter(|_| parts > 0),
             x_buffer,
+            gathered_buffer,
             readback,
             frame_passes,
             substep_passes,
@@ -1969,6 +1987,13 @@ impl Solver for GpuSolver {
     fn continue_at(&mut self, t: f32) {
         self.time = t.max(0.0);
         self.untangling.restart(self.time);
+        // Past the sewing, it continues a dressing already done.
+        let dressed = stiffening(self.time, self.has_seams) < 1.0;
+        self.context.queue.write_buffer(
+            &self.gathered_buffer,
+            0,
+            bytemuck::cast_slice(&gathered(&self.x, dressed)),
+        );
     }
 
     fn grab(&mut self, index: usize) {

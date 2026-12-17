@@ -67,15 +67,18 @@ pub const OVERHANG: f32 = 0.2;
 /// the trousers' waist fought without end.
 ///
 /// Through cloth not on the body, only a particle seen to be through it
-/// ([`LayerContact::goes_through`]). Only while the garments are sewn:
-/// what gets through before the cloth reaches the body has to come back,
-/// or the cloth closes over it (a tucked shirt stayed outside the
-/// trousers in 5 drapes of 16). Once sewn, a particle pulled back alone
-/// drags a spike of its own garment through itself: in the folds of
-/// skirts worn over each other the outfit flew up in a knot (two circle
-/// skirts: from no crossing to 100 000 in a second), and a shirt under
-/// trousers walking went through itself 2 000 times in 5 s (none without;
-/// docs/physics.md). What little crosses then stays.
+/// ([`LayerContact::goes_through`]); hanging free, only while the
+/// garments are sewn. And only until the particle is dressed (see
+/// [`LayerContact::candidates`]): what gets through before the cloth
+/// reaches the body has to come back, or the cloth closes over it (a
+/// tucked shirt stayed outside the trousers in 5 drapes of 16), and the
+/// cloth reaches it only after the sewing. Dressed cloth found later on
+/// the wrong side, pulled back alone, drags a spike of its own garment
+/// through itself: in the folds of skirts worn over each other the outfit
+/// flew up in a knot (two circle skirts: from no crossing to 100 000 in a
+/// second), and a shirt under trousers walking went through itself 2 000
+/// times in 5 s (none without; docs/physics.md). What little crosses then
+/// stays.
 pub const RECOVER: f32 = 0.02;
 /// Cloth that was on the wrong side of another garment's at the start of
 /// a substep comes back through it at most this fast (m/s); cloth that
@@ -149,9 +152,19 @@ pub struct Cloth<'a> {
     pub friction: &'a [f32],
     /// Resting on the body (in the last contact pass with it).
     pub on_body: &'a [bool],
-    /// The garments are being sewn ([`crate::solver::stiffening`] is 1):
-    /// only then does cloth on the wrong side come back.
+    /// Dressed ([`LayerContact::candidates`]): cloth on the wrong side
+    /// comes back only until then.
+    pub dressed: &'a [bool],
+}
+
+/// How far the garments are put on, for [`LayerContact::candidates`].
+#[derive(Debug)]
+pub struct Dressing<'a> {
+    /// The garments' seams are closing.
     pub sewing: bool,
+    /// Per particle, dressed: on its side of the other garments since the
+    /// sewing (updated by the gathering).
+    pub dressed: &'a mut [bool],
 }
 
 /// What contacts between garments need to know of the cloth, fixed for a
@@ -549,16 +562,22 @@ impl LayerContact {
     /// Gather into `touches` the particles and triangles of other
     /// garments that may touch until a particle has moved
     /// [`MARGIN`] / 2 (see [`Self::moved_on`]). `lies`: how each triangle
-    /// lies ([`Self::lies`]); `sewing`: the garments' seams are closing.
+    /// lies ([`Self::lies`]).
+    ///
+    /// A particle is dressed at its first gathering after the sewing
+    /// where it lies on the wrong side of no other garment (but over a
+    /// fold of it), and stays so: cloth comes back through another
+    /// garment only until then ([`RECOVER`]).
     pub fn candidates(
         &self,
         x: &[Vec3],
         w: &[f32],
         thickness: &[f32],
         lies: &[Lie],
-        sewing: bool,
+        dressing: Dressing,
         touches: &mut Vec<Touch>,
     ) {
+        let Dressing { sewing, dressed } = dressing;
         touches.clear();
         if self.reach <= 0.0 {
             return;
@@ -591,6 +610,7 @@ impl LayerContact {
         // particle is on its side.
         let near = |i: usize| {
             let (p, own) = (x[i], self.garment[i]);
+            let done = dressed.get(i).copied().unwrap_or(true);
             let c = cell(p);
             let mut near: Vec<u32> = Vec::new();
             for dz in -1..=1 {
@@ -611,6 +631,8 @@ impl LayerContact {
             near.sort_unstable();
             near.dedup();
             let mut found: Vec<(u32, u16, bool)> = Vec::new();
+            // The garments it lies on the wrong side of, kept or not.
+            let mut wrong: Vec<u16> = Vec::new();
             // Whether the particle is through a garment, once asked.
             let mut through: Option<(u16, bool)> = None;
             for &k in &near {
@@ -627,7 +649,7 @@ impl LayerContact {
                     continue;
                 };
                 let d = d * self.side(i, k as usize);
-                let deepest = if !sewing || self.free[k as usize] & BORDER != 0 {
+                let deepest = if done || self.free[k as usize] & BORDER != 0 {
                     0.0
                 } else {
                     -RECOVER
@@ -636,6 +658,12 @@ impl LayerContact {
                     continue;
                 }
                 let g = self.triangle_garment[k as usize];
+                if d < 0.0 {
+                    wrong.push(g);
+                    if lie == Lie::Free && !sewing {
+                        continue;
+                    }
+                }
                 if d < 0.0 && lie != Lie::OnBody {
                     let known = through.filter(|(h, _)| *h == g);
                     let (_, yes) =
@@ -646,17 +674,24 @@ impl LayerContact {
                 }
                 found.push((k, g, d >= 0.0));
             }
+            let right = |g: &u16| found.iter().any(|(_, h, r)| h == g && *r);
             let kept: Vec<Touch> = found
                 .iter()
-                .filter(|(_, g, right)| *right || !found.iter().any(|(_, h, r)| h == g && *r))
+                .filter(|(_, g, r)| *r || !right(g))
                 .map(|(k, _, _)| Touch {
                     particle: i as u32,
                     triangle: *k,
                 })
                 .collect();
-            kept
+            (kept, done || (!sewing && wrong.iter().all(right)))
         };
-        touches.par_extend((0..x.len()).into_par_iter().flat_map_iter(near));
+        let rows: Vec<(Vec<Touch>, bool)> = (0..x.len()).into_par_iter().map(near).collect();
+        for (i, (kept, now)) in rows.into_iter().enumerate() {
+            touches.extend(kept);
+            if let Some(d) = dressed.get_mut(i) {
+                *d = now;
+            }
+        }
     }
 
     /// Whether particle `i` is through the cloth of `garment`, whose
@@ -728,7 +763,7 @@ impl LayerContact {
                 let normal = (b - a).cross(c - a).normalize_or_zero();
                 let before = side * (prev[p] - a).dot(normal);
                 if before < 0.0 {
-                    if free & BORDER != 0 || !cloth.sewing {
+                    if free & BORDER != 0 || cloth.dressed.get(p).copied().unwrap_or(true) {
                         continue;
                     }
                     depth = recovery(gap, before, side * d, h);
@@ -862,7 +897,17 @@ mod tests {
         let n = x.len();
         let (w, thickness, friction) = (vec![1.0; n], vec![0.0005; n], vec![0.3; n]);
         let mut touches = Vec::new();
-        contact.candidates(&x, &w, &thickness, &[], true, &mut touches);
+        contact.candidates(
+            &x,
+            &w,
+            &thickness,
+            &[],
+            Dressing {
+                sewing: true,
+                dressed: &mut vec![false; n],
+            },
+            &mut touches,
+        );
         assert!(!touches.is_empty());
         // Press the upper sheet 5 mm down, through the lower one.
         let prev = x.clone();
@@ -879,7 +924,7 @@ mod tests {
                     thickness: &thickness,
                     friction: &friction,
                     on_body: &[],
-                    sewing: true,
+                    dressed: &vec![false; n],
                 },
                 1.0,
             );
@@ -906,7 +951,17 @@ mod tests {
         let on_body = vec![Lie::OnBody; contact.triangles.len()];
         let mut touches = Vec::new();
         for _ in 0..10 {
-            contact.candidates(&x, &w, &thickness, &on_body, true, &mut touches);
+            contact.candidates(
+                &x,
+                &w,
+                &thickness,
+                &on_body,
+                Dressing {
+                    sewing: true,
+                    dressed: &mut vec![false; n],
+                },
+                &mut touches,
+            );
             let prev = x.clone();
             contact.solve(
                 &touches,
@@ -917,7 +972,7 @@ mod tests {
                     thickness: &thickness,
                     friction: &friction,
                     on_body: &[],
-                    sewing: true,
+                    dressed: &vec![false; n],
                 },
                 1.0,
             );
@@ -932,7 +987,17 @@ mod tests {
         let n = x.len();
         let (w, thickness, friction) = (vec![1.0; n], vec![0.0005; n], vec![0.0; n]);
         let mut touches = Vec::new();
-        contact.candidates(prev, &w, &thickness, &[], true, &mut touches);
+        contact.candidates(
+            prev,
+            &w,
+            &thickness,
+            &[],
+            Dressing {
+                sewing: true,
+                dressed: &mut vec![false; n],
+            },
+            &mut touches,
+        );
         for _ in 0..10 {
             contact.solve(
                 &touches,
@@ -943,7 +1008,7 @@ mod tests {
                     thickness: &thickness,
                     friction: &friction,
                     on_body,
-                    sewing: true,
+                    dressed: &vec![false; n],
                 },
                 1.0,
             );
@@ -1037,7 +1102,10 @@ mod tests {
             &vec![1.0; n],
             &vec![0.0005; n],
             &lies,
-            false,
+            Dressing {
+                sewing: false,
+                dressed: &mut vec![false; n],
+            },
             &mut touches,
         );
         assert!(touches.is_empty());
@@ -1047,10 +1115,10 @@ mod tests {
     }
 
     #[test]
-    fn cloth_comes_back_only_while_sewn_and_away_from_the_body_only_if_through() {
+    fn cloth_comes_back_until_dressed_and_away_from_the_body_only_if_through() {
         // The upper sheet under the lower one, its particle 7 above it or
         // not: one through it, or no edge between them crossing it.
-        let found = |lie: Lie, sewing: bool, through: bool| {
+        let found = |lie: Lie, sewing: bool, dressed: bool, through: bool| {
             let (mut x, contact, first_upper) = two_sheets(-0.015);
             if through {
                 x[first_upper + 7].y = 0.004;
@@ -1063,7 +1131,10 @@ mod tests {
                 &vec![1.0; n],
                 &vec![0.0005; n],
                 &lies,
-                sewing,
+                Dressing {
+                    sewing,
+                    dressed: &mut vec![dressed; n],
+                },
                 &mut touches,
             );
             touches
@@ -1071,14 +1142,50 @@ mod tests {
                 .filter(|t| t.particle as usize >= first_upper && x[t.particle as usize].y < 0.0)
                 .count()
         };
-        assert!(found(Lie::OnBody, true, false) > 0);
-        assert_eq!(found(Lie::OnBody, false, true), 0);
-        assert!(found(Lie::Free, true, true) > 0);
-        assert_eq!(found(Lie::Free, true, false), 0);
-        assert_eq!(found(Lie::Free, false, true), 0);
-        assert!(found(Lie::OverBody, true, true) > 0);
-        assert_eq!(found(Lie::OverBody, true, false), 0);
-        assert_eq!(found(Lie::OverBody, false, true), 0);
+        assert!(found(Lie::OnBody, true, false, false) > 0);
+        assert!(found(Lie::OnBody, false, false, false) > 0);
+        assert_eq!(found(Lie::OnBody, false, true, true), 0);
+        assert!(found(Lie::Free, true, false, true) > 0);
+        assert_eq!(found(Lie::Free, true, false, false), 0);
+        assert_eq!(found(Lie::Free, false, false, true), 0);
+        assert!(found(Lie::OverBody, false, false, true) > 0);
+        assert_eq!(found(Lie::OverBody, false, false, false), 0);
+        assert_eq!(found(Lie::OverBody, false, true, true), 0);
+    }
+
+    #[test]
+    fn cloth_is_dressed_once_on_its_side_after_the_sewing() {
+        // The sheets 3 mm apart in their order, or the upper one 15 mm
+        // under the lower one.
+        let gather = |y: f32, sewing: bool, dressed: &mut Vec<bool>| {
+            let (x, contact, first_upper) = two_sheets(y);
+            let n = x.len();
+            dressed.resize(n, false);
+            let lies = vec![Lie::OnBody; contact.triangles.len()];
+            let (w, thickness) = (vec![1.0; n], vec![0.0005; n]);
+            let mut touches = Vec::new();
+            contact.candidates(
+                &x,
+                &w,
+                &thickness,
+                &lies,
+                Dressing { sewing, dressed },
+                &mut touches,
+            );
+            first_upper
+        };
+        let mut dressed = Vec::new();
+        gather(0.003, true, &mut dressed);
+        assert!(dressed.iter().all(|d| !d), "dressed while sewing");
+        gather(0.003, false, &mut dressed);
+        assert!(dressed.iter().all(|d| *d));
+        let mut through = Vec::new();
+        let first_upper = gather(-0.015, false, &mut through);
+        // Over the lower sheet's inner triangles (not at its free edges).
+        assert!(!through[first_upper + 2 * 5 + 1]);
+        // Once dressed, for good.
+        gather(-0.015, false, &mut dressed);
+        assert!(dressed.iter().all(|d| *d));
     }
 
     #[test]
@@ -1141,7 +1248,17 @@ mod tests {
         let lies = vec![Lie::Free; tris.len()];
         let thickness = vec![0.0005; n];
         let mut touches = Vec::new();
-        contact.candidates(&x, &vec![1.0; n], &thickness, &lies, false, &mut touches);
+        contact.candidates(
+            &x,
+            &vec![1.0; n],
+            &thickness,
+            &lies,
+            Dressing {
+                sewing: false,
+                dressed: &mut vec![false; n],
+            },
+            &mut touches,
+        );
         let mut all = Vec::new();
         for (i, p) in x.iter().enumerate() {
             for (k, t) in tris.iter().enumerate() {
@@ -1178,7 +1295,17 @@ mod tests {
             0.0005,
         );
         let mut touches = Vec::new();
-        contact.candidates(&x, &[1.0; 9], &[0.0005; 9], &[], false, &mut touches);
+        contact.candidates(
+            &x,
+            &[1.0; 9],
+            &[0.0005; 9],
+            &[],
+            Dressing {
+                sewing: false,
+                dressed: &mut [false; 9],
+            },
+            &mut touches,
+        );
         assert!(touches.is_empty());
     }
 }

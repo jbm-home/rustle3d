@@ -27,7 +27,7 @@ use rayon::prelude::*;
 
 use crate::collide::BAND;
 use crate::layers::RECOVERY_SPEED;
-use crate::layers::{Cloth, Lie, Touch};
+use crate::layers::{Cloth, Dressing, Lie, Touch};
 use crate::model::{ElasticLink, Hinge, Membrane, Model, UNSEWN};
 use crate::motion::{Posed, touch};
 use crate::scene::{SimScene, Stack};
@@ -64,6 +64,9 @@ pub struct CpuSolver {
     gathered: Vec<Vec3>,
     /// How each triangle lay at the last gathering.
     lies: Vec<Lie>,
+    /// Particles dressed ([`crate::layers::LayerContact::candidates`]): all of them
+    /// without seams.
+    dressed: Vec<bool>,
     /// Particles near the body (within their contact distance + [`NEAR`])
     /// in the last contact pass.
     near: Vec<bool>,
@@ -121,6 +124,7 @@ impl CpuSolver {
             touches: Vec::new(),
             gathered: Vec::new(),
             lies: Vec::new(),
+            dressed: vec![model.seams.is_empty(); n],
             near: vec![false; n],
             edge_push: vec![(Vec3::ZERO, 0); n],
             press: vec![Vec3::ZERO; n],
@@ -245,7 +249,7 @@ impl CpuSolver {
                 thickness: &m.thickness,
                 friction: &m.friction,
                 on_body: &self.near,
-                sewing: stiffening(self.time, !m.seams.is_empty()) >= 1.0,
+                dressed: &self.dressed,
             },
             h,
         );
@@ -537,7 +541,10 @@ impl Solver for CpuSolver {
                     &m.inv_mass,
                     &m.thickness,
                     &self.lies,
-                    stiffening(self.time, !m.seams.is_empty()) >= 1.0,
+                    Dressing {
+                        sewing: stiffening(self.time, !m.seams.is_empty()) >= 1.0,
+                        dressed: &mut self.dressed,
+                    },
                     &mut self.touches,
                 );
                 self.gathered.clone_from(&self.x);
@@ -574,6 +581,9 @@ impl Solver for CpuSolver {
     fn continue_at(&mut self, t: f32) {
         self.time = t.max(0.0);
         self.untangling.restart(self.time);
+        // Past the sewing, it continues a dressing already done.
+        let past = stiffening(self.time, !self.model.seams.is_empty()) < 1.0;
+        self.dressed.fill(past);
     }
 
     fn untangle(&mut self) {

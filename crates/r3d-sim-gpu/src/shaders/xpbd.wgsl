@@ -1621,6 +1621,9 @@ fn being_sewn() -> bool {
 // triangle's index.
 const DOUBT: u32 = 0x40000000u;
 const TRIANGLE: u32 = 0x3fffffffu;
+// In the first word of a row of `touches`, beside its length: the
+// particle is dressed (as `gathered[i].w`, for `layer_solve`).
+const DRESSED: u32 = 0x80000000u;
 
 @compute @workgroup_size(WG)
 fn layer_lie(@builtin(global_invocation_id) id: vec3u) {
@@ -1663,12 +1666,14 @@ fn layer_moved(@builtin(global_invocation_id) id: vec3u) {
 }
 
 // Each particle's candidate triangles of other garments, sorted: those
-// it may touch on its side, and, while the garments are sewn, those it
-// lies on the wrong side of (from up to RECOVER deep, not at a free edge;
-// marked DOUBT through cloth
-// not on the body, for `layer_through`) unless some of that garment's
+// it may touch on its side, and, until it is dressed, those it lies on
+// the wrong side of (from up to RECOVER deep, not at a free edge; hanging
+// free only while the garments are sewn; marked DOUBT through cloth not
+// on the body, for `layer_through`) unless some of that garment's
 // triangles have it on their right side (then it is over a fold of that
-// garment turned over).
+// garment turned over). It is dressed (`gathered[i].w` 1, for good) at
+// its first gathering after the sewing with no garment it lies on the
+// wrong side of (r3d-sim `LayerContact::candidates`).
 @compute @workgroup_size(WG)
 fn layer_find(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
@@ -1677,12 +1682,18 @@ fn layer_find(@builtin(global_invocation_id) id: vec3u) {
     }
     let row = i * (MAX_TOUCHES + 1u);
     let p = x[i].xyz;
-    gathered[i] = vec4f(p, 0.0);
+    let dressed = gathered[i].w != 0.0;
     let own = garment[i];
     if own == NONE {
-        touches[row] = 0u;
+        gathered[i] = vec4f(p, 1.0);
+        touches[row] = DRESSED;
         return;
     }
+    // Garments (bit g, the last bit for all from 31 on) it lies on the
+    // right side of, and on the wrong side of: kept apart from the list,
+    // which may be full.
+    var right = 0u;
+    var wrong = 0u;
     let wi = pdata[i].x;
     // Triangle index; bit 31: the particle is on its right side.
     var list: array<u32, MAX_TOUCHES>;
@@ -1708,11 +1719,20 @@ fn layer_find(@builtin(global_invocation_id) id: vec3u) {
                         continue;
                     }
                     let lie = touches[flag_at() + 1u + tk];
-                    if d < 0.0 && (!being_sewn() || (free & BORDER) != 0u) {
+                    if d < 0.0 && (dressed || (free & BORDER) != 0u) {
                         continue;
                     }
                     if wi + pdata[t.v.x].x + pdata[t.v.y].x + pdata[t.v.z].x == 0.0 || lie == TURNED_OVER || !holds(t) {
                         continue;
+                    }
+                    let bit = 1u << min(t.v.w & 0xffffu, 31u);
+                    if d >= 0.0 {
+                        right |= bit;
+                    } else {
+                        wrong |= bit;
+                        if lie == FREE && !being_sewn() {
+                            continue;
+                        }
                     }
                     var at = n;
                     var seen = false;
@@ -1766,7 +1786,9 @@ fn layer_find(@builtin(global_invocation_id) id: vec3u) {
             kept += 1u;
         }
     }
-    touches[row] = kept;
+    let now = dressed || (!being_sewn() && (wrong & ~right) == 0u);
+    touches[row] = kept | select(0u, DRESSED, now);
+    gathered[i] = vec4f(p, select(0.0, 1.0, now));
 }
 
 // Where along p–q (0 to 1) it goes through triangle (a, b, c), positive
@@ -1841,7 +1863,7 @@ fn layer_through(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     let row = i * (MAX_TOUCHES + 1u);
-    let n = touches[row];
+    let n = touches[row] & ~DRESSED;
     var kept = 0u;
     var asked = NONE;
     var through = false;
@@ -1863,7 +1885,7 @@ fn layer_through(@builtin(global_invocation_id) id: vec3u) {
         touches[row + 1u + kept] = e;
         kept += 1u;
     }
-    touches[row] = kept;
+    touches[row] = kept | (touches[row] & DRESSED);
 }
 
 // Add a push to particle i's sums; one that does not move it (a share of
@@ -1902,7 +1924,8 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
     let row = i * (MAX_TOUCHES + 1u);
     let p = x[i].xyz;
     let h = step.gravity_h.w;
-    for (var s = 0u; s < touches[row]; s++) {
+    let dressed = (touches[row] & DRESSED) != 0u;
+    for (var s = 0u; s < (touches[row] & ~DRESSED); s++) {
         let e = touches[row + 1u + s];
         let t = triangles[e & TRIANGLE];
         if !holds(t) {
@@ -1929,9 +1952,8 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
             let normal = cross(prev[t.v.y].xyz - pa, prev[t.v.z].xyz - pa);
             let before = side * dot(prev[i].xyz - pa, normal) / max(length(normal), 1e-12);
             if before < 0.0 {
-                // Only while the garments are sewn (r3d-sim
-                // `layers::RECOVER`); the row may be older than that.
-                if (free & BORDER) != 0u || !being_sewn() {
+                // Only until it is dressed (r3d-sim `layers::RECOVER`).
+                if (free & BORDER) != 0u || dressed {
                     continue;
                 }
                 depth = recovery(layer_gap(i, t), before, side * o.d);
