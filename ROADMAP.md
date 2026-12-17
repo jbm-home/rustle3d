@@ -555,7 +555,20 @@ Proposed 2026-12-09 by the maintainer:
     that cannot cross) only after it. Plan A chosen by the maintainer
     2026-12-16, steps 1 and 2 first.
   - **Step 3 and on**: the plan chosen, on both backends, the
-    compensations it makes useless removed.
+    compensations it makes useless removed. On the branch
+    `m73-plan-a` (pushed, not merged), 2026-12-17: plan A steps 1–2
+    (quiet sewing, fresh pairs), 4 (converged membranes: 60 substeps,
+    velocity from the prediction, hinges at a plate's stiffness, every
+    fabric stiffer while sewn) and 5 (the GPU's soft hinges at once,
+    untangling until what is left lasts). Full corpus against main:
+    crossings 3 453 → 309, slid 17 → 9, seams open 26 → 17; CPU about
+    ×1.7, GPU about +20 % over main on the templates (T-shirt 7.5 →
+    8.8 ms), the M69 gown 48.5 → 81.6 ms (12 fps, the maintainer's
+    floor is 10). Left: the GPU bodysuit's crossings after untangling
+    (self-collision pushes), welded armpit points that jitter at rest
+    ("not settled" 34 → 47), the waist landmark about 6 cm low, then
+    step 3 (start pose) and 6 (between garments) if still needed.
+    Details: docs/physics.md, "Converged membranes".
 
 ## Test report 2026-11-24 (open points: to take up next)
 

@@ -655,6 +655,18 @@ corpus subset 73 → 59 crossings, templates 0. Left: the GPU bodysuit
 gathers crossings after the untangling, 3 to 22 by run (the GPU's
 self-collision pushes, plan A step 6).
 
+Full corpus (spec 43, 100 patterns, 300 frames, CPU), steps 1–5 against
+main (same code as the 2026-12-16 baseline): crossings at rest 3 453 →
+309 (garments with any 50 → 21), slid 17 → 9 (summed 3.15 → 0.44 m),
+seams open 26 → 17, clean 42 → 46, inside the body 1 → 0, CPU time 1 758
+→ 2 959 s. Not settled 34 → 47: the drapes are at rest (frame speed
+p99 about 1 cm/s at 5 s) but the report takes the fastest particle over
+the last frame (5 cm/s): a few welded seam points in an armpit whose
+speed at a substep reaches 2 m/s while they move about 1 mm a frame
+(the body's push and the weld's averaging, every substep, over a
+concave skin; a smaller step makes the same jitter a larger speed), or
+a hem still settling. Open (step 6 or later).
+
 Found on the way, with the cloth no longer stretched:
 
 - A circle skirt's band (4 cm, no ease) now holds at the body's
