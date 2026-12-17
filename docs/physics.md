@@ -1608,34 +1608,47 @@ particles that did, substep by substep:
   the trousers without end. Past a free edge a particle lies over no
   triangle (elsewhere up to 20 % of the triangle past an edge counts, for
   creases).
-- **Cloth hanging free is left alone once sewn** (M69, 2026-12-15).
-  Coming back is safe where the body is behind the cloth. In the folds of
-  skirts worn over each other it feeds on itself: a point pulled back
-  through one wall of a fold comes out through the next and drags others,
-  and the outfit flies up in a knot (two circle skirts: from no crossing
-  to 100 000 in a second; a T-shirt, joggers and a hoodie: 3 400
-  crossings on average over 16 starts moved by 10 µm, 111 since). So what
-  comes back depends on how the triangle lies (`layers::Lie`):
+- **Cloth comes back only while the garments are sewn** (M69,
+  2026-12-15; M73, 2026-12-17). In the folds of skirts worn over each
+  other, a point pulled back through one wall of a fold comes out through
+  the next and drags others, and the outfit flies up in a knot (two
+  circle skirts: from no crossing to 100 000 in a second). While the
+  seams close, what comes back depends on how the triangle lies
+  (`layers::Lie`):
 
-  | The triangle | What comes back through it |
+  | The triangle | What comes back through it, while sewing |
   |---|---|
   | within 2 cm of the body | any particle, as above |
   | up to 2 cm farther, the body right under it | one seen to be through |
-  | farther, hanging free | one seen to be through, while the seams close |
+  | farther, hanging free | one seen to be through |
 
-  New crossings are stopped everywhere, and free cloth needs no more (two
-  circle skirts stay at none). A particle is seen to be through when, the
-  first time one of its edges goes through that garment, it leaves from
-  the wrong side (`goes_through`; an edge cutting across a fold has both
-  ends on the right one). Each row was needed: without the third, what
-  got through before the cloth reached the body was closed over, and a
-  tucked shirt showed through the trousers in 5 starts of 16 (none of 64
-  with it, as before); without the second, crossings between a shirt and
-  trousers built up as the body walked (345 after 5 s, 141 before M69,
-  about 120 with it; the same at 4, 6 or 8 cm). Tried in free cloth and
-  dropped, each still blowing up: coming back when seen to be through, at
-  any time; the push shared with the triangle; a tenth of the speed; only
-  after the sewing; any particle while sewn.
+  A particle is seen to be through when, the first time one of its edges
+  goes through that garment, it leaves from the wrong side
+  (`goes_through`; an edge cutting across a fold has both ends on the
+  right one). Without the recovery while sewing, what got through before
+  the cloth reached the body was closed over, and a tucked shirt showed
+  through the trousers in 5 starts of 16.
+
+  Once sewn, nothing comes back: new crossings are stopped at once, and
+  what is through stays. Under M69 the first two rows held at all times
+  (a shirt and trousers walking: 345 crossings between them after 5 s
+  without the second row, about 120 with it). In the M73 engine they made
+  the cloth go through itself as the body moved: a particle pulled back
+  alone, at up to 0.75 m/s, drags a spike of its own garment through
+  itself, which particle spheres do not stop. Veils swept against the
+  legs lie "within 2 cm of the body", where layered skirts change order
+  legitimately. Walking 2.4 s (DemoProm: leggings, dress, three
+  circle-skirt veils; 3 starts moved by 10 µm): crossings within a
+  garment 50 / 80 101 / 149 with recovery after the sewing (candidates
+  gathered every substep), 0 / 0 / 0 without, at the usual cadence too
+  (34 585 before). A shirt and trousers walking 5 s: 2 109 / 1 525
+  within the shirt, 4 / 23 without; between the garments 75 to 110,
+  20 to 40 without. Tried and dropped: recovering near the body only when
+  seen to be through (1 054 / 1 300 / 0), only through cloth touching the
+  body (21 / 418 / 0 on DemoProm). Earlier, in free cloth: coming back
+  when seen to be through, at any time; the push shared with the
+  triangle; a tenth of the speed; only after the sewing; any particle
+  while sewn.
 - **Seams bridged while open.** A seam still closing leaves a gap no
   triangle covers: the shirt slipped through the trousers' centre back
   and the seam closed over it. Two contact-only triangles span each

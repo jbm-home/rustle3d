@@ -1663,8 +1663,9 @@ fn layer_moved(@builtin(global_invocation_id) id: vec3u) {
 }
 
 // Each particle's candidate triangles of other garments, sorted: those
-// it may touch on its side, and those it lies on the wrong side of (from
-// up to RECOVER deep, not at a free edge; marked DOUBT through cloth
+// it may touch on its side, and, while the garments are sewn, those it
+// lies on the wrong side of (from up to RECOVER deep, not at a free edge;
+// marked DOUBT through cloth
 // not on the body, for `layer_through`) unless some of that garment's
 // triangles have it on their right side (then it is over a fold of that
 // garment turned over).
@@ -1707,7 +1708,7 @@ fn layer_find(@builtin(global_invocation_id) id: vec3u) {
                         continue;
                     }
                     let lie = touches[flag_at() + 1u + tk];
-                    if d < 0.0 && ((lie == FREE && !being_sewn()) || (free & BORDER) != 0u) {
+                    if d < 0.0 && (!being_sewn() || (free & BORDER) != 0u) {
                         continue;
                     }
                     if wi + pdata[t.v.x].x + pdata[t.v.y].x + pdata[t.v.z].x == 0.0 || lie == TURNED_OVER || !holds(t) {
@@ -1928,8 +1929,9 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
             let normal = cross(prev[t.v.y].xyz - pa, prev[t.v.z].xyz - pa);
             let before = side * dot(prev[i].xyz - pa, normal) / max(length(normal), 1e-12);
             if before < 0.0 {
-                // Found while it was sewn, the row may be older than that.
-                if (free & BORDER) != 0u || ((e & DOUBT) != 0u && !being_sewn()) {
+                // Only while the garments are sewn (r3d-sim
+                // `layers::RECOVER`); the row may be older than that.
+                if (free & BORDER) != 0u || !being_sewn() {
                     continue;
                 }
                 depth = recovery(layer_gap(i, t), before, side * o.d);

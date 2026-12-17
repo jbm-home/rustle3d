@@ -245,6 +245,7 @@ impl CpuSolver {
                 thickness: &m.thickness,
                 friction: &m.friction,
                 on_body: &self.near,
+                sewing: stiffening(self.time, !m.seams.is_empty()) >= 1.0,
             },
             h,
         );

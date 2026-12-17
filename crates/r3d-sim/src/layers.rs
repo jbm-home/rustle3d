@@ -67,16 +67,15 @@ pub const OVERHANG: f32 = 0.2;
 /// the trousers' waist fought without end.
 ///
 /// Through cloth not on the body, only a particle seen to be through it
-/// ([`LayerContact::goes_through`]), and where it hangs free
-/// ([`Lie::Free`]) only while the garments are sewn: in the folds of
-/// skirts worn over each other, with no body behind them, cloth pulled
-/// back through one wall came out through the next, each point dragging
-/// others, and the outfit flew up in a knot (two circle skirts: from no
-/// crossing to 100 000 in a second).
-/// Left alone there, what little crossed stays. While the seams close,
-/// though, what gets through before the cloth reaches the body has to come
-/// back: later the cloth has closed over it, and a tucked shirt stayed
-/// outside the trousers in 5 drapes of 16.
+/// ([`LayerContact::goes_through`]). Only while the garments are sewn:
+/// what gets through before the cloth reaches the body has to come back,
+/// or the cloth closes over it (a tucked shirt stayed outside the
+/// trousers in 5 drapes of 16). Once sewn, a particle pulled back alone
+/// drags a spike of its own garment through itself: in the folds of
+/// skirts worn over each other the outfit flew up in a knot (two circle
+/// skirts: from no crossing to 100 000 in a second), and a shirt under
+/// trousers walking went through itself 2 000 times in 5 s (none without;
+/// docs/physics.md). What little crosses then stays.
 pub const RECOVER: f32 = 0.02;
 /// Cloth that was on the wrong side of another garment's at the start of
 /// a substep comes back through it at most this fast (m/s); cloth that
@@ -150,6 +149,9 @@ pub struct Cloth<'a> {
     pub friction: &'a [f32],
     /// Resting on the body (in the last contact pass with it).
     pub on_body: &'a [bool],
+    /// The garments are being sewn ([`crate::solver::stiffening`] is 1):
+    /// only then does cloth on the wrong side come back.
+    pub sewing: bool,
 }
 
 /// What contacts between garments need to know of the cloth, fixed for a
@@ -625,8 +627,7 @@ impl LayerContact {
                     continue;
                 };
                 let d = d * self.side(i, k as usize);
-                let left = lie == Lie::Free && !sewing;
-                let deepest = if left || self.free[k as usize] & BORDER != 0 {
+                let deepest = if !sewing || self.free[k as usize] & BORDER != 0 {
                     0.0
                 } else {
                     -RECOVER
@@ -727,7 +728,7 @@ impl LayerContact {
                 let normal = (b - a).cross(c - a).normalize_or_zero();
                 let before = side * (prev[p] - a).dot(normal);
                 if before < 0.0 {
-                    if free & BORDER != 0 {
+                    if free & BORDER != 0 || !cloth.sewing {
                         continue;
                     }
                     depth = recovery(gap, before, side * d, h);
@@ -878,6 +879,7 @@ mod tests {
                     thickness: &thickness,
                     friction: &friction,
                     on_body: &[],
+                    sewing: true,
                 },
                 1.0,
             );
@@ -915,6 +917,7 @@ mod tests {
                     thickness: &thickness,
                     friction: &friction,
                     on_body: &[],
+                    sewing: true,
                 },
                 1.0,
             );
@@ -940,6 +943,7 @@ mod tests {
                     thickness: &thickness,
                     friction: &friction,
                     on_body,
+                    sewing: true,
                 },
                 1.0,
             );
@@ -1043,7 +1047,7 @@ mod tests {
     }
 
     #[test]
-    fn cloth_hanging_free_comes_back_only_while_sewn_and_only_if_through() {
+    fn cloth_comes_back_only_while_sewn_and_away_from_the_body_only_if_through() {
         // The upper sheet under the lower one, its particle 7 above it or
         // not: one through it, or no edge between them crossing it.
         let found = |lie: Lie, sewing: bool, through: bool| {
@@ -1067,12 +1071,14 @@ mod tests {
                 .filter(|t| t.particle as usize >= first_upper && x[t.particle as usize].y < 0.0)
                 .count()
         };
-        assert!(found(Lie::OnBody, false, false) > 0);
+        assert!(found(Lie::OnBody, true, false) > 0);
+        assert_eq!(found(Lie::OnBody, false, true), 0);
         assert!(found(Lie::Free, true, true) > 0);
         assert_eq!(found(Lie::Free, true, false), 0);
         assert_eq!(found(Lie::Free, false, true), 0);
-        assert!(found(Lie::OverBody, false, true) > 0);
-        assert_eq!(found(Lie::OverBody, false, false), 0);
+        assert!(found(Lie::OverBody, true, true) > 0);
+        assert_eq!(found(Lie::OverBody, true, false), 0);
+        assert_eq!(found(Lie::OverBody, false, true), 0);
     }
 
     #[test]
