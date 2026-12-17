@@ -644,6 +644,17 @@ Tried and dropped, each measured on four starts:
 - No body friction while sewing: the band's strain at 0.6 s 10.8 →
   10.3 %, nothing.
 
+Step 5 (same day): the GPU solves the soft hinges all at once (§6, "Soft
+hinges at once"), and untangling stops only once every edge still
+crossing has crossed for 30 frames (§5, "Untangling"). GPU, RTX 2080,
+300 frames, the templates and the 14 corpus patterns: summed frame time
+442 → 349 ms (T-shirt 11.4 → 8.8, hoodie 14.1 → 9.7, skirt 104 cm 15.9
+→ 13.1), the M69 gown at parity (79.6 → 81.6 ms, 12 fps: its colours
+already filled the GPU), crossings at rest 107 → 78. CPU, four starts:
+corpus subset 73 → 59 crossings, templates 0. Left: the GPU bodysuit
+gathers crossings after the untangling, 3 to 22 by run (the GPU's
+self-collision pushes, plan A step 6).
+
 Found on the way, with the cloth no longer stretched:
 
 - A circle skirt's band (4 cm, no ease) now holds at the body's
@@ -1702,14 +1713,17 @@ Baraff, Witkin and Kass, "Untangling Cloth" (SIGGRAPH 2003):
 - **When**: from the drape's start for up to 3 s (`UNTANGLE_TIME`), and
   again for as long on `Solver::untangle` (the app's Untangle button)
   and on a drape continued after an edit. Once the sewing is done
-  (0.6 s) it stops when no crossing was found for 10 frames, or when 30
-  frames went by without fewer crossings than ever since the sewing
-  ended (`STALL_FRAMES`): pushing on what does not come undone held a
-  jeans' seam open and kept a sleeve's elastic hem from gathering.
-  Counted from the drape's start, the quiet sewing (§4) made it stop as
-  the cloth was let go: the fewest crossings came in the first frames,
-  and a knot born later while sewing (the bodysuit's crotch, where the
-  leg elastics gather, on the GPU) was left as it was.
+  (0.6 s) it stops when no crossing was found for 10 frames, or when
+  every edge still crossing has crossed for 30 frames in a row
+  (`STALL_FRAMES`, counted from the end of the sewing): pushing on what
+  does not come undone held a jeans' seam open and kept a sleeve's
+  elastic hem from gathering. Counted from the drape's start, the quiet
+  sewing (§4) made it stop as the cloth was let go. Until M73 step 5 it
+  stopped after 30 frames without fewer crossings than ever since the
+  sewing: knots born after the release, undone as they came but never
+  below the count at the release, stopped it while it still made
+  progress (a bodysuit left with 30 crossings on the GPU, 3 on the
+  CPU).
 - **Finding the crossings**: at the start of each frame, every mesh edge
   against the triangles of its own garment near it (a grid of cells
   twice the median edge, sorted cell hashes, in parallel). Not counted:
@@ -1867,6 +1881,27 @@ kernel per stage:
   still Gauss–Seidel, in colour order instead of index order. The ≈ 1 000
   dispatches per frame that made per-colour parallelism twice slower on
   the CPU (above) cost ≈ 4 µs each on a GPU.
+- **Soft hinges at once** (M73 plan A step 5). A hinge whose compliance
+  over h² is at least (n − 1) times its particles' inertia term
+  (`Hinge::gradient`, a bound on Σ|∇θ|² at rest, times the largest
+  inverse mass; n the most hinge corners on one of its welded groups)
+  closes a small part of its angle per substep, so the n hinges on a
+  particle cannot overshoot together and their summed corrections are
+  what a Gauss–Seidel sweep gives. Those are solved all at once
+  (`hinge_jacobi`, each correction written with the particle it moves)
+  and summed per welded group (`hinge_gather`): two dispatches instead
+  of their 21–22 colours. Which are soft is decided at the drape's step
+  with the fabric's own bending; while sewn (×12 and the quiet sewing's
+  longer step) or at another step, each soft hinge sees its particles'
+  inverse masses times the least split that keeps n of them from
+  overshooting, max(1, n − (α/h²) / (w·gradient)) (mass splitting,
+  Tonge, Benevolenski & Voroshilov 2012 [49], reduced to what the bound
+  needs): the sewing only relaxes the cloth, so slower bending there
+  changes how far it smooths, not where it goes. The stiff ones
+  (interfacing, weightless objects) keep their colours: a full split
+  made a heavily interfaced band fall and a cushion crease. Dispatches
+  per substep: T-shirt 47 → 28, skirt 104 cm 49 → 30, M69 gown 52 →
+  35.
 - **Contacts gather.** Body contacts, the edges kept out of the body and
   self-collision are computed per particle from what it reads (Jacobi),
   then applied, so no two invocations write one particle; no atomics on
@@ -2071,5 +2106,6 @@ positions alone, so the CPU and GPU results read alike:
 46. C. Giles, E. Diaz, C. Yuksel. *Augmented Vertex Block Descent.* ACM TOG 44 (SIGGRAPH 2025).
 47. E. Grinspun, A. N. Hirani, M. Desbrun, P. Schröder. *Discrete Shells.* SCA 2003.
 48. H. S. Seung, D. R. Nelson. *Defects in Flexible Membranes with Crystalline Order.* Physical Review A 38, 1988 (the discrete bending energy of a triangulated sheet).
+49. R. Tonge, F. Benevolenski, A. Voroshilov. *Mass Splitting for Jitter-Free Parallel Rigid Body Simulation.* ACM TOG 31(4), SIGGRAPH 2012.
 
 Reading order for contributors: [1] → [2] → [3] → [4] → [5] → [7] → [8] → [6].

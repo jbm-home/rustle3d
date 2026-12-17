@@ -436,6 +436,7 @@ mod tests {
             v: [0, 1, 2, 3],
             alpha: 1.0,
             alpha_sewing: 1.0 / SEWING_STIFFENING,
+            gradient: 1.0,
         };
         let at = |t: f32| hinge_compliance(&hinge, stiffening(t, true));
         assert!((at(0.0) - 1.0 / SEWING_STIFFENING).abs() < 1e-6);

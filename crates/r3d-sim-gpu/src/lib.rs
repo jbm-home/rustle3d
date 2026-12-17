@@ -35,7 +35,7 @@ use glam::Vec3;
 use r3d_geom::Rigid;
 use r3d_sim::collide::{BAND, BRICK};
 use r3d_sim::layers::{BORDER, LAYER_SKIN, OPEN_SEAM, OVERHANG, RECOVER, RECOVERY_SPEED, TURNED};
-use r3d_sim::model::Model;
+use r3d_sim::model::{Hinge, Model};
 use r3d_sim::motion::{BodyMotion, ITERATIONS, ON_SKIN};
 use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
@@ -181,8 +181,15 @@ struct GpuElastic {
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
 struct GpuHinge {
     v: [u32; 4],
+    /// Compliance, compliance while sewn, the most hinge corners on one of
+    /// its corners' welded groups and the hinge's `gradient`
+    /// (`hinge_jacobi` in xpbd.wgsl).
     alpha: [f32; 4],
 }
+
+/// The frame the app and the commands step (s): which hinges are soft is
+/// decided at its substep.
+const NOMINAL_FRAME: f32 = 1.0 / 60.0;
 
 /// Storage bindings of group 1 (see `xpbd.wgsl`).
 mod bind {
@@ -233,11 +240,15 @@ mod bind {
     /// Where the particles were when their self-collision neighbours were
     /// gathered.
     pub const PAIRED: u32 = 40;
+    /// The hinges' corrections, before they are summed into the particles.
+    pub const HINGE_DX: u32 = 41;
+    /// Per welded group, the hinge corners on it.
+    pub const HINGE_ROWS: u32 = 42;
     /// Bindings the kernels only read.
-    pub const READ_ONLY: [u32; 22] = [
+    pub const READ_ONLY: [u32; 23] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
         BODY, CLOSURES, GARMENT, INCIDENT, TRIANGLES, ELASTICS, PARTNER, LOOSE, FIXES, STACKS,
-        WELDS, PROBES,
+        WELDS, PROBES, HINGE_ROWS,
     ];
 }
 
@@ -286,6 +297,8 @@ mod kernel {
     pub const SELF_MOVED: usize = 36;
     pub const SELF_PAIRED: usize = 37;
     pub const SELF_RESET: usize = 38;
+    pub const HINGE_GATHER: usize = 39;
+    pub const HINGE_JACOBI: usize = 40;
 
     /// The kernels whose hash is the triangles'.
     pub const OF_TRIANGLES: [usize; 6] = [
@@ -297,7 +310,7 @@ mod kernel {
         LAYER_THROUGH,
     ];
 
-    pub const ALL: [(&str, &[u32]); 39] = [
+    pub const ALL: [(&str, &[u32]); 41] = [
         ("predict", &[X, PREV, VEL, PDATA]),
         ("membrane", &[X, MEMBRANES, WELDS]),
         ("hinge", &[X, HINGES, WELDS]),
@@ -400,6 +413,8 @@ mod kernel {
         ("self_moved", &[X, NEIGHBOUR_COUNT, PAIRED]),
         ("self_paired", &[X, NEIGHBOUR_COUNT, PAIRED]),
         ("self_reset", &[NEIGHBOUR_COUNT]),
+        ("hinge_gather", &[X, HINGE_DX, HINGE_ROWS]),
+        ("hinge_jacobi", &[X, HINGES, WELDS, HINGE_DX]),
     ];
 }
 
@@ -918,17 +933,69 @@ impl GpuSolver {
                 ],
             })
             .collect();
-        let (hinge_order, hinge_ranges) = colour(
-            &model.hinges.iter().map(|h| h.v.map(f)).collect::<Vec<_>>(),
+        // Hinges (xpbd.wgsl `hinge_jacobi`): the soft ones all at once,
+        // first, then the stiff ones in colour order. Per group every
+        // allowed weld would make, the hinge corners on it.
+        let mut on_group = vec![0u32; n];
+        for h in &model.hinges {
+            for v in h.v {
+                if let Some(c) = on_group.get_mut(f(v) as usize) {
+                    *c += 1;
+                }
+            }
+        }
+        let most = |h: &Hinge| {
+            h.v.iter()
+                .map(|v| on_group.get(f(*v) as usize).copied().unwrap_or(1))
+                .max()
+                .unwrap_or(1)
+                .max(1) as f32
+        };
+        // Soft at the drape's step with its own bending; while sewn,
+        // stiffer and at the quiet sewing's longer step, the split keeps
+        // the soft ones from overshooting (the sewing only relaxes).
+        let h2 = (NOMINAL_FRAME / SUBSTEPS as f32).powi(2);
+        let soft = |h: &Hinge| {
+            let w =
+                h.v.iter()
+                    .map(|v| model.inv_mass.get(*v as usize).copied().unwrap_or(0.0))
+                    .fold(0.0, f32::max);
+            h.alpha / h2 >= (most(h) - 1.0) * w * h.gradient
+        };
+        let gpu_hinge = |h: &Hinge| GpuHinge {
+            v: h.v,
+            alpha: [h.alpha, h.alpha_sewing, most(h), h.gradient],
+        };
+        let (soft_hinges, stiff_hinges): (Vec<&Hinge>, Vec<&Hinge>) =
+            model.hinges.iter().partition(|h| soft(h));
+        let (stiff_order, stiff_ranges) = colour(
+            &stiff_hinges.iter().map(|h| h.v.map(f)).collect::<Vec<_>>(),
             n,
         );
-        let hinges: Vec<GpuHinge> = hinge_order
+        let hinges: Vec<GpuHinge> = soft_hinges
             .iter()
-            .filter_map(|k| model.hinges.get(*k))
-            .map(|h| GpuHinge {
-                v: h.v,
-                alpha: [h.alpha, h.alpha_sewing, 0.0, 0.0],
-            })
+            .map(|h| gpu_hinge(h))
+            .chain(
+                stiff_order
+                    .iter()
+                    .filter_map(|k| stiff_hinges.get(*k))
+                    .map(|h| gpu_hinge(h)),
+            )
+            .collect();
+        let soft_count = u32::try_from(soft_hinges.len())
+            .map_err(|_| GpuSimError::Setup("too many hinges".into()))?;
+        let mut corners: Vec<Vec<u32>> = vec![Vec::new(); n];
+        for (k, h) in (0u32..).zip(&soft_hinges) {
+            for (j, v) in (0u32..).zip(h.v) {
+                if let Some(row) = corners.get_mut(f(v) as usize) {
+                    row.push(4 * k + j);
+                }
+            }
+        }
+        let hinge_rows = csr(corners.iter().map(Vec::as_slice));
+        let stiff_ranges: Vec<(u32, u32)> = stiff_ranges
+            .iter()
+            .map(|(start, count)| (start + soft_count, *count))
             .collect();
         let (seam_order, seam_ranges) =
             colour(&model.seams.iter().map(|s| s.map(f)).collect::<Vec<_>>(), n);
@@ -1264,6 +1331,18 @@ impl GpuSolver {
                 bind::PAIRED,
                 storage("cloth paired", bytemuck::cast_slice(&start), U::empty()),
             ),
+            (
+                bind::HINGE_DX,
+                zeroed("cloth hinge corrections", 64 * u64::from(soft_count)),
+            ),
+            (
+                bind::HINGE_ROWS,
+                storage(
+                    "cloth hinge rows",
+                    bytemuck::cast_slice(&hinge_rows),
+                    U::empty(),
+                ),
+            ),
             (bind::CONTACTS, zeroed("cloth contacts", 4 * n as u64)),
             (
                 bind::GARMENT,
@@ -1350,7 +1429,8 @@ impl GpuSolver {
             (first..).zip(list.iter().map(|r| r.1)).collect()
         };
         let membrane_slots = slots(&membrane_ranges);
-        let hinge_slots = slots(&hinge_ranges);
+        let jacobi_slots = slots(&[(0, soft_count)]);
+        let hinge_slots = slots(&stiff_ranges);
         let seam_slots = slots(&seam_ranges);
         let closure_slots = slots(&closure_ranges);
         let stack_slots = slots(&stack_ranges);
@@ -1508,6 +1588,10 @@ impl GpuSolver {
                 .collect::<Vec<_>>()
         };
         substep_passes.extend(coloured(MEMBRANE, &membrane_slots));
+        if soft_count > 0 {
+            substep_passes.extend(coloured(HINGE_JACOBI, &jacobi_slots));
+            substep_passes.push(all(HINGE_GATHER));
+        }
         substep_passes.extend(coloured(HINGE, &hinge_slots));
         // The elastics before the seams, as on the CPU.
         substep_passes.extend(coloured(ELASTIC, &elastic_slots));

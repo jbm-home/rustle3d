@@ -83,7 +83,9 @@ struct Membrane {
 
 struct Hinge {
     v: vec4u,
-    // x: compliance, y: compliance while sewn (r3d-sim `Hinge`).
+    // x: compliance, y: compliance while sewn (r3d-sim `Hinge`); z: the
+    // most hinge corners one of its corners' welded groups carries
+    // (`hinge_jacobi`'s split), w: r3d-sim `Hinge::gradient`.
     alpha: vec4f,
 }
 
@@ -150,6 +152,13 @@ struct Hinge {
 // Where each particle was when its self-collision neighbours were
 // gathered.
 @group(1) @binding(40) var<storage, read_write> paired: array<vec4f>;
+// Each soft hinge's corrections, four per hinge (corner order), written by
+// `hinge_jacobi` and summed into the particles by `hinge_gather`: xyz the
+// correction, w the particle (u32 bits).
+@group(1) @binding(41) var<storage, read_write> hinge_dx: array<vec4f>;
+// Compressed rows: per particle (a welded group's), the hinge corners
+// (4 × hinge + corner) on its group.
+@group(1) @binding(42) var<storage, read> hinge_rows: array<u32>;
 // Elastic segments (r3d-sim `ElasticLink`).
 struct Elastic {
     v: vec2u,
@@ -386,12 +395,19 @@ fn membrane(@builtin(global_invocation_id) id: vec3u) {
 // ---------------------------------------------------------------------------
 // Bending: dihedral angle, gradients from Bridson et al. 2003
 
-@compute @workgroup_size(WG)
-fn hinge(@builtin(global_invocation_id) id: vec3u) {
-    if id.x >= range.count {
-        return;
-    }
-    let hg = hinges[range.start + id.x];
+struct Bend {
+    // The four corners' corrections, x to w; ok false where the hinge is
+    // degenerate.
+    d0: vec3f,
+    d1: vec3f,
+    d2: vec3f,
+    d3: vec3f,
+    ok: bool,
+}
+
+// One hinge's XPBD step, each corner's inverse mass multiplied by `split`.
+fn bend(hg: Hinge, split: f32) -> Bend {
+    var out = Bend(vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0), false);
     let p0 = x[hg.v.x].xyz;
     let p1 = x[hg.v.y].xyz;
     let p2 = x[hg.v.z].xyz;
@@ -403,7 +419,7 @@ fn hinge(@builtin(global_invocation_id) id: vec3u) {
     let l2 = dot(n2, n2);
     let le = length(e);
     if l1 < 1e-20 || l2 < 1e-20 || le < 1e-10 {
-        return;
+        return out;
     }
     let m1 = n1 / sqrt(l1);
     let m2 = n2 / sqrt(l2);
@@ -419,16 +435,98 @@ fn hinge(@builtin(global_invocation_id) id: vec3u) {
     // `hinge_compliance`).
     let k = 1.0 / hg.alpha.x;
     let alpha = 1.0 / (k + (1.0 / hg.alpha.y - k) * step.sewing.z);
-    let denom = w.x * dot(u0, u0) + w.y * dot(u1, u1) + w.z * dot(u2, u2) + w.w * dot(u3, u3)
-        + alpha * step.params.z;
+    let denom = split * (w.x * dot(u0, u0) + w.y * dot(u1, u1) + w.z * dot(u2, u2)
+        + w.w * dot(u3, u3)) + alpha * step.params.z;
     if denom <= 1e-12 || !finite(theta) {
-        return;
+        return out;
     }
     let dl = -theta / denom;
-    x[hg.v.x] = vec4f(p0 + u0 * (dl * w.x), 0.0);
-    x[hg.v.y] = vec4f(p1 + u1 * (dl * w.y), 0.0);
-    x[hg.v.z] = vec4f(p2 + u2 * (dl * w.z), 0.0);
-    x[hg.v.w] = vec4f(p3 + u3 * (dl * w.w), 0.0);
+    out.d0 = u0 * (dl * w.x);
+    out.d1 = u1 * (dl * w.y);
+    out.d2 = u2 * (dl * w.z);
+    out.d3 = u3 * (dl * w.w);
+    out.ok = true;
+    return out;
+}
+
+// The stiff hinges, in colour order (a Gauss–Seidel sweep, as r3d-sim's).
+@compute @workgroup_size(WG)
+fn hinge(@builtin(global_invocation_id) id: vec3u) {
+    if id.x >= range.count {
+        return;
+    }
+    let hg = hinges[range.start + id.x];
+    let b = bend(hg, 1.0);
+    if !b.ok {
+        return;
+    }
+    x[hg.v.x] = vec4f(x[hg.v.x].xyz + b.d0, 0.0);
+    x[hg.v.y] = vec4f(x[hg.v.y].xyz + b.d1, 0.0);
+    x[hg.v.z] = vec4f(x[hg.v.z].xyz + b.d2, 0.0);
+    x[hg.v.w] = vec4f(x[hg.v.w].xyz + b.d3, 0.0);
+}
+
+// The soft hinges, all at once (Jacobi): their corrections are summed by
+// `hinge_gather`. A soft hinge is far more compliant than its particles'
+// inertia (α/h² ≥ (n − 1) w Σ|∇θ|², n the hinge corners on a particle):
+// it closes a small part of its angle per substep, the n on a particle
+// cannot overshoot together, and their sum is what a Gauss–Seidel sweep
+// gives. Which hinges are soft is decided once, at the drape's step with
+// their own bending. While sewn (stiffer, at a longer step) and at any
+// other step the split, Tonge, Benevolenski & Voroshilov's mass splitting
+// (2012) reduced to the least that keeps n hinges from overshooting, holds
+// the bound; the sewing only relaxes the cloth, so bending converging
+// slower then changes how far, not where to.
+@compute @workgroup_size(WG)
+fn hinge_jacobi(@builtin(global_invocation_id) id: vec3u) {
+    if id.x >= range.count {
+        return;
+    }
+    let k = range.start + id.x;
+    let hg = hinges[k];
+    let w = max(max(joined_w(hg.v.x), joined_w(hg.v.y)), max(joined_w(hg.v.z), joined_w(hg.v.w)));
+    let stiffness = 1.0 / hg.alpha.x;
+    let alpha = 1.0 / (stiffness + (1.0 / hg.alpha.y - stiffness) * step.sewing.z);
+    let inertia = w * hg.alpha.w;
+    var split = 1.0;
+    if inertia > 0.0 {
+        split = max(1.0, hg.alpha.z - alpha * step.params.z / inertia);
+    }
+    let b = bend(hg, split);
+    hinge_dx[4u * k] = vec4f(b.d0, bitcast<f32>(hg.v.x));
+    hinge_dx[4u * k + 1u] = vec4f(b.d1, bitcast<f32>(hg.v.y));
+    hinge_dx[4u * k + 2u] = vec4f(b.d2, bitcast<f32>(hg.v.z));
+    hinge_dx[4u * k + 3u] = vec4f(b.d3, bitcast<f32>(hg.v.w));
+}
+
+// The hinges' corrections into the particles: one invocation per welded
+// group writes every particle of it the corners name (before the group is
+// welded, its members apart), so none race.
+@compute @workgroup_size(WG)
+fn hinge_gather(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    if i >= scene.counts.x {
+        return;
+    }
+    // Summed per particle and written once (the corners of a group name
+    // one particle once it is welded, each their own before).
+    var at = UNSEWN;
+    var sum = vec3f(0.0);
+    for (var r = hinge_rows[i]; r < hinge_rows[i + 1u]; r++) {
+        let d = hinge_dx[hinge_rows[r]];
+        let v = bitcast<u32>(d.w);
+        if v != at {
+            if at != UNSEWN {
+                x[at] = vec4f(x[at].xyz + sum, 0.0);
+            }
+            at = v;
+            sum = vec3f(0.0);
+        }
+        sum += d.xyz;
+    }
+    if at != UNSEWN {
+        x[at] = vec4f(x[at].xyz + sum, 0.0);
+    }
 }
 
 // ---------------------------------------------------------------------------

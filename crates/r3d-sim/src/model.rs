@@ -70,6 +70,10 @@ pub struct Hinge {
     /// [`SEWING_STIFFENING`] times stiffer then, except where an elastic
     /// gathers it (docs/physics.md, "Stiffer while sewn").
     pub alpha_sewing: f32,
+    /// A bound on Σ |∇θ|² over the four corners, flat at rest (1/m²):
+    /// 3 (|e|/2A₁ + |e|/2A₂)². Tells which hinges are far softer than
+    /// their particles' inertia (the GPU solves those all at once).
+    pub gradient: f32,
 }
 
 /// No seam partner (in [`Model::partner`]).
@@ -292,10 +296,18 @@ impl Model {
                         let k = bending * e2 / areas;
                         let stiffens = !gathers(&triangles[tj]) && !gathers(t);
                         let sewing = if stiffens { SEWING_STIFFENING } else { 1.0 };
+                        let e = e2.sqrt();
+                        let (a1, a2) = (rest_area[tj], rest_area[ti]);
+                        let reach = if a1 > 0.0 && a2 > 0.0 {
+                            e / (2.0 * a1) + e / (2.0 * a2)
+                        } else {
+                            f32::INFINITY
+                        };
                         hinges.push(Hinge {
                             v: [opp0, opp, a0, b0],
                             alpha: 1.0 / k,
                             alpha_sewing: 1.0 / (k * sewing),
+                            gradient: 3.0 * reach * reach,
                         });
                     }
                 } else {
