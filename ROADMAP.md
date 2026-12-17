@@ -599,6 +599,17 @@ Proposed 2026-12-09 by the maintainer:
     walking, turning and raised arms on DemoProm and the M69 gown, three
     nudged starts. Experiment knobs and the probe: local branch
     `m73-walk-probe`, not to merge.
+    **Outcome (2026-12-17):** measured over several nudged starts, stale
+    candidates were not the main cause (the "0 crossings" was one lucky
+    run); the pulls bringing cloth back through another garment after the
+    sewing were. Fixed: cloth comes back only until it is *dressed*, a
+    per-particle latch set after the sewing once it lies on its side of
+    every other garment (docs/physics.md). DemoProm walk then stop: 0
+    crossings on 3 starts; shirt and trousers walking 4 / 22 / 0 (was
+    about 2 000); tucked shirt 10 starts of 10. Open: Test.r3d (smocked
+    top over an A-line skirt) stays agitated in the M73 engine with or
+    without this (main is calm): the skirt sits 2 cm higher and the
+    shirred bodice never settles, its armpit seam stays open.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
