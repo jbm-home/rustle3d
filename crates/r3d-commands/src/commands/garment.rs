@@ -38,13 +38,16 @@ pub struct GarmentSetFabric {
     /// Defaults to the project's garment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
-    /// `cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`
-    /// or `organza` (both seen through).
+    /// `cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`,
+    /// `organza` (both seen through), `satin`, `taffeta`,
+    /// `brocade`, `linen`, `viscose`, `gabardine`, `sweatshirting`,
+    /// `stretch_knit`, `chiffon` (seen through), `crepe`, `corduroy` or
+    /// `velvet`.
     pub fabric: Fabric,
 }
 
 impl Described for GarmentSetFabric {
-    const SUMMARY: &'static str = "Choose what the garment is made of: cotton, denim, jersey, silk, wool, or the sheer tulle and organza. Sets how it drapes and how it looks.";
+    const SUMMARY: &'static str = "Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer tulle and organza, satin (shiny, fluid), taffeta (crisp, stands in folds), brocade (thick, stiff), linen (dry, crisp), viscose (flowing), gabardine (dense twill: chinos, jackets), sweatshirting (thick knit: hoodies, joggers), stretch_knit (elastane: leggings, sportswear), chiffon (sheer, flowing), crepe (matte, flowing, heavier than viscose), corduroy or velvet. Sets how it drapes and how it looks.";
 }
 
 impl CommandSpec for GarmentSetFabric {

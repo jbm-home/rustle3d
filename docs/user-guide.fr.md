@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: e2ea18543376f274
+source-sha256: c251420084be961f
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -770,7 +770,13 @@ miroir liée doit d’abord être déliée.
 ## Le tissu et les vêtements
 Quand rien n’est sélectionné, le panneau de droite liste les vêtements du
 projet : choisissez le tissu de chacun (coton, denim, jersey, soie, laine,
-tulle, organza). Le tulle et l’organza sont transparents : le corps et les
+tulle, organza, satin, taffetas, brocart, lin, viscose, gabardine,
+molleton, maille stretch, mousseline, crêpe, velours côtelé, velours ras).
+Le **satin** est brillant et
+fluide, le **taffetas** craquant, il tient ses plis, le **brocart** épais et
+raide (donnez-lui son motif avec un imprimé), la **viscose** et le **crêpe**
+sont fluides, le **lin** reste sec et net. Le tulle, l’organza et la
+mousseline sont transparents : le corps et les
 vêtements du dessous se voient au travers, moins là où le tissu se
 superpose.
 Le panneau d’une pièce sélectionnée montre aussi le tissu de son vêtement ;
@@ -839,11 +845,12 @@ rayures de part et d’autre d’une couture.
 Sous l’imprimé, **Relief** est le grain des fils : la lumière accroche
 leurs reliefs quand vous zoomez sur le vêtement en 3D et sur les photos.
 Chaque tissu a le sien (**Celui du tissu**, le choix habituel) : une toile
-pour le coton, le tulle et l’organza, un sergé avec ses côtes en diagonale pour le denim et la
-laine, un satin aux longs fils lisses pour la soie, les mailles en V d’un
-tricot pour le jersey, tous dessinés à un nombre de fils réel le long du
+pour le coton, le lin et la plupart des tissus légers, un sergé avec ses
+côtes en diagonale pour le denim, la laine et la gabardine, un satin aux longs fils lisses pour la soie, le satin et le brocart, les mailles en V d’un
+tricot pour le jersey, le molleton et la maille stretch, des côtes pour le
+velours côtelé, tous dessinés à un nombre de fils réel le long du
 droit-fil. Choisissez un autre tissage (**Toile**, **Sergé**, **Satin**,
-**Jersey**), rendez le tissu **Lisse**, ou apportez **vos cartes** : une
+**Maille**, **Côtes**), rendez le tissu **Lisse**, ou apportez **vos cartes** : une
 carte de normales, puis, si vous en avez une, une carte de rugosité,
 telles que les fournissent les scans de tissu et les sites de matériaux
 3D (prenez la carte de normales « OpenGL » quand il y en a deux). Elles

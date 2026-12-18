@@ -1487,6 +1487,78 @@ class LEs extends L {
   String get fabricOrganzaBlurb => 'Transparente y con cuerpo';
 
   @override
+  String get fabricSatin => 'Satén';
+
+  @override
+  String get fabricSatinBlurb => 'Brillante y fluido, con cuerpo';
+
+  @override
+  String get fabricTaffeta => 'Tafetán';
+
+  @override
+  String get fabricTaffetaBlurb => 'Crujiente, mantiene los pliegues';
+
+  @override
+  String get fabricBrocade => 'Brocado';
+
+  @override
+  String get fabricBrocadeBlurb => 'Grueso y rígido, para piezas de gala';
+
+  @override
+  String get fabricLinen => 'Lino';
+
+  @override
+  String get fabricLinenBlurb => 'Seco y firme, para el verano';
+
+  @override
+  String get fabricViscose => 'Viscosa';
+
+  @override
+  String get fabricViscoseBlurb => 'Fluida, suave y mate';
+
+  @override
+  String get fabricGabardine => 'Gabardina';
+
+  @override
+  String get fabricGabardineBlurb => 'Sarga densa, para chinos y chaquetas';
+
+  @override
+  String get fabricSweatshirting => 'Felpa';
+
+  @override
+  String get fabricSweatshirtingBlurb => 'Punto grueso y suave';
+
+  @override
+  String get fabricStretchKnit => 'Punto elástico';
+
+  @override
+  String get fabricStretchKnitBlurb => 'Con elastano, ceñido al cuerpo';
+
+  @override
+  String get fabricChiffon => 'Gasa';
+
+  @override
+  String get fabricChiffonBlurb => 'Transparente y fluida';
+
+  @override
+  String get fabricCrepe => 'Crepé';
+
+  @override
+  String get fabricCrepeBlurb => 'Mate, de caída pesada';
+
+  @override
+  String get fabricCorduroy => 'Pana';
+
+  @override
+  String get fabricCorduroyBlurb => 'Algodón acanalado, cálido';
+
+  @override
+  String get fabricVelvet => 'Terciopelo';
+
+  @override
+  String get fabricVelvetBlurb => 'Profundo, capta la luz en los pliegues';
+
+  @override
   String edgeLength(String length) {
     return 'Borde · $length';
   }
@@ -3364,6 +3436,9 @@ class LEs extends L {
 
   @override
   String get reliefKnit => 'Punto';
+
+  @override
+  String get reliefCorduroy => 'Canalé';
 
   @override
   String get reliefNone => 'Liso';

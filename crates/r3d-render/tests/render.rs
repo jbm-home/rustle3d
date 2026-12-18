@@ -319,6 +319,56 @@ fn view3d_sees_through_sheer_cloth_whatever_the_order() {
 }
 
 #[test]
+fn view3d_velvet_is_dark_face_on_and_light_at_a_slant() {
+    let Some(gpu) = gpu() else { return };
+    let theme = Theme::LIGHT;
+    let (w, h) = (200, 200);
+    let mut renderer = ViewRenderer3d::new(&gpu, PNG_FORMAT);
+    let mut square = Mesh {
+        positions: vec![
+            glam::Vec3::new(-0.5, 0.3, 0.0),
+            glam::Vec3::new(0.5, 0.3, 0.0),
+            glam::Vec3::new(0.5, 1.3, 0.0),
+            glam::Vec3::new(-0.5, 1.3, 0.0),
+        ],
+        indices: vec![0, 1, 2, 0, 2, 3],
+        ..Default::default()
+    };
+    square.recompute_normals();
+    let mut shoot = |fabric: Fabric, yaw: f32| {
+        let camera = OrbitCamera {
+            target: glam::Vec3::new(0.0, 0.8, 0.0),
+            distance: 0.5,
+            ..OrbitCamera::facing(yaw)
+        };
+        let draws = [Draw {
+            mesh: &square,
+            material: Material::fabric(fabric, Some("#803060")),
+            print: None,
+            relief: None,
+        }];
+        let png = render_png(&gpu, w, h, |view| {
+            let target = Target {
+                view,
+                width: w,
+                height: h,
+            };
+            renderer.render(&gpu, target, &camera, &draws, &theme);
+        })
+        .unwrap();
+        middle(w, &rgba(&png).1)
+    };
+    // Seen from the right, the key light (from the left) is behind the
+    // fibres' tips.
+    let (front, slant) = (shoot(Fabric::Velvet, 0.0), shoot(Fabric::Velvet, 1.2));
+    let cotton = shoot(Fabric::Cotton, 0.0);
+    assert!(front[0] < 0.9 * cotton[0], "{front:?} vs {cotton:?}");
+    assert!(slant[0] > 1.1 * front[0], "{slant:?} vs {front:?}");
+    // In its own colour: no grey.
+    assert!(slant[0] > 1.5 * slant[1], "{slant:?}");
+}
+
+#[test]
 fn view3d_shows_the_weave_close_up_and_the_satin_shines() {
     let Some(gpu) = gpu() else { return };
     let theme = Theme::LIGHT;

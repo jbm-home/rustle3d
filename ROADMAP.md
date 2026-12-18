@@ -810,8 +810,13 @@ hold and the dress falls**.
     volume (petticoat, crinoline, hoops, tulle that puffs); generators
     for a flounce, a strap, a bias binding, a tiered skirt, swags; a
     neckline's shape and depth as template parameters.
-  - Fabrics: satin, taffeta, brocade, lace (open or as a texture), or
-    at least stiffness and weight settings.
+  - Fabrics: satin, taffeta and brocade done 2026-12-18, with nine common
+    ones the maintainer chose (linen, viscose, gabardine, sweatshirting,
+    stretch knit, chiffon, crepe, corduroy, velvet; schema v40; not seen
+    in the app yet). Open: a better way to choose among 19 fabrics;
+    whether the hoodie, sweatshirt, joggers and leggings templates leave
+    jersey for sweatshirting and stretch knit; lace (a cut-out motif, not
+    an even openness); stiffness and weight settings.
   - Drape: pins placed on the drape rather than at 3D coordinates (or a
     tool giving points on the body's surface); a layer offset for skirts
     worn over each other at the same waist; where the crossings are; a

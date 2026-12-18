@@ -103,6 +103,15 @@ cloth keep the cloth's shading and show no cast shadow):
 - **Eyes**: a sharp lobe of the key and the fill lights, for the catch
   lights.
 
+**Pile** (`FabricLook::pile`: velvet, corduroy): the fibres' sheen is the
+photo's, the "Charlie" distribution (Estevez and Kulla 2017) with the
+visibility of Neubelt and Pettineo 2013, for the key, the fill and the
+rim lights, and the ground is dimmed where seen face on: dark in front,
+light along the folds. It shines nearly in its own colour (`sheen_lift`
+0.2 of the way to white, 0.6 for other cloth; photos and glTF too), and
+widens where a pixel covers several ribs of the relief. The way the pile lies (its nap) is not drawn: a
+piece cut upside down looks the same.
+
 ## 2. The photo renderer
 
 `PhotoRenderer` takes a `PhotoScene` (the garment's pieces with their
@@ -177,14 +186,26 @@ toward the viewer; orthonormal basis of Duff et al. 2017):
 | Wool | 0.9 | 0.9 | 0.95 | 0.1 | 0.05 |
 | Tulle | 0.4 | 0.5 | 0.7 | 0.2 | 0.3 |
 | Organza | 1.2 | 0.3 | 0.35 | 0.7 | 0.3 |
+| Satin | 1.3 | 0.3 | 0.42 | 0.75 | 0.08 |
+| Taffeta | 1.1 | 0.35 | 0.42 | 0.7 | 0.08 |
+| Brocade | 0.9 | 0.45 | 0.5 | 0.55 | 0.02 |
+| Linen | 0.4 | 0.7 | 0.9 | 0.15 | 0.2 |
+| Viscose | 0.5 | 0.5 | 0.7 | 0.3 | 0.15 |
+| Gabardine | 0.4 | 0.6 | 0.8 | 0.25 | 0.05 |
+| Sweatshirting | 0.7 | 0.8 | 0.95 | 0.1 | 0.04 |
+| Stretch knit | 0.6 | 0.4 | 0.6 | 0.35 | 0.04 |
+| Chiffon | 0.5 | 0.45 | 0.6 | 0.3 | 0.3 |
+| Crepe | 0.4 | 0.6 | 0.9 | 0.1 | 0.1 |
+| Corduroy | 1.0 | 0.6 | 0.95 | 0.1 | 0.02 |
+| Velvet | 1.6 | 0.6 | 0.95 | 0.05 | 0.02 |
 
 Sheen strength is on the 3D view's scale (1.6 = full); the photo and the
 glTF export use `sheen / 1.6` times the fibres' lighter tint as the sheen
 colour.
 
-**Sheer cloth** (tulle, organza). `FabricLook::openness` is the share of
-light passing straight between the threads, face on: 0.7 and 0.45, 0 for
-the others. At a slant the light crosses more threads: `openness^(1/|cos θ|)`
+**Sheer cloth** (tulle, organza, chiffon). `FabricLook::openness` is the share of
+light passing straight between the threads, face on: 0.7, 0.45 and
+0.4, 0 for the others. At a slant the light crosses more threads: `openness^(1/|cos θ|)`
 (Beer–Lambert's law).
 - Photo: a ray crossing the cloth passes through with that probability
   (stochastic transparency, Enderton et al. 2010), camera and shadow rays

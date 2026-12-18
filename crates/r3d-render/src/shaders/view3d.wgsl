@@ -25,10 +25,11 @@ struct Globals {
 struct Material {
     // Colour; how much the cloth hides, seen face on (1: opaque)
     base: vec4<f32>,
+    // Colour; how spread a pile's sheen is.
     sheen: vec4<f32>,
     // x: sheen amount; y: 1 to use the vertex colours (a fit map); z: 1
     // to draw the print (its colours times the base); w: how it answers
-    // light (HAIR, SKIN, EYE; 0: cloth)
+    // light (HAIR, SKIN, EYE, PILE; 0: cloth)
     params: vec4<f32>,
     // x: roughness (times the relief map's alpha); y: specular strength;
     // z: relief strength; w: 1 to draw the relief
@@ -48,6 +49,7 @@ const PI: f32 = 3.14159265;
 const HAIR: i32 = 1;
 const SKIN: i32 = 2;
 const EYE: i32 = 3;
+const PILE: i32 = 4;
 
 fn lin(c: vec3<f32>) -> vec3<f32> {
     return pow(c, vec3<f32>(2.2));
@@ -264,6 +266,18 @@ fn hair(base: vec3<f32>, n: vec3<f32>, t: vec3<f32>, v: vec3<f32>, fill: vec3<f3
     return c;
 }
 
+// Sheen of a pile's fibres lit along `l`, times the cosine, per unit of
+// irradiance over pi: the "Charlie" distribution (Estevez and Kulla 2017)
+// with the visibility of Neubelt and Pettineo 2013, as the photo's.
+fn pile_sheen(n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, roughness: f32) -> f32 {
+    let nl = max(dot(n, l), 0.0);
+    let nv = max(dot(n, v), 0.0);
+    let nh = dot(n, normalize(l + v));
+    let inv = 1.0 / max(roughness * roughness, 0.01);
+    let d = (2.0 + inv) * pow(max(1.0 - nh * nh, 1e-7), inv * 0.5) / (2.0 * PI);
+    return d / max(4.0 * (nl + nv - nl * nv), 1e-3) * nl * PI;
+}
+
 @fragment
 fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     // Sampled before any branch (derivatives need uniform control flow).
@@ -304,6 +318,7 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
     let through = pow(openness, 1.0 / max(abs(dot(n, v)), 0.05));
     // GGX alpha (roughness²) of the specular lobe.
     var alpha = max(m.surface.x * m.surface.x, 0.02);
+    var pile = m.sheen.a;
     if m.surface.w > 0.5 {
         let raw = relief.xyz * 2.0 - 1.0;
         let strength = m.surface.z;
@@ -318,6 +333,8 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
         let s = 2.0 / (alpha * alpha) - 2.0;
         let ft = len / (len + s * (1.0 - len));
         alpha = sqrt(2.0 / (ft * s + 2.0));
+        // A pile's sheen widens with the normals' spread too.
+        pile = min(sqrt(pile * pile + 2.0 * (1.0 - len)), 1.0);
     }
     // Studio lights: key high on the left, soft fill low on the right.
     let key = g.key.xyz;
@@ -328,7 +345,7 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
         base = base * lin(printed);
     }
     let hemi = mix(lin(g.ground.rgb) * 0.35, lin(g.sky_top.rgb), n.y * 0.5 + 0.5);
-    if model != 0 {
+    if model != 0 && model != PILE {
         let lit = key_visible(i.world, n);
         var lighted: vec3<f32>;
         if model == SKIN {
@@ -356,7 +373,16 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
     let nv = clamp(dot(n, v), 0.0, 1.0);
     // Sheen: fibres catch light at grazing angles.
     let sheen = pow(1.0 - nv, 5.0) * 0.45 + pow(max(dot(n, rim), 0.0), 2.0) * 0.12;
-    var c = base * (kd * 1.25 + fd * 0.22 + hemi * 0.18) + lin(m.sheen.rgb) * sheen * m.params.x;
+    var c = base * (kd * 1.25 + fd * 0.22 + hemi * 0.18);
+    if model == PILE {
+        // The fibres' tips hide the ground seen face on.
+        let halo = pile_sheen(n, v, key, pile) * 1.25 + pile_sheen(n, v, fill, pile) * 0.22
+            + pile_sheen(n, v, rim, pile) * 0.3;
+        let amount = m.params.x / 1.6;
+        c = c * (1.0 - 0.5 * amount * nv) + lin(m.sheen.rgb) * halo * amount;
+    } else {
+        c += lin(m.sheen.rgb) * sheen * m.params.x;
+    }
     // Specular from the key light: GGX with Smith shadowing and Schlick's
     // Fresnel (F0 = 0.04 times the fabric's strength), as the photo's
     // lobe; the key's irradiance is the diffuse's 1.25 times pi.

@@ -8,7 +8,8 @@ differently. If needed, I can fine-tune it with understandable sliders.
 
 ## Behavior
 - Built-in presets: **Cotton, Denim, Jersey, Silk, Wool, Tulle,
-  Organza** with our own
+  Organza, Satin, Taffeta, Brocade, Linen, Viscose, Gabardine,
+  Sweatshirting, Stretch knit, Chiffon, Crepe, Corduroy, Velvet** with our own
   documented parameters (density, thickness, warp/weft stretch, shear,
   stretch limit, warp/weft bending, friction, damping).
 - A material is assigned per garment (spec 17: a project holds several,
@@ -27,6 +28,15 @@ differently. If needed, I can fine-tune it with understandable sliders.
 ## UX
 - The fabric picker shows swatch cards with a short description ("Soft knit,
   stretchy — T-shirts").
+- Satin, taffeta and brocade (2026-12-18, asked for by the agent of the
+  2026-12-15 test report): a shiny fluid weave, a crisp one that stands in
+  folds, a thick stiff one. The brocade has no figure of its own: a print
+  draws it. Nine common ones the same day (the maintainer's choice):
+  linen, viscose, gabardine, sweatshirting, a knit with elastane, chiffon
+  (sheer: 0.4), crepe, corduroy and velvet, whose pile has its own shading.
+  Open: whether the hoodie, sweatshirt, joggers and leggings templates
+  leave jersey for them; how to choose among 19 (families, search,
+  pictures). Lace waits: it needs a cut-out motif, not an even openness.
 - The default view has three plain sliders (Weight, Stiffness, Stretch). They
   map to the physical parameters on log scales. "Advanced" shows every raw
   parameter with units.

@@ -1429,6 +1429,78 @@ class LZh extends L {
   String get fabricOrganzaBlurb => '透明挺括';
 
   @override
+  String get fabricSatin => '缎面';
+
+  @override
+  String get fabricSatinBlurb => '光泽流畅，有垂感';
+
+  @override
+  String get fabricTaffeta => '塔夫绸';
+
+  @override
+  String get fabricTaffetaBlurb => '挺括，褶皱立体';
+
+  @override
+  String get fabricBrocade => '织锦';
+
+  @override
+  String get fabricBrocadeBlurb => '厚重硬挺，适合礼服';
+
+  @override
+  String get fabricLinen => '亚麻';
+
+  @override
+  String get fabricLinenBlurb => '干爽挺括，适合夏季';
+
+  @override
+  String get fabricViscose => '粘胶';
+
+  @override
+  String get fabricViscoseBlurb => '垂顺柔软，哑光';
+
+  @override
+  String get fabricGabardine => '华达呢';
+
+  @override
+  String get fabricGabardineBlurb => '紧密斜纹，适合休闲裤和外套';
+
+  @override
+  String get fabricSweatshirting => '卫衣布';
+
+  @override
+  String get fabricSweatshirtingBlurb => '厚实柔软的针织布';
+
+  @override
+  String get fabricStretchKnit => '弹力针织';
+
+  @override
+  String get fabricStretchKnitBlurb => '含氨纶，贴身';
+
+  @override
+  String get fabricChiffon => '雪纺';
+
+  @override
+  String get fabricChiffonBlurb => '透明飘逸';
+
+  @override
+  String get fabricCrepe => '绉布';
+
+  @override
+  String get fabricCrepeBlurb => '哑光，垂坠感强';
+
+  @override
+  String get fabricCorduroy => '灯芯绒';
+
+  @override
+  String get fabricCorduroyBlurb => '条纹棉绒，保暖';
+
+  @override
+  String get fabricVelvet => '丝绒';
+
+  @override
+  String get fabricVelvetBlurb => '深邃，褶皱处泛光';
+
+  @override
   String edgeLength(String length) {
     return '边 · $length';
   }
@@ -3179,6 +3251,9 @@ class LZh extends L {
 
   @override
   String get reliefKnit => '针织';
+
+  @override
+  String get reliefCorduroy => '条绒';
 
   @override
   String get reliefNone => '光滑';

@@ -35,6 +35,9 @@ pub enum Shading {
     /// Cloth, trims, the dress form.
     #[default]
     Cloth,
+    /// Cloth with a pile (velvet): fibres standing on it catch the light at
+    /// a slant and hide it face on.
+    Pile,
     /// Strands drawn on cards: the print's transparent texels are cut
     /// out, the back is lit as the front, the gloss runs across the
     /// strands.
@@ -53,6 +56,7 @@ impl Shading {
             Shading::Hair => 1.0,
             Shading::Skin => 2.0,
             Shading::Eye => 3.0,
+            Shading::Pile => 4.0,
         }
     }
 }
@@ -65,6 +69,11 @@ pub struct Material {
     pub sheen: Rgba,
     /// Strength of the sheen (0 = matte); cloth only.
     pub sheen_amount: f32,
+    /// How spread a pile's sheen is (0–1); other cloth has the same for
+    /// all.
+    pub sheen_roughness: f32,
+    /// How far the sheen's tint goes from the cloth's colour to white.
+    pub sheen_lift: f32,
     /// Roughness of the specular reflection (0–1); hair has its own.
     pub roughness: f32,
     /// Strength of the specular reflection (0 = none).
@@ -83,14 +92,20 @@ impl Material {
         let look = fabric.look();
         let sheen_amount = look.sheen;
         let base = color.and_then(parse_hex).unwrap_or_else(|| hex(look.rgb));
-        let lighter = |c: f32| c + (1.0 - c) * 0.6;
+        let lighter = |c: f32| c + (1.0 - c) * look.sheen_lift;
         Self {
             base,
             sheen: [lighter(base[0]), lighter(base[1]), lighter(base[2]), 1.0],
             sheen_amount,
+            sheen_roughness: look.sheen_roughness,
+            sheen_lift: look.sheen_lift,
             roughness: look.roughness,
             specular: look.specular,
-            shading: Shading::Cloth,
+            shading: if look.pile {
+                Shading::Pile
+            } else {
+                Shading::Cloth
+            },
             opacity: 1.0 - look.openness,
         }
     }
@@ -102,6 +117,8 @@ impl Material {
             base,
             sheen,
             sheen_amount,
+            sheen_roughness: 0.5,
+            sheen_lift: 0.6,
             roughness: 1.0,
             specular: 0.0,
             shading: Shading::Cloth,
@@ -114,7 +131,7 @@ impl Material {
     /// takes the print's average colour `mean` (sRGB `0xRRGGBB`).
     pub fn printed(self, mean: u32) -> Self {
         let mean = hex(mean);
-        let lighter = |c: f32| c + (1.0 - c) * 0.6;
+        let lighter = |c: f32| c + (1.0 - c) * self.sheen_lift;
         Self {
             base: [1.0; 4],
             sheen: [lighter(mean[0]), lighter(mean[1]), lighter(mean[2]), 1.0],
@@ -196,6 +213,7 @@ fn sheer_triangles(
 struct MaterialUniform {
     /// Colour, opacity.
     base: [f32; 4],
+    /// Colour, roughness (a pile's).
     sheen: [f32; 4],
     params: [f32; 4],
     /// Roughness (times the relief's), specular strength, relief
@@ -708,10 +726,11 @@ impl ViewRenderer3d {
                 Shading::Hair if print.is_none() => Shading::Cloth,
                 s => s,
             };
-            shadowed |= shading != Shading::Cloth;
+            shadowed |= !matches!(shading, Shading::Cloth | Shading::Pile);
+            let [sr, sg, sb, _] = d.material.sheen;
             let uniform = MaterialUniform {
                 base: [r, g, b, opacity],
-                sheen: d.material.sheen,
+                sheen: [sr, sg, sb, d.material.sheen_roughness],
                 params: [
                     d.material.sheen_amount,
                     if painted { 1.0 } else { 0.0 },

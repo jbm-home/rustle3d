@@ -28,32 +28,23 @@ impl Part {
             Kind::Plain(skin) => Material::avatar(theme, skin),
             // The image carries the colour.
             Kind::Skin => Material {
-                base: [1.0; 4],
-                sheen: [1.0; 4],
-                sheen_amount: 0.0,
                 roughness: 0.65,
                 specular: 0.7,
                 shading: Shading::Skin,
-                opacity: 1.0,
+                ..Material::matte([1.0; 4], [1.0; 4], 0.0)
             },
             Kind::Eye => Material {
-                base: [1.0; 4],
-                sheen: [1.0; 4],
-                sheen_amount: 0.0,
                 roughness: 0.25,
                 specular: 1.0,
                 shading: Shading::Eye,
-                opacity: 1.0,
+                ..Material::matte([1.0; 4], [1.0; 4], 0.0)
             },
             // Its gloss runs across the strands, as the shader says.
             Kind::Hair => Material {
-                base: [1.0; 4],
-                sheen: [1.0; 4],
-                sheen_amount: 0.0,
                 roughness: 1.0,
                 specular: 0.5,
                 shading: Shading::Hair,
-                opacity: 1.0,
+                ..Material::matte([1.0; 4], [1.0; 4], 0.0)
             },
         }
     }

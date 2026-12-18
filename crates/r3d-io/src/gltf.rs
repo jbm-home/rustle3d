@@ -211,7 +211,7 @@ pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
                 // The sheen takes the fibres' lighter tint; the app's
                 // strongest sheen (silk, 1.6) is full strength.
                 let strength = (m.sheen / 1.6).min(1.0);
-                let tint = |c: f32| (c + (1.0 - c) * 0.6) * strength;
+                let tint = |c: f32| (c + (1.0 - c) * m.sheen_lift) * strength;
                 material["extensions"] = json!({
                     "KHR_materials_sheen": {
                         "sheenColorFactor": [tint(r), tint(g), tint(bl)],
@@ -334,6 +334,7 @@ pub(crate) mod tests {
                     rgb: 0xE4DCCD,
                     sheen: 0.6,
                     sheen_roughness: 0.6,
+                    sheen_lift: 0.6,
                     roughness: 0.85,
                     double_sided: true,
                     alpha_mask: false,
@@ -361,6 +362,7 @@ pub(crate) mod tests {
                     rgb: 0xC8C8C8,
                     sheen: 0.0,
                     sheen_roughness: 0.0,
+                    sheen_lift: 0.0,
                     roughness: 0.7,
                     double_sided: false,
                     alpha_mask: false,

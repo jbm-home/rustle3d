@@ -7009,13 +7009,14 @@ class _ReliefPicker extends StatelessWidget {
   final Map<String, dynamic> garment;
   final ValueChanged<Map<String, Object?>> run;
 
-  static const weaves = ['plain', 'twill', 'satin', 'knit'];
+  static const weaves = ['plain', 'twill', 'satin', 'knit', 'corduroy'];
 
   static String _name(L l, String id) => switch (id) {
     'plain' => l.reliefPlain,
     'twill' => l.reliefTwill,
     'satin' => l.reliefSatin,
     'knit' => l.reliefKnit,
+    'corduroy' => l.reliefCorduroy,
     _ => id,
   };
 
@@ -7026,9 +7027,10 @@ class _ReliefPicker extends StatelessWidget {
 
   /// The weave the garment's fabric shows on its own.
   static String _fabricWeave(String fabric) => switch (fabric) {
-    'denim' || 'wool' => 'twill',
-    'jersey' => 'knit',
-    'silk' => 'satin',
+    'denim' || 'wool' || 'gabardine' => 'twill',
+    'jersey' || 'sweatshirting' || 'stretch_knit' => 'knit',
+    'silk' || 'satin' || 'brocade' => 'satin',
+    'corduroy' => 'corduroy',
     _ => 'plain',
   };
 
@@ -7283,6 +7285,18 @@ class _FabricPicker extends StatelessWidget {
     'wool' => (l.fabricWool, l.fabricWoolBlurb),
     'tulle' => (l.fabricTulle, l.fabricTulleBlurb),
     'organza' => (l.fabricOrganza, l.fabricOrganzaBlurb),
+    'satin' => (l.fabricSatin, l.fabricSatinBlurb),
+    'taffeta' => (l.fabricTaffeta, l.fabricTaffetaBlurb),
+    'brocade' => (l.fabricBrocade, l.fabricBrocadeBlurb),
+    'linen' => (l.fabricLinen, l.fabricLinenBlurb),
+    'viscose' => (l.fabricViscose, l.fabricViscoseBlurb),
+    'gabardine' => (l.fabricGabardine, l.fabricGabardineBlurb),
+    'sweatshirting' => (l.fabricSweatshirting, l.fabricSweatshirtingBlurb),
+    'stretch_knit' => (l.fabricStretchKnit, l.fabricStretchKnitBlurb),
+    'chiffon' => (l.fabricChiffon, l.fabricChiffonBlurb),
+    'crepe' => (l.fabricCrepe, l.fabricCrepeBlurb),
+    'corduroy' => (l.fabricCorduroy, l.fabricCorduroyBlurb),
+    'velvet' => (l.fabricVelvet, l.fabricVelvetBlurb),
     _ => (id, ''),
   };
 

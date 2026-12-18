@@ -2713,6 +2713,150 @@ abstract class L {
   /// **'Sheer and crisp'**
   String get fabricOrganzaBlurb;
 
+  /// No description provided for @fabricSatin.
+  ///
+  /// In en, this message translates to:
+  /// **'Satin'**
+  String get fabricSatin;
+
+  /// No description provided for @fabricSatinBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Shiny and fluid, with body'**
+  String get fabricSatinBlurb;
+
+  /// No description provided for @fabricTaffeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Taffeta'**
+  String get fabricTaffeta;
+
+  /// No description provided for @fabricTaffetaBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Crisp, stands in folds'**
+  String get fabricTaffetaBlurb;
+
+  /// No description provided for @fabricBrocade.
+  ///
+  /// In en, this message translates to:
+  /// **'Brocade'**
+  String get fabricBrocade;
+
+  /// No description provided for @fabricBrocadeBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Thick and stiff, for grand pieces'**
+  String get fabricBrocadeBlurb;
+
+  /// No description provided for @fabricLinen.
+  ///
+  /// In en, this message translates to:
+  /// **'Linen'**
+  String get fabricLinen;
+
+  /// No description provided for @fabricLinenBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Dry and crisp, for summer'**
+  String get fabricLinenBlurb;
+
+  /// No description provided for @fabricViscose.
+  ///
+  /// In en, this message translates to:
+  /// **'Viscose'**
+  String get fabricViscose;
+
+  /// No description provided for @fabricViscoseBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Flowing, soft, matte'**
+  String get fabricViscoseBlurb;
+
+  /// No description provided for @fabricGabardine.
+  ///
+  /// In en, this message translates to:
+  /// **'Gabardine'**
+  String get fabricGabardine;
+
+  /// No description provided for @fabricGabardineBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Dense twill, for chinos and jackets'**
+  String get fabricGabardineBlurb;
+
+  /// No description provided for @fabricSweatshirting.
+  ///
+  /// In en, this message translates to:
+  /// **'Sweatshirt fleece'**
+  String get fabricSweatshirting;
+
+  /// No description provided for @fabricSweatshirtingBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Thick, soft knit'**
+  String get fabricSweatshirtingBlurb;
+
+  /// No description provided for @fabricStretchKnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch knit'**
+  String get fabricStretchKnit;
+
+  /// No description provided for @fabricStretchKnitBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'With elastane, close to the body'**
+  String get fabricStretchKnitBlurb;
+
+  /// No description provided for @fabricChiffon.
+  ///
+  /// In en, this message translates to:
+  /// **'Chiffon'**
+  String get fabricChiffon;
+
+  /// No description provided for @fabricChiffonBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheer and flowing'**
+  String get fabricChiffonBlurb;
+
+  /// No description provided for @fabricCrepe.
+  ///
+  /// In en, this message translates to:
+  /// **'Crepe'**
+  String get fabricCrepe;
+
+  /// No description provided for @fabricCrepeBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Matte, falls heavily'**
+  String get fabricCrepeBlurb;
+
+  /// No description provided for @fabricCorduroy.
+  ///
+  /// In en, this message translates to:
+  /// **'Corduroy'**
+  String get fabricCorduroy;
+
+  /// No description provided for @fabricCorduroyBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Ribbed cotton, warm'**
+  String get fabricCorduroyBlurb;
+
+  /// No description provided for @fabricVelvet.
+  ///
+  /// In en, this message translates to:
+  /// **'Velvet'**
+  String get fabricVelvet;
+
+  /// No description provided for @fabricVelvetBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep, catches light at the folds'**
+  String get fabricVelvetBlurb;
+
   /// No description provided for @edgeLength.
   ///
   /// In en, this message translates to:
@@ -5700,6 +5844,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Knit'**
   String get reliefKnit;
+
+  /// No description provided for @reliefCorduroy.
+  ///
+  /// In en, this message translates to:
+  /// **'Ribs'**
+  String get reliefCorduroy;
 
   /// No description provided for @reliefNone.
   ///

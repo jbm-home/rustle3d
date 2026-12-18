@@ -222,7 +222,7 @@ impl Surface {
         let strength = (look.sheen / 1.6).min(1.0);
         Self {
             albedo,
-            sheen: albedo.map(|c| (c + (1.0 - c) * 0.6) * strength),
+            sheen: albedo.map(|c| (c + (1.0 - c) * look.sheen_lift) * strength),
             sheen_roughness: look.sheen_roughness,
             roughness: look.roughness,
             specular: look.specular,

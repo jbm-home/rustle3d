@@ -46,6 +46,8 @@ pub struct GameMaterial {
     /// Sheen strength as the app renders it (0 = matte, 1.6 = silk).
     pub sheen: f32,
     pub sheen_roughness: f32,
+    /// How far the sheen's tint goes from the colour to white, 0–1.
+    pub sheen_lift: f32,
     pub roughness: f32,
     pub double_sided: bool,
     /// Hair: the base colour's transparent texels are cut out.
@@ -144,7 +146,7 @@ fn material_json(m: &GameMaterial) -> Value {
         // As the plain export: the fibres' lighter tint, silk at full
         // strength.
         let strength = (m.sheen / 1.6).min(1.0);
-        let tint = |c: f32| (c + (1.0 - c) * 0.6) * strength;
+        let tint = |c: f32| (c + (1.0 - c) * m.sheen_lift) * strength;
         out["extensions"] = json!({
             "KHR_materials_sheen": {
                 "sheenColorFactor": [tint(r), tint(g), tint(b)],
@@ -341,6 +343,7 @@ mod tests {
                 rgb: 0x336699,
                 sheen: 0.0,
                 sheen_roughness: 0.5,
+                sheen_lift: 0.6,
                 roughness: 0.8,
                 double_sided: true,
                 alpha_mask: false,
