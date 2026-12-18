@@ -1608,6 +1608,40 @@ particles that did, substep by substep:
   the trousers without end. Past a free edge a particle lies over no
   triangle (elsewhere up to 20 % of the triangle past an edge counts, for
   creases).
+- **Too close at the start: pre-stabilised** (M73, 2026-12-18). Cloth
+  on its side but closer than the gap when the substep began is pushed
+  out in full, but that part of the push also moves the substep's start
+  (`prev`), so it makes no speed (pre-stabilisation, Macklin et al.
+  2014 [7] §4.4). Friction is bounded by μ × the rest, the push that
+  undoes this substep's approach (§6.1). Pushed out as speed (depth / h),
+  a shirred bodice over an A-line skirt (Test.r3d) never settled. The
+  leftovers of the GPU's averaged pushes came back each substep as a
+  kick of up to a few m/s, and friction locked on them: 765 to 3 311
+  particles faster than 0.1 m/s at 8 s over three starts (main 15–30).
+  Its armpit seam stayed 6–11 mm open. Contacts with other garments off,
+  the bodice was calm. Pre-stabilised: 1 to 90 over five starts, and the
+  armpit seam closes on four. Two details mattered:
+  - The part already too close is measured as the contact is: over the
+    same triangle at the start, including its overhang. The plane alone
+    classed a real approach beside a fold as old.
+  - On the GPU, friction is bounded once per particle on the averages
+    (Coulomb on the summed cancels, against μ × the averaged push). Each
+    contact bounded on its own sees the full depth that the averaging
+    then shares out, and sticks.
+  A speed cap on the old part instead (the recovery's 0.5 m/s, or 2 m/s)
+  left Jacobi leftovers stuck below it, and the GPU's tucked shirt
+  failed on 10 starts of 10.
+
+  During the quiet sewing (0.6 s, no speed kept), these contacts only
+  keep the garments apart. No start moves: the body's friction measures
+  the sliding from `prev` and must see the whole push, or the shirt slid
+  over the body under the trousers. No friction between garments either:
+  while the seams closed it dragged the shirt's buttoned bands along with
+  the trousers, and once speed was kept they sprang 8 mm out through the
+  trousers' front within two frames. GPU tucked shirt over 30 nudged
+  starts: shifted starts and friction 4 failures, full friction while
+  quiet 11, quiet contacts as now 1 (before pre-stabilisation 0). Walking shirt and
+  trousers, two circle skirts and DemoProm hold as before.
 - **Cloth comes back until it is dressed** (M69, 2026-12-15; M73,
   2026-12-17). In the folds of skirts worn over each other, a point
   pulled back through one wall of a fold comes out through the next and

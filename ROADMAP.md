@@ -610,6 +610,19 @@ Proposed 2026-12-09 by the maintainer:
     top over an A-line skirt) stays agitated in the M73 engine with or
     without this (main is calm): the skirt sits 2 cm higher and the
     shirred bodice never settles, its armpit seam stays open.
+    **Test.r3d (2026-12-18):** the skirt's 2 cm is right (its waist
+    stretched less, 0–3 % against 3–6 %). The bodice's agitation came
+    from the contacts between garments pushing out, as speed in one
+    substep, cloth that was already too close when it began; friction
+    locked on that push. Now pre-stabilised (Macklin et al. 2014 §4.4,
+    both backends; GPU friction bounded on the averages). Fast particles
+    at 8 s are 1–90 on 5 starts (were 765–3 311; main 15–30), and the
+    armpit seam closes on 4 of 5. During the quiet sewing these contacts
+    now only keep the garments apart. Tucked shirt 30 of 31 starts,
+    walks and two circle skirts as before (docs/physics.md, "Too close at
+    the start"). Left apart: the armpit side-seam gap (also in main),
+    agitation after an engine rebuild (`continue_at`), and the GPU
+    counting a welded partner's layer push twice.
 
 ## Test report 2026-11-24 (open points: to take up next)
 

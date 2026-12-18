@@ -243,13 +243,14 @@ impl CpuSolver {
         m.layers.solve(
             &self.touches,
             &mut self.x,
-            &self.prev,
+            &mut self.prev,
             Cloth {
                 w,
                 thickness: &m.thickness,
                 friction: &m.friction,
                 on_body: &self.near,
                 dressed: &self.dressed,
+                quiet: quiet(self.time, !m.seams.is_empty()),
             },
             h,
         );

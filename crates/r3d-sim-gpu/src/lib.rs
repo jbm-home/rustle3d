@@ -60,6 +60,9 @@ const FIXED: f32 = 1e-7;
 /// by this (successive over-relaxation of averaged constraints, Macklin et
 /// al. 2014 §4.2: from 1 to 2).
 const LAYER_RELAXATION: f32 = 1.5;
+/// Words per particle of the sums of its contacts between garments (see
+/// `layer_delta` in `xpbd.wgsl`).
+const LAYER_WORDS: u32 = 12;
 /// Marks a triangle of the cloth's own in `GpuLayerTri::bridged`.
 const NONE: u32 = u32::MAX;
 /// Self-collision and the contacts between garments gather their
@@ -244,6 +247,9 @@ mod bind {
     pub const HINGE_DX: u32 = 41;
     /// Per welded group, the hinge corners on it.
     pub const HINGE_ROWS: u32 = 42;
+    /// Per particle, how far the contacts between garments move its start
+    /// (their pre-stabilising part).
+    pub const LAYER_SHIFT: u32 = 43;
     /// Bindings the kernels only read.
     pub const READ_ONLY: [u32; 23] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
@@ -299,6 +305,7 @@ mod kernel {
     pub const SELF_RESET: usize = 38;
     pub const HINGE_GATHER: usize = 39;
     pub const HINGE_JACOBI: usize = 40;
+    pub const LAYER_APPLY: usize = 41;
 
     /// The kernels whose hash is the triangles'.
     pub const OF_TRIANGLES: [usize; 6] = [
@@ -310,7 +317,7 @@ mod kernel {
         LAYER_THROUGH,
     ];
 
-    pub const ALL: [(&str, &[u32]); 41] = [
+    pub const ALL: [(&str, &[u32]); 42] = [
         ("predict", &[X, PREV, VEL, PDATA]),
         ("membrane", &[X, MEMBRANES, WELDS]),
         ("hinge", &[X, HINGES, WELDS]),
@@ -390,7 +397,7 @@ mod kernel {
             "layer_lie",
             &[X, TRIANGLES, TOUCHES, SDF_SLOTS, SDF_VALUES, BODY],
         ),
-        ("layer_average", &[X, LAYER_DELTA, DELTA, SEWN]),
+        ("layer_average", &[X, LAYER_DELTA, DELTA, SEWN, LAYER_SHIFT]),
         ("elastic", &[X, ELASTICS, PRESS, WELDS]),
         ("share", &[X, PREV, PRESS, PARTNER]),
         ("inflate", &[X, VEL, PDATA, INCIDENT, TRIANGLES]),
@@ -415,6 +422,7 @@ mod kernel {
         ("self_reset", &[NEIGHBOUR_COUNT]),
         ("hinge_gather", &[X, HINGE_DX, HINGE_ROWS]),
         ("hinge_jacobi", &[X, HINGES, WELDS, HINGE_DX]),
+        ("layer_apply", &[X, PREV, DELTA, SEWN, LAYER_SHIFT]),
     ];
 }
 
@@ -472,7 +480,7 @@ impl GpuContext {
 
     fn compile(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
         let source = format!(
-            "const SKIN: f32 = {SKIN:?};\nconst NEAR: f32 = {NEAR:?};\nconst BAND: f32 = {BAND:?};\n\
+            "const LAYER_WORDS: u32 = {LAYER_WORDS}u;\nconst SKIN: f32 = {SKIN:?};\nconst NEAR: f32 = {NEAR:?};\nconst BAND: f32 = {BAND:?};\n\
              const BRICK: u32 = {BRICK}u;\nconst MAX_NEIGHBOURS: u32 = {MAX_NEIGHBOURS}u;\n\
              const ITERATIONS: u32 = {ITERATIONS}u;\nconst ON_SKIN: f32 = {ON_SKIN:?};\n\
              const CLOSURE_COMPLIANCE: f32 = {CLOSURE_COMPLIANCE:?};\n\
@@ -1386,7 +1394,11 @@ impl GpuSolver {
                 words.extend(std::iter::repeat_n(0, layers.triangles.len()));
                 storage("layer touches", bytemuck::cast_slice(&words), U::empty())
             }),
-            (bind::LAYER_DELTA, zeroed("layer pushes", 16 * n as u64)),
+            (
+                bind::LAYER_DELTA,
+                zeroed("layer pushes", 4 * u64::from(LAYER_WORDS) * n as u64),
+            ),
+            (bind::LAYER_SHIFT, zeroed("layer shifts", 16 * n as u64)),
             // Rows written at each frame while untangling (no rows: n + 1
             // offsets all pointing past themselves).
             (
@@ -1630,7 +1642,7 @@ impl GpuSolver {
         if layered {
             substep_passes.push(all(LAYER_SOLVE));
             substep_passes.push(all(LAYER_AVERAGE));
-            substep_passes.push(all(SELF_APPLY));
+            substep_passes.push(all(LAYER_APPLY));
         }
         let pull_at = substep_passes.len();
         substep_passes.push(all(SHARE));

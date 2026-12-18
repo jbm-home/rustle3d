@@ -144,9 +144,15 @@ struct Hinge {
 // (gather the candidates again), then per triangle how it lies (see
 // `layer_lie`).
 @group(1) @binding(26) var<storage, read_write> touches: array<u32>;
-// Per particle, the sum of its pushes from contacts between garments
-// (xyz, in units of FIXED m) and their count.
+// Per particle, LAYER_WORDS words: the sum of its pushes from contacts
+// between garments (xyz, in units of FIXED m), their count, the sum of the
+// parts of them that pre-stabilise (xyz, then a spare word), the sum of
+// their cancels of the sliding (xyz) and of friction's bounds (see
+// `scatter`).
 @group(1) @binding(27) var<storage, read_write> layer_delta: array<atomic<i32>>;
+// Per particle, how far `layer_apply` moves its start (`prev`): the
+// pre-stabilising part of its push between garments.
+@group(1) @binding(43) var<storage, read_write> layer_shift: array<vec4f>;
 // Where each particle was when the candidates were gathered.
 @group(1) @binding(28) var<storage, read_write> gathered: array<vec4f>;
 // Where each particle was when its self-collision neighbours were
@@ -1450,7 +1456,7 @@ fn layer_side(g: u32, t: LayerTri) -> f32 {
     return select(-1.0, 1.0, g > (t.v.w & 0xffffu));
 }
 
-// The push on cloth coming back through other cloth (r3d-sim's
+// The push on cloth too close to other cloth or through it (r3d-sim's
 // `layers::recovery`): to `gap` past it, at most RECOVERY_SPEED × h
 // farther than `before`, where it was at the substep's start, from `at`.
 fn recovery(gap: f32, before: f32, at: f32) -> f32 {
@@ -1888,18 +1894,32 @@ fn layer_through(@builtin(global_invocation_id) id: vec3u) {
     touches[row] = kept | (touches[row] & DRESSED);
 }
 
-// Add a push to particle i's sums; one that does not move it (a share of
-// 0: pinned, or the inner side resting on the body) is not counted, or it
-// would dilute the average of the pushes that do.
-fn scatter(i: u32, v: vec3f, w: f32) {
+// Add a contact's correction to particle i's sums: `v` the part of the
+// push that makes speed, `settle` the part that pre-stabilises (moves the
+// start too), `full` the cancel of the whole sliding and `cone` μ × the
+// length of `v`'s normal part (friction's bound). One that does not move
+// it (a share of 0: pinned, or the inner side resting on the body) is not
+// counted, or it would dilute the average of those that do. Each part is
+// rounded on its own, so the settling cancels exactly in the velocity.
+fn scatter(i: u32, v: vec3f, settle: vec3f, full: vec3f, cone: f32, w: f32) {
     if w == 0.0 {
         return;
     }
     let q = vec3i(round(v / FIXED));
-    atomicAdd(&layer_delta[4u * i], q.x);
-    atomicAdd(&layer_delta[4u * i + 1u], q.y);
-    atomicAdd(&layer_delta[4u * i + 2u], q.z);
-    atomicAdd(&layer_delta[4u * i + 3u], 1);
+    let r = vec3i(round(settle / FIXED));
+    let g = vec3i(round(full / FIXED));
+    let at = LAYER_WORDS * i;
+    atomicAdd(&layer_delta[at], q.x + r.x);
+    atomicAdd(&layer_delta[at + 1u], q.y + r.y);
+    atomicAdd(&layer_delta[at + 2u], q.z + r.z);
+    atomicAdd(&layer_delta[at + 3u], 1);
+    atomicAdd(&layer_delta[at + 4u], r.x);
+    atomicAdd(&layer_delta[at + 5u], r.y);
+    atomicAdd(&layer_delta[at + 6u], r.z);
+    atomicAdd(&layer_delta[at + 8u], g.x);
+    atomicAdd(&layer_delta[at + 9u], g.y);
+    atomicAdd(&layer_delta[at + 10u], g.z);
+    atomicAdd(&layer_delta[at + 11u], i32(round(cone / FIXED)));
 }
 
 // Inverse mass of i in a contact: 0 if it is the inner side and rests on
@@ -1912,9 +1932,12 @@ fn held_w(i: u32, inner: bool) -> f32 {
 }
 
 // Each candidate that came too close: XPBD on side·(p − q)·n ≥ gap (q the
-// foot, n held constant), cloth already through coming back at
-// RECOVERY_SPEED; then positional friction against the triangle's motion
-// this substep. Pushes on the particle and the triangle's corners.
+// foot, n held constant), pre-stabilised as r3d-sim's `LayerContact::solve`
+// (the part of the push that removes what was already too close at the
+// substep's start moves the start too; cloth already through comes back
+// at RECOVERY_SPEED); then positional friction against the triangle's
+// motion this substep, bounded in `layer_average`. Pushes on the particle
+// and the triangle's corners.
 @compute @workgroup_size(WG)
 fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
@@ -1940,28 +1963,37 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
             continue;
         }
         let side = select(-1.0, 1.0, (e & 0x80000000u) != 0u);
-        var depth = layer_gap(i, t) - side * o.d;
-        if depth <= 0.0 {
+        let gap = layer_gap(i, t);
+        if gap - side * o.d <= 0.0 {
             continue;
         }
-        var back = false;
-        if side * o.d < 0.0 {
-            // On which side of the triangle's plane it was at the
-            // substep's start.
-            let pa = prev[t.v.x].xyz;
-            let normal = cross(prev[t.v.y].xyz - pa, prev[t.v.z].xyz - pa);
-            let before = side * dot(prev[i].xyz - pa, normal) / max(length(normal), 1e-12);
-            if before < 0.0 {
-                // Only until it is dressed (r3d-sim `layers::RECOVER`).
-                if (free & BORDER) != 0u || dressed {
-                    continue;
-                }
-                depth = recovery(layer_gap(i, t), before, side * o.d);
-                if depth <= 0.0 {
-                    continue;
-                }
-                back = true;
+        // On which side of the triangle's plane it was, and how far, at
+        // the substep's start.
+        let pa = prev[t.v.x].xyz;
+        let normal = cross(prev[t.v.y].xyz - pa, prev[t.v.z].xyz - pa);
+        let before = side * dot(prev[i].xyz - pa, normal) / max(length(normal), 1e-12);
+        let back = side * o.d < 0.0 && before < 0.0;
+        // Only until it is dressed (r3d-sim `layers::RECOVER`).
+        if back && ((free & BORDER) != 0u || dressed) {
+            continue;
+        }
+        var depth = gap - side * o.d;
+        // Pre-stabilisation (r3d-sim `LayerContact::solve`): the part of
+        // the push that removes what was already too close at the
+        // substep's start, by the same measure, moves the start too, and
+        // makes no speed (see `layer_apply`); friction is bounded by the
+        // rest.
+        var stale = 0.0;
+        if back {
+            depth = recovery(gap, before, side * o.d);
+        } else {
+            let then = over(prev[i].xyz, pa, prev[t.v.y].xyz, prev[t.v.z].xyz, free);
+            if then.ok {
+                stale = clamp(gap - side * then.d, 0.0, depth);
             }
+        }
+        if depth <= 0.0 {
+            continue;
         }
         // Cloth coming back moves alone: shared, its push was diluted by
         // the averages of the triangle's corners and lost to the cloth's
@@ -1973,23 +2005,27 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
             continue;
         }
         let push = o.n * (side * depth / denom);
+        let settle = push * (stale / depth);
         // Friction: the sliding over the triangle this substep (the push,
         // along the normal, does not change it), cancelled up to μ × the
-        // push.
+        // push that makes speed.
         let foot = a * o.bary.x + b * o.bary.y + c * o.bary.z;
-        let before = prev[t.v.x].xyz * o.bary.x + prev[t.v.y].xyz * o.bary.y + prev[t.v.z].xyz * o.bary.z;
-        let moved = (p - prev[i].xyz) - (foot - before);
+        let start = prev[t.v.x].xyz * o.bary.x + prev[t.v.y].xyz * o.bary.y + prev[t.v.z].xyz * o.bary.z;
+        let moved = (p - prev[i].xyz) - (foot - start);
         let tangential = moved - o.n * dot(moved, o.n);
         let sliding = length(tangential);
-        var k = push;
-        if sliding > 0.0 {
-            let mu = (pdata[i].z + (pdata[t.v.x].z + pdata[t.v.y].z + pdata[t.v.z].z) / 3.0) * 0.5;
-            k -= tangential * (min(mu * depth / sliding, 1.0) / denom);
-        }
-        scatter(i, k * wp, wp);
-        scatter(t.v.x, -k * (o.bary.x * w3.x), o.bary.x * w3.x);
-        scatter(t.v.y, -k * (o.bary.y * w3.y), o.bary.y * w3.y);
-        scatter(t.v.z, -k * (o.bary.z * w3.z), o.bary.z * w3.z);
+        // The whole sliding's cancel, and μ × the push that makes speed:
+        // friction is bounded on their averages (`layer_average`). None
+        // in the quiet sewing (r3d-sim `LayerContact::solve`).
+        let full = -tangential / denom;
+        let quiet = step.sewing.w > 0.0;
+        let mu = select((pdata[i].z + (pdata[t.v.x].z + pdata[t.v.y].z + pdata[t.v.z].z) / 3.0) * 0.5, 0.0, quiet);
+        let cone = mu * (depth - stale) / denom;
+        let k = push - settle;
+        scatter(i, k * wp, settle * wp, full * wp, cone * wp, wp);
+        scatter(t.v.x, -k * (o.bary.x * w3.x), -settle * (o.bary.x * w3.x), -full * (o.bary.x * w3.x), cone * o.bary.x * w3.x, o.bary.x * w3.x);
+        scatter(t.v.y, -k * (o.bary.y * w3.y), -settle * (o.bary.y * w3.y), -full * (o.bary.y * w3.y), cone * o.bary.y * w3.y, o.bary.y * w3.y);
+        scatter(t.v.z, -k * (o.bary.z * w3.z), -settle * (o.bary.z * w3.z), -full * (o.bary.z * w3.z), cone * o.bary.z * w3.z, o.bary.z * w3.z);
     }
 }
 
@@ -1999,20 +2035,33 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
 // tucked shirt pressed between the trousers and the body slipped out
 // through them over a few substeps, where the CPU's sweep held it), into
 // `delta` with the mask of the seam partners closed to within OPEN_SEAM
-// (as `self_gather`); `self_apply` then moves each particle with them, so
-// a push does not open a seam or a fastened zipper. The sums are cleared.
+// (as `self_gather`), its pre-stabilising part into `layer_shift`;
+// `layer_apply` then moves each particle with them, so a push does not
+// open a seam or a fastened zipper. The sums are cleared.
 @compute @workgroup_size(WG)
 fn layer_average(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
     if i >= scene.counts.x {
         return;
     }
-    let count = atomicExchange(&layer_delta[4u * i + 3u], 0);
+    let at = LAYER_WORDS * i;
+    let count = atomicExchange(&layer_delta[at + 3u], 0);
     let q = vec3i(
-        atomicExchange(&layer_delta[4u * i], 0),
-        atomicExchange(&layer_delta[4u * i + 1u], 0),
-        atomicExchange(&layer_delta[4u * i + 2u], 0),
+        atomicExchange(&layer_delta[at], 0),
+        atomicExchange(&layer_delta[at + 1u], 0),
+        atomicExchange(&layer_delta[at + 2u], 0),
     );
+    let r = vec3i(
+        atomicExchange(&layer_delta[at + 4u], 0),
+        atomicExchange(&layer_delta[at + 5u], 0),
+        atomicExchange(&layer_delta[at + 6u], 0),
+    );
+    let g = vec3i(
+        atomicExchange(&layer_delta[at + 8u], 0),
+        atomicExchange(&layer_delta[at + 9u], 0),
+        atomicExchange(&layer_delta[at + 10u], 0),
+    );
+    let cone = f32(atomicExchange(&layer_delta[at + 11u], 0)) * FIXED;
     let p = x[i].xyz;
     var mask = 0u;
     let first = sewn_csr[i];
@@ -2023,8 +2072,48 @@ fn layer_average(@builtin(global_invocation_id) id: vec3u) {
         }
     }
     var push = vec3f(0.0);
+    var settle = vec3f(0.0);
     if count > 0 {
-        push = vec3f(q) * (FIXED * LAYER_RELAXATION / f32(count));
+        // Over-relaxed, the pushes only. Coulomb's friction on the
+        // averages (Macklin et al. 2014, §6.1): the sliding cancelled up
+        // to μ × the push applied that makes speed, never reversed.
+        let scale = FIXED * LAYER_RELAXATION / f32(count);
+        var grip = vec3f(g) * (FIXED / f32(count));
+        let held = length(grip);
+        let bound = cone * LAYER_RELAXATION / f32(count);
+        if held > bound {
+            grip *= bound / held;
+        }
+        push = vec3f(q) * scale + grip;
+        settle = vec3f(r) * scale;
     }
     delta[i] = vec4f(push, f32(mask));
+    layer_shift[i] = vec4f(settle, 0.0);
+}
+
+// A particle moves by its own push between garments and those of its
+// welded partners (as `self_apply`), and its start by their
+// pre-stabilising parts: they make no speed.
+@compute @workgroup_size(WG)
+fn layer_apply(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    if i >= scene.counts.x {
+        return;
+    }
+    var total = delta[i].xyz;
+    var settle = layer_shift[i].xyz;
+    let mask = u32(delta[i].w);
+    let first = sewn_csr[i];
+    for (var k = first; k < sewn_csr[i + 1u] && k - first < 24u; k++) {
+        if (mask & (1u << (k - first))) != 0u {
+            total += delta[sewn_csr[k]].xyz;
+            settle += layer_shift[sewn_csr[k]].xyz;
+        }
+    }
+    x[i] = vec4f(x[i].xyz + total, 0.0);
+    // The quiet sewing keeps no speed: the start stays (r3d-sim
+    // `LayerContact::solve`).
+    if step.sewing.w == 0.0 {
+        prev[i] = vec4f(prev[i].xyz + settle, prev[i].w);
+    }
 }
