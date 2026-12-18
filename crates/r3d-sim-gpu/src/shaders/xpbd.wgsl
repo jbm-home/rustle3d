@@ -11,7 +11,7 @@
 // MAX_TOUCHES,
 // LAYER_SKIN, OVERHANG, RECOVER, RECOVERY_SPEED, SETTLING_DAMPING,
 // SETTLING_SPEED, OPEN_SEAM, BORDER,
-// MARGIN, FIXED, LAYER_RELAXATION, TURNED.
+// MARGIN, FIXED, LAYER_RELAXATION, LAYER_BATCH_RELAXATION, TURNED.
 
 struct Step {
     // xyz: gravity (m/s²), w: substep h (s).
@@ -1323,7 +1323,8 @@ fn is_loose(i: u32, j: u32) -> bool {
     return false;
 }
 
-// Whether the pair i, j is pushed in this batch (`range.start` of
+// Whether the pair i, j (two particles, or a particle and a triangle of
+// another garment) is pushed in this batch (`range.start` of
 // `range.count`): a hash of the two, the same from both sides.
 fn in_batch(i: u32, j: u32) -> bool {
     let key = (min(i, j) * 2654435761u) ^ (max(i, j) * 1597334677u);
@@ -1975,7 +1976,7 @@ fn held_w(i: u32, inner: bool) -> f32 {
     return select(welded_w(i, OPEN_SEAM), 0.0, inner && near[i] != 0u);
 }
 
-// Each candidate that came too close: XPBD on side·(p − q)·n ≥ gap (q the
+// Each candidate of this batch that came too close: XPBD on side·(p − q)·n ≥ gap (q the
 // foot, n held constant), pre-stabilised as r3d-sim's `LayerContact::solve`
 // (the part of the push that removes what was already too close at the
 // substep's start moves the start too; cloth already through comes back
@@ -1994,6 +1995,9 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
     let dressed = (touches[row] & DRESSED) != 0u;
     for (var s = 0u; s < (touches[row] & ~DRESSED); s++) {
         let e = touches[row + 1u + s];
+        if !in_batch(i, e & TRIANGLE) {
+            continue;
+        }
         let t = triangles[e & TRIANGLE];
         if !holds(t) {
             continue;
@@ -2120,7 +2124,8 @@ fn layer_collect(@builtin(global_invocation_id) id: vec3u) {
 // of all their pushes between garments (each was computed with the group's
 // mass: averaged apart and added, two sewn points over the same cloth took
 // it twice), so a push does not open a seam or a fastened zipper. The
-// average is over-relaxed by LAYER_RELAXATION (constraint averaging with
+// average is over-relaxed by LAYER_RELAXATION, less in several batches
+// (LAYER_BATCH_RELAXATION) (constraint averaging with
 // successive over-relaxation, Macklin et al. 2014 §4.2: averaged alone, a
 // tucked shirt pressed between the trousers and the body slipped out
 // through them over a few substeps, where the CPU's sweep held it). The
@@ -2151,7 +2156,7 @@ fn layer_apply(@builtin(global_invocation_id) id: vec3u) {
     // Over-relaxed, the pushes only. Coulomb's friction on the averages
     // (Macklin et al. 2014, §6.1): the sliding cancelled up to μ × the
     // push applied that makes speed, never reversed.
-    let scale = LAYER_RELAXATION / weight;
+    let scale = select(LAYER_RELAXATION, LAYER_BATCH_RELAXATION, range.count > 1u) / weight;
     var grip = friction.xyz / weight;
     let held = length(grip);
     let bound = friction.w * scale;

@@ -365,3 +365,37 @@ fn a_circle_skirt_over_another_hangs_in_its_folds_on_the_gpu() {
     let crossings = common::crossings_between(&scene, solver.positions());
     assert!(crossings < 100, "{crossings} crossings");
 }
+
+/// Five garments worn over each other, four of them gathered at the waist:
+/// pushed all at once, the contacts between them let the layers through
+/// one another (about 800 crossings against 200; docs/physics.md §6).
+#[test]
+fn layers_worn_over_each_other_do_not_go_through_one_another_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    let mut s = Session::new(Project::new("Untitled"));
+    common::women_m(&mut s);
+    for template in [
+        "leggings",
+        "dress",
+        "circle_skirt",
+        "circle_skirt",
+        "circle_skirt",
+    ] {
+        s.run_step(
+            &Step::from_value(json!({"type": "template.apply", "template": template})).unwrap(),
+        )
+        .unwrap();
+    }
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let scene = build(s.project(), Some(&form), DEFAULT_SPACING_MM)
+        .unwrap()
+        .scene;
+    let mut solver = GpuSolver::new(gpu, scene.clone()).unwrap();
+    for _ in 0..60 {
+        solver.step(1.0 / 60.0).unwrap();
+    }
+    let crossings = common::crossings_between(&scene, solver.positions());
+    assert!(crossings < 400, "{crossings} crossings");
+}

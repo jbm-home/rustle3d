@@ -60,6 +60,10 @@ const FIXED: f32 = 1e-7;
 /// by this (successive over-relaxation of averaged constraints, Macklin et
 /// al. 2014 §4.2: from 1 to 2).
 const LAYER_RELAXATION: f32 = 1.5;
+/// The same when they are pushed in several batches (three garments or
+/// more): each average is over fewer contacts, and at 1.5 the layers
+/// shook at rest (docs/physics.md §6, "Contacts between garments").
+const LAYER_BATCH_RELAXATION: f32 = 1.2;
 /// Words per particle of the sums of its contacts between garments (see
 /// `layer_delta` in `xpbd.wgsl`).
 const LAYER_WORDS: u32 = 12;
@@ -504,6 +508,7 @@ impl GpuContext {
              const OPEN_SEAM: f32 = {OPEN_SEAM:?};\nconst BORDER: u32 = {BORDER}u;\n\
              const MARGIN: f32 = {MARGIN:?};\nconst FIXED: f32 = {FIXED:?};\n\
              const LAYER_RELAXATION: f32 = {LAYER_RELAXATION:?};\n\
+             const LAYER_BATCH_RELAXATION: f32 = {LAYER_BATCH_RELAXATION:?};\n\
              const TURNED: f32 = {TURNED:?};\nconst UNTANGLE_GAP: f32 = {UNTANGLE_GAP:?};\n{}",
             include_str!("shaders/xpbd.wgsl")
         );
@@ -1471,6 +1476,16 @@ impl GpuSolver {
         let jacobi_slots = slots(&[(0, soft_count)]);
         let batch_slots = [QUIET_SELF_BATCHES, SELF_BATCHES]
             .map(|n| slots(&(0..n).map(|b| (b, n)).collect::<Vec<_>>()));
+        // The contacts between garments are pushed in one batch fewer than
+        // there are garments, one after the other (docs/physics.md §6,
+        // "Contacts between garments"): pushed all at once, a push crosses
+        // one layer a substep, and layers worn over each other went
+        // through one another.
+        let mut worn = layers.garment.clone();
+        worn.sort_unstable();
+        worn.dedup();
+        let batches = (worn.len() as u32).saturating_sub(1);
+        let layer_slots = slots(&(0..batches).map(|b| (b, batches)).collect::<Vec<_>>());
         let hinge_slots = slots(&stiff_ranges);
         let seam_slots = slots(&seam_ranges);
         let closure_slots = slots(&closure_ranges);
@@ -1662,9 +1677,14 @@ impl GpuSolver {
         // the last word over cloth pushed back through its own garment.
         let untangle_at = substep_passes.len();
         if layered {
-            substep_passes.push(all(LAYER_SOLVE));
-            substep_passes.push(all(LAYER_COLLECT));
-            substep_passes.push(all(LAYER_APPLY));
+            for (range, _) in &layer_slots {
+                substep_passes.extend([LAYER_SOLVE, LAYER_COLLECT, LAYER_APPLY].map(|kernel| {
+                    Dispatch {
+                        range: *range,
+                        ..all(kernel)
+                    }
+                }));
+            }
         }
         let pull_at = substep_passes.len();
         substep_passes.push(all(SHARE));

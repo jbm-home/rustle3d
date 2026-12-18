@@ -782,7 +782,8 @@ written.
 - Found on the way: between garments, the gown starts with 27 crossings
   and the GPU has 236 after one frame and about 640 after six (its veils
   through each other and the dress), about 910 at 5 s on 4 starts; the
-  CPU 35 after six frames, then 167 (one start).
+  CPU 35 after six frames, then 167 (one start). Cause and correction:
+  §6, "Contacts between garments".
 
 ### Closures (M20)
 
@@ -2163,6 +2164,29 @@ kernel per stage:
   alone, a tucked shirt pressed
   between the trousers and the body slipped out through them over a few
   substeps at their centre back, where the CPU's sweep held it.
+  With three garments or more they are pushed in batches, one after the
+  other, one fewer than there are garments, drawn by a hash of the
+  particle and the triangle as self-collision's, and over-relaxed by 1.2.
+  All at once, a push crosses one layer a substep and a layer pressed
+  from both sides averages to nothing: on the M69 gown, four layers
+  gathered at the waist went through one another from the first frames.
+
+  | M69 gown, 5 garments, 4 starts (RTX 2080) | One batch | Four batches |
+  |---|---|---|
+  | Crossings between garments at 6 s | 848–952 | 187–347 |
+  | Walking, at 7 s (3 starts) | 848–1 003 | 248–411 |
+  | Frame, sewing (0.6 s) | 110 ms | 164 ms |
+  | Frame, at rest (3–6 s) | 61 ms | 80 ms |
+
+  A shirt, trousers and a hoodie: 29 → 30 ms, the same crossings (about
+  47). One or two garments drape bit for bit as before. The batches are
+  needed all along: back to one after the sewing, the layers went through
+  each other again within a second. Tried and dropped: more candidates a
+  particle (the same result at 64 as at 24), whole passes repeated (as
+  good, but 66 → 125 ms), batches by outer garment (191 crossings against
+  124 in the same trial, at 1.5), the over-relaxation kept at 1.5 (fewer
+  crossings, 124, but three garments shook at rest: frames with a
+  particle over 0.6 m/s 37 → 94 of 180) or lowered to 1 (357).
 - **Per frame**: one command buffer (the substeps' uniforms in 256-byte
   slots, dynamic offsets), then positions and velocities read back for
   the views and the statistics. Device or validation errors become a
