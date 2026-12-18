@@ -85,8 +85,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
 | M73 | A sound cloth engine (done 2026-12-18) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
 
-Next: M73's armpit seam and the A pose's arms, the
-2026-12-15 test report's small fixes, M68 (the skeleton in USD, spec 59
+Next: the 2026-12-15 test report's small fixes, M68 (the skeleton in USD, spec 59
 step 4, once tried in Maya or 3ds Max), then M52.
 
 ## Planned milestones (proposed 2026-11-26)
@@ -640,11 +639,16 @@ Proposed 2026-12-09 by the maintainer:
       draped several times (flutters less, still a little under the arms,
       acceptable), DemoProm walking then stopped (no visible change since
       the day before), a shirt tucked into trousers. Merged into main the same day.
-    - Left out of M73, to take up after it: the armpit side seam that
-      stays open on some starts of Test.r3d (also on main; with it open
-      the bodice can stay agitated), a garment that drapes through the
-      arms in the A pose (seen on Test.r3d, not studied yet),
-      `continue_at`, the waist landmark.
+    - Done after the merge (2026-12-18): the armpit side seam open on some
+      starts of Test.r3d and the garment draped through the arms of the A
+      pose had one cause, a smocked top starting on a circle wide enough
+      to go through both arms. It now starts between the torso and the
+      arms (docs/physics.md, "Between the torso and the arms"). And no
+      contact where a garment is sewn onto another: DemoProm2's veils
+      floated on that push.
+    - Left out of M73: `continue_at`, the waist landmark, and an elastic
+      on an edge also sewn to another garment, which brings the
+      agitation back (seen on a copy of DemoProm2).
       Step 3 of plan A (the start pose) only if something asks for it.
 
 ## Test report 2026-11-24 (open points: to take up next)

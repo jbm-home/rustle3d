@@ -1372,6 +1372,20 @@ the start pose stretched up to ×4 (skirt 104 cm warp +103 %, trousers
 +54 %); a pose with one radius per panel removes most of it but the
 drapes were no better (M73 plan A step 4, "Converged membranes").
 
+Between the torso and the arms (2026-12-18). A piece whose garment is so
+wide that its own circle reaches an arm at some height (`Under::arms`, the
+arm cut as a cylinder about its axis) starts between the torso and the
+arms (`inside_arms`): at each height the section stays inside the arms,
+60° from the circle at most on either side of them (`ARM_FLANK`), outside
+the torso, and stands farther out at the front and the back until it is
+as long as the garment. Test.r3d's smocked top is 1.50 m around before
+its elastics draw it in: on its circle of 24 cm it started through both
+upper arms of the A pose and drew in around them, its top edge and its
+armpit seams caught there. On the GPU over 8 nudged starts (4 s), caught
+around both arms: 8 → 0; an armpit seam open: 4 → 0. The rule is per
+piece, for all its rows: switched row by row, the start had steps where
+the circle left the arms.
+
 Below the crotch, alone (2026-11-27). A dress down to the ankles started
 with its side seams 13 cm open at the hem and 21–29 cm at the knees and
 hips; closing in the first frame at 13 m/s across the gap between the
