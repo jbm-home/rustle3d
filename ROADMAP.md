@@ -623,6 +623,22 @@ Proposed 2026-12-09 by the maintainer:
     the start"). Left apart: the armpit side-seam gap (also in main),
     agitation after an engine rebuild (`continue_at`), and the GPU
     counting a welded partner's layer push twice.
+    **Step 6, the GPU's self-collision (2026-12-18):** the GPU kept about
+    1.7 times the CPU's crossings on hard patterns because it pushed
+    every pair at once. Pushed in batches (8 while sewing, 2 after):
+    crossings 777 → 513 on 96 drapes, GPU about +10 to 14 %
+    (docs/physics.md, step 6). The bodysuit's crossings came mostly from
+    draping a baby's template on an adult. Open:
+    - The sphere radius of self-collision comes from the median mesh edge
+      of the whole outfit: in Test.r3d a finely meshed smocked top gives
+      the skirt (23 mm edges) spheres of 1.9 mm, which hold nothing
+      apart. It should be each garment's own.
+    - Averages between garments on the GPU: the welded double push hides
+      that slight corner contacts count as full ones; fix both together.
+    - A tucked shirt shows one point through on 4 starts of 60 (1 of 60
+      before, within chance): to watch.
+    - As before: the armpit side-seam gap, `continue_at`, the waist
+      landmark. Then the full corpus and the merge decision.
 
 ## Test report 2026-11-24 (open points: to take up next)
 

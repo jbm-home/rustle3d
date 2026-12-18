@@ -73,6 +73,12 @@ const NONE: u32 = u32::MAX;
 /// longer (RTX 2080). Let go after a quiet sewing, cloth falling at 1 m/s
 /// moves 3 mm in that many substeps: within the margin.
 const REGATHER_EVERY: u32 = 5;
+/// The pairs of self-collision are pushed in this many batches, one after
+/// the other, each batch at once (docs/physics.md §6, "Self-collision").
+const SELF_BATCHES: u32 = 2;
+/// The same during the quiet sewing ([`quiet`]), where most knots are
+/// made and which lasts 0.6 s.
+const QUIET_SELF_BATCHES: u32 = 8;
 /// Room per particle, while untangling, for the particles it must not
 /// repel and the triangles it goes back through (past it, the highest
 /// indices are dropped).
@@ -650,6 +656,9 @@ pub struct GpuSolver {
     frame_passes: Vec<Dispatch>,
     /// Every substep.
     substep_passes: Vec<Dispatch>,
+    /// Self-collision's pushes, batch by batch, in the quiet sewing and
+    /// after it (empty without self-collision).
+    self_passes: [Vec<Dispatch>; 2],
     /// Before each substep but the first while sewing, then every
     /// [`REGATHER_EVERY`]th.
     regather_passes: Vec<Dispatch>,
@@ -657,8 +666,9 @@ pub struct GpuSolver {
     pull: Dispatch,
     /// Where `pull` goes in `substep_passes`.
     pull_at: usize,
-    /// Where untangling's pushes go in `substep_passes`, while the cloth
-    /// is untangled (`untangle` then `self_apply`).
+    /// Where self-collision's pushes go in `substep_passes`, then
+    /// untangling's while the cloth is untangled (`untangle` then
+    /// `self_apply`).
     untangle_at: usize,
     untangling: Untangling,
     /// The rows of the pairs not repelled and of the pushes, and whether
@@ -1456,6 +1466,8 @@ impl GpuSolver {
         };
         let membrane_slots = slots(&membrane_ranges);
         let jacobi_slots = slots(&[(0, soft_count)]);
+        let batch_slots = [QUIET_SELF_BATCHES, SELF_BATCHES]
+            .map(|n| slots(&(0..n).map(|b| (b, n)).collect::<Vec<_>>()));
         let hinge_slots = slots(&stiff_ranges);
         let seam_slots = slots(&seam_ranges);
         let closure_slots = slots(&closure_ranges);
@@ -1631,11 +1643,18 @@ impl GpuSolver {
             substep_passes.push(all(WELD_SPREAD));
         }
         frame_passes.extend(regather_passes.iter().cloned());
-        if self_collision {
-            substep_passes.push(all(SELF_COUNT));
-            substep_passes.push(all(SELF_GATHER));
-            substep_passes.push(all(SELF_APPLY));
-        }
+        let self_passes = batch_slots.map(|slots| {
+            slots
+                .iter()
+                .filter(|_| self_collision)
+                .flat_map(|(range, _)| {
+                    [SELF_COUNT, SELF_GATHER, SELF_APPLY].map(|kernel| Dispatch {
+                        range: *range,
+                        ..all(kernel)
+                    })
+                })
+                .collect()
+        });
         // Before the contacts between garments, as on the CPU: they have
         // the last word over cloth pushed back through its own garment.
         let untangle_at = substep_passes.len();
@@ -1683,6 +1702,7 @@ impl GpuSolver {
             readback,
             frame_passes,
             substep_passes,
+            self_passes,
             regather_passes,
             pull: Dispatch {
                 kernel: PULL,
@@ -1765,6 +1785,12 @@ impl GpuSolver {
         } else {
             REGATHER_EVERY
         };
+        let [sewn, worn] = &self.self_passes;
+        let self_passes = if quiet(self.time, self.has_seams) {
+            sewn
+        } else {
+            worn
+        };
         for s in 0..substeps {
             if s > 0 && s % every == 0 {
                 for d in &self.regather_passes {
@@ -1773,7 +1799,7 @@ impl GpuSolver {
             }
             for (k, d) in self.substep_passes.iter().enumerate() {
                 if k == self.untangle_at {
-                    for d in &untangle {
+                    for d in self_passes.iter().chain(&untangle) {
                         run(d, s);
                     }
                 }

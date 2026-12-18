@@ -1303,8 +1303,18 @@ fn is_loose(i: u32, j: u32) -> bool {
     return false;
 }
 
-// Whether i and j overlap and can be pushed apart.
+// Whether the pair i, j is pushed in this batch (`range.start` of
+// `range.count`): a hash of the two, the same from both sides.
+fn in_batch(i: u32, j: u32) -> bool {
+    let key = (min(i, j) * 2654435761u) ^ (max(i, j) * 1597334677u);
+    return (key >> 13u) % range.count == range.start;
+}
+
+// Whether i and j overlap and can be pushed apart in this batch.
 fn overlaps(i: u32, j: u32) -> bool {
+    if !in_batch(i, j) {
+        return false;
+    }
     let d = x[i].xyz - x[j].xyz;
     let len = length(d);
     return len < 2.0 * scene.contact.x && len >= 1e-9 && pdata[i].x + pdata[j].x > 0.0
@@ -1326,7 +1336,11 @@ fn self_count(@builtin(global_invocation_id) id: vec3u) {
     contacts[i] = count;
 }
 
-// Each particle's share of the pushes out of its overlapping candidates.
+// Each particle's share of the pushes out of its overlapping candidates,
+// those of one batch of the pairs: the next batch sees the cloth moved by
+// this one, as the CPU's sweep does pair by pair. All the pairs at once,
+// crumpled cloth was shared so many small pushes that it stayed crossed
+// (docs/physics.md §6).
 // A pair is scaled by 1 / the larger contact count of its two particles,
 // the same on both sides: averaging each particle by its own count moved
 // the two sides of a pair by unequal impulses, and tangled cloth (a sheet

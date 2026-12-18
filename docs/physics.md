@@ -651,9 +651,50 @@ crossing has crossed for 30 frames (§5, "Untangling"). GPU, RTX 2080,
 442 → 349 ms (T-shirt 11.4 → 8.8, hoodie 14.1 → 9.7, skirt 104 cm 15.9
 → 13.1), the M69 gown at parity (79.6 → 81.6 ms, 12 fps: its colours
 already filled the GPU), crossings at rest 107 → 78. CPU, four starts:
-corpus subset 73 → 59 crossings, templates 0. Left: the GPU bodysuit
-gathers crossings after the untangling, 3 to 22 by run (the GPU's
-self-collision pushes, plan A step 6).
+corpus subset 73 → 59 crossings, templates 0. Left then: the GPU
+bodysuit gathered crossings, 3 to 22 by run (step 6, below).
+
+Step 6, self-collision on the GPU (2026-12-18). On hard patterns the GPU
+kept about 1.7 times the CPU's crossings (14 corpus patterns, 4 starts:
+299 against 178). Cause: all the pairs pushed at once, each scaled by its
+particles' contact count. The same scheme put in the CPU solver gave it
+the GPU's knots (a pattern's 9 → 38, the GPU 34; another's 61 → 87, the
+GPU 86). Now the pairs go in batches, one after the other (§6,
+"Self-collision"): 8 in the quiet sewing, 2 after it. Crossings after
+3 s, summed over 12 starts of 8 hard garments:
+
+| Batches, sewing / after | Crossings | Starts without any, of 96 |
+|---|---|---|
+| 1 / 1 (before) | 777 | 26 |
+| 4 / 2 | 573 | 29 |
+| 8 / 1 | 730 | 31 |
+| **8 / 2** | **513** | 40 |
+| 8 / 4 | 493 | 41 |
+
+8 / 2 against before: −264, 95 % interval −409 to −130 (bootstrap over
+the starts). Cost over 300 frames (RTX 2080): T-shirt 7.8 → 8.9 ms,
+hoodie 9.7 → 11.3, trousers 8.7 → 9.8 (about +14 %), a five-garment
+evening outfit of 29 194 particles 60 → 66 ms. Twelve other templates and
+a baby's bodysuit have no crossing on 4 starts, before or after. The bodysuit with
+crossings was this baby's template on an adult: its crotch, cut 14 cm
+wide, crumples in the 2 to 3 cm between the thighs, less than two
+particle spheres.
+
+Open: a shirt tucked into trousers shows one point through them on 4
+starts of 60, against 1 of 60 before (within chance, p ≈ 0.4, but to
+watch).
+
+Tried and dropped: candidates checked every substep, longer candidate
+lists (never full on most patterns), the push along the pair's direction
+at the substep's start, the old part of an overlap pre-stabilised as
+between garments (bodysuit 50 → 263). Four whole passes did as well as
+the batches on the corpus but cost +29 %, and left the bodysuit as it
+was. Between garments, one average for a whole welded group (two sewn
+points each take the group's push, then add them) is the sounder
+formula but did worse: Test.r3d's fast particles at 8 s, over 5 starts,
+1–90 → 0–930.
+The plain average counts a triangle corner's slight contact as a full
+one, and the double push makes up for it; to take up again together.
 
 Full corpus (spec 43, 100 patterns, 300 frames, CPU), steps 1–5 against
 main (same code as the 2026-12-16 baseline): crossings at rest 3 453 →
@@ -1995,7 +2036,12 @@ kernel per stage:
   two particles, the same on both sides. Averaging each particle by its
   own count (constraint averaging [7] §4.2) moved the two sides of a pair
   by unequal impulses: tangled cloth propelled itself (a sheet hung from
-  a held corner whipped at 10 m/s, against 2 m/s on the CPU). Particles
+  a held corner whipped at 10 m/s, against 2 m/s on the CPU). The pairs
+  are pushed in batches, by a hash of their two indices, each batch
+  seeing the cloth moved by the one before (a block Gauss–Seidel, as the
+  CPU's sweep goes pair by pair): 8 batches in the quiet sewing, 2 after
+  it, three dispatches each. All at once, crumpled cloth stayed crossed
+  (§4, "Converged membranes", step 6). Particles
   sewn together and closed move as one, as on the CPU: each adds the
   pushes of its welded partners.
 - **Contacts between garments** (§5, Several garments): a particle's
