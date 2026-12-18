@@ -84,9 +84,9 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M71 | The body's appearance on a side of its own, spec 61 (done 2026-12-15) | In the Body panel, Appearance opens a side for the skin, the hair and the underwear; the hairstyles are pictures of the body's own head in the colour chosen; 42 hairstyles in four groups (MakeHuman community packs, CC0 and CC-BY); the braid has no black patches |
 | M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
 | M73 | A sound cloth engine (done 2026-12-18) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
-| M74 | Trial: contacts that cannot cross, by Divide and Truncate (planned, after the 2026-12-15 report's fixes) | After the sewing, no cloth goes through itself on the circle skirt, the hoodie and the ball gown, within a frame time fixed before starting |
+| M74 | Trial: contacts that cannot cross, by Divide and Truncate (stopped 2026-12-18 at its first measure: at most 8 % of the crossings on the CPU and 17 % on the GPU are born after the sewing, physics.md) | After the sewing, no cloth goes through itself on the circle skirt, the hoodie and the ball gown, within a frame time fixed before starting |
 
-Next: the 2026-12-15 test report's small fixes, the M74 trial, M68 (the
+Next: the 2026-12-15 test report's small fixes, M68 (the
 skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
 
 ## Planned milestones (proposed 2026-11-26)
@@ -673,6 +673,13 @@ Proposed 2026-12-09 by the maintainer:
     or shaking, and a frame time under a limit agreed before starting
     (M45's was 1.3 times the CPU's). Otherwise stop, and write the
     numbers in docs/physics.md.
+  - **Stopped 2026-12-18, before any contact code** (physics.md, "Contacts
+    that cannot cross"): the knots left at rest are born in the first
+    frame, from tangled start poses; after the sewing, the method could
+    prevent 8 % of them on the CPU and 17 % on the GPU, where the gate
+    asked for half. Leads instead: the start poses of the corpus's
+    patterns, and the gown's veils going through each other in the GPU's
+    first frame (27 → about 640 crossings, 35 on the CPU).
   - **NeDO itself is not planned**: its published weights were trained
     on SMPL bodies (CLAUDE.md §1), and on cloth of 5 to 50 N/m where our
     wovens are 4 000 to 20 000. If taken up again, the first test is a

@@ -746,6 +746,44 @@ Found on the way, with the cloth no longer stretched:
 - Pyjama bottoms hang at their cut length, 10 cm above the floor; they
   used to sag 2 cm onto the feet.
 
+### Contacts that cannot cross, after the sewing (M74, stopped)
+
+Divide and Truncate (A. H. Chen, J. Hsu, Y. Ayman, M. Macklin,
+arXiv:2604.15513) puts a plane between two nearby pieces of cloth and
+shortens the motion that would go through it. It needs a start without
+crossings, so the trial was to switch it on once the garment is sewn.
+Before writing it, the most it could gain was measured (2026-12-18):
+each crossing is followed from frame to frame on the same two patches of
+cloth, so a knot left at 5 s has a birth frame. Counted as preventable:
+the knots born after the release (0.6 s) and all the older ones grew
+since.
+
+| 7 hard corpus patterns, 12 nudged starts each | CPU | GPU |
+|---|---|---|
+| Crossings left at 5 s | 385 | 479 |
+| born in the start pose | 25 | 56 |
+| born in the first frame | 338 | 359 |
+| born later in the sewing | 0 | 2 |
+| born after the release | 22 | 62 |
+| Preventable, growth included | 32 (8 %, 95 % interval 3–15) | 81 (17 %, 10–26) |
+
+The gate asked for half. Linking the crossings much more strictly (same
+particles, one frame apart) gives 20 % on the GPU (10–36, 6 starts). The
+circle skirt and the hoodie end with none on 4 starts, nor does the M69
+gown within its garments. So the trial stopped there, no contact code
+written.
+
+- The two patterns that hold most of the knots start with 700 to 1 000
+  crossings; on the starts looked at, their knots lie 1 to 4 cm from a
+  seam and are there from the first frame on. Switched on from the start,
+  the planes would not undo them either: by our reading, a crossing can
+  only vanish through a vertex–triangle or edge–edge pair the method
+  holds, so untangling would need those pairs left out.
+- Found on the way: between garments, the gown starts with 27 crossings
+  and the GPU has about 640 after one frame (its veils through each other
+  and the dress), about 910 at 5 s on 4 starts; the CPU 35, then 167 (one
+  start). Not explained yet.
+
 ### Closures (M20)
 
 A buttoned button holds two points of the garment together (the button
