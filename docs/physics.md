@@ -1394,8 +1394,10 @@ as long as the garment. Test.r3d's smocked top is 1.50 m around before
 its elastics draw it in: on its circle of 24 cm it started through both
 upper arms of the A pose and drew in around them, its top edge and its
 armpit seams caught there. On the GPU over 8 nudged starts (4 s), caught
-around both arms: 8 → 0; an armpit seam open: 4 → 0. The rule is per
-piece, for all its rows: switched row by row, the start had steps where
+around both arms: 8 → 0; an armpit seam open: 4 → 0. It counts
+only where there is room between the torso and the arm: a hood, which
+begins at the shoulders, keeps its circle (moved, it fell behind the head
+on a corpus pattern). The rule is per piece, for all its rows: switched row by row, the start had steps where
 the circle left the arms.
 
 Below the crotch, alone (2026-11-27). A dress down to the ankles started

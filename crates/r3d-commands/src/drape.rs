@@ -1621,13 +1621,18 @@ fn wrap_body(
     let top_y = l.place.top_cm as f32 / 100.0;
     let angle0 = (l.place.angle_deg as f32).to_radians();
     let crotch = under.crotch();
-    // Wide enough to go through the arms somewhere: between them and the
-    // torso all the way down, so the rows start on one surface.
+    // Wide enough to go through the arms somewhere, where there is room
+    // beside the torso (not at the shoulders, where a hood begins): between
+    // them and the torso all the way down, so the rows start on one surface.
     let between_arms = cone.is_none()
         && l.mesh.vertices.iter().any(|v| {
             let y = top_y - ((l.top - v.y) / 1000.0) as f32;
             let own = around(y) / std::f32::consts::TAU;
-            under.arms(y).iter().any(|r| *r < own)
+            let arms = under.arms(y);
+            arms.iter().any(|r| *r < own) && {
+                let torso = beside_arms(under, y, gap);
+                arms.iter().zip(torso).any(|(r, t)| t < *r && *r < own)
+            }
         });
     // The mesh has rows of vertices at the same height: one section each.
     let mut between: HashMap<u64, Section> = HashMap::new();
@@ -1867,6 +1872,17 @@ fn hanging_section(under: &Under, y: f32, top: f32, gap: f32, length: f32) -> Se
 /// per radian, relative to itself (60° from the circle).
 const ARM_FLANK: f32 = 1.7;
 
+/// How far out the torso and the garments under it reach at height `y` in
+/// each direction of a section, `gap` added (m).
+fn beside_arms(under: &Under, y: f32, gap: f32) -> [f32; SECTION_SAMPLES] {
+    let (from, span) = (y + LEG_REACH_SPAN_M, 2.0 * LEG_REACH_SPAN_M);
+    std::array::from_fn(|i| {
+        let theta = i as f32 * SECTION_STEP;
+        let torso = under.form.map_or(0.0, |f| f.torso.reach(from, span, theta));
+        under.outside(torso + gap, from, span, theta)
+    })
+}
+
 /// The section at height `y` of the start surface of a garment whose own
 /// circle, of radius `own` there (m), would go through the arms: between
 /// the torso and the arms at the sides, as long as the garment by standing
@@ -1878,14 +1894,7 @@ const ARM_FLANK: f32 = 1.7;
 fn inside_arms(under: &Under, y: f32, gap: f32, own: f32) -> Section {
     let angle = |i: usize| i as f32 * SECTION_STEP;
     let arms = under.arms(y);
-    let least: [f32; SECTION_SAMPLES] = std::array::from_fn(|i| {
-        let (from, span) = (y + LEG_REACH_SPAN_M, 2.0 * LEG_REACH_SPAN_M);
-        let torso = under
-            .form
-            .map_or(0.0, |f| f.torso.reach(from, span, angle(i)))
-            + gap;
-        under.outside(torso, from, span, angle(i))
-    });
+    let least = beside_arms(under, y, gap);
     let most: [f32; SECTION_SAMPLES] = std::array::from_fn(|i| {
         let around = (0..SECTION_SAMPLES).filter(|j| arms[*j] < f32::MAX);
         around
