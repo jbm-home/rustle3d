@@ -780,9 +780,9 @@ written.
   only vanish through a vertex–triangle or edge–edge pair the method
   holds, so untangling would need those pairs left out.
 - Found on the way: between garments, the gown starts with 27 crossings
-  and the GPU has about 640 after one frame (its veils through each other
-  and the dress), about 910 at 5 s on 4 starts; the CPU 35, then 167 (one
-  start). Not explained yet.
+  and the GPU has 236 after one frame and about 640 after six (its veils
+  through each other and the dress), about 910 at 5 s on 4 starts; the
+  CPU 35 after six frames, then 167 (one start).
 
 ### Closures (M20)
 

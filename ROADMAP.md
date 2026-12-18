@@ -679,7 +679,7 @@ Proposed 2026-12-09 by the maintainer:
     prevent 8 % of them on the CPU and 17 % on the GPU, where the gate
     asked for half. Leads instead: the start poses of the corpus's
     patterns, and the gown's veils going through each other in the GPU's
-    first frame (27 → about 640 crossings, 35 on the CPU).
+    first six frames (27 → about 640 crossings, 35 on the CPU).
   - **NeDO itself is not planned**: its published weights were trained
     on SMPL bodies (CLAUDE.md §1), and on cloth of 5 to 50 N/m where our
     wovens are 4 000 to 20 000. If taken up again, the first test is a
