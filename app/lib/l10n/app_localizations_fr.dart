@@ -1493,6 +1493,93 @@ class LFr extends L {
   String get fabricOrganzaBlurb => 'Transparent, avec de la tenue';
 
   @override
+  String get fabricSatin => 'Satin';
+
+  @override
+  String get fabricSatinBlurb => 'Brillant et fluide, avec du corps';
+
+  @override
+  String get fabricTaffeta => 'Taffetas';
+
+  @override
+  String get fabricTaffetaBlurb => 'Craquant, tient ses plis';
+
+  @override
+  String get fabricBrocade => 'Brocart';
+
+  @override
+  String get fabricBrocadeBlurb => 'Épais et raide, pour les grandes pièces';
+
+  @override
+  String get fabricLinen => 'Lin';
+
+  @override
+  String get fabricLinenBlurb => 'Sec et net, pour l’été';
+
+  @override
+  String get fabricViscose => 'Viscose';
+
+  @override
+  String get fabricViscoseBlurb => 'Fluide, douce et mate';
+
+  @override
+  String get fabricGabardine => 'Gabardine';
+
+  @override
+  String get fabricGabardineBlurb => 'Sergé dense, pour chinos et vestes';
+
+  @override
+  String get fabricSweatshirting => 'Molleton';
+
+  @override
+  String get fabricSweatshirtingBlurb => 'Maille épaisse et douce';
+
+  @override
+  String get fabricStretchKnit => 'Maille stretch';
+
+  @override
+  String get fabricStretchKnitBlurb => 'Avec élasthanne, près du corps';
+
+  @override
+  String get fabricChiffon => 'Mousseline';
+
+  @override
+  String get fabricChiffonBlurb => 'Transparente et fluide';
+
+  @override
+  String get fabricCrepe => 'Crêpe';
+
+  @override
+  String get fabricCrepeBlurb => 'Mat, au tombé lourd';
+
+  @override
+  String get fabricCorduroy => 'Velours côtelé';
+
+  @override
+  String get fabricCorduroyBlurb => 'Coton à côtes, chaud';
+
+  @override
+  String get fabricVelvet => 'Velours ras';
+
+  @override
+  String get fabricVelvetBlurb => 'Profond, accroche la lumière aux plis';
+
+  @override
+  String get fabricFamilyEveryday => 'Courants';
+
+  @override
+  String get fabricFamilyKnit => 'Mailles';
+
+  @override
+  String get fabricFamilyFlowing => 'Fluides';
+
+  @override
+  String get fabricFamilyDressy => 'Habillés';
+
+  @override
+  String get fabricFamilySheer => 'Transparents';
+
+  @override
   String edgeLength(String length) {
     return 'Bord · $length';
   }
@@ -3368,6 +3455,9 @@ class LFr extends L {
 
   @override
   String get reliefKnit => 'Maille';
+
+  @override
+  String get reliefCorduroy => 'Côtes';
 
   @override
   String get reliefNone => 'Lisse';

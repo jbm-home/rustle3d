@@ -31,6 +31,8 @@ pub struct Material3d {
     pub sheen: f32,
     /// How spread the sheen is, 0–1.
     pub sheen_roughness: f32,
+    /// How far the sheen's tint goes from the colour to white, 0–1.
+    pub sheen_lift: f32,
     /// Microfacet roughness, 0–1 (with a relief's roughness map, what
     /// multiplies it).
     pub roughness: f32,

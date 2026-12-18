@@ -73,6 +73,18 @@ add both to the garment with their repeat and see its slubs.
   | Wool | twill (3/1) | 2.4 × 2.4 | 4 × 4 at 0.6 mm |
   | Tulle | plain (stands for its net) | 1.6 × 1.6 | 2 × 2 at 0.8 mm |
   | Organza | plain | 0.4 × 0.4 | 2 × 2 at 0.2 mm |
+  | Satin | satin (5-end) | 0.6 × 0.6 | 5 × 5 at 0.12 mm |
+  | Taffeta | plain | 0.35 × 0.35 | 2 × 2 at 0.175 mm |
+  | Brocade | satin (5-end; no figure of its own) | 1.2 × 1.2 | 5 × 5 at 0.24 mm |
+  | Linen | plain (even: no slubs) | 1.1 × 1.1 | 2 × 2 at 0.55 mm |
+  | Viscose | plain | 0.5 × 0.5 | 2 × 2 at 0.25 mm |
+  | Gabardine | twill (3/1) | 1.0 × 1.0 | 4 × 4 at 0.25 mm |
+  | Sweatshirting | knit | 1.0 × 0.79 | one stitch |
+  | Stretch knit | knit | 0.5 × 0.39 | one stitch |
+  | Chiffon | plain | 0.35 × 0.35 | 2 × 2 at 0.175 mm |
+  | Crepe | plain | 0.6 × 0.6 | 2 × 2 at 0.3 mm |
+  | Corduroy | corduroy | 2.5 × 2.5 | one rib (10 an inch) |
+  | Velvet | plain at 0.15 of its strength, under the pile | 0.5 × 0.5 | 2 × 2 at 0.25 mm |
 
   A garment without a relief of its own follows its fabric (changing
   the fabric changes the weave).

@@ -1024,6 +1024,18 @@ measurement-based calibration on the roadmap.
 | Wool (suiting) | 260 | 0.60 | 10000 / 8000 | 60 | 3 % | 20 / 15 | 0.45 |
 | Tulle | 25 | 0.25 | 3000 / 2500 | 20 | – | 10 | 0.30 |
 | Organza | 40 | 0.15 | 5000 / 4000 | 25 | – | 25 | 0.30 |
+| Satin | 130 | 0.25 | 7000 / 5500 | 20 | – | 12 | 0.25 |
+| Taffeta | 90 | 0.15 | 8000 / 6500 | 45 | – | 30 | 0.30 |
+| Brocade | 280 | 0.60 | 14000 / 11000 | 90 | – | 90 | 0.40 |
+| Linen | 170 | 0.35 | 9000 / 7500 | 35 | – | 45 | 0.40 |
+| Viscose | 120 | 0.25 | 5000 / 3500 | 12 | – | 4 | 0.30 |
+| Gabardine (cotton) | 240 | 0.45 | 14000 / 10000 | 80 | – | 42 | 0.45 |
+| Sweatshirting (knit) | 300 | 1.00 | 600 / 350 | 25 | – | 17 | 0.50 |
+| Stretch knit (elastane) | 230 | 0.60 | 180 / 140 | 10 | – | 4 | 0.50 |
+| Chiffon | 40 | 0.12 | 3500 / 3000 | 8 | – | 0.9 | 0.25 |
+| Crepe | 160 | 0.40 | 4500 / 3500 | 14 | – | 5 | 0.35 |
+| Corduroy | 300 | 0.90 | 14000 / 10000 | 100 | – | 46 | 0.50 |
+| Velvet | 260 | 0.90 | 8000 / 6000 | 35 | – | 13 | 0.45 |
 
 Shear k_s is an order of magnitude below tension, as measured on wovens
 (Kawabata shear rigidity ≈ 0.5–2 gf/cm/° ≈ 30–110 N/m for shirtings and

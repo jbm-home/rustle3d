@@ -49,6 +49,7 @@ void main() {
     Future<void> open() async {
       final button = find.byKey(const Key('measure-fabric'));
       await tester.ensureVisible(button);
+      await tester.pump();
       await tester.tap(button);
       await frames();
     }
@@ -59,6 +60,7 @@ void main() {
         matching: find.byType(TextField),
       );
       await tester.ensureVisible(field);
+      await tester.pump();
       await tester.enterText(field, text);
       await tester.pump();
     }

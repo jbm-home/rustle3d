@@ -90,10 +90,18 @@ pub enum Weave {
     Satin,
     /// The face of a jersey: columns of V-shaped loops along the grain.
     Knit,
+    /// Round ribs of cut pile along the grain, a furrow between two.
+    Corduroy,
 }
 
 impl Weave {
-    pub const ALL: [Weave; 4] = [Weave::Plain, Weave::Twill, Weave::Satin, Weave::Knit];
+    pub const ALL: [Weave; 5] = [
+        Weave::Plain,
+        Weave::Twill,
+        Weave::Satin,
+        Weave::Knit,
+        Weave::Corduroy,
+    ];
 
     /// Its stable name (as in the JSON).
     pub fn name(self) -> &'static str {
@@ -102,23 +110,25 @@ impl Weave {
             Weave::Twill => "twill",
             Weave::Satin => "satin",
             Weave::Knit => "knit",
+            Weave::Corduroy => "corduroy",
         }
     }
 
-    /// Threads each way in one repeat (one stitch for a knit).
+    /// Threads each way in one repeat (one stitch for a knit, one rib for
+    /// a corduroy).
     fn threads(self) -> u32 {
         match self {
             Weave::Plain => 2,
             Weave::Twill => 4,
             Weave::Satin => 5,
-            Weave::Knit => 1,
+            Weave::Knit | Weave::Corduroy => 1,
         }
     }
 
     /// Pixels of one repeat each way, as drawn.
     fn pixels(self) -> u32 {
         match self {
-            Weave::Knit => 48,
+            Weave::Knit | Weave::Corduroy => 48,
             w => w.threads() * PIXELS_PER_THREAD,
         }
     }
@@ -140,6 +150,8 @@ impl Weave {
             Weave::Twill => DVec2::splat(1.8),
             Weave::Satin => DVec2::splat(0.75),
             Weave::Knit => DVec2::new(0.7, 0.55),
+            // About ten ribs an inch.
+            Weave::Corduroy => DVec2::splat(2.5),
         }
     }
 
@@ -152,7 +164,7 @@ impl Weave {
             Weave::Plain => (i + j) % 2 == 0,
             Weave::Twill => (i + j) % 4 != 0,
             Weave::Satin => (i - 2 * j).rem_euclid(5) != 0,
-            Weave::Knit => true,
+            Weave::Knit | Weave::Corduroy => true,
         }
     }
 }
@@ -169,12 +181,25 @@ impl Fabric {
             Fabric::Wool => (Weave::Twill, 2.4),
             Fabric::Tulle => (Weave::Plain, 1.6),
             Fabric::Organza => (Weave::Plain, 0.4),
+            Fabric::Satin => (Weave::Satin, 0.6),
+            Fabric::Taffeta => (Weave::Plain, 0.35),
+            Fabric::Brocade => (Weave::Satin, 1.2),
+            Fabric::Linen => (Weave::Plain, 1.1),
+            Fabric::Viscose => (Weave::Plain, 0.5),
+            Fabric::Gabardine => (Weave::Twill, 1.0),
+            Fabric::Sweatshirting => (Weave::Knit, 1.0),
+            Fabric::StretchKnit => (Weave::Knit, 0.5),
+            Fabric::Chiffon => (Weave::Plain, 0.35),
+            Fabric::Crepe => (Weave::Plain, 0.6),
+            Fabric::Corduroy => (Weave::Corduroy, 2.5),
+            // The pile hides the ground: hardly a grain.
+            Fabric::Velvet => (Weave::Plain, 0.5),
         };
         Relief {
             source: ReliefSource::Weave(weave),
             width_mm,
             height_mm: None,
-            strength: 1.0,
+            strength: if self == Fabric::Velvet { 0.15 } else { 1.0 },
         }
     }
 }
@@ -299,6 +324,17 @@ fn knitted(x: f64, y: f64, aspect: f64) -> (f64, f64) {
     best
 }
 
+/// Height (in rib widths) and crown of a corduroy at (`x` across, `y`
+/// along the grain, in ribs): a round rib, its pile in tufts along it,
+/// the furrow (mid-tile) rounded too.
+fn ribbed(x: f64, y: f64) -> (f64, f64) {
+    const HEIGHT: f64 = 0.22;
+    const TUFTS: f64 = 6.0;
+    let across = 1.0 - (PI * x).sin().powi(4);
+    let tuft = 1.0 - 0.02 * (1.0 + (2.0 * PI * TUFTS * y).cos());
+    (HEIGHT * across * tuft, across)
+}
+
 /// One repeat of `weave` as a relief map: RGB the normal in glTF's
 /// encoding (`(n + 1) / 2`, green toward the image's top), alpha the
 /// roughness as a share of the fabric's. Columns across the grain, rows
@@ -314,6 +350,7 @@ pub fn weave(weave: Weave) -> Texture {
     let height = |x: f64, y: f64| -> (f64, f64) {
         let (h, crown) = match weave {
             Weave::Knit => knitted(x, y, aspect),
+            Weave::Corduroy => ribbed(x, y),
             _ => woven(weave, x, y),
         };
         (h * weave.depth(), crown)
@@ -454,6 +491,22 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_corduroy_ribs_run_along_the_grain() {
+        // Across, the slope goes from one side of the rib to the other;
+        // along, only its tufts show.
+        let t = weave(Weave::Corduroy);
+        let (mut across, mut along): (f64, f64) = (0.0, 0.0);
+        for y in 0..i64::from(t.height) {
+            for x in 0..i64::from(t.width) {
+                let n = decode(&t, x, y);
+                across = across.max(n.x.abs());
+                along = along.max(n.y.abs());
+            }
+        }
+        assert!(across > 0.4 && across > 3.0 * along, "{across} {along}");
     }
 
     #[test]

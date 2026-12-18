@@ -17,6 +17,7 @@ import 'body_check.dart';
 import 'body_panel.dart';
 import 'busy.dart';
 import 'design/tokens.dart';
+import 'fabric_picker.dart';
 import 'i18n.dart';
 import 'learn.dart';
 import 'motion_library.dart';
@@ -5169,7 +5170,7 @@ class _PanelInspector extends StatelessWidget {
         for (final g in garments)
           if (g['id'] == panel['garment']) ...[
             const SizedBox(height: Space.xl),
-            _FabricPicker(
+            FabricPicker(
               current: g['fabric'] as String? ?? 'cotton',
               onPick: (fabric) => run({
                 'type': 'garment.set_fabric',
@@ -6432,7 +6433,7 @@ class _GarmentCardState extends State<_GarmentCard> {
                     ),
                   ],
                   const SizedBox(height: Space.s),
-                  _FabricPicker(
+                  FabricPicker(
                     current: garment['fabric'] as String? ?? 'cotton',
                     onPick: (fabric) => run({
                       'type': 'garment.set_fabric',
@@ -7009,13 +7010,14 @@ class _ReliefPicker extends StatelessWidget {
   final Map<String, dynamic> garment;
   final ValueChanged<Map<String, Object?>> run;
 
-  static const weaves = ['plain', 'twill', 'satin', 'knit'];
+  static const weaves = ['plain', 'twill', 'satin', 'knit', 'corduroy'];
 
   static String _name(L l, String id) => switch (id) {
     'plain' => l.reliefPlain,
     'twill' => l.reliefTwill,
     'satin' => l.reliefSatin,
     'knit' => l.reliefKnit,
+    'corduroy' => l.reliefCorduroy,
     _ => id,
   };
 
@@ -7026,9 +7028,10 @@ class _ReliefPicker extends StatelessWidget {
 
   /// The weave the garment's fabric shows on its own.
   static String _fabricWeave(String fabric) => switch (fabric) {
-    'denim' || 'wool' => 'twill',
-    'jersey' => 'knit',
-    'silk' => 'satin',
+    'denim' || 'wool' || 'gabardine' => 'twill',
+    'jersey' || 'sweatshirting' || 'stretch_knit' => 'knit',
+    'silk' || 'satin' || 'brocade' => 'satin',
+    'corduroy' => 'corduroy',
     _ => 'plain',
   };
 
@@ -7261,79 +7264,6 @@ class _PiecePrint extends StatelessWidget {
           unit: Quantity.degrees,
           enabled: true,
           onChanged: (v) => set(turn: v.roundToDouble()),
-        ),
-      ],
-    );
-  }
-}
-
-/// The garment's fabric, as swatches in the colour it renders with.
-class _FabricPicker extends StatelessWidget {
-  const _FabricPicker({required this.current, required this.onPick});
-
-  final String current;
-  final ValueChanged<String> onPick;
-
-  /// A fabric's name and blurb.
-  static (String, String) _text(L l, String id) => switch (id) {
-    'cotton' => (l.fabricCotton, l.fabricCottonBlurb),
-    'denim' => (l.fabricDenim, l.fabricDenimBlurb),
-    'jersey' => (l.fabricJersey, l.fabricJerseyBlurb),
-    'silk' => (l.fabricSilk, l.fabricSilkBlurb),
-    'wool' => (l.fabricWool, l.fabricWoolBlurb),
-    'tulle' => (l.fabricTulle, l.fabricTulleBlurb),
-    'organza' => (l.fabricOrganza, l.fabricOrganzaBlurb),
-    _ => (id, ''),
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Tokens.of(context);
-    final swatches = Engine.fabrics();
-    final l = context.l;
-    final (name, blurb) = _text(l, current);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          l.fabric,
-          style: ts(fontSize: 14, fontWeight: FontWeight.w600, color: p.text),
-        ),
-        const SizedBox(height: Space.xs),
-        Text('$name · $blurb', style: ts(fontSize: 12.5, color: p.textMuted)),
-        const SizedBox(height: Space.m),
-        Wrap(
-          spacing: Space.s,
-          runSpacing: Space.s,
-          children: [
-            for (final f in swatches)
-              Tooltip(
-                message: _text(l, f.id).$1,
-                child: InkWell(
-                  onTap: () => onPick(f.id),
-                  customBorder: const CircleBorder(),
-                  child: AnimatedContainer(
-                    duration: Motion.fast,
-                    width: 34,
-                    height: 34,
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: f.id == current ? p.accent : p.border,
-                        width: f.id == current ? 2 : 1,
-                      ),
-                    ),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Color(f.argb),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
         ),
       ],
     );

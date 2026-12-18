@@ -47,8 +47,9 @@ work.
 - **An imported body** in a tone is that colour, plain.
 - **Saved** with the avatar (`skin`, left out for the dress form); kept
   when the measurements change, a body is imported or a size is shown.
-- **Drawn**: the 3D view lights the skin with a faint gloss and a soft
-  sheen, the eyes glossy; photos give the skin a soft gloss (no
+- **Drawn**: the 3D view lights the skin as flesh (light scattered under
+  it, a soft gloss) with the shadows of the hair, the garments and the
+  body on it, and catch lights in the eyes (2026-12-18); photos give the skin a soft gloss (no
   subsurface scattering) and the eyes a wet one; the tech pack's views
   are the 3D view's; the GLB, OBJ and game exports carry the body's
   skin image and its eyes (spec 52), an imported body its tone.

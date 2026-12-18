@@ -638,6 +638,47 @@ pub enum Fabric {
     Tulle,
     /// A thin, crisp, sheer plain weave.
     Organza,
+    /// A smooth, shiny weave with body, heavier than silk.
+    Satin,
+    /// A crisp, papery plain weave that stands in folds.
+    Taffeta,
+    /// A thick, heavy, stiff figured weave (its figure: a print).
+    Brocade,
+    /// A dry, crisp plain weave for summer.
+    Linen,
+    /// A limp, flowing plain weave.
+    Viscose,
+    /// A dense cotton twill (chinos, trench coats).
+    Gabardine,
+    /// A thick knit brushed inside (sweatshirts, joggers).
+    Sweatshirting,
+    /// A knit with elastane, close to the body (leggings, sportswear).
+    #[serde(rename = "stretch_knit")]
+    StretchKnit,
+    /// A thin, limp, sheer plain weave.
+    Chiffon,
+    /// A matte, heavy, flowing weave with a pebbled face.
+    Crepe,
+    /// A cotton with ribs of pile along the grain.
+    Corduroy,
+    /// A short, dense pile: dark face on, light at the edges of folds.
+    Velvet,
+}
+
+/// The kinds the fabrics are shown in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FabricFamily {
+    /// Woven, for every day: cotton, denim, wool…
+    Everyday,
+    /// Knitted: they stretch.
+    Knit,
+    /// Limp weaves that fall in many folds.
+    Flowing,
+    /// For an occasion: shine, body or pile.
+    Dressy,
+    /// Seen through.
+    Sheer,
 }
 
 /// How a fabric looks: shared by the 3D view, the photorealistic renderer
@@ -653,6 +694,9 @@ pub struct FabricLook {
     /// How spread the sheen is (0–1): low for smooth filaments (silk),
     /// high for fuzzy fibres (wool).
     pub sheen_roughness: f32,
+    /// How far the sheen's tint goes from the cloth's colour to white
+    /// (0–1): a pile shines in its own colour.
+    pub sheen_lift: f32,
     /// Roughness of the surface's specular reflection (0–1).
     pub roughness: f32,
     /// Strength of that specular reflection (0–1): fibres are a poor
@@ -665,19 +709,52 @@ pub struct FabricLook {
     /// threads, seen face on (0: opaque): a sheer cloth shows what is
     /// behind it, less so at a slant and through its folds.
     pub openness: f32,
+    /// Short fibres standing on the cloth (velvet): dark seen face on,
+    /// light at a slant.
+    pub pile: bool,
 }
 
 impl Fabric {
-    /// Every fabric, in the order front-ends list them.
-    pub const ALL: [Fabric; 7] = [
+    /// Every fabric, family by family, in the order front-ends list them.
+    pub const ALL: [Fabric; 19] = [
         Fabric::Cotton,
+        Fabric::Linen,
         Fabric::Denim,
-        Fabric::Jersey,
-        Fabric::Silk,
+        Fabric::Gabardine,
+        Fabric::Corduroy,
         Fabric::Wool,
+        Fabric::Jersey,
+        Fabric::Sweatshirting,
+        Fabric::StretchKnit,
+        Fabric::Viscose,
+        Fabric::Crepe,
+        Fabric::Silk,
+        Fabric::Satin,
+        Fabric::Taffeta,
+        Fabric::Brocade,
+        Fabric::Velvet,
         Fabric::Tulle,
         Fabric::Organza,
+        Fabric::Chiffon,
     ];
+
+    /// The family front-ends show the fabric in.
+    pub fn family(self) -> FabricFamily {
+        match self {
+            Fabric::Cotton
+            | Fabric::Linen
+            | Fabric::Denim
+            | Fabric::Gabardine
+            | Fabric::Corduroy
+            | Fabric::Wool => FabricFamily::Everyday,
+            Fabric::Jersey | Fabric::Sweatshirting | Fabric::StretchKnit => FabricFamily::Knit,
+            Fabric::Viscose | Fabric::Crepe | Fabric::Silk => FabricFamily::Flowing,
+            Fabric::Satin | Fabric::Taffeta | Fabric::Brocade | Fabric::Velvet => {
+                FabricFamily::Dressy
+            }
+            Fabric::Tulle | Fabric::Organza | Fabric::Chiffon => FabricFamily::Sheer,
+        }
+    }
 
     /// The fabric's usual weight (g/m²), general textile knowledge; the
     /// drape's areal density unless a garment sets its own.
@@ -690,6 +767,18 @@ impl Fabric {
             Fabric::Wool => 260.0,
             Fabric::Tulle => 25.0,
             Fabric::Organza => 40.0,
+            Fabric::Satin => 130.0,
+            Fabric::Taffeta => 90.0,
+            Fabric::Brocade => 280.0,
+            Fabric::Linen => 170.0,
+            Fabric::Viscose => 120.0,
+            Fabric::Gabardine => 240.0,
+            Fabric::Sweatshirting => 300.0,
+            Fabric::StretchKnit => 230.0,
+            Fabric::Chiffon => 40.0,
+            Fabric::Crepe => 160.0,
+            Fabric::Corduroy => 300.0,
+            Fabric::Velvet => 260.0,
         }
     }
 
@@ -703,20 +792,36 @@ impl Fabric {
             Fabric::Wool => (0x5F5B58, 0.9, 0.9, 0.95, 0.1, 0.05),
             Fabric::Tulle => (0xF1E4E0, 0.4, 0.5, 0.7, 0.2, 0.3),
             Fabric::Organza => (0xE8D3CF, 1.2, 0.3, 0.35, 0.7, 0.3),
+            Fabric::Satin => (0x9C2F45, 1.3, 0.3, 0.42, 0.75, 0.08),
+            Fabric::Taffeta => (0x2F5D62, 1.1, 0.35, 0.42, 0.7, 0.08),
+            Fabric::Brocade => (0x7A5A2E, 0.9, 0.45, 0.5, 0.55, 0.02),
+            Fabric::Linen => (0xCDBFA3, 0.4, 0.7, 0.9, 0.15, 0.2),
+            Fabric::Viscose => (0x5B6E8C, 0.5, 0.5, 0.7, 0.3, 0.15),
+            Fabric::Gabardine => (0xA88F66, 0.4, 0.6, 0.8, 0.25, 0.05),
+            Fabric::Sweatshirting => (0x8A8F98, 0.7, 0.8, 0.95, 0.1, 0.04),
+            Fabric::StretchKnit => (0x2B3140, 0.6, 0.4, 0.6, 0.35, 0.04),
+            Fabric::Chiffon => (0xD9B8C4, 0.5, 0.45, 0.6, 0.3, 0.3),
+            Fabric::Crepe => (0x40324A, 0.4, 0.6, 0.9, 0.1, 0.1),
+            Fabric::Corduroy => (0x6B4A2F, 1.0, 0.6, 0.95, 0.1, 0.02),
+            Fabric::Velvet => (0x4A1F3D, 1.6, 0.6, 0.95, 0.05, 0.02),
         };
         let openness = match self {
             Fabric::Tulle => 0.7,
             Fabric::Organza => 0.45,
+            Fabric::Chiffon => 0.4,
             _ => 0.0,
         };
+        let pile = matches!(self, Fabric::Corduroy | Fabric::Velvet);
         FabricLook {
             rgb,
             sheen,
             sheen_roughness,
+            sheen_lift: if pile { 0.2 } else { 0.6 },
             roughness,
             specular,
             translucency,
             openness,
+            pile,
         }
     }
 }

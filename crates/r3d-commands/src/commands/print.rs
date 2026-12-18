@@ -152,14 +152,15 @@ pub struct GarmentSetRelief {
     /// Defaults to the project's garment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
-    /// `{"weave": "plain" | "twill" | "satin" | "knit"}`, or `{"images":
-    /// {"normal": "textures/n.png", "roughness": "textures/r.png"}}` (at
+    /// `{"weave": "plain" | "twill" | "satin" | "knit" | "corduroy"}`, or
+    /// `{"images": {"normal": "textures/n.png", "roughness": "textures/r.png"}}` (at
     /// least one): PNG or JPEG files in the project folder, the normal
     /// map in glTF's convention (green toward the image's top), the
     /// roughness in the green channel.
     pub relief: ReliefSource,
     /// Width of one repeat across the grain (mm, 0.1–5000); omitted: the
-    /// weave's usual one (plain 0.7, twill 1.8, satin 0.75, knit 0.7).
+    /// weave's usual one (plain 0.7, twill 1.8, satin 0.75, knit 0.7,
+    /// corduroy 2.5).
     /// Required for images.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub width_mm: Option<f64>,
@@ -249,7 +250,7 @@ pub struct GarmentRemoveRelief {
 }
 
 impl Described for GarmentRemoveRelief {
-    const SUMMARY: &'static str = "Take the garment's own relief off: it shows its fabric's usual weave again (cotton plain, denim and wool twill, silk satin, jersey knit, tulle and organza plain). Image files stay in the project folder.";
+    const SUMMARY: &'static str = "Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon and crepe plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth). Image files stay in the project folder.";
 }
 
 impl CommandSpec for GarmentRemoveRelief {

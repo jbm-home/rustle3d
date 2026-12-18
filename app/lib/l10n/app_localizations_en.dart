@@ -1483,6 +1483,93 @@ class LEn extends L {
   String get fabricOrganzaBlurb => 'Sheer and crisp';
 
   @override
+  String get fabricSatin => 'Satin';
+
+  @override
+  String get fabricSatinBlurb => 'Shiny and fluid, with body';
+
+  @override
+  String get fabricTaffeta => 'Taffeta';
+
+  @override
+  String get fabricTaffetaBlurb => 'Crisp, stands in folds';
+
+  @override
+  String get fabricBrocade => 'Brocade';
+
+  @override
+  String get fabricBrocadeBlurb => 'Thick and stiff, for grand pieces';
+
+  @override
+  String get fabricLinen => 'Linen';
+
+  @override
+  String get fabricLinenBlurb => 'Dry and crisp, for summer';
+
+  @override
+  String get fabricViscose => 'Viscose';
+
+  @override
+  String get fabricViscoseBlurb => 'Flowing, soft, matte';
+
+  @override
+  String get fabricGabardine => 'Gabardine';
+
+  @override
+  String get fabricGabardineBlurb => 'Dense twill, for chinos and jackets';
+
+  @override
+  String get fabricSweatshirting => 'Sweatshirt fleece';
+
+  @override
+  String get fabricSweatshirtingBlurb => 'Thick, soft knit';
+
+  @override
+  String get fabricStretchKnit => 'Stretch knit';
+
+  @override
+  String get fabricStretchKnitBlurb => 'With elastane, close to the body';
+
+  @override
+  String get fabricChiffon => 'Chiffon';
+
+  @override
+  String get fabricChiffonBlurb => 'Sheer and flowing';
+
+  @override
+  String get fabricCrepe => 'Crepe';
+
+  @override
+  String get fabricCrepeBlurb => 'Matte, falls heavily';
+
+  @override
+  String get fabricCorduroy => 'Corduroy';
+
+  @override
+  String get fabricCorduroyBlurb => 'Ribbed cotton, warm';
+
+  @override
+  String get fabricVelvet => 'Velvet';
+
+  @override
+  String get fabricVelvetBlurb => 'Deep, catches light at the folds';
+
+  @override
+  String get fabricFamilyEveryday => 'Everyday';
+
+  @override
+  String get fabricFamilyKnit => 'Knits';
+
+  @override
+  String get fabricFamilyFlowing => 'Flowing';
+
+  @override
+  String get fabricFamilyDressy => 'Dressy';
+
+  @override
+  String get fabricFamilySheer => 'Sheer';
+
+  @override
   String edgeLength(String length) {
     return 'Edge · $length';
   }
@@ -3344,6 +3431,9 @@ class LEn extends L {
 
   @override
   String get reliefKnit => 'Knit';
+
+  @override
+  String get reliefCorduroy => 'Ribs';
 
   @override
   String get reliefNone => 'Smooth';

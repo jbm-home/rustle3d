@@ -108,5 +108,17 @@ Map<String, String> techpackLabels(L l) {
     'wool': l.fabricWool,
     'tulle': l.fabricTulle,
     'organza': l.fabricOrganza,
+    'satin': l.fabricSatin,
+    'taffeta': l.fabricTaffeta,
+    'brocade': l.fabricBrocade,
+    'linen': l.fabricLinen,
+    'viscose': l.fabricViscose,
+    'gabardine': l.fabricGabardine,
+    'sweatshirting': l.fabricSweatshirting,
+    'stretch_knit': l.fabricStretchKnit,
+    'chiffon': l.fabricChiffon,
+    'crepe': l.fabricCrepe,
+    'corduroy': l.fabricCorduroy,
+    'velvet': l.fabricVelvet,
   };
 }

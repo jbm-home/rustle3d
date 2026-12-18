@@ -8,7 +8,7 @@ use r3d_core::Texture;
 use crate::mesh::Mesh;
 use crate::photo::Surface;
 use crate::theme::Theme;
-use crate::view3d::Material;
+use crate::view3d::{Material, Shading};
 
 pub use r3d_avatar::look::{Appearance, Kind};
 
@@ -28,32 +28,23 @@ impl Part {
             Kind::Plain(skin) => Material::avatar(theme, skin),
             // The image carries the colour.
             Kind::Skin => Material {
-                base: [1.0; 4],
-                sheen: [1.0; 4],
-                sheen_amount: 0.15,
-                roughness: 0.6,
-                specular: 0.15,
-                cutout: false,
-                opacity: 1.0,
+                roughness: 0.65,
+                specular: 0.7,
+                shading: Shading::Skin,
+                ..Material::matte([1.0; 4], [1.0; 4], 0.0)
             },
             Kind::Eye => Material {
-                base: [1.0; 4],
-                sheen: [1.0; 4],
-                sheen_amount: 0.0,
-                roughness: 0.15,
+                roughness: 0.25,
                 specular: 1.0,
-                cutout: false,
-                opacity: 1.0,
+                shading: Shading::Eye,
+                ..Material::matte([1.0; 4], [1.0; 4], 0.0)
             },
-            // Hair shines along its strands; a soft gloss here.
+            // Its gloss runs across the strands, as the shader says.
             Kind::Hair => Material {
-                base: [1.0; 4],
-                sheen: [1.0; 4],
-                sheen_amount: 0.1,
-                roughness: 0.45,
-                specular: 0.3,
-                cutout: true,
-                opacity: 1.0,
+                roughness: 1.0,
+                specular: 0.5,
+                shading: Shading::Hair,
+                ..Material::matte([1.0; 4], [1.0; 4], 0.0)
             },
         }
     }

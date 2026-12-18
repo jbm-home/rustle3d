@@ -4866,7 +4866,7 @@ Remove a quilting and its padding.
 
 ### `garment.set_fabric`
 
-Choose what the garment is made of: cotton, denim, jersey, silk, wool, or the sheer tulle and organza. Sets how it drapes and how it looks.
+Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer tulle and organza, satin (shiny, fluid), taffeta (crisp, stands in folds), brocade (thick, stiff), linen (dry, crisp), viscose (flowing), gabardine (dense twill: chinos, jackets), sweatshirting (thick knit: hoodies, joggers), stretch_knit (elastane: leggings, sportswear), chiffon (sheer, flowing), crepe (matte, flowing, heavier than viscose), corduroy or velvet. Sets how it drapes and how it looks.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -4895,6 +4895,66 @@ Choose what the garment is made of: cotton, denim, jersey, silk, wool, or the sh
           "const": "organza",
           "description": "A thin, crisp, sheer plain weave.",
           "type": "string"
+        },
+        {
+          "const": "satin",
+          "description": "A smooth, shiny weave with body, heavier than silk.",
+          "type": "string"
+        },
+        {
+          "const": "taffeta",
+          "description": "A crisp, papery plain weave that stands in folds.",
+          "type": "string"
+        },
+        {
+          "const": "brocade",
+          "description": "A thick, heavy, stiff figured weave (its figure: a print).",
+          "type": "string"
+        },
+        {
+          "const": "linen",
+          "description": "A dry, crisp plain weave for summer.",
+          "type": "string"
+        },
+        {
+          "const": "viscose",
+          "description": "A limp, flowing plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "gabardine",
+          "description": "A dense cotton twill (chinos, trench coats).",
+          "type": "string"
+        },
+        {
+          "const": "sweatshirting",
+          "description": "A thick knit brushed inside (sweatshirts, joggers).",
+          "type": "string"
+        },
+        {
+          "const": "stretch_knit",
+          "description": "A knit with elastane, close to the body (leggings, sportswear).",
+          "type": "string"
+        },
+        {
+          "const": "chiffon",
+          "description": "A thin, limp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "crepe",
+          "description": "A matte, heavy, flowing weave with a pebbled face.",
+          "type": "string"
+        },
+        {
+          "const": "corduroy",
+          "description": "A cotton with ribs of pile along the grain.",
+          "type": "string"
+        },
+        {
+          "const": "velvet",
+          "description": "A short, dense pile: dark face on, light at the edges of folds.",
+          "type": "string"
         }
       ]
     },
@@ -4910,7 +4970,7 @@ Choose what the garment is made of: cotton, denim, jersey, silk, wool, or the sh
   "properties": {
     "fabric": {
       "$ref": "#/$defs/Fabric",
-      "description": "`cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`\nor `organza` (both seen through)."
+      "description": "`cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`,\n`organza` (both seen through), `satin`, `taffeta`,\n`brocade`, `linen`, `viscose`, `gabardine`, `sweatshirting`,\n`stretch_knit`, `chiffon` (seen through), `crepe`, `corduroy` or\n`velvet`."
     },
     "garment": {
       "anyOf": [
@@ -5494,6 +5554,11 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
           "const": "knit",
           "description": "The face of a jersey: columns of V-shaped loops along the grain.",
           "type": "string"
+        },
+        {
+          "const": "corduroy",
+          "description": "Round ribs of cut pile along the grain, a furrow between two.",
+          "type": "string"
         }
       ]
     }
@@ -5523,7 +5588,7 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
     },
     "relief": {
       "$ref": "#/$defs/ReliefSource",
-      "description": "`{\"weave\": \"plain\" | \"twill\" | \"satin\" | \"knit\"}`, or `{\"images\":\n{\"normal\": \"textures/n.png\", \"roughness\": \"textures/r.png\"}}` (at\nleast one): PNG or JPEG files in the project folder, the normal\nmap in glTF's convention (green toward the image's top), the\nroughness in the green channel."
+      "description": "`{\"weave\": \"plain\" | \"twill\" | \"satin\" | \"knit\" | \"corduroy\"}`, or\n`{\"images\": {\"normal\": \"textures/n.png\", \"roughness\": \"textures/r.png\"}}` (at\nleast one): PNG or JPEG files in the project folder, the normal\nmap in glTF's convention (green toward the image's top), the\nroughness in the green channel."
     },
     "strength": {
       "default": 1.0,
@@ -5532,7 +5597,7 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
       "type": "number"
     },
     "width_mm": {
-      "description": "Width of one repeat across the grain (mm, 0.1–5000); omitted: the\nweave's usual one (plain 0.7, twill 1.8, satin 0.75, knit 0.7).\nRequired for images.",
+      "description": "Width of one repeat across the grain (mm, 0.1–5000); omitted: the\nweave's usual one (plain 0.7, twill 1.8, satin 0.75, knit 0.7,\ncorduroy 2.5).\nRequired for images.",
       "format": "double",
       "type": [
         "number",
@@ -5552,7 +5617,7 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
 
 ### `garment.remove_relief`
 
-Take the garment's own relief off: it shows its fabric's usual weave again (cotton plain, denim and wool twill, silk satin, jersey knit, tulle and organza plain). Image files stay in the project folder.
+Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon and crepe plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth). Image files stay in the project folder.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -5935,6 +6000,66 @@ Add a garment to the project, in its own fabric and colour, worn over the others
         {
           "const": "organza",
           "description": "A thin, crisp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "satin",
+          "description": "A smooth, shiny weave with body, heavier than silk.",
+          "type": "string"
+        },
+        {
+          "const": "taffeta",
+          "description": "A crisp, papery plain weave that stands in folds.",
+          "type": "string"
+        },
+        {
+          "const": "brocade",
+          "description": "A thick, heavy, stiff figured weave (its figure: a print).",
+          "type": "string"
+        },
+        {
+          "const": "linen",
+          "description": "A dry, crisp plain weave for summer.",
+          "type": "string"
+        },
+        {
+          "const": "viscose",
+          "description": "A limp, flowing plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "gabardine",
+          "description": "A dense cotton twill (chinos, trench coats).",
+          "type": "string"
+        },
+        {
+          "const": "sweatshirting",
+          "description": "A thick knit brushed inside (sweatshirts, joggers).",
+          "type": "string"
+        },
+        {
+          "const": "stretch_knit",
+          "description": "A knit with elastane, close to the body (leggings, sportswear).",
+          "type": "string"
+        },
+        {
+          "const": "chiffon",
+          "description": "A thin, limp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "crepe",
+          "description": "A matte, heavy, flowing weave with a pebbled face.",
+          "type": "string"
+        },
+        {
+          "const": "corduroy",
+          "description": "A cotton with ribs of pile along the grain.",
+          "type": "string"
+        },
+        {
+          "const": "velvet",
+          "description": "A short, dense pile: dark face on, light at the edges of folds.",
           "type": "string"
         }
       ]

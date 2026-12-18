@@ -319,6 +319,56 @@ fn view3d_sees_through_sheer_cloth_whatever_the_order() {
 }
 
 #[test]
+fn view3d_velvet_is_dark_face_on_and_light_at_a_slant() {
+    let Some(gpu) = gpu() else { return };
+    let theme = Theme::LIGHT;
+    let (w, h) = (200, 200);
+    let mut renderer = ViewRenderer3d::new(&gpu, PNG_FORMAT);
+    let mut square = Mesh {
+        positions: vec![
+            glam::Vec3::new(-0.5, 0.3, 0.0),
+            glam::Vec3::new(0.5, 0.3, 0.0),
+            glam::Vec3::new(0.5, 1.3, 0.0),
+            glam::Vec3::new(-0.5, 1.3, 0.0),
+        ],
+        indices: vec![0, 1, 2, 0, 2, 3],
+        ..Default::default()
+    };
+    square.recompute_normals();
+    let mut shoot = |fabric: Fabric, yaw: f32| {
+        let camera = OrbitCamera {
+            target: glam::Vec3::new(0.0, 0.8, 0.0),
+            distance: 0.5,
+            ..OrbitCamera::facing(yaw)
+        };
+        let draws = [Draw {
+            mesh: &square,
+            material: Material::fabric(fabric, Some("#803060")),
+            print: None,
+            relief: None,
+        }];
+        let png = render_png(&gpu, w, h, |view| {
+            let target = Target {
+                view,
+                width: w,
+                height: h,
+            };
+            renderer.render(&gpu, target, &camera, &draws, &theme);
+        })
+        .unwrap();
+        middle(w, &rgba(&png).1)
+    };
+    // Seen from the right, the key light (from the left) is behind the
+    // fibres' tips.
+    let (front, slant) = (shoot(Fabric::Velvet, 0.0), shoot(Fabric::Velvet, 1.2));
+    let cotton = shoot(Fabric::Cotton, 0.0);
+    assert!(front[0] < 0.9 * cotton[0], "{front:?} vs {cotton:?}");
+    assert!(slant[0] > 1.1 * front[0], "{slant:?} vs {front:?}");
+    // In its own colour: no grey.
+    assert!(slant[0] > 1.5 * slant[1], "{slant:?}");
+}
+
+#[test]
 fn view3d_shows_the_weave_close_up_and_the_satin_shines() {
     let Some(gpu) = gpu() else { return };
     let theme = Theme::LIGHT;
@@ -397,4 +447,129 @@ fn view3d_shows_the_weave_close_up_and_the_satin_shines() {
     let matte_cotton = shoot(Fabric::Cotton, &far, true, "view3d-cotton-matte.png");
     let (s, c) = (gain(&silk, &matte_silk), gain(&cotton, &matte_cotton));
     assert!(s > 0.0 && s > 4.0 * c, "{s} vs {c}");
+}
+
+/// An upright square facing +Z, `half` metres each side of `centre`.
+fn square(centre: glam::Vec3, half: f32) -> Mesh {
+    let corner = |x: f32, y: f32| centre + glam::Vec3::new(x * half, y * half, 0.0);
+    let mut m = Mesh {
+        positions: vec![
+            corner(-1.0, -1.0),
+            corner(1.0, -1.0),
+            corner(1.0, 1.0),
+            corner(-1.0, 1.0),
+        ],
+        indices: vec![0, 1, 2, 0, 2, 3],
+        uvs: vec![[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]],
+        ..Default::default()
+    };
+    m.recompute_normals();
+    m
+}
+
+#[test]
+fn view3d_casts_shadows_on_skin_and_leaves_cloth_as_it_was() {
+    let Some(gpu) = gpu() else { return };
+    let theme = Theme::LIGHT;
+    let (w, h) = (200, 200);
+    let mut renderer = ViewRenderer3d::new(&gpu, PNG_FORMAT);
+    let centre = glam::Vec3::new(0.0, 0.8, 0.0);
+    let wall = square(centre, 0.5);
+    // Toward the key light, out of the middle of the picture.
+    let screen = square(centre + glam::Vec3::new(-0.42, 0.49, 0.28), 0.12);
+    let camera = OrbitCamera {
+        target: centre,
+        ..OrbitCamera::facing(0.0)
+    };
+    let cotton = Material::fabric(Fabric::Cotton, None);
+    let mut shoot = |material: Material, screened: bool| {
+        let mut draws = vec![Draw {
+            mesh: &wall,
+            material,
+            print: None,
+            relief: None,
+        }];
+        if screened {
+            draws.push(Draw {
+                mesh: &screen,
+                material: cotton,
+                print: None,
+                relief: None,
+            });
+        }
+        let png = render_png(&gpu, w, h, |view| {
+            let target = Target {
+                view,
+                width: w,
+                height: h,
+            };
+            renderer.render(&gpu, target, &camera, &draws, &theme);
+        })
+        .unwrap();
+        middle(w, &rgba(&png).1)
+    };
+    let skin = Material::avatar(&theme, r3d_core::Skin::Medium);
+    let (lit, shaded) = (shoot(skin, false), shoot(skin, true));
+    assert!(shaded[1] < lit[1] - 5.0, "{lit:?} {shaded:?}");
+    assert_eq!(shoot(cotton, false), shoot(cotton, true));
+}
+
+#[test]
+fn view3d_cuts_hair_out_and_keeps_the_picture_opaque() {
+    let Some(gpu) = gpu() else { return };
+    let theme = Theme::LIGHT;
+    let (w, h) = (200, 200);
+    let mut renderer = ViewRenderer3d::new(&gpu, PNG_FORMAT);
+    let centre = glam::Vec3::new(0.0, 0.8, 0.0);
+    let card = square(centre, 0.5);
+    // Upright black strands, as many gaps, soft edges between them.
+    let (side, period) = (64u32, 16u32);
+    let strands = r3d_core::Texture {
+        width: side,
+        height: side,
+        rgba: (0..side * side)
+            .flat_map(|i| {
+                let x = (i % side % period) as i32 - period as i32 / 2;
+                [0, 0, 0, (x.abs() * 32).min(255) as u8]
+            })
+            .collect(),
+    };
+    let hair = r3d_render::avatar::Part {
+        kind: r3d_render::avatar::Kind::Hair,
+        mesh: card,
+        image: None,
+    };
+    let draws = [Draw {
+        mesh: &hair.mesh,
+        material: hair.material(&theme),
+        print: Some(r3d_render::Printed {
+            key: 7,
+            texture: &strands,
+        }),
+        relief: None,
+    }];
+    let camera = OrbitCamera {
+        target: centre,
+        ..OrbitCamera::facing(0.0)
+    };
+    let png = render_png(&gpu, w, h, |view| {
+        let target = Target {
+            view,
+            width: w,
+            height: h,
+        };
+        renderer.render(&gpu, target, &camera, &draws, &theme);
+    })
+    .unwrap();
+    let px = rgba(&png).1;
+    assert!(px.chunks(4).all(|p| p[3] == 255));
+    let row = &px[(h / 2 * w * 4) as usize..][..(w * 4) as usize];
+    let count =
+        |range: std::ops::Range<u8>| row.chunks(4).filter(|p| range.contains(&p[1])).count();
+    let (strand, between, gap) = (count(0..90), count(90..200), count(200..255));
+    // Cut texel by texel, no pixel would lie between the two.
+    assert!(
+        strand > 10 && gap > 100 && between > 0,
+        "{strand} {between} {gap}"
+    );
 }

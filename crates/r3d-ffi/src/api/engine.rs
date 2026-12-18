@@ -65,6 +65,13 @@ pub struct FacePreview {
     pub png: Vec<u8>,
 }
 
+/// A fabric (`garment.set_fabric`'s `fabric`) and a PNG picture of it.
+#[derive(Debug)]
+pub struct FabricPreview {
+    pub fabric: String,
+    pub png: Vec<u8>,
+}
+
 /// A structured, translatable error (see `docs/architecture.md` §7.7).
 #[derive(Debug, Clone)]
 pub struct ApiError {
@@ -94,6 +101,15 @@ impl ApiError {
             text: text.into(),
         }
     }
+}
+
+/// How the commands spell a choice (`cotton`, `stretch_knit`…), from its
+/// JSON.
+fn wire_name(choice: serde_json::Result<serde_json::Value>) -> String {
+    choice
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .unwrap_or_default()
 }
 
 /// A marker's spec, as JSON.
@@ -521,6 +537,9 @@ pub fn save_agent_extension(r3d: String, out: String) -> Result<(), ApiError> {
 pub struct FabricSwatch {
     /// The value `garment.set_fabric` takes (`cotton`, `denim`…).
     pub id: String,
+    /// The kind it is shown in (`everyday`, `knit`, `flowing`, `dressy`,
+    /// `sheer`); the list goes family by family.
+    pub family: String,
     /// Default colour, ARGB.
     pub argb: u32,
 }
@@ -2318,14 +2337,28 @@ impl Engine {
                 let [r, g, b, _] = Material::fabric(f, None).base;
                 let byte = |c: f32| (c.clamp(0.0, 1.0) * 255.0).round() as u32;
                 FabricSwatch {
-                    id: serde_json::to_value(f)
-                        .ok()
-                        .and_then(|v| v.as_str().map(str::to_owned))
-                        .unwrap_or_default(),
+                    id: wire_name(serde_json::to_value(f)),
+                    family: wire_name(serde_json::to_value(f.family())),
                     argb: 0xFF00_0000 | byte(r) << 16 | byte(g) << 8 | byte(b),
                 }
             })
             .collect()
+    }
+
+    /// Pictures of the fabrics hanging in folds, each in its usual colour
+    /// with its own weave and sheen, `size` pixels square (32 to 512), for
+    /// the fabric panel: the same for every project.
+    pub fn fabric_previews(size: u32) -> Result<Vec<FabricPreview>, ApiError> {
+        let gpu = crate::surface::ui_gpu().map_err(|e| ApiError::new("gpu", e.to_string()))?;
+        let pictures = crate::swatch::fabrics(&gpu, size.clamp(32, 512))
+            .map_err(|e| ApiError::new("gpu", e))?;
+        Ok(pictures
+            .into_iter()
+            .map(|(fabric, png)| FabricPreview {
+                fabric: wire_name(serde_json::to_value(fabric)),
+                png,
+            })
+            .collect())
     }
 
     /// Attach a view rendering into a UI texture (`surface`: platform handle
@@ -2791,10 +2824,7 @@ impl Engine {
         Ok(pictures
             .into_iter()
             .map(|(style, png)| HairPreview {
-                style: serde_json::to_value(style)
-                    .ok()
-                    .and_then(|v| v.as_str().map(str::to_owned))
-                    .unwrap_or_default(),
+                style: wire_name(serde_json::to_value(style)),
                 png,
             })
             .collect())
@@ -5326,6 +5356,26 @@ mod tests {
             .run_long(r#"{"type":"avatar.set","body":{"masculinity":0,"height_cm":140,"bust_cm":70,"waist_cm":62,"hips_cm":74,"age_years":10}}"#.into())
             .unwrap();
         assert!(engine.face_previews(64).unwrap().is_empty());
+    }
+
+    /// The fabric panel's pictures: one per fabric listed, all different.
+    #[test]
+    fn fabric_previews_show_the_fabrics_listed() {
+        // Without a GPU (some CI machines) there is nothing to draw.
+        let Ok(previews) = Engine::fabric_previews(64) else {
+            return;
+        };
+        let listed: Vec<String> = Engine::fabrics().into_iter().map(|f| f.id).collect();
+        // Family by family, none split in two.
+        let mut families: Vec<String> = Engine::fabrics().into_iter().map(|f| f.family).collect();
+        families.dedup();
+        assert_eq!(families, ["everyday", "knit", "flowing", "dressy", "sheer"]);
+        let drawn: Vec<String> = previews.iter().map(|p| p.fabric.clone()).collect();
+        assert_eq!(drawn, listed);
+        for (i, a) in previews.iter().enumerate() {
+            assert_eq!(&a.png[1..4], b"PNG", "{}", a.fabric);
+            assert!(previews[i + 1..].iter().all(|b| a.png != b.png));
+        }
     }
 
     /// A garment hidden in the 3D view is neither drawn nor picked there,

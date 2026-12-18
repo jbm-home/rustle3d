@@ -126,6 +126,18 @@ pub const LABELS: &[(&str, &str)] = &[
     ("wool", "Wool"),
     ("tulle", "Tulle"),
     ("organza", "Organza"),
+    ("satin", "Satin"),
+    ("taffeta", "Taffeta"),
+    ("brocade", "Brocade"),
+    ("linen", "Linen"),
+    ("viscose", "Viscose"),
+    ("gabardine", "Gabardine"),
+    ("sweatshirting", "Sweatshirt fleece"),
+    ("stretch_knit", "Stretch knit"),
+    ("chiffon", "Chiffon"),
+    ("crepe", "Crepe"),
+    ("corduroy", "Corduroy"),
+    ("velvet", "Velvet"),
 ];
 
 /// Page size of a tech pack (landscape).
