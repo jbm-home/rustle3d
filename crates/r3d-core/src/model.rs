@@ -665,6 +665,22 @@ pub enum Fabric {
     Velvet,
 }
 
+/// The kinds the fabrics are shown in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FabricFamily {
+    /// Woven, for every day: cotton, denim, wool…
+    Everyday,
+    /// Knitted: they stretch.
+    Knit,
+    /// Limp weaves that fall in many folds.
+    Flowing,
+    /// For an occasion: shine, body or pile.
+    Dressy,
+    /// Seen through.
+    Sheer,
+}
+
 /// How a fabric looks: shared by the 3D view, the photorealistic renderer
 /// and the 3D exports, so they agree.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -699,28 +715,46 @@ pub struct FabricLook {
 }
 
 impl Fabric {
-    /// Every fabric, in the order front-ends list them.
+    /// Every fabric, family by family, in the order front-ends list them.
     pub const ALL: [Fabric; 19] = [
         Fabric::Cotton,
+        Fabric::Linen,
         Fabric::Denim,
-        Fabric::Jersey,
-        Fabric::Silk,
+        Fabric::Gabardine,
+        Fabric::Corduroy,
         Fabric::Wool,
-        Fabric::Tulle,
-        Fabric::Organza,
+        Fabric::Jersey,
+        Fabric::Sweatshirting,
+        Fabric::StretchKnit,
+        Fabric::Viscose,
+        Fabric::Crepe,
+        Fabric::Silk,
         Fabric::Satin,
         Fabric::Taffeta,
         Fabric::Brocade,
-        Fabric::Linen,
-        Fabric::Viscose,
-        Fabric::Gabardine,
-        Fabric::Sweatshirting,
-        Fabric::StretchKnit,
-        Fabric::Chiffon,
-        Fabric::Crepe,
-        Fabric::Corduroy,
         Fabric::Velvet,
+        Fabric::Tulle,
+        Fabric::Organza,
+        Fabric::Chiffon,
     ];
+
+    /// The family front-ends show the fabric in.
+    pub fn family(self) -> FabricFamily {
+        match self {
+            Fabric::Cotton
+            | Fabric::Linen
+            | Fabric::Denim
+            | Fabric::Gabardine
+            | Fabric::Corduroy
+            | Fabric::Wool => FabricFamily::Everyday,
+            Fabric::Jersey | Fabric::Sweatshirting | Fabric::StretchKnit => FabricFamily::Knit,
+            Fabric::Viscose | Fabric::Crepe | Fabric::Silk => FabricFamily::Flowing,
+            Fabric::Satin | Fabric::Taffeta | Fabric::Brocade | Fabric::Velvet => {
+                FabricFamily::Dressy
+            }
+            Fabric::Tulle | Fabric::Organza | Fabric::Chiffon => FabricFamily::Sheer,
+        }
+    }
 
     /// The fabric's usual weight (g/m²), general textile knowledge; the
     /// drape's areal density unless a garment sets its own.

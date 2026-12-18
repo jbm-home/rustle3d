@@ -1501,6 +1501,21 @@ class LZh extends L {
   String get fabricVelvetBlurb => '深邃，褶皱处泛光';
 
   @override
+  String get fabricFamilyEveryday => '日常面料';
+
+  @override
+  String get fabricFamilyKnit => '针织';
+
+  @override
+  String get fabricFamilyFlowing => '垂顺';
+
+  @override
+  String get fabricFamilyDressy => '礼服';
+
+  @override
+  String get fabricFamilySheer => '透明';
+
+  @override
   String edgeLength(String length) {
     return '边 · $length';
   }

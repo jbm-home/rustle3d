@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: c251420084be961f
+source-sha256: e09c1667aacb3d83
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -769,7 +769,12 @@ miroir liée doit d’abord être déliée.
 
 ## Le tissu et les vêtements
 Quand rien n’est sélectionné, le panneau de droite liste les vêtements du
-projet : choisissez le tissu de chacun (coton, denim, jersey, soie, laine,
+projet. **Tissu** montre celui de chaque vêtement : cliquez dessus et les
+tissus se déplient dessous, rangés par famille (courants, mailles,
+fluides, habillés, transparents), chacun en image avec son tissage et ses
+plis. Survolez-en un pour lire à quoi il ressemble, cliquez pour en habiller
+le vêtement ; la liste reste ouverte pour en essayer d’autres, et un nouveau
+clic sur le bouton la replie. Il y en a dix-neuf (coton, denim, jersey, soie, laine,
 tulle, organza, satin, taffetas, brocart, lin, viscose, gabardine,
 molleton, maille stretch, mousseline, crêpe, velours côtelé, velours ras).
 Le **satin** est brillant et

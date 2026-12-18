@@ -767,6 +767,11 @@
   "fabricCorduroyBlurb": "Ribbed cotton, warm",
   "fabricVelvet": "Velvet",
   "fabricVelvetBlurb": "Deep, catches light at the folds",
+  "fabricFamilyEveryday": "Everyday",
+  "fabricFamilyKnit": "Knits",
+  "fabricFamilyFlowing": "Flowing",
+  "fabricFamilyDressy": "Dressy",
+  "fabricFamilySheer": "Sheer",
   "edgeLength": "Edge · {length}",
   "@edgeLength": {
     "placeholders": {

@@ -26,8 +26,20 @@ differently. If needed, I can fine-tune it with understandable sliders.
   at a slant more than face on.
 
 ## UX
-- The fabric picker shows swatch cards with a short description ("Soft knit,
-  stretchy — T-shirts").
+- The fabric picker (2026-12-18, in place of a row of round colour
+  swatches, unreadable at 19) is a button with the garment's fabric: its
+  picture, its name and a short description. It unfolds under it, in the
+  side panel, the fabrics by family (`Fabric::family`): everyday, knits,
+  flowing, dressy, sheer. Each is a picture with its name, its tooltip
+  the description. Picking one leaves the list open, so the user tries
+  several while the garment changes; the button folds it. (A panel over
+  the views was tried first: it hid the garment.)
+- The pictures (`Engine::fabric_previews`) show 6 cm of each fabric in its
+  usual colour, not the garment's, drawn by the 3D view with its weave,
+  sheen and openness (a dark bar behind a sheer one). Its folds are drawn,
+  not simulated: their width follows the bending length. They are drawn
+  once per run of the app; without a graphics card the tiles keep the
+  fabric's plain colour.
 - Satin, taffeta and brocade (2026-12-18, asked for by the agent of the
   2026-12-15 test report): a shiny fluid weave, a crisp one that stands in
   folds, a thick stiff one. The brocade has no figure of its own: a print
@@ -35,8 +47,7 @@ differently. If needed, I can fine-tune it with understandable sliders.
   linen, viscose, gabardine, sweatshirting, a knit with elastane, chiffon
   (sheer: 0.4), crepe, corduroy and velvet, whose pile has its own shading.
   Open: whether the hoodie, sweatshirt, joggers and leggings templates
-  leave jersey for them; how to choose among 19 (families, search,
-  pictures). Lace waits: it needs a cut-out motif, not an even openness.
+  leave jersey for them. Lace waits: it needs a cut-out motif, not an even openness.
 - The default view has three plain sliders (Weight, Stiffness, Stretch). They
   map to the physical parameters on log scales. "Advanced" shows every raw
   parameter with units.

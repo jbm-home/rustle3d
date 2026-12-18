@@ -12,6 +12,7 @@ import 'busy.dart';
 import 'design/tokens.dart';
 import 'i18n.dart';
 import 'measurements.dart';
+import 'picture_tile.dart';
 import 'region.dart';
 import 'rust/api/engine.dart';
 import 'rust/api/library.dart';
@@ -755,7 +756,7 @@ class _BodyPanelState extends State<_BodyPanel> {
   /// per colour, then no hair and every style group by group, each a
   /// picture of the body's head wearing it, the current one ringed.
   Widget _hairSection(L l, {required bool enabled}) {
-    Widget hairTile(String style) => _PictureTile(
+    Widget hairTile(String style) => PictureTile(
       key: Key('hair_$style'),
       name: _hairstyleName(l, style),
       picture: enabled ? _previews[style] : null,
@@ -819,7 +820,7 @@ class _BodyPanelState extends State<_BodyPanel> {
           runSpacing: Space.s,
           children: [
             for (final (i, n) in _faces.indexed)
-              _PictureTile(
+              PictureTile(
                 key: Key('face_$n'),
                 name: l.faceName(i + 1),
                 picture: _facePreviews[n],
@@ -1321,84 +1322,6 @@ class _BodyPanelState extends State<_BodyPanel> {
               ],
             ),
         ],
-      ),
-    );
-  }
-}
-
-/// A hairstyle or a face to pick: a picture of the body's head with it
-/// (a plain tile until it is drawn) and its name, ringed when chosen.
-class _PictureTile extends StatelessWidget {
-  const _PictureTile({
-    super.key,
-    required this.name,
-    required this.picture,
-    required this.chosen,
-    required this.onTap,
-  });
-
-  final String name;
-  final Uint8List? picture;
-  final bool chosen;
-
-  /// `null` greys it out (the dress form has no hair).
-  final VoidCallback? onTap;
-
-  /// Side of the picture (logical pixels): four to a row.
-  static const side = 80.0;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Tokens.of(context);
-    final radius = BorderRadius.circular(kRadius);
-    final picture = this.picture;
-    return Opacity(
-      opacity: onTap == null ? 0.45 : 1,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: radius,
-        child: SizedBox(
-          width: side,
-          child: Column(
-            children: [
-              Container(
-                width: side,
-                height: side,
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: p.surfaceMuted,
-                  borderRadius: radius,
-                  border: Border.all(
-                    color: chosen ? p.accent : p.border,
-                    width: chosen ? 2.5 : 1,
-                  ),
-                ),
-                child: picture == null
-                    ? Icon(
-                        Icons.face_outlined,
-                        size: 32,
-                        color: p.textMuted.withValues(alpha: 0.5),
-                      )
-                    : Image.memory(
-                        picture,
-                        fit: BoxFit.cover,
-                        gaplessPlayback: true,
-                      ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ts(
-                  fontSize: 12,
-                  fontWeight: chosen ? FontWeight.w600 : FontWeight.w400,
-                  color: chosen ? p.text : p.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

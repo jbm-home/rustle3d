@@ -1531,7 +1531,7 @@ class LIt extends L {
   String get fabricSweatshirtingBlurb => 'Maglia spessa e morbida';
 
   @override
-  String get fabricStretchKnit => 'Maglia elasticizzata';
+  String get fabricStretchKnit => 'Maglia stretch';
 
   @override
   String get fabricStretchKnitBlurb => 'Con elastan, aderente';
@@ -1559,6 +1559,21 @@ class LIt extends L {
 
   @override
   String get fabricVelvetBlurb => 'Profondo, coglie la luce nelle pieghe';
+
+  @override
+  String get fabricFamilyEveryday => 'Di tutti i giorni';
+
+  @override
+  String get fabricFamilyKnit => 'Maglie';
+
+  @override
+  String get fabricFamilyFlowing => 'Fluidi';
+
+  @override
+  String get fabricFamilyDressy => 'Eleganti';
+
+  @override
+  String get fabricFamilySheer => 'Trasparenti';
 
   @override
   String edgeLength(String length) {

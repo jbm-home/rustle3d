@@ -1555,6 +1555,21 @@ class LEn extends L {
   String get fabricVelvetBlurb => 'Deep, catches light at the folds';
 
   @override
+  String get fabricFamilyEveryday => 'Everyday';
+
+  @override
+  String get fabricFamilyKnit => 'Knits';
+
+  @override
+  String get fabricFamilyFlowing => 'Flowing';
+
+  @override
+  String get fabricFamilyDressy => 'Dressy';
+
+  @override
+  String get fabricFamilySheer => 'Sheer';
+
+  @override
   String edgeLength(String length) {
     return 'Edge · $length';
   }

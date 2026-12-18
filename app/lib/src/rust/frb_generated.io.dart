@@ -140,6 +140,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  FabricPreview dco_decode_fabric_preview(dynamic raw);
+
+  @protected
   FabricSwatch dco_decode_fabric_swatch(dynamic raw);
 
   @protected
@@ -168,6 +171,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BodyPointView> dco_decode_list_body_point_view(dynamic raw);
+
+  @protected
+  List<FabricPreview> dco_decode_list_fabric_preview(dynamic raw);
 
   @protected
   List<FabricSwatch> dco_decode_list_fabric_swatch(dynamic raw);
@@ -427,6 +433,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  FabricPreview sse_decode_fabric_preview(SseDeserializer deserializer);
+
+  @protected
   FabricSwatch sse_decode_fabric_swatch(SseDeserializer deserializer);
 
   @protected
@@ -455,6 +464,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BodyPointView> sse_decode_list_body_point_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<FabricPreview> sse_decode_list_fabric_preview(
     SseDeserializer deserializer,
   );
 
@@ -763,6 +777,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_fabric_preview(FabricPreview self, SseSerializer serializer);
+
+  @protected
   void sse_encode_fabric_swatch(FabricSwatch self, SseSerializer serializer);
 
   @protected
@@ -792,6 +809,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_body_point_view(
     List<BodyPointView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_fabric_preview(
+    List<FabricPreview> self,
     SseSerializer serializer,
   );
 

@@ -2857,6 +2857,36 @@ abstract class L {
   /// **'Deep, catches light at the folds'**
   String get fabricVelvetBlurb;
 
+  /// No description provided for @fabricFamilyEveryday.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyday'**
+  String get fabricFamilyEveryday;
+
+  /// No description provided for @fabricFamilyKnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Knits'**
+  String get fabricFamilyKnit;
+
+  /// No description provided for @fabricFamilyFlowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Flowing'**
+  String get fabricFamilyFlowing;
+
+  /// No description provided for @fabricFamilyDressy.
+  ///
+  /// In en, this message translates to:
+  /// **'Dressy'**
+  String get fabricFamilyDressy;
+
+  /// No description provided for @fabricFamilySheer.
+  ///
+  /// In en, this message translates to:
+  /// **'Sheer'**
+  String get fabricFamilySheer;
+
   /// No description provided for @edgeLength.
   ///
   /// In en, this message translates to:

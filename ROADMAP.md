@@ -812,11 +812,12 @@ hold and the dress falls**.
     neckline's shape and depth as template parameters.
   - Fabrics: satin, taffeta and brocade done 2026-12-18, with nine common
     ones the maintainer chose (linen, viscose, gabardine, sweatshirting,
-    stretch knit, chiffon, crepe, corduroy, velvet; schema v40; not seen
-    in the app yet). Open: a better way to choose among 19 fabrics;
-    whether the hoodie, sweatshirt, joggers and leggings templates leave
-    jersey for sweatshirting and stretch knit; lace (a cut-out motif, not
-    an even openness); stiffness and weight settings.
+    stretch knit, chiffon, crepe, corduroy, velvet; schema v40; only
+    the satin seen draped in the app); a list of fabrics by family, with
+    pictures, in place of the colour swatches (2026-12-18). Open: whether
+    the hoodie, sweatshirt, joggers and leggings templates leave jersey
+    for sweatshirting and stretch knit; lace (a cut-out motif, not an even
+    openness); stiffness and weight settings.
   - Drape: pins placed on the drape rather than at 3D coordinates (or a
     tool giving points on the body's surface); a layer offset for skirts
     worn over each other at the same waist; where the crossings are; a
@@ -838,6 +839,13 @@ hold and the dress falls**.
   since 2026-12-14 (docs/physics.md §4, "Coming to rest"), which settles
   it on an RTX 2080; still to check on the Iris Xe:
   `cargo test -p r3d-sim-gpu --test garments a_t_shirt_comes_to_rest`.
+- **Two tests to mend (2026-12-18)**: `a_sleeve_hem_gathers_to_its_elastic`
+  is red on the maintainer's Mac (green on Windows): the hem closes to
+  0.80 of its elastic, 0.9 wanted. Over five sleeve lengths the hem came to
+  0.91–1.03 of it before M73, 0.80–0.90 since, the last drop at M73 step 4
+  (`0f674b4`). `a_new_body_starts_the_drape_again` fails now and then (6
+  runs of 12): it gives the rebuilt solver a fixed 200 ms to step; it
+  should wait for the step.
 - **Elastics and the cup (2026-12-08)**: two elastic and trousers tests
   had their bounds widened by the cup's body: a free sleeve hem at 0.95
   of its elastic (0.997 before), the trousers' hem 7 mm above the floor

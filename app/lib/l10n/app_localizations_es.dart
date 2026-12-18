@@ -1559,6 +1559,21 @@ class LEs extends L {
   String get fabricVelvetBlurb => 'Profundo, capta la luz en los pliegues';
 
   @override
+  String get fabricFamilyEveryday => 'De diario';
+
+  @override
+  String get fabricFamilyKnit => 'De punto';
+
+  @override
+  String get fabricFamilyFlowing => 'Fluidas';
+
+  @override
+  String get fabricFamilyDressy => 'De vestir';
+
+  @override
+  String get fabricFamilySheer => 'Transparentes';
+
+  @override
   String edgeLength(String length) {
     return 'Borde · $length';
   }

@@ -1565,6 +1565,21 @@ class LFr extends L {
   String get fabricVelvetBlurb => 'Profond, accroche la lumière aux plis';
 
   @override
+  String get fabricFamilyEveryday => 'Courants';
+
+  @override
+  String get fabricFamilyKnit => 'Mailles';
+
+  @override
+  String get fabricFamilyFlowing => 'Fluides';
+
+  @override
+  String get fabricFamilyDressy => 'Habillés';
+
+  @override
+  String get fabricFamilySheer => 'Transparents';
+
+  @override
   String edgeLength(String length) {
     return 'Bord · $length';
   }
