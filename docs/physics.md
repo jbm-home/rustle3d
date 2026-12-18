@@ -1707,6 +1707,18 @@ particles that did, substep by substep:
   starts: shifted starts and friction 4 failures, full friction while
   quiet 11, quiet contacts as now 1 (before pre-stabilisation 0). Walking shirt and
   trousers, two circle skirts and DemoProm hold as before.
+- **Not where one garment is sewn onto another** (2026-12-18). A
+  particle does not touch the triangles that have a corner in its own
+  seam group (`LayerContact::joined`), as untangling and the repulsion
+  within a garment already leave them out. A tulle flounce or an organza
+  shoulder drape sewn to a bodice lies on it along the seam, at distance
+  0, where the contact asked for a few millimetres: pushed apart by the
+  contact and back by the weld every substep, the sheer cloth fluttered
+  without end. DemoProm2 (GPU, two starts, 5 s), median speed of its
+  flounces and drapes: 0.06–0.21 m/s before on a copy with its seams'
+  directions put right, 0.00–0.06 after; 0.01–0.04 on the project as it
+  is. With no contact between garments at all: 0.00. Outfits without a
+  seam or a closure between garments are not concerned.
 - **Cloth comes back until it is dressed** (M69, 2026-12-15; M73,
   2026-12-17). In the folds of skirts worn over each other, a point
   pulled back through one wall of a fold comes out through the next and

@@ -1180,6 +1180,10 @@ impl GpuSolver {
             .iter()
             .zip(&layers.incident)
             .map(|(g, of)| if of.is_empty() { NONE } else { u32::from(*g) })
+            .chain((0..n32).map(|i| {
+                let group = layers.sewn.get(i as usize).into_iter().flatten();
+                group.copied().fold(i, u32::min)
+            }))
             .collect();
         let rows = u64::from(MAX_TOUCHES + 1) * n as u64;
         let scene = SceneUniform {
