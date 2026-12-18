@@ -84,9 +84,10 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M71 | The body's appearance on a side of its own, spec 61 (done 2026-12-15) | In the Body panel, Appearance opens a side for the skin, the hair and the underwear; the hairstyles are pictures of the body's own head in the colour chosen; 42 hairstyles in four groups (MakeHuman community packs, CC0 and CC-BY); the braid has no black patches |
 | M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
 | M73 | A sound cloth engine (done 2026-12-18) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
+| M74 | Trial: contacts that cannot cross, by Divide and Truncate (planned, after the 2026-12-15 report's fixes) | After the sewing, no cloth goes through itself on the circle skirt, the hoodie and the ball gown, within a frame time fixed before starting |
 
-Next: the 2026-12-15 test report's small fixes, M68 (the skeleton in USD, spec 59
-step 4, once tried in Maya or 3ds Max), then M52.
+Next: the 2026-12-15 test report's small fixes, the M74 trial, M68 (the
+skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -650,6 +651,32 @@ Proposed 2026-12-09 by the maintainer:
       on an edge also sewn to another garment, which brings the
       agitation back (seen on a copy of DemoProm2).
       Step 3 of plan A (the start pose) only if something asks for it.
+
+- **M74 — Trial: contacts that cannot cross, by Divide and Truncate**
+  (decided with the maintainer 2026-12-18, after a look at NeDO, Zhou
+  et al. 2026, a learned cloth solver that uses it). A short, isolated
+  trial on the M73 engine, which stays; not a new solver.
+  - **Idea**: Divide and Truncate (DAT; A. H. Chen, J. Hsu, Y. Ayman,
+    M. Macklin, SIGGRAPH 2026; read the paper first, so far known only
+    through NeDO's paper and code) puts a plane between two nearby
+    pieces of cloth and cuts only the motion that would go through it.
+    M45 bounded each vertex in every direction, which froze cloth; here
+    layers should still slide on each other.
+  - **Limits known**: it needs a start without crossings (pairs already
+    crossed are ignored, not undone), so it acts only after the sewing,
+    with untangling (M50) kept. Finding the contacts is the cost: 53 %
+    of NeDO's step.
+  - **Trial**: CPU prototype on a branch, on the circle skirt, the
+    hoodie and the M69 ball gown, several nudged starts each, against
+    today's engine.
+  - **Gate**: fewer crossings at rest, seams as closed, nothing frozen
+    or shaking, and a frame time under a limit agreed before starting
+    (M45's was 1.3 times the CPU's). Otherwise stop, and write the
+    numbers in docs/physics.md.
+  - **NeDO itself is not planned**: its published weights were trained
+    on SMPL bodies (CLAUDE.md §1), and on cloth of 5 to 50 N/m where our
+    wovens are 4 000 to 20 000. If taken up again, the first test is a
+    hanging cotton strip at 8 000 N/m.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
