@@ -3338,57 +3338,55 @@ class _ShellState extends State<Shell> {
                                     icon: _photo == null && _scene == null
                                         ? Icons.view_in_ar_outlined
                                         : Icons.photo_camera_outlined,
-                                    trailing: _photo != null || _scene != null
+                                    controls: [
+                                      if (_photo == null && _scene == null) ...[
+                                        _CameraBar(
+                                          key: _spotCameras,
+                                          onLook: _look,
+                                        ),
+                                        _SimControls(
+                                          key: _spotSimulate,
+                                          status: _sim,
+                                          onRun: _setRunning,
+                                          onRestart: _restart,
+                                          onUntangle: _untangle,
+                                          onMotion: _setMotion,
+                                          captured: _capturedMotions,
+                                          library: () => libraryMotions(
+                                            libraryDir: widget.libraryDir,
+                                          ),
+                                          onLibraryMotion: _useLibraryMotion,
+                                          onImportMotion: _importMotion,
+                                          onMotionLibrary: _showMotionLibrary,
+                                        ),
+                                        _FitButton(
+                                          map: _fitMap,
+                                          onMap: _setFitMap,
+                                        ),
+                                        ?_underwearToggle(l),
+                                        _Pill(
+                                          key: _spotPhoto,
+                                          child: _IconAction(
+                                            key: const ValueKey('photoButton'),
+                                            icon: Icons.photo_camera_outlined,
+                                            tip: l.photoTip,
+                                            onTap: _openScene,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                    below: _tool != 'tape'
                                         ? null
-                                        : Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              _CameraBar(
-                                                key: _spotCameras,
-                                                onLook: _look,
-                                              ),
-                                              const SizedBox(width: Space.s),
-                                              _SimControls(
-                                                key: _spotSimulate,
-                                                status: _sim,
-                                                onRun: _setRunning,
-                                                onRestart: _restart,
-                                                onUntangle: _untangle,
-                                                onMotion: _setMotion,
-                                                captured: _capturedMotions,
-                                                library: () => libraryMotions(
-                                                  libraryDir: widget.libraryDir,
-                                                ),
-                                                onLibraryMotion:
-                                                    _useLibraryMotion,
-                                                onImportMotion: _importMotion,
-                                                onMotionLibrary:
-                                                    _showMotionLibrary,
-                                              ),
-                                              const SizedBox(width: Space.s),
-                                              _FitButton(
-                                                map: _fitMap,
-                                                onMap: _setFitMap,
-                                              ),
-                                              const SizedBox(width: Space.s),
-                                              if (_underwearToggle(l)
-                                                  case final toggle?) ...[
-                                                toggle,
-                                                const SizedBox(width: Space.s),
-                                              ],
-                                              _Pill(
-                                                key: _spotPhoto,
-                                                child: _IconAction(
-                                                  key: const ValueKey(
-                                                    'photoButton',
-                                                  ),
-                                                  icon: Icons
-                                                      .photo_camera_outlined,
-                                                  tip: l.photoTip,
-                                                  onTap: _openScene,
-                                                ),
-                                              ),
-                                            ],
+                                        : _TapeCard(
+                                            length: _tapeLength,
+                                            onLength: (length) => setState(() {
+                                              _clearTape();
+                                              _tapeLength = length;
+                                            }),
+                                            reading: _tape,
+                                            started: _lengthFrom != null,
+                                            lengthReading: _length,
+                                            onClose: () => _setTool('select'),
                                           ),
                                     overlay: _photo == null
                                         ? null
@@ -3430,25 +3428,6 @@ class _ShellState extends State<Shell> {
                                             onBodyPoint: _refresh,
                                           ),
                                         ),
-                                        if (_tool == 'tape')
-                                          // Below the view's title and its
-                                          // controls.
-                                          Positioned(
-                                            left: Space.m,
-                                            top: 64,
-                                            child: _TapeCard(
-                                              length: _tapeLength,
-                                              onLength: (length) =>
-                                                  setState(() {
-                                                    _clearTape();
-                                                    _tapeLength = length;
-                                                  }),
-                                              reading: _tape,
-                                              started: _lengthFrom != null,
-                                              lengthReading: _length,
-                                              onClose: () => _setTool('select'),
-                                            ),
-                                          ),
                                         if (_fitLegend case final legend?)
                                           // Above the view's size switch.
                                           Positioned(
@@ -3705,200 +3684,288 @@ class _TopBar extends StatelessWidget {
   /// The project's versions: save one, go back to one.
   final VoidCallback onVersions;
 
+  static final _nameStyle = ts(fontSize: 17, fontWeight: FontWeight.w600);
+
+  /// What the bar takes besides its labels and the project's name: icons
+  /// and margins, where buttons are widest (touch screens).
+  static const _chrome = 680.0;
+
+  /// Whether the labels and the project's name (up to 160, then it may be
+  /// cut) fit in [width].
+  bool _labelsFit(BuildContext context, double width) {
+    final l = context.l;
+    double measure(String text, TextStyle? style) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final style = Theme.of(context).textTheme.labelLarge;
+    final labels = [
+      l.versions,
+      l.learn,
+      l.libraryManage,
+      object ? l.objectTitle : l.body,
+      _AgentButton.label(l, agent),
+      l.importPattern,
+      l.export,
+    ].fold(0.0, (sum, label) => sum + measure(label, style));
+    final name = min(160, measure(projectName, _nameStyle));
+    return _chrome + labels + name <= width;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final p = Tokens.of(context);
-    final l = context.l;
     return SizedBox(
       height: 56,
       child: Padding(
         // Leave room for the macOS window buttons (transparent title bar).
         padding: const EdgeInsets.only(left: 84, right: Space.m),
-        child: Row(
-          children: [
-            Tooltip(
-              message: l.allProjects,
-              child: InkWell(
-                onTap: onHome,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.chevron_left_rounded,
-                        size: 18,
-                        color: p.textMuted,
-                      ),
-                      const Logo(),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: Space.m),
-            Text(
-              projectName,
-              style: ts(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-                color: p.text,
-              ),
-            ),
-            const SizedBox(width: Space.s),
-            Tooltip(
-              message: l.versionsTip,
-              child: TextButton.icon(
-                key: const ValueKey('versionsButton'),
-                onPressed: onVersions,
-                icon: const Icon(Icons.history_rounded, size: 18),
-                label: Text(l.versions),
-              ),
-            ),
-            const Spacer(),
-            TextButton.icon(
-              onPressed: onLearn,
-              icon: const Icon(Icons.school_outlined, size: 18),
-              label: Text(l.learn),
-            ),
-            TextButton.icon(
-              key: const ValueKey('libraryButton'),
-              onPressed: onLibrary,
-              icon: const Icon(Icons.collections_bookmark_outlined, size: 18),
-              label: Text(l.libraryManage),
-            ),
-            if (object)
-              TextButton.icon(
-                key: bodyKey,
-                onPressed: () => onBody('object_panel'),
-                icon: const Icon(Icons.view_in_ar_outlined, size: 18),
-                label: Text(l.objectTitle),
-              )
-            else
-              _BodyMenu(
-                key: bodyKey,
-                check: bodyCheck,
-                showPoints: showPoints,
-                onChoice: onBody,
-              ),
-            _AgentButton(status: agent, onOpen: onAgents),
-            Tooltip(
-              message: l.importTip,
-              child: TextButton.icon(
-                onPressed: onImport,
-                icon: const Icon(Icons.file_open_outlined, size: 18),
-                label: Text(l.importPattern),
-              ),
-            ),
-            PopupMenuButton<(ExportFormat?, String)>(
-              tooltip: l.export,
-              onSelected: (choice) {
-                if (choice.$1 case final format?) {
-                  onExport(format);
-                } else {
-                  onProduction(choice.$2);
-                }
-              },
-              itemBuilder: (_) => [
-                _menuHeader(context, l.exportSectionShare),
-                PopupMenuItem(
-                  height: 36,
-                  key: const Key('export-pattern_file'),
-                  value: (null, 'pattern_file'),
-                  child: Text(l.exportPatternFile),
-                ),
-                const PopupMenuDivider(),
-                _menuHeader(context, l.exportSectionPattern),
-                for (final (format, label) in [
-                  (ExportFormat.pdfA4, l.exportPdfA4),
-                  (ExportFormat.pdfSingle, l.exportPdfSingle),
-                  (ExportFormat.svg, l.exportSvg),
-                  (ExportFormat.dxf, l.exportDxf),
-                ])
-                  PopupMenuItem(
-                    height: 36,
-                    value: (format, ''),
-                    child: Text(label),
-                  ),
-                const PopupMenuDivider(),
-                _menuHeader(context, l.exportSection3d),
-                for (final (what, label) in [
-                  ('model', l.exportModel),
-                  ('game', l.exportGame),
-                ])
-                  PopupMenuItem(
-                    height: 36,
-                    key: Key('export-$what'),
-                    value: (null, what),
-                    child: Text(label),
-                  ),
-                const PopupMenuDivider(),
-                _menuHeader(context, l.exportSectionProduction),
-                for (final (what, label) in [
-                  ('marker', l.exportMarker),
-                  ('techpack', l.exportTechpack),
-                  ('projector', l.exportProjector),
-                ])
-                  PopupMenuItem(
-                    height: 36,
-                    key: Key('export-$what'),
-                    value: (null, what),
-                    child: Text(label),
-                  ),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Space.s,
-                  vertical: 6,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.ios_share_rounded, size: 18, color: p.accent),
-                    const SizedBox(width: 6),
-                    Text(
-                      l.export,
-                      style: ts(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: p.accent,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: Space.s),
-            _IconAction(
-              icon: Icons.undo_rounded,
-              tip: historyAt > 0
-                  ? context.keys(
-                      l.undoStep(context.stepName(history[historyAt - 1])),
-                    )
-                  : l.nothingToUndo,
-              onTap: historyAt > 0 ? onUndo : null,
-            ),
-            _IconAction(
-              icon: Icons.redo_rounded,
-              tip: historyAt < history.length
-                  ? context.keys(
-                      l.redoStep(context.stepName(history[historyAt])),
-                    )
-                  : l.nothingToRedo,
-              onTap: historyAt < history.length ? onRedo : null,
-            ),
-            _HistoryButton(steps: history, at: historyAt, onGoTo: onGoTo),
-            const SizedBox(width: Space.s),
-            LanguageButton(current: language, onChanged: onLanguage),
-            _IconAction(
-              icon: dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-              tip: dark ? l.themeLight : l.themeDark,
-              onTap: onToggleTheme,
-            ),
-          ],
+        child: LayoutBuilder(
+          builder: (context, box) =>
+              _bar(context, compact: !_labelsFit(context, box.maxWidth)),
         ),
       ),
     );
+  }
+
+  /// [compact]: icons alone, their names in their tooltips.
+  Widget _bar(BuildContext context, {required bool compact}) {
+    final p = Tokens.of(context);
+    final l = context.l;
+    return Row(
+      children: [
+        Tooltip(
+          message: l.allProjects,
+          child: InkWell(
+            onTap: onHome,
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.chevron_left_rounded,
+                    size: 18,
+                    color: p.textMuted,
+                  ),
+                  const Logo(),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: Space.m),
+        // The name takes the room left, and is cut if it needs more.
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  projectName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: _nameStyle.copyWith(color: p.text),
+                ),
+              ),
+              const SizedBox(width: Space.s),
+              _BarButton(
+                key: const ValueKey('versionsButton'),
+                icon: Icons.history_rounded,
+                label: l.versions,
+                tip: l.versionsTip,
+                compact: compact,
+                onTap: onVersions,
+              ),
+            ],
+          ),
+        ),
+        _BarButton(
+          icon: Icons.school_outlined,
+          label: l.learn,
+          compact: compact,
+          onTap: onLearn,
+        ),
+        _BarButton(
+          key: const ValueKey('libraryButton'),
+          icon: Icons.collections_bookmark_outlined,
+          label: l.libraryManage,
+          compact: compact,
+          onTap: onLibrary,
+        ),
+        if (object)
+          _BarButton(
+            key: bodyKey,
+            icon: Icons.view_in_ar_outlined,
+            label: l.objectTitle,
+            compact: compact,
+            onTap: () => onBody('object_panel'),
+          )
+        else
+          _BodyMenu(
+            key: bodyKey,
+            check: bodyCheck,
+            showPoints: showPoints,
+            compact: compact,
+            onChoice: onBody,
+          ),
+        _AgentButton(status: agent, compact: compact, onOpen: onAgents),
+        _BarButton(
+          icon: Icons.file_open_outlined,
+          label: l.importPattern,
+          tip: l.importTip,
+          compact: compact,
+          onTap: onImport,
+        ),
+        PopupMenuButton<(ExportFormat?, String)>(
+          tooltip: l.export,
+          onSelected: (choice) {
+            if (choice.$1 case final format?) {
+              onExport(format);
+            } else {
+              onProduction(choice.$2);
+            }
+          },
+          itemBuilder: (_) => [
+            _menuHeader(context, l.exportSectionShare),
+            PopupMenuItem(
+              height: 36,
+              key: const Key('export-pattern_file'),
+              value: (null, 'pattern_file'),
+              child: Text(l.exportPatternFile),
+            ),
+            const PopupMenuDivider(),
+            _menuHeader(context, l.exportSectionPattern),
+            for (final (format, label) in [
+              (ExportFormat.pdfA4, l.exportPdfA4),
+              (ExportFormat.pdfSingle, l.exportPdfSingle),
+              (ExportFormat.svg, l.exportSvg),
+              (ExportFormat.dxf, l.exportDxf),
+            ])
+              PopupMenuItem(
+                height: 36,
+                value: (format, ''),
+                child: Text(label),
+              ),
+            const PopupMenuDivider(),
+            _menuHeader(context, l.exportSection3d),
+            for (final (what, label) in [
+              ('model', l.exportModel),
+              ('game', l.exportGame),
+            ])
+              PopupMenuItem(
+                height: 36,
+                key: Key('export-$what'),
+                value: (null, what),
+                child: Text(label),
+              ),
+            const PopupMenuDivider(),
+            _menuHeader(context, l.exportSectionProduction),
+            for (final (what, label) in [
+              ('marker', l.exportMarker),
+              ('techpack', l.exportTechpack),
+              ('projector', l.exportProjector),
+            ])
+              PopupMenuItem(
+                height: 36,
+                key: Key('export-$what'),
+                value: (null, what),
+                child: Text(label),
+              ),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s,
+              vertical: 6,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.ios_share_rounded, size: 18, color: p.accent),
+                if (!compact) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    l.export,
+                    style: ts(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: p.accent,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: Space.s),
+        _IconAction(
+          icon: Icons.undo_rounded,
+          tip: historyAt > 0
+              ? context.keys(
+                  l.undoStep(context.stepName(history[historyAt - 1])),
+                )
+              : l.nothingToUndo,
+          onTap: historyAt > 0 ? onUndo : null,
+        ),
+        _IconAction(
+          icon: Icons.redo_rounded,
+          tip: historyAt < history.length
+              ? context.keys(l.redoStep(context.stepName(history[historyAt])))
+              : l.nothingToRedo,
+          onTap: historyAt < history.length ? onRedo : null,
+        ),
+        _HistoryButton(steps: history, at: historyAt, onGoTo: onGoTo),
+        const SizedBox(width: Space.s),
+        LanguageButton(current: language, onChanged: onLanguage),
+        _IconAction(
+          icon: dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          tip: dark ? l.themeLight : l.themeDark,
+          onTap: onToggleTheme,
+        ),
+      ],
+    );
+  }
+}
+
+/// A button of the top bar: an icon and its name, or the icon alone.
+class _BarButton extends StatelessWidget {
+  const _BarButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.tip,
+    required this.compact,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+
+  /// What it does, when its name does not say enough.
+  final String? tip;
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (compact) {
+      return IconButton(
+        onPressed: onTap,
+        tooltip: tip == null ? label : '$label\n$tip',
+        icon: Icon(icon, size: 18, color: Tokens.of(context).accent),
+      );
+    }
+    final button = TextButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+    );
+    return tip == null ? button : Tooltip(message: tip, child: button);
   }
 }
 
@@ -3910,11 +3977,15 @@ class _BodyMenu extends StatelessWidget {
     super.key,
     required this.check,
     required this.showPoints,
+    required this.compact,
     required this.onChoice,
   });
 
   final Map<String, dynamic>? check;
   final bool showPoints;
+
+  /// The icon alone.
+  final bool compact;
   final ValueChanged<String> onChoice;
 
   @override
@@ -3972,15 +4043,17 @@ class _BodyMenu extends StatelessWidget {
                 color: p.accent,
               ),
             ),
-            const SizedBox(width: 6),
-            Text(
-              l.body,
-              style: ts(
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-                color: p.accent,
+            if (!compact) ...[
+              const SizedBox(width: 6),
+              Text(
+                l.body,
+                style: ts(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: p.accent,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -4555,14 +4628,20 @@ class _ViewCard extends StatelessWidget {
     required this.child,
     required this.maximized,
     required this.onToggleSize,
-    this.trailing,
+    this.controls = const [],
+    this.below,
     this.overlay,
   });
 
   final String title;
   final IconData icon;
   final Widget child;
-  final Widget? trailing;
+
+  /// Groups of buttons along the top, on as many lines as they need.
+  final List<Widget> controls;
+
+  /// Under the title and the buttons, on the left.
+  final Widget? below;
 
   /// The view takes the space of both views; [onToggleSize] switches.
   final bool maximized;
@@ -4622,39 +4701,115 @@ class _ViewCard extends StatelessWidget {
               ],
             ),
           ),
-          Positioned(
-            left: Space.m,
-            top: Space.m,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: p.surface.withValues(alpha: 0.85),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: p.border),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+          Positioned.fill(
+            child: Padding(
+              padding: const EdgeInsets.all(Space.m),
+              child: CustomMultiChildLayout(
+                delegate: _ViewHeaderLayout(controls.length),
                 children: [
-                  Icon(icon, size: 14, color: p.textMuted),
-                  const SizedBox(width: 6),
-                  Text(
-                    title,
-                    style: ts(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: p.textMuted,
+                  LayoutId(id: _ViewHeaderLayout.title, child: _title(p)),
+                  for (final (i, group) in controls.indexed)
+                    LayoutId(
+                      id: i,
+                      // Smaller rather than cut in a view narrower than it.
+                      child: FittedBox(fit: BoxFit.scaleDown, child: group),
                     ),
-                  ),
+                  if (below != null)
+                    LayoutId(id: _ViewHeaderLayout.below, child: below!),
                 ],
               ),
             ),
           ),
-          if (trailing != null)
-            Positioned(right: Space.m, top: Space.m, child: trailing!),
         ],
       ),
     );
   }
+
+  Widget _title(Palette p) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: p.surface.withValues(alpha: 0.85),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: p.border),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: p.textMuted),
+        const SizedBox(width: 6),
+        Text(
+          title,
+          style: ts(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: p.textMuted,
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// A view's title on the left and its groups of buttons on the right, on
+/// as few lines as they fit on. The last line is filled first: the first
+/// one shares its width with the title.
+class _ViewHeaderLayout extends MultiChildLayoutDelegate {
+  _ViewHeaderLayout(this.groups);
+
+  static const title = 'title';
+  static const below = 'below';
+
+  /// The number of groups; their ids are their places.
+  final int groups;
+
+  @override
+  void performLayout(Size size) {
+    const gap = Space.s;
+    final loose = BoxConstraints.loose(size);
+    final titleSize = layoutChild(title, loose);
+    positionChild(title, Offset.zero);
+    final sizes = [for (var i = 0; i < groups; i++) layoutChild(i, loose)];
+
+    double width(Iterable<int> line) =>
+        line.fold(-gap, (sum, i) => sum + gap + sizes[i].width);
+    final lines = <List<int>>[];
+    var left = [for (var i = 0; i < groups; i++) i];
+    while (left.isNotEmpty &&
+        width(left) > size.width - titleSize.width - gap) {
+      var from = left.length - 1;
+      while (from > 0 && width(left.skip(from - 1)) <= size.width) {
+        from--;
+      }
+      lines.insert(0, left.sublist(from));
+      left = left.sublist(0, from);
+    }
+    // Beside the title, or the title alone.
+    lines.insert(0, left);
+
+    var y = 0.0;
+    for (final (n, line) in lines.indexed) {
+      final height = line.fold(
+        n == 0 ? titleSize.height : 0.0,
+        (h, i) => max(h, sizes[i].height),
+      );
+      var x = size.width - width(line);
+      for (final i in line) {
+        positionChild(i, Offset(x, y + (height - sizes[i].height) / 2));
+        x += sizes[i].width + gap;
+      }
+      y += height + gap;
+    }
+    if (hasChild(below)) {
+      layoutChild(
+        below,
+        BoxConstraints.loose(Size(size.width, max(0, size.height - y))),
+      );
+      positionChild(below, Offset(0, y));
+    }
+  }
+
+  @override
+  bool shouldRelayout(_ViewHeaderLayout old) => old.groups != groups;
 }
 
 class _Inspector extends StatelessWidget {
@@ -7861,24 +8016,33 @@ class _LengthControlState extends State<_LengthControl> {
 /// AI agents: let one connect (`r3d mcp --attach`), see whether one is,
 /// disconnect it.
 class _AgentButton extends StatelessWidget {
-  const _AgentButton({required this.status, required this.onOpen});
+  const _AgentButton({
+    required this.status,
+    required this.compact,
+    required this.onOpen,
+  });
 
   final AgentStatus status;
+
+  /// The icon alone; its colour still says the status.
+  final bool compact;
   final VoidCallback onOpen;
+
+  static String label(L l, AgentStatus status) => switch (status) {
+    AgentStatus.off => l.agents,
+    AgentStatus.waiting => l.agentsWaiting,
+    AgentStatus.connected => l.agentConnected,
+  };
 
   @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
     final l = context.l;
     final connected = status == AgentStatus.connected;
-    final label = switch (status) {
-      AgentStatus.off => l.agents,
-      AgentStatus.waiting => l.agentsWaiting,
-      AgentStatus.connected => l.agentConnected,
-    };
+    final label = _AgentButton.label(l, status);
     final color = status == AgentStatus.off ? p.textMuted : p.accent;
     return Tooltip(
-      message: l.agentsTip,
+      message: compact ? '$label\n${l.agentsTip}' : l.agentsTip,
       child: InkWell(
         key: const ValueKey('agentsButton'),
         onTap: onOpen,
@@ -7894,15 +8058,17 @@ class _AgentButton extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.smart_toy_outlined, size: 18, color: color),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: ts(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: color,
+              if (!compact) ...[
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: ts(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                    color: color,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

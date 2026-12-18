@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: e09c1667aacb3d83
+source-sha256: f508e6954c8cee0c
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -383,6 +383,11 @@ deux ; le même bouton, ou M à nouveau, ramène les deux vues. Tant que la vue
 revient (un tombé que vous avez mis en pause vous-même reste en pause) ;
 lancer le tombé (Espace) ramène la vue 3D. Le plan de travail garde son
 zoom.
+
+**Dans une petite fenêtre**, les boutons de la vue 3D se placent sur deux
+ou trois lignes, et ceux de la barre du haut ne montrent que leur icône :
+laissez le pointeur dessus pour lire leur nom. Agrandissez la fenêtre pour
+revoir les noms.
 
 Autres touches : **⌘Z** annuler, **⇧⌘Z** rétablir (aussi Ctrl+Y sous
 Windows et Linux), **Retour arrière/Suppr** supprime la sélection (un seul

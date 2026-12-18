@@ -32,6 +32,11 @@ Every feature spec has a "UX" section that applies these principles.
   offers the constraints and dimensions that fit it (spec 30); the
   inspector keeps the lists and the values. A dimension added there
   opens its value field on the board, where the eye already is.
+- **Small windows.** The buttons over a view keep clear of its title and
+  of each other: in a narrow view their groups go on two or three lines,
+  and the tape's card moves down below them.
+  The top bar's buttons keep their icons alone, named in their tooltips,
+  and a long project name is cut.
 - **Progressive disclosure.** The default inspector shows only the essentials
   (e.g. fabric: preset and color). An "Advanced" fold shows the physical
   parameters. Expert tools sit behind a clearly labelled "More tools" area.
