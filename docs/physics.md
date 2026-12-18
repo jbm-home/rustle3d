@@ -1372,6 +1372,20 @@ the start pose stretched up to ×4 (skirt 104 cm warp +103 %, trousers
 +54 %); a pose with one radius per panel removes most of it but the
 drapes were no better (M73 plan A step 4, "Converged membranes").
 
+Between the torso and the arms (2026-12-18). A piece whose garment is so
+wide that its own circle reaches an arm at some height (`Under::arms`, the
+arm cut as a cylinder about its axis) starts between the torso and the
+arms (`inside_arms`): at each height the section stays inside the arms,
+60° from the circle at most on either side of them (`ARM_FLANK`), outside
+the torso, and stands farther out at the front and the back until it is
+as long as the garment. Test.r3d's smocked top is 1.50 m around before
+its elastics draw it in: on its circle of 24 cm it started through both
+upper arms of the A pose and drew in around them, its top edge and its
+armpit seams caught there. On the GPU over 8 nudged starts (4 s), caught
+around both arms: 8 → 0; an armpit seam open: 4 → 0. The rule is per
+piece, for all its rows: switched row by row, the start had steps where
+the circle left the arms.
+
 Below the crotch, alone (2026-11-27). A dress down to the ankles started
 with its side seams 13 cm open at the hem and 21–29 cm at the knees and
 hips; closing in the first frame at 13 m/s across the gap between the
@@ -1707,6 +1721,18 @@ particles that did, substep by substep:
   starts: shifted starts and friction 4 failures, full friction while
   quiet 11, quiet contacts as now 1 (before pre-stabilisation 0). Walking shirt and
   trousers, two circle skirts and DemoProm hold as before.
+- **Not where one garment is sewn onto another** (2026-12-18). A
+  particle does not touch the triangles that have a corner in its own
+  seam group (`LayerContact::joined`), as untangling and the repulsion
+  within a garment already leave them out. A tulle flounce or an organza
+  shoulder drape sewn to a bodice lies on it along the seam, at distance
+  0, where the contact asked for a few millimetres: pushed apart by the
+  contact and back by the weld every substep, the sheer cloth fluttered
+  without end. DemoProm2 (GPU, two starts, 5 s), median speed of its
+  flounces and drapes: 0.06–0.21 m/s before on a copy with its seams'
+  directions put right, 0.00–0.06 after; 0.01–0.04 on the project as it
+  is. With no contact between garments at all: 0.00. Outfits without a
+  seam or a closure between garments are not concerned.
 - **Cloth comes back until it is dressed** (M69, 2026-12-15; M73,
   2026-12-17). In the folds of skirts worn over each other, a point
   pulled back through one wall of a fold comes out through the next and

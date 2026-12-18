@@ -644,6 +644,9 @@ impl LayerContact {
             let mut through: Option<(u16, bool)> = None;
             for &k in &near {
                 let t = self.triangles[k as usize];
+                if self.joined(i, t) {
+                    continue;
+                }
                 let lie = lies.get(k as usize).copied().unwrap_or(Lie::Free);
                 if w[i] + t.iter().map(|v| w[*v as usize]).sum::<f32>() == 0.0
                     || lie == Lie::Turned
@@ -699,6 +702,16 @@ impl LayerContact {
                 *d = now;
             }
         }
+    }
+
+    /// Whether a corner of triangle `t` is sewn or fastened to particle
+    /// `i`: a garment sewn onto another (a flounce on a bodice) lies on it
+    /// there, and a contact holding them a thickness apart would fight the
+    /// seam without end.
+    fn joined(&self, i: usize, t: [u32; 3]) -> bool {
+        self.sewn
+            .get(i)
+            .is_some_and(|group| t.iter().any(|v| group.contains(v)))
     }
 
     /// Whether particle `i` is through the cloth of `garment`, whose
@@ -928,6 +941,48 @@ mod tests {
         tris.extend(upper_tris);
         let contact = LayerContact::new(x.len(), &tris, &garments, &[], &[], &flat(&x), 0.0005);
         (x, contact, first_upper)
+    }
+
+    #[test]
+    fn cloth_sewn_onto_another_garment_does_not_touch_it_at_the_seam() {
+        let (x, mut contact, first_upper) = two_sheets(0.0);
+        let n = x.len();
+        let (w, thickness) = (vec![1.0; n], vec![0.0005; n]);
+        // The upper sheet's middle particle, sewn to a corner of a triangle
+        // it lies on.
+        let i = first_upper + 12;
+        let on = |contact: &LayerContact| -> Vec<u32> {
+            let mut touches = Vec::new();
+            contact.candidates(
+                &x,
+                &w,
+                &thickness,
+                &[],
+                Dressing {
+                    sewing: false,
+                    dressed: &mut vec![true; n],
+                },
+                &mut touches,
+            );
+            touches
+                .iter()
+                .filter(|t| t.particle as usize == i)
+                .map(|t| t.triangle)
+                .collect()
+        };
+        let before = on(&contact);
+        let corner = contact.triangles[before[0] as usize][0];
+        contact.sewn = vec![Vec::new(); n];
+        contact.sewn[i] = vec![corner];
+        contact.sewn[corner as usize] = vec![i as u32];
+        let after = on(&contact);
+        let kept: Vec<u32> = before
+            .iter()
+            .copied()
+            .filter(|k| !contact.triangles[*k as usize].contains(&corner))
+            .collect();
+        assert!(after.len() < before.len());
+        assert_eq!(after, kept);
     }
 
     #[test]

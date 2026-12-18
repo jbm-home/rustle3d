@@ -753,6 +753,41 @@ impl Arm {
         arm
     }
 
+    /// How far from the body's axis the horizontal ray at height `y` (m)
+    /// and angle `theta` enters the arm, the cylinder of its `radius`
+    /// about its axis there (`f32::MAX` if it misses it, or above the
+    /// shoulder or below the hand).
+    fn entered(&self, y: f32, theta: f32) -> f32 {
+        let (elbow, steep) = (self.down.y * self.elbow, self.down.y.min(-0.1));
+        let below = y - self.point.y;
+        let (t, down) = if below >= elbow {
+            (below / steep, self.down)
+        } else {
+            (
+                self.elbow + (below - elbow) / self.fore.y.min(-0.1),
+                self.fore,
+            )
+        };
+        let along = |k: usize| k as f32 * PROFILE_STEP - REACH_FROM;
+        let from = self.reach.iter().position(|r| *r > 0.0).map(along);
+        let to = along(self.reach.len());
+        if from.is_none_or(|from| t < from) || t > to {
+            return f32::MAX;
+        }
+        let centre = self.axis(t).0;
+        let radius = self.radius;
+        // The slanted cylinder's cut: longer outwards, scaled to a circle.
+        let scale = Vec2::new(down.y.abs().max(0.1) / radius, 1.0 / radius);
+        let ray = Vec2::new(theta.sin(), theta.cos()) * scale;
+        let c = Vec2::new(centre.x, centre.z) * scale;
+        let (a, b) = (ray.length_squared(), ray.dot(c));
+        let inside = b * b - a * (c.length_squared() - 1.0);
+        if inside <= 0.0 || b <= 0.0 {
+            return f32::MAX;
+        }
+        ((b - inside.sqrt()) / a).max(0.0)
+    }
+
     /// Tabulate how far the arm reaches from its axis.
     fn measure(&mut self, positions: &[Vec3], height: f32) {
         self.reach.clear();
@@ -1198,6 +1233,18 @@ impl Under<'_> {
         })
     }
 
+    /// How far out the arms begin at height `y` in each direction of a
+    /// section (m; `f32::MAX` where there is none).
+    fn arms(&self, y: f32) -> [f32; SECTION_SAMPLES] {
+        std::array::from_fn(|i| {
+            self.form
+                .iter()
+                .flat_map(|f| &f.arms)
+                .map(|a| a.entered(y, i as f32 * SECTION_STEP))
+                .fold(f32::MAX, f32::min)
+        })
+    }
+
     /// The height of the crotch (m).
     fn crotch(&self) -> f32 {
         self.form
@@ -1574,8 +1621,18 @@ fn wrap_body(
     let top_y = l.place.top_cm as f32 / 100.0;
     let angle0 = (l.place.angle_deg as f32).to_radians();
     let crotch = under.crotch();
+    // Wide enough to go through the arms somewhere: between them and the
+    // torso all the way down, so the rows start on one surface.
+    let between_arms = cone.is_none()
+        && l.mesh.vertices.iter().any(|v| {
+            let y = top_y - ((l.top - v.y) / 1000.0) as f32;
+            let own = around(y) / std::f32::consts::TAU;
+            under.arms(y).iter().any(|r| *r < own)
+        });
     // The mesh has rows of vertices at the same height: one section each.
-    let mut sections: HashMap<u64, Section> = HashMap::new();
+    let mut between: HashMap<u64, Section> = HashMap::new();
+    let mut hanging: HashMap<u64, Section> = HashMap::new();
+    let mut flutings: HashMap<u64, Section> = HashMap::new();
     l.mesh
         .vertices
         .iter()
@@ -1625,7 +1682,7 @@ fn wrap_body(
                 (top_y, below)
             };
             if let Some((mean, length)) = fluted {
-                let section = sections
+                let section = flutings
                     .entry(f64::from(length).to_bits())
                     .or_insert_with(|| {
                         fluted_section(mean, length, &under.fluted(y, (from, span), gap))
@@ -1633,7 +1690,8 @@ fn wrap_body(
                 let p = section.point(angle0, arc);
                 return Vec3::new(p.x, y, p.y);
             }
-            for _ in 0..2 {
+            let turns = if between_arms { 0 } else { 2 };
+            for _ in 0..turns {
                 let theta = angle0 + arc / r;
                 let alone = (under.radius(from, span, theta) + gap).max(own);
                 r = under.outside(alone, from, span, theta);
@@ -1644,7 +1702,15 @@ fn wrap_body(
                 }
             }
             let theta = angle0 + arc / r;
-            let around_body = Vec3::new(r * theta.sin(), y, r * theta.cos());
+            let around_body = if between_arms {
+                let section = between
+                    .entry(v.y.to_bits())
+                    .or_insert_with(|| inside_arms(under, y, gap, own));
+                let p = section.point(angle0, arc);
+                Vec3::new(p.x, y, p.y)
+            } else {
+                Vec3::new(r * theta.sin(), y, r * theta.cos())
+            };
             // A cone hangs out from its top: no section around the legs.
             let blend = if under.several || cone.is_some() {
                 0.0
@@ -1654,7 +1720,7 @@ fn wrap_body(
             if blend <= 0.0 {
                 return around_body;
             }
-            let section = sections
+            let section = hanging
                 .entry(v.y.to_bits())
                 .or_insert_with(|| hanging_section(under, y, top_y, gap, around(y)));
             let p = section.point(angle0, arc);
@@ -1795,6 +1861,43 @@ fn hanging_section(under: &Under, y: f32, top: f32, gap: f32, length: f32) -> Se
         largest(fits, 0.0, own)
     };
     Section::new(body.map(|b| b.max(r)))
+}
+
+/// How steeply a section goes round an arm: its radius grows this much
+/// per radian, relative to itself (60° from the circle).
+const ARM_FLANK: f32 = 1.7;
+
+/// The section at height `y` of the start surface of a garment whose own
+/// circle, of radius `own` there (m), would go through the arms: between
+/// the torso and the arms at the sides, as long as the garment by standing
+/// farther out at the front and the back.
+///
+/// A smocked top, 1.50 m around before its elastics draw it in, started
+/// through both upper arms of the A pose: it drew in around them, its top
+/// edge and its side seams caught on the arms.
+fn inside_arms(under: &Under, y: f32, gap: f32, own: f32) -> Section {
+    let angle = |i: usize| i as f32 * SECTION_STEP;
+    let arms = under.arms(y);
+    let least: [f32; SECTION_SAMPLES] = std::array::from_fn(|i| {
+        let (from, span) = (y + LEG_REACH_SPAN_M, 2.0 * LEG_REACH_SPAN_M);
+        let torso = under
+            .form
+            .map_or(0.0, |f| f.torso.reach(from, span, angle(i)))
+            + gap;
+        under.outside(torso, from, span, angle(i))
+    });
+    let most: [f32; SECTION_SAMPLES] = std::array::from_fn(|i| {
+        let around = (0..SECTION_SAMPLES).filter(|j| arms[*j] < f32::MAX);
+        around
+            .map(|j| {
+                let away = wrapped(f64::from(angle(i) - angle(j))).abs() as f32;
+                arms[j] * (1.0 + ARM_FLANK * away)
+            })
+            .fold(f32::MAX, f32::min)
+    });
+    let at = |r: f32| Section::new(std::array::from_fn(|i| r.min(most[i]).max(least[i])));
+    let length = own * std::f32::consts::TAU;
+    at(largest(|r| at(r).perimeter() <= length, 0.0, 2.0 * own))
 }
 
 /// Start positions of a panel wrapped around the arm on `side` (+1
@@ -4430,6 +4533,46 @@ pub fn scene3d(
 mod child_sleeves {
     #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
     use super::*;
+
+    /// A tube wide enough to reach the arms of the A pose starts between
+    /// them and the torso, its length kept.
+    #[test]
+    fn a_wide_top_starts_between_the_torso_and_the_arms() {
+        let mut s = crate::Session::new(Project::new("U"));
+        let step = r#"{"type":"avatar.set","body":{"masculinity":0,"height_cm":168,"bust_cm":96,"waist_cm":78,"hips_cm":104}}"#;
+        s.run_step(&crate::Step::from_value(serde_json::from_str(step).unwrap()).unwrap())
+            .unwrap();
+        let form = Form::of_project(s.project()).unwrap().unwrap();
+        let under = Under {
+            form: Some(&form),
+            depth: 0,
+            sleeves_under: 0,
+            several: false,
+            worn: Profile::default(),
+            unfluted: Profile::default(),
+            flutes: &[],
+        };
+        // 1.50 m around, as a smocked top before its elastics draw it in.
+        let own = 1.5 / std::f32::consts::TAU;
+        let mut met = 0;
+        for y in [1.1, 1.15, 1.2] {
+            let section = inside_arms(&under, y, LIMB_CLEARANCE_M, own);
+            assert!((section.perimeter() - 1.5).abs() < 0.01, "{y}");
+            for (i, (r, arm)) in section.radius.iter().zip(under.arms(y)).enumerate() {
+                let torso = form.torso.reach(
+                    y + LEG_REACH_SPAN_M,
+                    2.0 * LEG_REACH_SPAN_M,
+                    i as f32 * SECTION_STEP,
+                );
+                assert!(*r >= torso, "{y} {i}: {r} inside the torso ({torso})");
+                if arm < own && arm > torso + LIMB_CLEARANCE_M {
+                    met += 1;
+                    assert!(*r <= arm + 1e-4, "{y} {i}: {r} in the arm ({arm})");
+                }
+            }
+        }
+        assert!(met > 0);
+    }
 
     /// A baby's sleeves start all round its upper arms. Found as an
     /// adult's, a 6-month-old's arm axis pointed forwards out of the

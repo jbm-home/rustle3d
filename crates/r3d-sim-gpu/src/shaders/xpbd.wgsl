@@ -134,7 +134,8 @@ struct Hinge {
 @group(1) @binding(21) var<storage, read> body: array<vec4f>;
 @group(1) @binding(22) var<storage, read> closures: array<vec2u>;
 // Per particle, its garment (numbered from the body out); NONE if it is
-// in no triangle.
+// in no triangle. Then, per particle, the first one of its seam group
+// (itself if it is sewn to none).
 @group(1) @binding(23) var<storage, read> garment: array<u32>;
 // Compressed rows: per particle, the triangles it is a corner of.
 @group(1) @binding(24) var<storage, read> incident_csr: array<u32>;
@@ -1700,6 +1701,14 @@ fn layer_moved(@builtin(global_invocation_id) id: vec3u) {
     }
 }
 
+// Whether a corner of t is sewn or fastened to particle i (r3d-sim
+// `LayerContact::joined`).
+fn joined(i: u32, t: LayerTri) -> bool {
+    let n = scene.counts.x;
+    let group = garment[n + i];
+    return garment[n + t.v.x] == group || garment[n + t.v.y] == group || garment[n + t.v.z] == group;
+}
+
 // Each particle's candidate triangles of other garments, sorted: those
 // it may touch on its side, and, until it is dressed, those it lies on
 // the wrong side of (from up to RECOVER deep, not at a free edge; hanging
@@ -1741,7 +1750,7 @@ fn layer_find(@builtin(global_invocation_id) id: vec3u) {
                 for (var k = cell_start[h]; k < cell_start[h + 1u]; k++) {
                     let tk = sorted[k];
                     let t = triangles[tk];
-                    if (t.v.w & 0xffffu) == own {
+                    if (t.v.w & 0xffffu) == own || joined(i, t) {
                         continue;
                     }
                     let free = free_bits(t);
