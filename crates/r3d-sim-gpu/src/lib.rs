@@ -124,7 +124,8 @@ struct RangeUniform {
 struct SceneUniform {
     sdf_origin: [f32; 4],
     sdf_dims: [u32; 4],
-    contact: [f32; 4],
+    /// x: 1 to collide with the ground.
+    ground: [f32; 4],
     /// Particles, hash table size, grabbed particles, probes.
     counts: [u32; 4],
     /// Where the field's nodes' vertices start in its values, bones of a
@@ -253,9 +254,9 @@ mod bind {
     pub const HINGE_DX: u32 = 41;
     /// Per welded group, the hinge corners on it.
     pub const HINGE_ROWS: u32 = 42;
-    /// Per particle, how far the contacts between garments move its start
-    /// (their pre-stabilising part).
-    pub const LAYER_SHIFT: u32 = 43;
+    /// Per particle, its sums of contacts between garments in metres, two
+    /// `vec4f` (see `layer_sums` in `xpbd.wgsl`).
+    pub const LAYER_SUMS: u32 = 43;
     /// Bindings the kernels only read.
     pub const READ_ONLY: [u32; 23] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
@@ -293,7 +294,7 @@ mod kernel {
     pub const LAYER_FIND: usize = 21;
     pub const LAYER_SOLVE: usize = 22;
     pub const LAYER_LIE: usize = 23;
-    pub const LAYER_AVERAGE: usize = 24;
+    pub const LAYER_COLLECT: usize = 24;
     pub const ELASTIC: usize = 25;
     pub const SHARE: usize = 26;
     pub const INFLATE: usize = 27;
@@ -342,9 +343,12 @@ mod kernel {
         ("apply", &[X, DELTA]),
         ("velocity", &[X, PREV, VEL, PDATA]),
         ("hash_clear", &[CELL_COUNT, NEIGHBOUR_COUNT]),
-        ("hash_count", &[X, CELL_COUNT, NEIGHBOUR_COUNT]),
+        ("hash_count", &[X, PDATA, CELL_COUNT, NEIGHBOUR_COUNT]),
         ("hash_scan", &[CELL_COUNT, CELL_START, NEIGHBOUR_COUNT]),
-        ("hash_scatter", &[X, CELL_COUNT, SORTED, NEIGHBOUR_COUNT]),
+        (
+            "hash_scatter",
+            &[X, PDATA, CELL_COUNT, SORTED, NEIGHBOUR_COUNT],
+        ),
         (
             "find_neighbours",
             &[
@@ -403,7 +407,7 @@ mod kernel {
             "layer_lie",
             &[X, TRIANGLES, TOUCHES, SDF_SLOTS, SDF_VALUES, BODY],
         ),
-        ("layer_average", &[X, LAYER_DELTA, DELTA, SEWN, LAYER_SHIFT]),
+        ("layer_collect", &[X, LAYER_DELTA, DELTA, SEWN, LAYER_SUMS]),
         ("elastic", &[X, ELASTICS, PRESS, WELDS]),
         ("share", &[X, PREV, PRESS, PARTNER]),
         ("inflate", &[X, VEL, PDATA, INCIDENT, TRIANGLES]),
@@ -428,7 +432,7 @@ mod kernel {
         ("self_reset", &[NEIGHBOUR_COUNT]),
         ("hinge_gather", &[X, HINGE_DX, HINGE_ROWS]),
         ("hinge_jacobi", &[X, HINGES, WELDS, HINGE_DX]),
-        ("layer_apply", &[X, PREV, DELTA, SEWN, LAYER_SHIFT]),
+        ("layer_apply", &[X, PREV, DELTA, SEWN, LAYER_SUMS]),
     ];
 }
 
@@ -1101,6 +1105,7 @@ impl GpuSolver {
                     model.damping[i],
                 ]
             })
+            .chain(contact.radius.iter().map(|r| [*r, 0.0, 0.0, 0.0]))
             .collect();
 
         // The body's field, with its skin if it moves.
@@ -1130,8 +1135,7 @@ impl GpuSolver {
             Some(m) => (part_boxes.len() / 2).min(m.parts()) as u32,
             None => 0,
         };
-        let self_collision = contact.radius > 0.0 && n > 1;
-        let reach = 2.0 * contact.radius + MARGIN;
+        let self_collision = n > 1 && contact.radius.iter().any(|r| *r > 0.0);
         // Contacts between garments: their triangles (the cloth's, then
         // the seams' bridges) and each particle's.
         let layers = &model.layers;
@@ -1181,12 +1185,7 @@ impl GpuSolver {
         let scene = SceneUniform {
             sdf_origin,
             sdf_dims,
-            contact: [
-                contact.radius,
-                reach,
-                if model.ground { 1.0 } else { 0.0 },
-                0.0,
-            ],
+            ground: [if model.ground { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0],
             counts: [n32, table, 0, probe_count],
             body: [values, parts, 2 * values, 0],
             layers: [
@@ -1408,7 +1407,7 @@ impl GpuSolver {
                 bind::LAYER_DELTA,
                 zeroed("layer pushes", 4 * u64::from(LAYER_WORDS) * n as u64),
             ),
-            (bind::LAYER_SHIFT, zeroed("layer shifts", 16 * n as u64)),
+            (bind::LAYER_SUMS, zeroed("layer sums", 32 * n as u64)),
             // Rows written at each frame while untangling (no rows: n + 1
             // offsets all pointing past themselves).
             (
@@ -1660,7 +1659,7 @@ impl GpuSolver {
         let untangle_at = substep_passes.len();
         if layered {
             substep_passes.push(all(LAYER_SOLVE));
-            substep_passes.push(all(LAYER_AVERAGE));
+            substep_passes.push(all(LAYER_COLLECT));
             substep_passes.push(all(LAYER_APPLY));
         }
         let pull_at = substep_passes.len();

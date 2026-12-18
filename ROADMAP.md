@@ -85,9 +85,9 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
 | M73 | A sound cloth engine (step 1, the solver spike, done 2026-12-15, gate not passed; refocused 2026-12-16: study the causes first; step 2, the study, done 2026-12-16) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
 
-Next: M73 step 3 (plan A, steps 1 and 2 first), the 2026-12-15 test report's
-small fixes, M68 (the skeleton in USD, spec 59 step 4, once tried in
-Maya or 3ds Max), then M52.
+Next: M73's armpit seam and the A pose's arms, the
+2026-12-15 test report's small fixes, M68 (the skeleton in USD, spec 59
+step 4, once tried in Maya or 3ds Max), then M52.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -628,17 +628,24 @@ Proposed 2026-12-09 by the maintainer:
     every pair at once. Pushed in batches (8 while sewing, 2 after):
     crossings 777 → 513 on 96 drapes, GPU about +10 to 14 %
     (docs/physics.md, step 6). The bodysuit's crossings came mostly from
-    draping a baby's template on an adult. Open:
-    - The sphere radius of self-collision comes from the median mesh edge
-      of the whole outfit: in Test.r3d a finely meshed smocked top gives
-      the skirt (23 mm edges) spheres of 1.9 mm, which hold nothing
-      apart. It should be each garment's own.
-    - Averages between garments on the GPU: the welded double push hides
-      that slight corner contacts count as full ones; fix both together.
-    - A tucked shirt shows one point through on 4 starts of 60 (1 of 60
-      before, within chance): to watch.
-    - As before: the armpit side-seam gap, `continue_at`, the waist
-      landmark. Then the full corpus and the merge decision.
+    draping a baby's template on an adult.
+    - Done 2026-12-18: a self-collision radius per garment (the skirt of
+      Test.r3d had spheres of 1.9 mm, now 9), and on the GPU contacts
+      between garments averaged by weight, once for a whole welded group.
+      Tucked shirt 60 starts of 60 (was 28 of 30), shirt and trousers
+      walking without a crossing, DemoProm 67 → 57 ms a frame. The full
+      corpus is as after step 5 (docs/physics.md, "Several garments after
+      step 6").
+    - Tried in the app by the maintainer 2026-12-18, passed: Test.r3d
+      draped several times (flutters less, still a little under the arms,
+      acceptable), DemoProm walking then stopped (no visible change since
+      the day before), a shirt tucked into trousers. Merged into main the same day.
+    - Left out of M73, to take up after it: the armpit side seam that
+      stays open on some starts of Test.r3d (also on main; with it open
+      the bodice can stay agitated), a garment that drapes through the
+      arms in the A pose (seen on Test.r3d, not studied yet),
+      `continue_at`, the waist landmark.
+      Step 3 of plan A (the start pose) only if something asks for it.
 
 ## Test report 2026-11-24 (open points: to take up next)
 

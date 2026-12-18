@@ -690,11 +690,35 @@ at the substep's start, the old part of an overlap pre-stabilised as
 between garments (bodysuit 50 → 263). Four whole passes did as well as
 the batches on the corpus but cost +29 %, and left the bodysuit as it
 was. Between garments, one average for a whole welded group (two sewn
-points each take the group's push, then add them) is the sounder
-formula but did worse: Test.r3d's fast particles at 8 s, over 5 starts,
-1–90 → 0–930.
-The plain average counts a triangle corner's slight contact as a full
-one, and the double push makes up for it; to take up again together.
+points each took the group's push, then added them) did worse alone
+(Test.r3d's fast particles at 8 s, over 5 starts, 1–90 → 0–930); taken
+up again below, with the weights.
+
+Several garments after step 6 (2026-12-18), two corrections:
+
+- **A self-collision radius per garment** (CPU and GPU). It came from the
+  median edge of the whole outfit: in Test.r3d a smocked top meshed at
+  4.8 mm gave the skirt under it, meshed at 23 mm, spheres of 1.9 mm,
+  which hold none of its folds apart (now 9 mm). A garment alone drapes
+  bit for bit as before: the full corpus (CPU) gives the same 100 rows
+  as after step 5.
+- **Averages between garments on the GPU**: a contact counts for its part
+  in it (1 for the particle, its barycentric weight for a triangle's
+  corner), and a welded group takes one average of all its contacts.
+
+| GPU, nudged starts | Before | Radius | + weights | + group | **+ both** |
+|---|---|---|---|---|---|
+| Tucked shirt, good drapes | 28/30 | 56/60 | 29/30 | 57/60 | **60/60** |
+| Shirt and trousers walking, crossings (3 starts × 3 times) | 22 | 19 | 36 | 3 | **0** |
+| Test.r3d, starts with over 100 fast particles at 8 s | 1/32 | 3/24 | 1/8 | 4/24 | 6/28 |
+
+DemoProm (walk, then stop) and two circle skirts hold as before. In
+Test.r3d with both, every agitated start is one whose armpit side seam
+stayed open (6 of 13; 0 of the 15 that closed): what is left there is
+the seam, settled in the first 0.5 s and open before too (7 starts of 32;
+13 of 28 now, p ≈ 0.06: to watch). Cost (RTX 2080, draped, at rest):
+DemoProm 67 → 57 ms a frame, Test.r3d 80 → 62, a garment alone the same
+(T-shirt 8.8, hoodie 11.2).
 
 Full corpus (spec 43, 100 patterns, 300 frames, CPU), steps 1–5 against
 main (same code as the 2026-12-16 baseline): crossings at rest 3 453 →
@@ -1785,8 +1809,11 @@ one and the inseam swept through the gap.
 ### Self-collision
 
 - **Current** (`selfcollide`): particle–particle repulsion [7]. Each
-  particle is a sphere of radius 0.4 × the median rest edge length (≈ 10 mm
-  at 25 mm spacing), so one layer cannot slip between another's particles.
+  particle is a sphere of radius 0.4 × its garment's median rest edge
+  length (≈ 9 mm at 23 mm), so one layer cannot slip between another's
+  particles. Each garment has its own since 2026-12-18 (§4, "Several
+  garments after step 6"), and its own hash cells, as wide as its
+  particles reach: only particles of one garment are paired.
   Pairs closer than 4 radii *along the cloth* (bounded Dijkstra over mesh
   edges and seams, at build time) never collide: they touch because the
   cloth folds, and repelling them would stiffen ordinary folds. Candidate
@@ -2052,8 +2079,10 @@ kernel per stage:
   a check costs its dispatches even when nothing moved. A contact pushes
   a triangle's three corners, which other invocations push too: the
   pushes are summed with integer atomics (units of 0.1 µm, a sum that
-  does not depend on its order) and averaged per particle (Jacobi),
-  over-relaxed by 1.5 [7] §4.2: averaged alone, a tucked shirt pressed
+  does not depend on its order) and averaged (Jacobi), each contact
+  weighted by the particle's part in it, one average for a whole group of
+  points sewn together and closed, over-relaxed by 1.5 [7] §4.2: averaged
+  alone, a tucked shirt pressed
   between the trousers and the body slipped out through them over a few
   substeps at their centre back, where the CPU's sweep held it.
 - **Per frame**: one command buffer (the substeps' uniforms in 256-byte
