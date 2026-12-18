@@ -1,7 +1,7 @@
 # Rendering
 
-Status: living document, last updated 2026-11-30 (M43, fabric
-relief).
+Status: living document, last updated 2026-12-18 (skin, hair and
+eyes in the 3D view).
 
 How `r3d-render` draws, and where each algorithm comes from. Read it
 before touching `crates/r3d-render/src/photo` or its shaders. Every
@@ -71,19 +71,37 @@ interactive tier:
   separable Smith, Schlick's Fresnel with F0 = 0.04 times the fabric's
   specular strength, as the photo's), the key's irradiance 1.25π like
   its diffuse, so a satin shines and cotton barely does; trims, lines
-  and the dress-form avatar stay matte (`Material::matte`); skin (spec
-  51) has a faint gloss (specular 0.15, roughness 0.6) and a soft sheen
-  (0.15 on the skin image, 0.25 of the lighter tone on a plain body),
-  the eyes a sharp one (specular 1, roughness 0.15); hair cards (spec
-  52) discard the texels whose alpha is under 0.5 and light their back
-  as their front (`params.w`), with a gloss (specular 0.3, roughness
-  0.45); underwear (spec 58) is painted into the skin image
-  (`r3d_avatar::underwear`) and lit as the skin;
+  and the dress-form avatar stay matte (`Material::matte`); skin,
+  eyes and hair have their own shading (below); underwear (spec 58) is
+  painted into the skin image (`r3d_avatar::underwear`) and lit as the
+  skin;
 - widens that lobe where the averaged normal is short, by Toksvig's
   factor (Toksvig, "Mipmapping Normal Maps", JGT 2005): with the
   Blinn-Phong exponent `s = 2/α² − 2` matching the GGX α, `f = |n̄| /
   (|n̄| + s(1 − |n̄|))` and `α'² = 2 / (f s + 2)`. Far away, the threads
   fade into a slightly more matte fabric instead of flickering.
+
+**The body in a skin tone** (`Material::shading`; the dress form and the
+cloth keep the cloth's shading and show no cast shadow):
+- **Shadows** of the key light: the opaque surfaces' depths seen from the
+  light in a 2048² map fitted to the scene (about 1 mm a texel on an
+  adult), hair cut out along its strands, sheer cloth left out; read with
+  percentage-closer filtering (Reeves, Salesin and Cook, SIGGRAPH 1987),
+  16 taps on a Vogel spiral of 9 mm. The map is drawn only when such a
+  body is shown.
+- **Skin**: each channel's diffuse wraps past the terminator, red the
+  farthest (Green, "Real-Time Approximations to Subsurface Scattering",
+  GPU Gems, 2004), and the shadows' edges are tinted the same way; two
+  GGX lobes (roughness 0.65 and a sharper one for 15 %, F0 = 0.028:
+  d'Eon and Luebke, GPU Gems 3, 2007).
+- **Hair**: two highlights across the strands, which run along the
+  image's `v`, the second in the hair's colour (Kajiya and Kay 1989;
+  Scheuermann, SIGGRAPH 2004 sketches). The alpha, sharpened to an edge
+  one pixel wide, sets the samples covered (alpha to coverage) and grows
+  with the mip level, so thin strands and eyebrows do not vanish from
+  afar (Golus, "Anti-aliased Alpha Test", 2017).
+- **Eyes**: a sharp lobe of the key and the fill lights, for the catch
+  lights.
 
 ## 2. The photo renderer
 

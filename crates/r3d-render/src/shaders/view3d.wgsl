@@ -10,17 +10,25 @@ struct Globals {
     sky_top: vec4<f32>,
     sky_bottom: vec4<f32>,
     ground: vec4<f32>,
+    // World to the key light's shadow map.
+    light_proj: mat4x4<f32>,
+    // Direction to the key light.
+    key: vec4<f32>,
+    // xy: radius of the shadows' soft edge on the map.
+    shadow: vec4<f32>,
 };
 @group(0) @binding(0) var<uniform> g: Globals;
+// Depths seen from the key light (surfaces only).
+@group(0) @binding(1) var shadow_map: texture_depth_2d;
+@group(0) @binding(2) var shadow_sampler: sampler_comparison;
 
 struct Material {
     // Colour; how much the cloth hides, seen face on (1: opaque)
     base: vec4<f32>,
     sheen: vec4<f32>,
     // x: sheen amount; y: 1 to use the vertex colours (a fit map); z: 1
-    // to draw the print (its colours times the base); w: 1 to cut out
-    // the print's transparent texels and light the back as the front
-    // (hair cards)
+    // to draw the print (its colours times the base); w: how it answers
+    // light (HAIR, SKIN, EYE; 0: cloth)
     params: vec4<f32>,
     // x: roughness (times the relief map's alpha); y: specular strength;
     // z: relief strength; w: 1 to draw the relief
@@ -37,6 +45,9 @@ struct Material {
 @group(3) @binding(1) var relief_sampler: sampler;
 
 const PI: f32 = 3.14159265;
+const HAIR: i32 = 1;
+const SKIN: i32 = 2;
+const EYE: i32 = 3;
 
 fn lin(c: vec3<f32>) -> vec3<f32> {
     return pow(c, vec3<f32>(2.2));
@@ -44,6 +55,11 @@ fn lin(c: vec3<f32>) -> vec3<f32> {
 
 fn srgb(c: vec3<f32>) -> vec3<f32> {
     return pow(clamp(c, vec3<f32>(0.0), vec3<f32>(1.0)), vec3<f32>(1.0 / 2.2));
+}
+
+// ACES-like filmic curve (Narkowicz fit).
+fn filmic(c: vec3<f32>) -> vec3<f32> {
+    return clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), vec3<f32>(0.0), vec3<f32>(1.0));
 }
 
 struct BackdropOut {
@@ -146,6 +162,108 @@ fn smith_g1(a2: f32, nx: f32) -> f32 {
     return 2.0 * nx / (nx + sqrt(a2 + (1.0 - a2) * nx * nx));
 }
 
+struct ShadowOut {
+    @builtin(position) clip: vec4<f32>,
+    @location(0) uv: vec2<f32>,
+};
+
+@vertex
+fn vs_shadow(v: SurfaceIn) -> ShadowOut {
+    var o: ShadowOut;
+    o.clip = g.light_proj * vec4<f32>(v.pos, 1.0);
+    o.uv = v.uv;
+    return o;
+}
+
+@fragment
+fn fs_shadow(i: ShadowOut) {
+    let a = textureSample(print_texture, print_sampler, i.uv).a;
+    if i32(m.params.w) == HAIR && a < 0.5 {
+        discard;
+    }
+}
+
+// The share of the key light reaching `p`, whose outward normal is `n`:
+// percentage-closer filtering (Reeves, Salesin and Cook 1987) over a
+// disc of 16 taps laid on a Vogel spiral. The point is lifted off the
+// surface so that it does not shadow itself.
+fn key_visible(p: vec3<f32>, n: vec3<f32>) -> f32 {
+    let q = (g.light_proj * vec4<f32>(p + n * 0.002 + g.key.xyz * 0.002, 1.0)).xyz;
+    let at = vec2<f32>(q.x * 0.5 + 0.5, 0.5 - q.y * 0.5);
+    var sum = 0.0;
+    for (var k = 0; k < 16; k++) {
+        let r = sqrt((f32(k) + 0.5) / 16.0);
+        let a = f32(k) * 2.39996323;
+        let tap = at + vec2<f32>(cos(a), sin(a)) * r * g.shadow.xy;
+        sum += textureSampleCompareLevel(shadow_map, shadow_sampler, tap, q.z);
+    }
+    return sum / 16.0;
+}
+
+// GGX lobe of a light along `l` (Walter et al. 2007; Schlick's Fresnel
+// from `f0`), times the cosine, per unit of irradiance over pi.
+fn ggx(n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, alpha: f32, f0: f32) -> f32 {
+    let nl = dot(n, l);
+    let nv = dot(n, v);
+    if nl <= 0.0 || nv <= 0.0 {
+        return 0.0;
+    }
+    let h = normalize(l + v);
+    let a2 = alpha * alpha;
+    let f = f0 + (1.0 - f0) * pow(1.0 - max(dot(v, h), 0.0), 5.0);
+    return ggx_d(a2, max(dot(n, h), 0.0)) * smith_g1(a2, nv) * smith_g1(a2, nl) * f / (4.0 * nv) * PI;
+}
+
+// Diffuse light scattered under the skin: each channel wraps past the
+// terminator by how far it travels in flesh (red the farthest), falling
+// off faster in return; after the wrapped diffuse of Green, "Real-Time
+// Approximations to Subsurface Scattering", GPU Gems (2004).
+fn scattered(nl: f32) -> vec3<f32> {
+    let w = vec3<f32>(0.42, 0.18, 0.10);
+    return pow(max((vec3<f32>(nl) + w) / (1.0 + w), vec3<f32>(0.0)), 1.0 + w);
+}
+
+// Skin of colour `base`: scattered light, and the two specular lobes of
+// its oily layer (d'Eon and Luebke, "Advanced Techniques for Realistic
+// Real-Time Skin Rendering", GPU Gems 3, 2007; F0 = 0.028).
+fn skin(base: vec3<f32>, n: vec3<f32>, v: vec3<f32>, fill: vec3<f32>, rim: vec3<f32>, hemi: vec3<f32>, lit: f32) -> vec3<f32> {
+    let nl = dot(n, g.key.xyz);
+    // A shadow's edge is warm: red light leaks into it under the skin.
+    // Past the terminator the wrap alone fades the light out.
+    let shade = mix(1.0, lit, smoothstep(0.0, 0.35, nl));
+    let leak = pow(vec3<f32>(shade), vec3<f32>(0.75, 0.95, 1.0));
+    var c = base * (scattered(nl) * leak * 1.1 + scattered(dot(n, fill)) * 0.3 + hemi * 0.24);
+    let alpha = m.surface.x * m.surface.x;
+    let gloss = mix(ggx(n, v, g.key.xyz, alpha, 0.028), ggx(n, v, g.key.xyz, alpha * 0.5, 0.028), 0.15);
+    c += vec3<f32>(gloss * shade * 1.1 * m.surface.y);
+    c += vec3<f32>((ggx(n, v, fill, alpha, 0.028) * 0.3 + ggx(n, v, rim, alpha, 0.028) * 0.2) * m.surface.y);
+    return c;
+}
+
+// Hair of colour `base`, its strands along `t`: two highlights shifted
+// along the strand, the second in the hair's colour (Kajiya and Kay
+// 1989; Scheuermann, "Practical Real-Time Hair Rendering and Shading",
+// SIGGRAPH 2004 sketches).
+fn strand_gloss(t: vec3<f32>, l: vec3<f32>, v: vec3<f32>, power: f32) -> f32 {
+    let th = dot(t, normalize(l + v));
+    return smoothstep(-1.0, 0.0, th) * pow(sqrt(max(1.0 - th * th, 0.0)), power);
+}
+
+fn hair(base: vec3<f32>, n: vec3<f32>, t: vec3<f32>, v: vec3<f32>, fill: vec3<f32>, hemi: vec3<f32>, lit: f32) -> vec3<f32> {
+    let nl = dot(n, g.key.xyz);
+    let kd = clamp(mix(0.3, 1.0, nl), 0.0, 1.0);
+    let fd = clamp(mix(0.3, 1.0, dot(n, fill)), 0.0, 1.0);
+    let through = mix(0.25, 1.0, lit);
+    var c = base * (kd * through * 1.1 + fd * 0.26 + hemi * 0.24);
+    // Each strand, told by its brightness, shifts its highlight.
+    let jitter = dot(base, vec3<f32>(0.3333)) - 0.15;
+    let first = strand_gloss(normalize(t + n * (0.08 + jitter * 0.4)), g.key.xyz, v, 80.0);
+    let second = strand_gloss(normalize(t + n * (-0.12 + jitter * 0.4)), g.key.xyz, v, 28.0);
+    let facing = clamp(nl * 1.5 + 0.2, 0.0, 1.0) * lit;
+    c += (vec3<f32>(0.10) * first + (base * 0.8 + 0.015) * second) * facing * m.surface.y;
+    return c;
+}
+
 @fragment
 fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     // Sampled before any branch (derivatives need uniform control flow).
@@ -156,9 +274,23 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
     let dp2 = dpdy(i.world);
     let duv1 = dpdx(i.relief_uv);
     let duv2 = dpdy(i.relief_uv);
-    let cutout = m.params.w > 0.5;
-    if cutout && print.a < 0.5 {
-        discard;
+    let duv_x = dpdx(i.uv);
+    let duv_y = dpdy(i.uv);
+    let edge = fwidth(print.a);
+    let model = i32(m.params.w);
+    // Hair: the image's alpha, sharpened to an edge a pixel wide, says
+    // how many samples it covers. Averaged down, thin strands would
+    // fall under the cut: the alpha grows with the mip level (Golus,
+    // "Anti-aliased Alpha Test: The Esoteric Alpha To Coverage", 2017).
+    var coverage = 1.0;
+    if model == HAIR {
+        let size = vec2<f32>(textureDimensions(print_texture));
+        let footprint = max(dot(duv_x * size, duv_x * size), dot(duv_y * size, duv_y * size));
+        let level = max(0.5 * log2(max(footprint, 1e-8)), 0.0);
+        coverage = clamp((print.a * (1.0 + level * 0.25) - 0.5) / max(edge, 1e-4) + 0.5, 0.0, 1.0);
+        if coverage <= 0.0 {
+            discard;
+        }
     }
     var n = normalize(i.normal);
     if !front {
@@ -188,7 +320,7 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
         alpha = sqrt(2.0 / (ft * s + 2.0));
     }
     // Studio lights: key high on the left, soft fill low on the right.
-    let key = normalize(vec3<f32>(-0.6, 0.7, 0.4));
+    let key = g.key.xyz;
     let fill = normalize(vec3<f32>(0.8, 0.2, 0.35));
     let rim = normalize(vec3<f32>(-0.2, 0.4, -0.9));
     var base = select(lin(m.base.rgb), lin(i.color.rgb), m.params.y > 0.5);
@@ -196,6 +328,26 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
         base = base * lin(printed);
     }
     let hemi = mix(lin(g.ground.rgb) * 0.35, lin(g.sky_top.rgb), n.y * 0.5 + 0.5);
+    if model != 0 {
+        let lit = key_visible(i.world, n);
+        var lighted: vec3<f32>;
+        if model == SKIN {
+            lighted = skin(base, n, v, fill, rim, hemi, lit);
+        } else if model == HAIR {
+            // The strands run along the image's v.
+            let t = cross(dp2, n) * duv_x.y + cross(n, dp1) * duv_y.y;
+            let strand = t * inverseSqrt(max(dot(t, t), 1e-30));
+            lighted = hair(base, n, strand, v, fill, hemi, lit);
+        } else {
+            // The lids and the socket dim the white of the eye.
+            let kd = max(dot(n, key), 0.0) * lit;
+            lighted = base * (kd * 0.8 + max(dot(n, fill), 0.0) * 0.3 + hemi * 0.4);
+            // The soft boxes' catch lights: lids hide little of them.
+            let catch_light = ggx(n, v, key, alpha, 0.04) * max(lit, 0.5) + ggx(n, v, fill, alpha, 0.04) * 0.4;
+            lighted += vec3<f32>(catch_light * m.surface.y);
+        }
+        return vec4<f32>(srgb(filmic(lighted)), coverage);
+    }
     // Slightly wrapped diffuse: fabric scatters a little past the
     // terminator, but folds must keep their shading.
     let wrap = 0.15;
@@ -216,11 +368,9 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
         let spec = ggx_d(a2, max(dot(n, h), 0.0)) * smith_g1(a2, nv) * smith_g1(a2, nl) * f / (4.0 * nv);
         c += vec3<f32>(spec * 1.25 * PI);
     }
-    if !front && !cutout {
+    if !front {
         // The inside of a garment is darker, unless light comes through.
         c = c * mix(0.55, 1.0, openness);
     }
-    // ACES-like filmic curve (Narkowicz fit).
-    c = clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), vec3<f32>(0.0), vec3<f32>(1.0));
-    return vec4<f32>(srgb(c), 1.0 - through);
+    return vec4<f32>(srgb(filmic(c)), 1.0 - through);
 }

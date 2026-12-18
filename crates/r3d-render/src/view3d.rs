@@ -1,7 +1,7 @@
 //! The 3D view: backdrop, ground and surfaces (avatar, cloth).
 
 use bytemuck::{Pod, Zeroable};
-use glam::Vec3;
+use glam::{Mat3, Mat4, Vec2, Vec3};
 
 use crate::camera::OrbitCamera;
 use crate::gpu::Gpu;
@@ -21,6 +21,40 @@ struct Globals {
     sky_top: [f32; 4],
     sky_bottom: [f32; 4],
     ground: [f32; 4],
+    /// World to the key light's shadow map (clip space).
+    light_proj: [[f32; 4]; 4],
+    /// Direction to the key light.
+    key: [f32; 4],
+    /// Radius of the shadows' soft edge on the map (texture coordinates).
+    shadow: [f32; 4],
+}
+
+/// How a surface answers light.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Shading {
+    /// Cloth, trims, the dress form.
+    #[default]
+    Cloth,
+    /// Strands drawn on cards: the print's transparent texels are cut
+    /// out, the back is lit as the front, the gloss runs across the
+    /// strands.
+    Hair,
+    /// Light scatters under the surface, red the farthest.
+    Skin,
+    /// A wet eyeball.
+    Eye,
+}
+
+impl Shading {
+    /// Its number in the shader.
+    fn code(self) -> f32 {
+        match self {
+            Shading::Cloth => 0.0,
+            Shading::Hair => 1.0,
+            Shading::Skin => 2.0,
+            Shading::Eye => 3.0,
+        }
+    }
 }
 
 /// How a surface looks.
@@ -29,15 +63,13 @@ pub struct Material {
     pub base: Rgba,
     /// Colour of the grazing-angle sheen of fibres.
     pub sheen: Rgba,
-    /// Strength of the sheen (0 = matte).
+    /// Strength of the sheen (0 = matte); cloth only.
     pub sheen_amount: f32,
-    /// Roughness of the specular reflection (0–1).
+    /// Roughness of the specular reflection (0–1); hair has its own.
     pub roughness: f32,
     /// Strength of the specular reflection (0 = none).
     pub specular: f32,
-    /// Strands drawn on cards (hair): the print's transparent texels are
-    /// cut out, and the back is lit as the front.
-    pub cutout: bool,
+    pub shading: Shading,
     /// How much a sheer cloth hides what is behind it, seen face on
     /// (1: opaque; less: drawn over the opaque surfaces, blended).
     pub opacity: f32,
@@ -58,7 +90,7 @@ impl Material {
             sheen_amount,
             roughness: look.roughness,
             specular: look.specular,
-            cutout: false,
+            shading: Shading::Cloth,
             opacity: 1.0 - look.openness,
         }
     }
@@ -72,7 +104,7 @@ impl Material {
             sheen_amount,
             roughness: 1.0,
             specular: 0.0,
-            cutout: false,
+            shading: Shading::Cloth,
             opacity: 1.0,
         }
     }
@@ -100,24 +132,17 @@ impl Material {
         }
     }
 
-    /// The avatar: a matte dress form in the theme's tone, or skin: its
-    /// tone, a soft warm sheen and a faint gloss.
+    /// The avatar: a matte dress form in the theme's tone, or skin of its
+    /// tone.
     pub fn avatar(theme: &Theme, skin: Skin) -> Self {
         match skin.rgb() {
             None => Self::matte(theme.avatar, theme.avatar, 0.2),
-            Some(rgb) => {
-                let base = hex(rgb);
-                let lighter = |c: f32| c + (1.0 - c) * 0.35;
-                Self {
-                    base,
-                    sheen: [lighter(base[0]), lighter(base[1]), lighter(base[2]), 1.0],
-                    sheen_amount: 0.25,
-                    roughness: 0.6,
-                    specular: 0.15,
-                    cutout: false,
-                    opacity: 1.0,
-                }
-            }
+            Some(rgb) => Self {
+                roughness: 0.65,
+                specular: 0.7,
+                shading: Shading::Skin,
+                ..Self::matte(hex(rgb), hex(rgb), 0.0)
+            },
         }
     }
 }
@@ -222,16 +247,68 @@ impl Growable {
     }
 }
 
+/// Side of the key light's shadow map (texels): about a millimetre each
+/// on a standing adult.
+const SHADOW_SIDE: u32 = 2048;
+/// Radius of the shadows' soft edge (m).
+const SHADOW_SOFTNESS: f32 = 0.009;
+
+/// The direction to the key light: high on the left.
+fn key_light() -> Vec3 {
+    Vec3::new(-0.6, 0.7, 0.4).normalize()
+}
+
+/// The box the key light's shadow map covers.
+struct LightFrame {
+    /// World to the map's clip space (z in 0..1, 0 nearest the light).
+    proj: Mat4,
+    /// [`SHADOW_SOFTNESS`] on the map (texture coordinates).
+    softness: Vec2,
+}
+
+impl LightFrame {
+    /// The smallest one around `points`, along the light.
+    fn around(points: impl Iterator<Item = Vec3>) -> Self {
+        let key = key_light();
+        let right = Vec3::Y.cross(key).normalize();
+        let axes = Mat3::from_cols(right, key.cross(right), key).transpose();
+        let (lo, hi) = points
+            .map(|p| axes * p)
+            .filter(|p| p.is_finite())
+            .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));
+        let (lo, hi) = if lo.cmple(hi).all() {
+            (lo, hi)
+        } else {
+            (Vec3::ZERO, Vec3::ZERO)
+        };
+        // Room for the soft edges around the outline.
+        let half = (hi - lo) * 0.5 + Vec3::splat(2.0 * SHADOW_SOFTNESS);
+        let scale = Vec3::new(1.0, 1.0, -0.5) / half;
+        let shift = -(lo + hi) * 0.5 * scale + Vec3::new(0.0, 0.0, 0.5);
+        Self {
+            proj: Mat4::from_translation(shift) * Mat4::from_scale(scale) * Mat4::from_mat3(axes),
+            softness: SHADOW_SOFTNESS * 0.5 / half.truncate(),
+        }
+    }
+}
+
 /// Renders the 3D view into a texture of the format given at creation.
 pub struct ViewRenderer3d {
     format: wgpu::TextureFormat,
     backdrop: wgpu::RenderPipeline,
     ground: wgpu::RenderPipeline,
     surface: wgpu::RenderPipeline,
+    /// The same for hair: its image's alpha becomes the samples covered.
+    hair: wgpu::RenderPipeline,
     /// The same for sheer cloth: blended, its depth not kept.
     sheer: wgpu::RenderPipeline,
+    /// Depths seen from the key light.
+    shadow: wgpu::RenderPipeline,
+    shadow_map: wgpu::TextureView,
     globals: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
+    /// The globals with the shadow map, for surfaces.
+    lit_group: wgpu::BindGroup,
     material_layout: wgpu::BindGroupLayout,
     prints: PrintCache,
     reliefs: PrintCache,
@@ -291,6 +368,79 @@ impl ViewRenderer3d {
                 resource: globals.as_entire_binding(),
             }],
         });
+        let shadow_map = device
+            .create_texture(&wgpu::TextureDescriptor {
+                label: Some("3d shadow map"),
+                size: wgpu::Extent3d {
+                    width: SHADOW_SIDE,
+                    height: SHADOW_SIDE,
+                    depth_or_array_layers: 1,
+                },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: wgpu::TextureDimension::D2,
+                format: DEPTH_FORMAT,
+                usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                    | wgpu::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            })
+            .create_view(&wgpu::TextureViewDescriptor::default());
+        let shadow_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
+            label: Some("3d shadow map"),
+            mag_filter: wgpu::FilterMode::Linear,
+            min_filter: wgpu::FilterMode::Linear,
+            compare: Some(wgpu::CompareFunction::LessEqual),
+            ..Default::default()
+        });
+        let lit_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("3d globals and shadows"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Depth,
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
+                    },
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Comparison),
+                    count: None,
+                },
+            ],
+        });
+        let lit_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("3d globals and shadows"),
+            layout: &lit_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: globals.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&shadow_map),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::Sampler(&shadow_sampler),
+                },
+            ],
+        });
         let material_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("3d material"),
             entries: &[wgpu::BindGroupLayoutEntry {
@@ -318,11 +468,16 @@ impl ViewRenderer3d {
         let surface_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("3d surface"),
             bind_group_layouts: &[
-                Some(&layout),
+                Some(&lit_layout),
                 Some(&material_layout),
                 Some(prints.layout()),
                 Some(reliefs.layout()),
             ],
+            immediate_size: 0,
+        });
+        let shadow_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("3d shadows"),
+            bind_group_layouts: &[Some(&layout), Some(&material_layout), Some(prints.layout())],
             immediate_size: 0,
         });
         let pipeline = |label,
@@ -331,7 +486,8 @@ impl ViewRenderer3d {
                         fs,
                         buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
                         depth_state,
-                        blend| {
+                        blend: Option<wgpu::BlendState>,
+                        coverage: bool| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
                 layout: Some(layout),
@@ -345,6 +501,7 @@ impl ViewRenderer3d {
                 depth_stencil: depth_state,
                 multisample: wgpu::MultisampleState {
                     count: MSAA_SAMPLES,
+                    alpha_to_coverage_enabled: coverage,
                     ..Default::default()
                 },
                 fragment: Some(wgpu::FragmentState {
@@ -354,7 +511,12 @@ impl ViewRenderer3d {
                     targets: &[Some(wgpu::ColorTargetState {
                         format,
                         blend,
-                        write_mask: wgpu::ColorWrites::ALL,
+                        // Coverage is not opacity: the image stays opaque.
+                        write_mask: if coverage {
+                            wgpu::ColorWrites::COLOR
+                        } else {
+                            wgpu::ColorWrites::ALL
+                        },
                     })],
                 }),
                 multiview_mask: None,
@@ -369,6 +531,27 @@ impl ViewRenderer3d {
                 4 => Float32x2
             ],
         };
+        let shadow = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("shadows"),
+            layout: Some(&shadow_layout),
+            vertex: wgpu::VertexState {
+                module: &shader,
+                entry_point: Some("vs_shadow"),
+                compilation_options: Default::default(),
+                buffers: &[Some(vertex_layout.clone())],
+            },
+            primitive: wgpu::PrimitiveState::default(),
+            depth_stencil: depth(true, wgpu::CompareFunction::Less),
+            multisample: wgpu::MultisampleState::default(),
+            fragment: Some(wgpu::FragmentState {
+                module: &shader,
+                entry_point: Some("fs_shadow"),
+                compilation_options: Default::default(),
+                targets: &[],
+            }),
+            multiview_mask: None,
+            cache: None,
+        });
         Self {
             format,
             backdrop: pipeline(
@@ -379,6 +562,7 @@ impl ViewRenderer3d {
                 &[],
                 depth(false, wgpu::CompareFunction::Always),
                 None,
+                false,
             ),
             ground: pipeline(
                 "ground",
@@ -388,6 +572,7 @@ impl ViewRenderer3d {
                 &[],
                 depth(false, wgpu::CompareFunction::Less),
                 Some(wgpu::BlendState::ALPHA_BLENDING),
+                false,
             ),
             surface: pipeline(
                 "surface",
@@ -397,6 +582,17 @@ impl ViewRenderer3d {
                 &[Some(vertex_layout.clone())],
                 depth(true, wgpu::CompareFunction::Less),
                 None,
+                false,
+            ),
+            hair: pipeline(
+                "hair",
+                &surface_layout,
+                "vs_surface",
+                "fs_surface",
+                &[Some(vertex_layout.clone())],
+                depth(true, wgpu::CompareFunction::Less),
+                None,
+                true,
             ),
             sheer: pipeline(
                 "sheer surface",
@@ -406,9 +602,13 @@ impl ViewRenderer3d {
                 &[Some(vertex_layout)],
                 depth(false, wgpu::CompareFunction::Less),
                 Some(wgpu::BlendState::ALPHA_BLENDING),
+                false,
             ),
+            shadow,
+            shadow_map,
             globals,
             bind_group,
+            lit_group,
             material_layout,
             prints,
             reliefs,
@@ -437,25 +637,16 @@ impl ViewRenderer3d {
             height,
         } = target;
         let eye = camera.eye();
-        let globals = Globals {
-            view_proj: camera
-                .view_proj(width as f32 / height.max(1) as f32)
-                .to_cols_array_2d(),
-            eye: [eye.x, eye.y, eye.z, 1.0],
-            sky_top: theme.sky_top,
-            sky_bottom: theme.sky_bottom,
-            ground: theme.ground,
-        };
-        gpu.queue
-            .write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
-
         // Pack every mesh into one vertex and one index buffer.
         let mut vertices: Vec<Vertex> = Vec::new();
         let mut indices: Vec<u32> = Vec::new();
         // What to draw, in order: indices, the mesh's first vertex, its
-        // draw; the sheer ones from `sheer_from` on.
+        // draw; hair from `hair_from` on, sheer cloth from `sheer_from` on.
         let mut runs: Vec<(std::ops::Range<u32>, i32, usize)> = Vec::with_capacity(draws.len());
+        let mut hair: Vec<(std::ops::Range<u32>, i32, usize)> = Vec::new();
         let mut sheer: Vec<SheerTriangle> = Vec::new();
+        // Whether a surface shows the key light's shadows.
+        let mut shadowed = false;
         let mut material_bytes = vec![0u8; draws.len() * MATERIAL_STRIDE as usize];
         let mut prints = Vec::with_capacity(draws.len());
         let mut reliefs = Vec::with_capacity(draws.len());
@@ -502,9 +693,22 @@ impl ViewRenderer3d {
             } else {
                 let first_index = indices.len() as u32;
                 indices.extend_from_slice(&d.mesh.indices);
-                runs.push((first_index..indices.len() as u32, base_vertex, i));
+                let run = (first_index..indices.len() as u32, base_vertex, i);
+                if d.material.shading == Shading::Hair {
+                    hair.push(run);
+                } else {
+                    runs.push(run);
+                }
             }
             let [r, g, b, _] = d.material.base;
+            // A fit map is read on a scale: lit as cloth, like hair
+            // without its image, which has nothing to cut out.
+            let shading = match d.material.shading {
+                _ if painted => Shading::Cloth,
+                Shading::Hair if print.is_none() => Shading::Cloth,
+                s => s,
+            };
+            shadowed |= shading != Shading::Cloth;
             let uniform = MaterialUniform {
                 base: [r, g, b, opacity],
                 sheen: d.material.sheen,
@@ -512,11 +716,7 @@ impl ViewRenderer3d {
                     d.material.sheen_amount,
                     if painted { 1.0 } else { 0.0 },
                     if print.is_some() { 1.0 } else { 0.0 },
-                    if d.material.cutout && print.is_some() {
-                        1.0
-                    } else {
-                        0.0
-                    },
+                    shading.code(),
                 ],
                 surface: [
                     relief.map_or(d.material.roughness, |r| r.roughness),
@@ -529,6 +729,8 @@ impl ViewRenderer3d {
             material_bytes[at..at + std::mem::size_of::<MaterialUniform>()]
                 .copy_from_slice(bytemuck::bytes_of(&uniform));
         }
+        let hair_from = runs.len();
+        runs.append(&mut hair);
         let sheer_from = runs.len();
         sheer.sort_by(|a, b| b.distance.total_cmp(&a.distance));
         for t in &sheer {
@@ -556,6 +758,22 @@ impl ViewRenderer3d {
             self.write_materials(gpu, &material_bytes);
         }
 
+        let light = LightFrame::around(vertices.iter().map(|v| Vec3::from(v.pos)));
+        let globals = Globals {
+            view_proj: camera
+                .view_proj(width as f32 / height.max(1) as f32)
+                .to_cols_array_2d(),
+            eye: [eye.x, eye.y, eye.z, 1.0],
+            sky_top: theme.sky_top,
+            sky_bottom: theme.sky_bottom,
+            ground: theme.ground,
+            light_proj: light.proj.to_cols_array_2d(),
+            key: key_light().extend(0.0).to_array(),
+            shadow: [light.softness.x, light.softness.y, 0.0, 0.0],
+        };
+        gpu.queue
+            .write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));
+
         let att = Attachments::get(
             &mut self.attachments,
             &gpu.device,
@@ -566,6 +784,36 @@ impl ViewRenderer3d {
         let mut encoder = gpu
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("3d") });
+        if let (true, Some(v), Some(i), Some((_, materials))) =
+            (shadowed, &self.vertices, &self.indices, &self.materials)
+        {
+            // What the key light sees of the opaque surfaces.
+            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                label: Some("3d shadows"),
+                color_attachments: &[],
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: &self.shadow_map,
+                    depth_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(1.0),
+                        store: wgpu::StoreOp::Store,
+                    }),
+                    stencil_ops: None,
+                }),
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            pass.set_pipeline(&self.shadow);
+            pass.set_bind_group(0, &self.bind_group, &[]);
+            pass.set_vertex_buffer(0, v.buffer.slice(..));
+            pass.set_index_buffer(i.buffer.slice(..), wgpu::IndexFormat::Uint32);
+            for (range, base_vertex, n) in runs.iter().take(sheer_from) {
+                pass.set_bind_group(1, materials, &[(*n as u64 * MATERIAL_STRIDE) as u32]);
+                let print = prints.get(*n).copied().flatten();
+                pass.set_bind_group(2, self.prints.get(print), &[]);
+                pass.draw_indexed(range.clone(), *base_vertex, 0..1);
+            }
+        }
         {
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("3d"),
@@ -601,10 +849,14 @@ impl ViewRenderer3d {
                 &self.indices,
                 &self.materials,
             ) {
+                pass.set_bind_group(0, &self.lit_group, &[]);
                 pass.set_pipeline(&self.surface);
                 pass.set_vertex_buffer(0, v.buffer.slice(..));
                 pass.set_index_buffer(i.buffer.slice(..), wgpu::IndexFormat::Uint32);
                 for (k, (range, base_vertex, n)) in runs.into_iter().enumerate() {
+                    if k == hair_from {
+                        pass.set_pipeline(&self.hair);
+                    }
                     if k == sheer_from {
                         pass.set_pipeline(&self.sheer);
                     }

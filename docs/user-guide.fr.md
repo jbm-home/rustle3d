@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 87e1d08a6a7c86cb
+source-sha256: e2ea18543376f274
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -189,7 +189,8 @@ volet à droite du panneau, refermé par le même bouton ou sa croix. Là,
 cinq teintes de peau, de claire à foncée, avec une peau réaliste (lèvres,
 joues rosées), des yeux, des sourcils et des cils, et un léger sourire :
 cliquez sur une pastille et la vue 3D, les photos, le dossier technique et
-les exports 3D l’affichent ; la forme du corps ne change pas. Sur un
+les exports 3D l’affichent ; la forme du corps ne change pas. Dans la vue
+3D, les cheveux et les vêtements projettent leur ombre sur la peau. Sur un
 corps adulte, **Visage** propose douze visages, tous avec le même léger
 sourire, chacun en image sur la tête du corps lui-même : cliquez-en un
 pour le donner au corps. **Visage 1** est celui du corps. Le visage ne
