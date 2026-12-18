@@ -22,7 +22,8 @@ struct Step {
     // xyz: where the grab pulls its particle.
     grab_target: vec4f,
     // x: how far the elastics have gathered (0–1), y: the stuffing's
-    // pressure (Pa), z: how stiff the cloth still is for sewing (0–1).
+    // pressure (Pa), z: how stiff the cloth still is for sewing (0–1), w: 1
+    // while the cloth keeps no speed (r3d-sim `solver::quiet`).
     sewing: vec4f,
     // The rigid motion taken off the velocities (r3d-sim `Drift`, zero
     // but at a weightless frame's first substep): velocity, spin, centre.
@@ -43,9 +44,8 @@ struct Scene {
     sdf_origin: vec4f,
     // xyz: bricks along x, y, z; w: 1 if there is a body.
     sdf_dims: vec4u,
-    // x: self-collision radius (m), y: candidate reach (m), also the
-    // size of the particles' hash cells, z: 1 to collide with the ground.
-    contact: vec4f,
+    // x: 1 to collide with the ground.
+    ground: vec4f,
     // x: particles, y: hash table size (power of two), z: grabbed
     // particles, w: probes of the triangles (r3d-sim `Probe`).
     counts: vec4u,
@@ -82,7 +82,9 @@ struct Membrane {
 
 struct Hinge {
     v: vec4u,
-    // x: compliance, y: compliance while sewn (r3d-sim `Hinge`).
+    // x: compliance, y: compliance while sewn (r3d-sim `Hinge`); z: the
+    // most hinge corners one of its corners' welded groups carries
+    // (`hinge_jacobi`'s split), w: r3d-sim `Hinge::gradient`.
     alpha: vec4f,
 }
 
@@ -93,7 +95,8 @@ struct Hinge {
 @group(1) @binding(0) var<storage, read_write> x: array<vec4f>;
 @group(1) @binding(1) var<storage, read_write> prev: array<vec4f>;
 @group(1) @binding(2) var<storage, read_write> vel: array<vec4f>;
-// Per particle: inverse mass, thickness, friction, damping.
+// Per particle: inverse mass, thickness, friction, damping; after them,
+// per particle, x: its radius in self-collision (m).
 @group(1) @binding(3) var<storage, read> pdata: array<vec4f>;
 @group(1) @binding(4) var<storage, read> membranes: array<Membrane>;
 @group(1) @binding(5) var<storage, read> hinges: array<Hinge>;
@@ -119,6 +122,8 @@ struct Hinge {
 @group(1) @binding(16) var<storage, read_write> cell_start: array<u32>;
 @group(1) @binding(17) var<storage, read_write> sorted: array<u32>;
 @group(1) @binding(18) var<storage, read_write> neighbours: array<u32>;
+// Per particle, how many it has; after them, a flag: gather them again
+// (`self_moved`).
 @group(1) @binding(19) var<storage, read_write> neighbour_count: array<u32>;
 // Per particle: how many candidates it overlaps this substep.
 @group(1) @binding(20) var<storage, read_write> contacts: array<u32>;
@@ -139,11 +144,29 @@ struct Hinge {
 // (gather the candidates again), then per triangle how it lies (see
 // `layer_lie`).
 @group(1) @binding(26) var<storage, read_write> touches: array<u32>;
-// Per particle, the sum of its pushes from contacts between garments
-// (xyz, in units of FIXED m) and their count.
+// Per particle, LAYER_WORDS words: the sum of its pushes from contacts
+// between garments (xyz, in units of FIXED m), of their weights (in units
+// of 1 / SHARES; the other sums are weighted by them), the sum of the
+// parts of them that pre-stabilise (xyz, then a spare word), the sum of
+// their cancels of the sliding (xyz) and of friction's bounds (see
+// `scatter`).
 @group(1) @binding(27) var<storage, read_write> layer_delta: array<atomic<i32>>;
+// Per particle, two words of its sums of contacts between garments out
+// of `layer_delta`, in metres, for `layer_apply`: the pre-stabilising part
+// and their weight (w); the cancels of the sliding and friction's bound (w).
+@group(1) @binding(43) var<storage, read_write> layer_sums: array<vec4f>;
 // Where each particle was when the candidates were gathered.
 @group(1) @binding(28) var<storage, read_write> gathered: array<vec4f>;
+// Where each particle was when its self-collision neighbours were
+// gathered.
+@group(1) @binding(40) var<storage, read_write> paired: array<vec4f>;
+// Each soft hinge's corrections, four per hinge (corner order), written by
+// `hinge_jacobi` and summed into the particles by `hinge_gather`: xyz the
+// correction, w the particle (u32 bits).
+@group(1) @binding(41) var<storage, read_write> hinge_dx: array<vec4f>;
+// Compressed rows: per particle (a welded group's), the hinge corners
+// (4 × hinge + corner) on its group.
+@group(1) @binding(42) var<storage, read> hinge_rows: array<u32>;
 // Elastic segments (r3d-sim `ElasticLink`).
 struct Elastic {
     v: vec2u,
@@ -256,8 +279,18 @@ fn velocity(@builtin(global_invocation_id) id: vec3u) {
     if i >= scene.counts.x {
         return;
     }
+    if step.sewing.w > 0.0 {
+        vel[i] = vec4f(0.0);
+        return;
+    }
     let h = step.gravity_h.w;
-    let v = (x[i].xyz - prev[i].xyz) / h;
+    // r3d-sim's: the predicted velocity plus what the corrections added,
+    // the prediction recomputed as `predict` made it (the plain
+    // difference of positions loses gravity's g·h² in f32).
+    var v = (x[i].xyz - prev[i].xyz) / h;
+    if pdata[i].x > 0.0 {
+        v = vel[i].xyz + (x[i].xyz - (prev[i].xyz + vel[i].xyz * h)) / h;
+    }
     // r3d-sim's `solver::damped`.
     let settling = SETTLING_DAMPING * max(1.0 - length(v) / SETTLING_SPEED, 0.0);
     vel[i] = vec4f(v * max(1.0 - (pdata[i].w + settling) * h, 0.0), 0.0);
@@ -370,12 +403,19 @@ fn membrane(@builtin(global_invocation_id) id: vec3u) {
 // ---------------------------------------------------------------------------
 // Bending: dihedral angle, gradients from Bridson et al. 2003
 
-@compute @workgroup_size(WG)
-fn hinge(@builtin(global_invocation_id) id: vec3u) {
-    if id.x >= range.count {
-        return;
-    }
-    let hg = hinges[range.start + id.x];
+struct Bend {
+    // The four corners' corrections, x to w; ok false where the hinge is
+    // degenerate.
+    d0: vec3f,
+    d1: vec3f,
+    d2: vec3f,
+    d3: vec3f,
+    ok: bool,
+}
+
+// One hinge's XPBD step, each corner's inverse mass multiplied by `split`.
+fn bend(hg: Hinge, split: f32) -> Bend {
+    var out = Bend(vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0), false);
     let p0 = x[hg.v.x].xyz;
     let p1 = x[hg.v.y].xyz;
     let p2 = x[hg.v.z].xyz;
@@ -387,7 +427,7 @@ fn hinge(@builtin(global_invocation_id) id: vec3u) {
     let l2 = dot(n2, n2);
     let le = length(e);
     if l1 < 1e-20 || l2 < 1e-20 || le < 1e-10 {
-        return;
+        return out;
     }
     let m1 = n1 / sqrt(l1);
     let m2 = n2 / sqrt(l2);
@@ -403,16 +443,98 @@ fn hinge(@builtin(global_invocation_id) id: vec3u) {
     // `hinge_compliance`).
     let k = 1.0 / hg.alpha.x;
     let alpha = 1.0 / (k + (1.0 / hg.alpha.y - k) * step.sewing.z);
-    let denom = w.x * dot(u0, u0) + w.y * dot(u1, u1) + w.z * dot(u2, u2) + w.w * dot(u3, u3)
-        + alpha * step.params.z;
+    let denom = split * (w.x * dot(u0, u0) + w.y * dot(u1, u1) + w.z * dot(u2, u2)
+        + w.w * dot(u3, u3)) + alpha * step.params.z;
     if denom <= 1e-12 || !finite(theta) {
-        return;
+        return out;
     }
     let dl = -theta / denom;
-    x[hg.v.x] = vec4f(p0 + u0 * (dl * w.x), 0.0);
-    x[hg.v.y] = vec4f(p1 + u1 * (dl * w.y), 0.0);
-    x[hg.v.z] = vec4f(p2 + u2 * (dl * w.z), 0.0);
-    x[hg.v.w] = vec4f(p3 + u3 * (dl * w.w), 0.0);
+    out.d0 = u0 * (dl * w.x);
+    out.d1 = u1 * (dl * w.y);
+    out.d2 = u2 * (dl * w.z);
+    out.d3 = u3 * (dl * w.w);
+    out.ok = true;
+    return out;
+}
+
+// The stiff hinges, in colour order (a Gauss–Seidel sweep, as r3d-sim's).
+@compute @workgroup_size(WG)
+fn hinge(@builtin(global_invocation_id) id: vec3u) {
+    if id.x >= range.count {
+        return;
+    }
+    let hg = hinges[range.start + id.x];
+    let b = bend(hg, 1.0);
+    if !b.ok {
+        return;
+    }
+    x[hg.v.x] = vec4f(x[hg.v.x].xyz + b.d0, 0.0);
+    x[hg.v.y] = vec4f(x[hg.v.y].xyz + b.d1, 0.0);
+    x[hg.v.z] = vec4f(x[hg.v.z].xyz + b.d2, 0.0);
+    x[hg.v.w] = vec4f(x[hg.v.w].xyz + b.d3, 0.0);
+}
+
+// The soft hinges, all at once (Jacobi): their corrections are summed by
+// `hinge_gather`. A soft hinge is far more compliant than its particles'
+// inertia (α/h² ≥ (n − 1) w Σ|∇θ|², n the hinge corners on a particle):
+// it closes a small part of its angle per substep, the n on a particle
+// cannot overshoot together, and their sum is what a Gauss–Seidel sweep
+// gives. Which hinges are soft is decided once, at the drape's step with
+// their own bending. While sewn (stiffer, at a longer step) and at any
+// other step the split, Tonge, Benevolenski & Voroshilov's mass splitting
+// (2012) reduced to the least that keeps n hinges from overshooting, holds
+// the bound; the sewing only relaxes the cloth, so bending converging
+// slower then changes how far, not where to.
+@compute @workgroup_size(WG)
+fn hinge_jacobi(@builtin(global_invocation_id) id: vec3u) {
+    if id.x >= range.count {
+        return;
+    }
+    let k = range.start + id.x;
+    let hg = hinges[k];
+    let w = max(max(joined_w(hg.v.x), joined_w(hg.v.y)), max(joined_w(hg.v.z), joined_w(hg.v.w)));
+    let stiffness = 1.0 / hg.alpha.x;
+    let alpha = 1.0 / (stiffness + (1.0 / hg.alpha.y - stiffness) * step.sewing.z);
+    let inertia = w * hg.alpha.w;
+    var split = 1.0;
+    if inertia > 0.0 {
+        split = max(1.0, hg.alpha.z - alpha * step.params.z / inertia);
+    }
+    let b = bend(hg, split);
+    hinge_dx[4u * k] = vec4f(b.d0, bitcast<f32>(hg.v.x));
+    hinge_dx[4u * k + 1u] = vec4f(b.d1, bitcast<f32>(hg.v.y));
+    hinge_dx[4u * k + 2u] = vec4f(b.d2, bitcast<f32>(hg.v.z));
+    hinge_dx[4u * k + 3u] = vec4f(b.d3, bitcast<f32>(hg.v.w));
+}
+
+// The hinges' corrections into the particles: one invocation per welded
+// group writes every particle of it the corners name (before the group is
+// welded, its members apart), so none race.
+@compute @workgroup_size(WG)
+fn hinge_gather(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    if i >= scene.counts.x {
+        return;
+    }
+    // Summed per particle and written once (the corners of a group name
+    // one particle once it is welded, each their own before).
+    var at = UNSEWN;
+    var sum = vec3f(0.0);
+    for (var r = hinge_rows[i]; r < hinge_rows[i + 1u]; r++) {
+        let d = hinge_dx[hinge_rows[r]];
+        let v = bitcast<u32>(d.w);
+        if v != at {
+            if at != UNSEWN {
+                x[at] = vec4f(x[at].xyz + sum, 0.0);
+            }
+            at = v;
+            sum = vec3f(0.0);
+        }
+        sum += d.xyz;
+    }
+    if at != UNSEWN {
+        x[at] = vec4f(x[at].xyz + sum, 0.0);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -878,7 +1000,7 @@ fn collide(@builtin(global_invocation_id) id: vec3u) {
             }
         }
     }
-    if scene.contact.z > 0.5 && p.y < d.y {
+    if scene.ground.x > 0.5 && p.y < d.y {
         depth = d.y - p.y;
         p.y = d.y;
         // Pre-stabilisation, as on the CPU: cloth under the floor when the
@@ -948,7 +1070,42 @@ fn apply(@builtin(global_invocation_id) id: vec3u) {
 
 // ---------------------------------------------------------------------------
 // Self-collision (Müller et al. 2014): particle spheres, candidates from a
-// spatial hash (Teschner et al. 2003) gathered once per frame.
+// spatial hash (Teschner et al. 2003) gathered again whenever a particle
+// has moved MARGIN / 2 since the last gathering (r3d-sim
+// `selfcollide::moved`): the kernels below do nothing unless `self_moved`
+// raised the flag.
+
+fn pairs_stale() -> bool {
+    return neighbour_count[scene.counts.x] != 0u;
+}
+
+// Raise the flag if a particle moved MARGIN / 2 since its neighbours were
+// gathered (every particle that does writes the same 1). It starts raised,
+// so the first frame gathers.
+@compute @workgroup_size(WG)
+fn self_moved(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    if i >= scene.counts.x {
+        return;
+    }
+    let d = x[i].xyz - paired[i].xyz;
+    if dot(d, d) > 0.25 * MARGIN * MARGIN {
+        neighbour_count[scene.counts.x] = 1u;
+    }
+}
+
+// After a gathering: where the particles were.
+@compute @workgroup_size(WG)
+fn self_paired(@builtin(global_invocation_id) id: vec3u) {
+    if id.x < scene.counts.x && pairs_stale() {
+        paired[id.x] = x[id.x];
+    }
+}
+
+@compute @workgroup_size(1)
+fn self_reset() {
+    neighbour_count[scene.counts.x] = 0u;
+}
 
 fn cell_of(p: vec3f, size: f32) -> vec3i {
     return vec3i(floor(p / size));
@@ -961,15 +1118,15 @@ fn hash(c: vec3i) -> u32 {
 
 @compute @workgroup_size(WG)
 fn hash_clear(@builtin(global_invocation_id) id: vec3u) {
-    if id.x < scene.counts.y {
+    if id.x < scene.counts.y && pairs_stale() {
         atomicStore(&cell_count[id.x], 0u);
     }
 }
 
 @compute @workgroup_size(WG)
 fn hash_count(@builtin(global_invocation_id) id: vec3u) {
-    if id.x < scene.counts.x {
-        atomicAdd(&cell_count[hash(cell_of(x[id.x].xyz, scene.contact.y))], 1u);
+    if id.x < scene.counts.x && pairs_stale() {
+        atomicAdd(&cell_count[hash(cell_of(x[id.x].xyz, self_reach(id.x)))], 1u);
     }
 }
 
@@ -979,6 +1136,12 @@ var<workgroup> scan_wanted: u32;
 
 @compute @workgroup_size(SCAN)
 fn hash_scan(@builtin(local_invocation_id) lid: vec3u) {
+    if lid.x == 0u {
+        scan_wanted = select(0u, 1u, pairs_stale());
+    }
+    if workgroupUniformLoad(&scan_wanted) == 0u {
+        return;
+    }
     scan(lid.x);
 }
 
@@ -1019,8 +1182,8 @@ fn scan(t: u32) {
 
 @compute @workgroup_size(WG)
 fn hash_scatter(@builtin(global_invocation_id) id: vec3u) {
-    if id.x < scene.counts.x {
-        let slot = atomicAdd(&cell_count[hash(cell_of(x[id.x].xyz, scene.contact.y))], 1u);
+    if id.x < scene.counts.x && pairs_stale() {
+        let slot = atomicAdd(&cell_count[hash(cell_of(x[id.x].xyz, self_reach(id.x)))], 1u);
         sorted[slot] = id.x;
     }
 }
@@ -1049,13 +1212,14 @@ fn is_excluded(i: u32, j: u32) -> bool {
 @compute @workgroup_size(WG)
 fn find_neighbours(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
-    if i >= scene.counts.x {
+    if i >= scene.counts.x || !pairs_stale() {
         return;
     }
     let p = x[i].xyz;
     let wi = pdata[i].x;
-    let reach2 = scene.contact.y * scene.contact.y;
-    let c = cell_of(p, scene.contact.y);
+    let reach = self_reach(i);
+    let reach2 = reach * reach;
+    let c = cell_of(p, reach);
     var list: array<u32, MAX_NEIGHBOURS>;
     var n = 0u;
     for (var dz = -1; dz <= 1; dz++) {
@@ -1099,19 +1263,35 @@ fn find_neighbours(@builtin(global_invocation_id) id: vec3u) {
     neighbour_count[i] = n;
 }
 
-// Inverse mass of i with the particles sewn to it that are within a radius
-// (the seam has closed, they move as one); 0 if any is pinned.
-fn welded_w(i: u32, r2: f32) -> f32 {
+// The radius of i's sphere in self-collision, the same over a garment.
+fn self_radius(i: u32) -> f32 {
+    return pdata[scene.counts.x + i].x;
+}
+
+// How far i's candidates are gathered, and how wide its garment's cells
+// are in the hash (only particles of one garment are paired).
+fn self_reach(i: u32) -> f32 {
+    return 2.0 * self_radius(i) + MARGIN;
+}
+
+// Whether i and j, sewn together, are within r of each other (the seam has
+// closed): they move as one.
+fn closed(i: u32, j: u32, r: f32) -> bool {
+    let d = x[j].xyz - x[i].xyz;
+    return dot(d, d) <= r * r;
+}
+
+// Inverse mass of i with the particles sewn to it that are within r; 0 if
+// any is pinned.
+fn welded_w(i: u32, r: f32) -> f32 {
     let wi = pdata[i].x;
     if wi == 0.0 {
         return 0.0;
     }
     var mass = 1.0 / wi;
-    let p = x[i].xyz;
     for (var k = sewn_csr[i]; k < sewn_csr[i + 1u]; k++) {
         let j = sewn_csr[k];
-        let d = x[j].xyz - p;
-        if dot(d, d) <= r2 {
+        if closed(i, j, r) {
             let wj = pdata[j].x;
             if wj == 0.0 {
                 return 0.0;
@@ -1142,11 +1322,21 @@ fn is_loose(i: u32, j: u32) -> bool {
     return false;
 }
 
-// Whether i and j overlap and can be pushed apart.
+// Whether the pair i, j is pushed in this batch (`range.start` of
+// `range.count`): a hash of the two, the same from both sides.
+fn in_batch(i: u32, j: u32) -> bool {
+    let key = (min(i, j) * 2654435761u) ^ (max(i, j) * 1597334677u);
+    return (key >> 13u) % range.count == range.start;
+}
+
+// Whether i and j overlap and can be pushed apart in this batch.
 fn overlaps(i: u32, j: u32) -> bool {
+    if !in_batch(i, j) {
+        return false;
+    }
     let d = x[i].xyz - x[j].xyz;
     let len = length(d);
-    return len < 2.0 * scene.contact.x && len >= 1e-9 && pdata[i].x + pdata[j].x > 0.0
+    return len < 2.0 * self_radius(i) && len >= 1e-9 && pdata[i].x + pdata[j].x > 0.0
         && !is_loose(i, j);
 }
 
@@ -1165,7 +1355,11 @@ fn self_count(@builtin(global_invocation_id) id: vec3u) {
     contacts[i] = count;
 }
 
-// Each particle's share of the pushes out of its overlapping candidates.
+// Each particle's share of the pushes out of its overlapping candidates,
+// those of one batch of the pairs: the next batch sees the cloth moved by
+// this one, as the CPU's sweep does pair by pair. All the pairs at once,
+// crumpled cloth was shared so many small pushes that it stayed crossed
+// (docs/physics.md §6).
 // A pair is scaled by 1 / the larger contact count of its two particles,
 // the same on both sides: averaging each particle by its own count moved
 // the two sides of a pair by unequal impulses, and tangled cloth (a sheet
@@ -1178,28 +1372,26 @@ fn self_gather(@builtin(global_invocation_id) id: vec3u) {
     if i >= scene.counts.x {
         return;
     }
-    let r = scene.contact.x;
-    let r2 = r * r;
+    let r = self_radius(i);
     let min_d = 2.0 * r;
     let p = x[i].xyz;
     var mask = 0u;
     let first = sewn_csr[i];
     for (var k = first; k < sewn_csr[i + 1u] && k - first < 24u; k++) {
-        let d = x[sewn_csr[k]].xyz - p;
-        if dot(d, d) <= r2 {
+        if closed(i, sewn_csr[k], r) {
             mask |= 1u << (k - first);
         }
     }
     var sum = vec3f(0.0);
     let ci = contacts[i];
     if ci > 0u {
-        let wi = welded_w(i, r2);
+        let wi = welded_w(i, r);
         for (var s = 0u; s < neighbour_count[i]; s++) {
             let j = neighbours[i * MAX_NEIGHBOURS + s];
             if !overlaps(i, j) {
                 continue;
             }
-            let wj = welded_w(j, r2);
+            let wj = welded_w(j, r);
             if wi + wj == 0.0 {
                 continue;
             }
@@ -1239,14 +1431,12 @@ fn untangle(@builtin(global_invocation_id) id: vec3u) {
     if i >= scene.counts.x {
         return;
     }
-    let r = scene.contact.x;
-    let r2 = r * r;
+    let r = self_radius(i);
     let p = x[i].xyz;
     var mask = 0u;
     let first = sewn_csr[i];
     for (var k = first; k < sewn_csr[i + 1u] && k - first < 24u; k++) {
-        let d = x[sewn_csr[k]].xyz - p;
-        if dot(d, d) <= r2 {
+        if closed(i, sewn_csr[k], r) {
             mask |= 1u << (k - first);
         }
     }
@@ -1295,7 +1485,7 @@ fn layer_side(g: u32, t: LayerTri) -> f32 {
     return select(-1.0, 1.0, g > (t.v.w & 0xffffu));
 }
 
-// The push on cloth coming back through other cloth (r3d-sim's
+// The push on cloth too close to other cloth or through it (r3d-sim's
 // `layers::recovery`): to `gap` past it, at most RECOVERY_SPEED × h
 // farther than `before`, where it was at the substep's start, from `at`.
 fn recovery(gap: f32, before: f32, at: f32) -> f32 {
@@ -1466,6 +1656,9 @@ fn being_sewn() -> bool {
 // triangle's index.
 const DOUBT: u32 = 0x40000000u;
 const TRIANGLE: u32 = 0x3fffffffu;
+// In the first word of a row of `touches`, beside its length: the
+// particle is dressed (as `gathered[i].w`, for `layer_solve`).
+const DRESSED: u32 = 0x80000000u;
 
 @compute @workgroup_size(WG)
 fn layer_lie(@builtin(global_invocation_id) id: vec3u) {
@@ -1508,11 +1701,14 @@ fn layer_moved(@builtin(global_invocation_id) id: vec3u) {
 }
 
 // Each particle's candidate triangles of other garments, sorted: those
-// it may touch on its side, and those it lies on the wrong side of (from
-// up to RECOVER deep, not at a free edge; marked DOUBT through cloth
-// not on the body, for `layer_through`) unless some of that garment's
+// it may touch on its side, and, until it is dressed, those it lies on
+// the wrong side of (from up to RECOVER deep, not at a free edge; hanging
+// free only while the garments are sewn; marked DOUBT through cloth not
+// on the body, for `layer_through`) unless some of that garment's
 // triangles have it on their right side (then it is over a fold of that
-// garment turned over).
+// garment turned over). It is dressed (`gathered[i].w` 1, for good) at
+// its first gathering after the sewing with no garment it lies on the
+// wrong side of (r3d-sim `LayerContact::candidates`).
 @compute @workgroup_size(WG)
 fn layer_find(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
@@ -1521,12 +1717,18 @@ fn layer_find(@builtin(global_invocation_id) id: vec3u) {
     }
     let row = i * (MAX_TOUCHES + 1u);
     let p = x[i].xyz;
-    gathered[i] = vec4f(p, 0.0);
+    let dressed = gathered[i].w != 0.0;
     let own = garment[i];
     if own == NONE {
-        touches[row] = 0u;
+        gathered[i] = vec4f(p, 1.0);
+        touches[row] = DRESSED;
         return;
     }
+    // Garments (bit g, the last bit for all from 31 on) it lies on the
+    // right side of, and on the wrong side of: kept apart from the list,
+    // which may be full.
+    var right = 0u;
+    var wrong = 0u;
     let wi = pdata[i].x;
     // Triangle index; bit 31: the particle is on its right side.
     var list: array<u32, MAX_TOUCHES>;
@@ -1552,11 +1754,20 @@ fn layer_find(@builtin(global_invocation_id) id: vec3u) {
                         continue;
                     }
                     let lie = touches[flag_at() + 1u + tk];
-                    if d < 0.0 && ((lie == FREE && !being_sewn()) || (free & BORDER) != 0u) {
+                    if d < 0.0 && (dressed || (free & BORDER) != 0u) {
                         continue;
                     }
                     if wi + pdata[t.v.x].x + pdata[t.v.y].x + pdata[t.v.z].x == 0.0 || lie == TURNED_OVER || !holds(t) {
                         continue;
+                    }
+                    let bit = 1u << min(t.v.w & 0xffffu, 31u);
+                    if d >= 0.0 {
+                        right |= bit;
+                    } else {
+                        wrong |= bit;
+                        if lie == FREE && !being_sewn() {
+                            continue;
+                        }
                     }
                     var at = n;
                     var seen = false;
@@ -1610,7 +1821,9 @@ fn layer_find(@builtin(global_invocation_id) id: vec3u) {
             kept += 1u;
         }
     }
-    touches[row] = kept;
+    let now = dressed || (!being_sewn() && (wrong & ~right) == 0u);
+    touches[row] = kept | select(0u, DRESSED, now);
+    gathered[i] = vec4f(p, select(0.0, 1.0, now));
 }
 
 // Where along p–q (0 to 1) it goes through triangle (a, b, c), positive
@@ -1685,7 +1898,7 @@ fn layer_through(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     let row = i * (MAX_TOUCHES + 1u);
-    let n = touches[row];
+    let n = touches[row] & ~DRESSED;
     var kept = 0u;
     var asked = NONE;
     var through = false;
@@ -1707,36 +1920,59 @@ fn layer_through(@builtin(global_invocation_id) id: vec3u) {
         touches[row + 1u + kept] = e;
         kept += 1u;
     }
-    touches[row] = kept;
+    touches[row] = kept | (touches[row] & DRESSED);
 }
 
-// Add a push to particle i's sums; one that does not move it (a share of
-// 0: pinned, or the inner side resting on the body) is not counted, or it
-// would dilute the average of the pushes that do.
-fn scatter(i: u32, v: vec3f, w: f32) {
-    if w == 0.0 {
+// Units of the contacts' weights in the integer sums, per whole contact.
+const SHARES: f32 = 65536.0;
+
+// Add a contact's correction to particle i's sums: `v` the part of the
+// push that makes speed, `settle` the part that pre-stabilises (moves the
+// start too), `full` the cancel of the whole sliding and `cone` μ × the
+// length of `v`'s normal part (friction's bound). Weighted by `share`,
+// i's part in the contact (1 for the particle, its barycentric weight for
+// a corner): counted whole, a contact that hardly touches a corner
+// diluted the average of those that press on it. One that does not move
+// it (`w` 0: pinned, or the inner side resting on the body) is not
+// counted, or it would dilute the average of those that do. Each part is
+// rounded on its own, so the settling cancels exactly in the velocity.
+fn scatter(i: u32, v: vec3f, settle: vec3f, full: vec3f, cone: f32, share: f32, w: f32) {
+    if w == 0.0 || share <= 0.0 {
         return;
     }
-    let q = vec3i(round(v / FIXED));
-    atomicAdd(&layer_delta[4u * i], q.x);
-    atomicAdd(&layer_delta[4u * i + 1u], q.y);
-    atomicAdd(&layer_delta[4u * i + 2u], q.z);
-    atomicAdd(&layer_delta[4u * i + 3u], 1);
+    let q = vec3i(round(v * (share / FIXED)));
+    let r = vec3i(round(settle * (share / FIXED)));
+    let g = vec3i(round(full * (share / FIXED)));
+    let at = LAYER_WORDS * i;
+    atomicAdd(&layer_delta[at], q.x + r.x);
+    atomicAdd(&layer_delta[at + 1u], q.y + r.y);
+    atomicAdd(&layer_delta[at + 2u], q.z + r.z);
+    atomicAdd(&layer_delta[at + 3u], i32(round(share * SHARES)));
+    atomicAdd(&layer_delta[at + 4u], r.x);
+    atomicAdd(&layer_delta[at + 5u], r.y);
+    atomicAdd(&layer_delta[at + 6u], r.z);
+    atomicAdd(&layer_delta[at + 8u], g.x);
+    atomicAdd(&layer_delta[at + 9u], g.y);
+    atomicAdd(&layer_delta[at + 10u], g.z);
+    atomicAdd(&layer_delta[at + 11u], i32(round(cone * (share / FIXED))));
 }
 
 // Inverse mass of i in a contact: 0 if it is the inner side and rests on
 // the body (shock propagation, Guendelman et al. 2003).
 // With the particles sewn to it that are closed to within OPEN_SEAM, as
 // one particle of their summed mass (they move together, see
-// `layer_average`).
+// `layer_collect`).
 fn held_w(i: u32, inner: bool) -> f32 {
-    return select(welded_w(i, OPEN_SEAM * OPEN_SEAM), 0.0, inner && near[i] != 0u);
+    return select(welded_w(i, OPEN_SEAM), 0.0, inner && near[i] != 0u);
 }
 
 // Each candidate that came too close: XPBD on side·(p − q)·n ≥ gap (q the
-// foot, n held constant), cloth already through coming back at
-// RECOVERY_SPEED; then positional friction against the triangle's motion
-// this substep. Pushes on the particle and the triangle's corners.
+// foot, n held constant), pre-stabilised as r3d-sim's `LayerContact::solve`
+// (the part of the push that removes what was already too close at the
+// substep's start moves the start too; cloth already through comes back
+// at RECOVERY_SPEED); then positional friction against the triangle's
+// motion this substep, bounded in `layer_collect`. Pushes on the particle
+// and the triangle's corners.
 @compute @workgroup_size(WG)
 fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
@@ -1746,7 +1982,8 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
     let row = i * (MAX_TOUCHES + 1u);
     let p = x[i].xyz;
     let h = step.gravity_h.w;
-    for (var s = 0u; s < touches[row]; s++) {
+    let dressed = (touches[row] & DRESSED) != 0u;
+    for (var s = 0u; s < (touches[row] & ~DRESSED); s++) {
         let e = touches[row + 1u + s];
         let t = triangles[e & TRIANGLE];
         if !holds(t) {
@@ -1761,28 +1998,37 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
             continue;
         }
         let side = select(-1.0, 1.0, (e & 0x80000000u) != 0u);
-        var depth = layer_gap(i, t) - side * o.d;
-        if depth <= 0.0 {
+        let gap = layer_gap(i, t);
+        if gap - side * o.d <= 0.0 {
             continue;
         }
-        var back = false;
-        if side * o.d < 0.0 {
-            // On which side of the triangle's plane it was at the
-            // substep's start.
-            let pa = prev[t.v.x].xyz;
-            let normal = cross(prev[t.v.y].xyz - pa, prev[t.v.z].xyz - pa);
-            let before = side * dot(prev[i].xyz - pa, normal) / max(length(normal), 1e-12);
-            if before < 0.0 {
-                // Found while it was sewn, the row may be older than that.
-                if (free & BORDER) != 0u || ((e & DOUBT) != 0u && !being_sewn()) {
-                    continue;
-                }
-                depth = recovery(layer_gap(i, t), before, side * o.d);
-                if depth <= 0.0 {
-                    continue;
-                }
-                back = true;
+        // On which side of the triangle's plane it was, and how far, at
+        // the substep's start.
+        let pa = prev[t.v.x].xyz;
+        let normal = cross(prev[t.v.y].xyz - pa, prev[t.v.z].xyz - pa);
+        let before = side * dot(prev[i].xyz - pa, normal) / max(length(normal), 1e-12);
+        let back = side * o.d < 0.0 && before < 0.0;
+        // Only until it is dressed (r3d-sim `layers::RECOVER`).
+        if back && ((free & BORDER) != 0u || dressed) {
+            continue;
+        }
+        var depth = gap - side * o.d;
+        // Pre-stabilisation (r3d-sim `LayerContact::solve`): the part of
+        // the push that removes what was already too close at the
+        // substep's start, by the same measure, moves the start too, and
+        // makes no speed (see `layer_apply`); friction is bounded by the
+        // rest.
+        var stale = 0.0;
+        if back {
+            depth = recovery(gap, before, side * o.d);
+        } else {
+            let then = over(prev[i].xyz, pa, prev[t.v.y].xyz, prev[t.v.z].xyz, free);
+            if then.ok {
+                stale = clamp(gap - side * then.d, 0.0, depth);
             }
+        }
+        if depth <= 0.0 {
+            continue;
         }
         // Cloth coming back moves alone: shared, its push was diluted by
         // the averages of the triangle's corners and lost to the cloth's
@@ -1794,46 +2040,59 @@ fn layer_solve(@builtin(global_invocation_id) id: vec3u) {
             continue;
         }
         let push = o.n * (side * depth / denom);
+        let settle = push * (stale / depth);
         // Friction: the sliding over the triangle this substep (the push,
         // along the normal, does not change it), cancelled up to μ × the
-        // push.
+        // push that makes speed.
         let foot = a * o.bary.x + b * o.bary.y + c * o.bary.z;
-        let before = prev[t.v.x].xyz * o.bary.x + prev[t.v.y].xyz * o.bary.y + prev[t.v.z].xyz * o.bary.z;
-        let moved = (p - prev[i].xyz) - (foot - before);
+        let start = prev[t.v.x].xyz * o.bary.x + prev[t.v.y].xyz * o.bary.y + prev[t.v.z].xyz * o.bary.z;
+        let moved = (p - prev[i].xyz) - (foot - start);
         let tangential = moved - o.n * dot(moved, o.n);
         let sliding = length(tangential);
-        var k = push;
-        if sliding > 0.0 {
-            let mu = (pdata[i].z + (pdata[t.v.x].z + pdata[t.v.y].z + pdata[t.v.z].z) / 3.0) * 0.5;
-            k -= tangential * (min(mu * depth / sliding, 1.0) / denom);
-        }
-        scatter(i, k * wp, wp);
-        scatter(t.v.x, -k * (o.bary.x * w3.x), o.bary.x * w3.x);
-        scatter(t.v.y, -k * (o.bary.y * w3.y), o.bary.y * w3.y);
-        scatter(t.v.z, -k * (o.bary.z * w3.z), o.bary.z * w3.z);
+        // The whole sliding's cancel, and μ × the push that makes speed:
+        // friction is bounded on their averages (`layer_collect`). None
+        // in the quiet sewing (r3d-sim `LayerContact::solve`).
+        let full = -tangential / denom;
+        let quiet = step.sewing.w > 0.0;
+        let mu = select((pdata[i].z + (pdata[t.v.x].z + pdata[t.v.y].z + pdata[t.v.z].z) / 3.0) * 0.5, 0.0, quiet);
+        let cone = mu * (depth - stale) / denom;
+        let k = push - settle;
+        scatter(i, k * wp, settle * wp, full * wp, cone * wp, 1.0, wp);
+        scatter(t.v.x, -k * (o.bary.x * w3.x), -settle * (o.bary.x * w3.x), -full * (o.bary.x * w3.x), cone * o.bary.x * w3.x, o.bary.x, w3.x);
+        scatter(t.v.y, -k * (o.bary.y * w3.y), -settle * (o.bary.y * w3.y), -full * (o.bary.y * w3.y), cone * o.bary.y * w3.y, o.bary.y, w3.y);
+        scatter(t.v.z, -k * (o.bary.z * w3.z), -settle * (o.bary.z * w3.z), -full * (o.bary.z * w3.z), cone * o.bary.z * w3.z, o.bary.z, w3.z);
     }
 }
 
-// Each particle's push from contacts between garments: the average of
-// its pushes, over-relaxed by LAYER_RELAXATION (constraint averaging with
-// successive over-relaxation, Macklin et al. 2014 §4.2: averaged alone, a
-// tucked shirt pressed between the trousers and the body slipped out
-// through them over a few substeps, where the CPU's sweep held it), into
-// `delta` with the mask of the seam partners closed to within OPEN_SEAM
-// (as `self_gather`); `self_apply` then moves each particle with them, so
-// a push does not open a seam or a fastened zipper. The sums are cleared.
+// Each particle's sums of its contacts between garments, out of the
+// atomics (cleared): its pushes into `delta` with the mask of the seam
+// partners closed to within OPEN_SEAM (as `self_gather`), their
+// pre-stabilising part and weight, the friction and its bound into
+// `layer_sums`. `layer_apply` averages them.
 @compute @workgroup_size(WG)
-fn layer_average(@builtin(global_invocation_id) id: vec3u) {
+fn layer_collect(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
     if i >= scene.counts.x {
         return;
     }
-    let count = atomicExchange(&layer_delta[4u * i + 3u], 0);
+    let at = LAYER_WORDS * i;
+    let count = atomicExchange(&layer_delta[at + 3u], 0);
     let q = vec3i(
-        atomicExchange(&layer_delta[4u * i], 0),
-        atomicExchange(&layer_delta[4u * i + 1u], 0),
-        atomicExchange(&layer_delta[4u * i + 2u], 0),
+        atomicExchange(&layer_delta[at], 0),
+        atomicExchange(&layer_delta[at + 1u], 0),
+        atomicExchange(&layer_delta[at + 2u], 0),
     );
+    let r = vec3i(
+        atomicExchange(&layer_delta[at + 4u], 0),
+        atomicExchange(&layer_delta[at + 5u], 0),
+        atomicExchange(&layer_delta[at + 6u], 0),
+    );
+    let g = vec3i(
+        atomicExchange(&layer_delta[at + 8u], 0),
+        atomicExchange(&layer_delta[at + 9u], 0),
+        atomicExchange(&layer_delta[at + 10u], 0),
+    );
+    let cone = f32(atomicExchange(&layer_delta[at + 11u], 0)) * FIXED;
     let p = x[i].xyz;
     var mask = 0u;
     let first = sewn_csr[i];
@@ -1843,9 +2102,57 @@ fn layer_average(@builtin(global_invocation_id) id: vec3u) {
             mask |= 1u << (k - first);
         }
     }
-    var push = vec3f(0.0);
-    if count > 0 {
-        push = vec3f(q) * (FIXED * LAYER_RELAXATION / f32(count));
+    delta[i] = vec4f(vec3f(q) * FIXED, f32(mask));
+    layer_sums[2u * i] = vec4f(vec3f(r) * FIXED, f32(count) / SHARES);
+    layer_sums[2u * i + 1u] = vec4f(vec3f(g) * FIXED, cone);
+}
+
+// A particle and its welded partners move as one, by the weighted average
+// of all their pushes between garments (each was computed with the group's
+// mass: averaged apart and added, two sewn points over the same cloth took
+// it twice), so a push does not open a seam or a fastened zipper. The
+// average is over-relaxed by LAYER_RELAXATION (constraint averaging with
+// successive over-relaxation, Macklin et al. 2014 §4.2: averaged alone, a
+// tucked shirt pressed between the trousers and the body slipped out
+// through them over a few substeps, where the CPU's sweep held it). The
+// start moves by the pre-stabilising part: it makes no speed.
+@compute @workgroup_size(WG)
+fn layer_apply(@builtin(global_invocation_id) id: vec3u) {
+    let i = id.x;
+    if i >= scene.counts.x {
+        return;
     }
-    delta[i] = vec4f(push, f32(mask));
+    var push = delta[i].xyz;
+    var settle = layer_sums[2u * i];
+    var friction = layer_sums[2u * i + 1u];
+    let mask = u32(delta[i].w);
+    let first = sewn_csr[i];
+    for (var k = first; k < sewn_csr[i + 1u] && k - first < 24u; k++) {
+        if (mask & (1u << (k - first))) != 0u {
+            let j = sewn_csr[k];
+            push += delta[j].xyz;
+            settle += layer_sums[2u * j];
+            friction += layer_sums[2u * j + 1u];
+        }
+    }
+    let weight = settle.w;
+    if weight == 0.0 {
+        return;
+    }
+    // Over-relaxed, the pushes only. Coulomb's friction on the averages
+    // (Macklin et al. 2014, §6.1): the sliding cancelled up to μ × the
+    // push applied that makes speed, never reversed.
+    let scale = LAYER_RELAXATION / weight;
+    var grip = friction.xyz / weight;
+    let held = length(grip);
+    let bound = friction.w * scale;
+    if held > bound {
+        grip *= bound / held;
+    }
+    x[i] = vec4f(x[i].xyz + push * scale + grip, 0.0);
+    // The quiet sewing keeps no speed: the start stays (r3d-sim
+    // `LayerContact::solve`).
+    if step.sewing.w == 0.0 {
+        prev[i] = vec4f(prev[i].xyz + settle.xyz * scale, prev[i].w);
+    }
 }

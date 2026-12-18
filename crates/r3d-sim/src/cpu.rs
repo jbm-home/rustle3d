@@ -27,14 +27,15 @@ use rayon::prelude::*;
 
 use crate::collide::BAND;
 use crate::layers::RECOVERY_SPEED;
-use crate::layers::{Cloth, Lie, Touch};
+use crate::layers::{Cloth, Dressing, Lie, Touch};
 use crate::model::{ElasticLink, Hinge, Membrane, Model, UNSEWN};
 use crate::motion::{Posed, touch};
 use crate::scene::{SimScene, Stack};
+use crate::selfcollide;
 use crate::solver::{
-    BAND_COMPLIANCE, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, SUBSTEPS, Solver,
-    StepError, StepStats, closure_target, damped, dihedral, elastic_target, grabbed,
-    hinge_compliance, inflation, sewing, stiffening, stuffing,
+    BAND_COMPLIANCE, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, Solver, StepError,
+    StepStats, closure_target, damped, dihedral, elastic_target, grabbed, hinge_compliance,
+    inflation, quiet, sewing, stiffening, stuffing, substeps,
 };
 use crate::untangle::{self, Tangles, Untangling};
 use crate::weld::Welds;
@@ -57,10 +58,15 @@ pub struct CpuSolver {
     pairs: Vec<[u32; 2]>,
     /// Contacts between garments, gathered at least once per frame, and
     /// where the cloth was then.
+    /// Where the particles were when `pairs` were gathered.
+    paired: Vec<Vec3>,
     touches: Vec<Touch>,
     gathered: Vec<Vec3>,
     /// How each triangle lay at the last gathering.
     lies: Vec<Lie>,
+    /// Particles dressed ([`crate::layers::LayerContact::candidates`]): all of them
+    /// without seams.
+    dressed: Vec<bool>,
     /// Particles near the body (within their contact distance + [`NEAR`])
     /// in the last contact pass.
     near: Vec<bool>,
@@ -114,9 +120,11 @@ impl CpuSolver {
             prev: model.positions.clone(),
             v: vec![Vec3::ZERO; n],
             pairs: Vec::new(),
+            paired: Vec::new(),
             touches: Vec::new(),
             gathered: Vec::new(),
             lies: Vec::new(),
+            dressed: vec![model.seams.is_empty(); n],
             near: vec![false; n],
             edge_push: vec![(Vec3::ZERO, 0); n],
             press: vec![Vec3::ZERO; n],
@@ -235,12 +243,14 @@ impl CpuSolver {
         m.layers.solve(
             &self.touches,
             &mut self.x,
-            &self.prev,
+            &mut self.prev,
             Cloth {
                 w,
                 thickness: &m.thickness,
                 friction: &m.friction,
                 on_body: &self.near,
+                dressed: &self.dressed,
+                quiet: quiet(self.time, !m.seams.is_empty()),
             },
             h,
         );
@@ -256,8 +266,26 @@ impl CpuSolver {
         self.share_sliding();
         self.collide(posed.as_ref(), h);
         self.welds.fold(&mut self.x);
-        for i in 0..self.x.len() {
-            self.v[i] = damped((self.x[i] - self.prev[i]) / h, self.model.damping[i], h);
+        if quiet(self.time, !self.model.seams.is_empty()) {
+            self.v.fill(Vec3::ZERO);
+        } else {
+            // The predicted velocity plus what the corrections added:
+            // (x − prev) / h, written v + (x − (prev + v·h)) / h, the
+            // prediction recomputed as it was made (the same rounding;
+            // `prev` carries the contacts' pre-stabilisation). The plain
+            // difference loses gravity: at 60 substeps it moves a
+            // particle g·h² ≈ 0.8 µm a substep, a few units in the last
+            // place of a position in f32 (a free fall at 0.7 g with
+            // smaller steps).
+            let w = &self.model.inv_mass;
+            for i in 0..self.x.len() {
+                let v = if w[i] > 0.0 {
+                    self.v[i] + (self.x[i] - (self.prev[i] + self.v[i] * h)) / h
+                } else {
+                    (self.x[i] - self.prev[i]) / h
+                };
+                self.v[i] = damped(v, self.model.damping[i], h);
+            }
         }
     }
 
@@ -458,7 +486,8 @@ impl Solver for CpuSolver {
     }
 
     fn step(&mut self, frame_dt: f32) -> Result<(), StepError> {
-        let h = frame_dt / SUBSTEPS as f32;
+        let substeps = substeps(self.time, !self.model.seams.is_empty());
+        let h = frame_dt / substeps as f32;
         // A free weightless cloth keeps no rigid motion.
         if self.model.weightless
             && let Some(drift) = Drift::of(&self.x, &self.v, &self.model.inv_mass)
@@ -480,13 +509,16 @@ impl Solver for CpuSolver {
             .untangling
             .frame(&self.x, self.time)
             .unwrap_or_default();
-        self.model.self_contact.candidates(
-            &self.x,
-            &self.model.inv_mass,
-            &self.tangles.loose,
-            &mut self.pairs,
-        );
-        for s in 0..SUBSTEPS {
+        for s in 0..substeps {
+            if s == 0 || selfcollide::moved(&self.x, &self.paired) {
+                self.model.self_contact.candidates(
+                    &self.x,
+                    &self.model.inv_mass,
+                    &self.tangles.loose,
+                    &mut self.pairs,
+                );
+                self.paired.clone_from(&self.x);
+            }
             if s == 0 || self.model.layers.moved_on(&self.x, &self.gathered) {
                 let m = &self.model;
                 // Only layers between garments read how triangles lie.
@@ -510,7 +542,10 @@ impl Solver for CpuSolver {
                     &m.inv_mass,
                     &m.thickness,
                     &self.lies,
-                    stiffening(self.time, !m.seams.is_empty()) >= 1.0,
+                    Dressing {
+                        sewing: stiffening(self.time, !m.seams.is_empty()) >= 1.0,
+                        dressed: &mut self.dressed,
+                    },
                     &mut self.touches,
                 );
                 self.gathered.clone_from(&self.x);
@@ -547,6 +582,9 @@ impl Solver for CpuSolver {
     fn continue_at(&mut self, t: f32) {
         self.time = t.max(0.0);
         self.untangling.restart(self.time);
+        // Past the sewing, it continues a dressing already done.
+        let past = stiffening(self.time, !self.model.seams.is_empty()) < 1.0;
+        self.dressed.fill(past);
     }
 
     fn untangle(&mut self) {

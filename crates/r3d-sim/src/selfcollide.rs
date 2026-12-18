@@ -2,8 +2,8 @@
 //! as in Müller et al., "Unified Particle Physics", 2014), with candidate
 //! pairs from a spatial hash (Teschner et al. 2003).
 //!
-//! Every particle is a sphere of `radius` (≈ 40 % of the mesh spacing, so
-//! one layer cannot slip between another's particles). Pairs that are close
+//! Every particle is a sphere of `radius` (≈ 40 % of its garment's mesh
+//! spacing, so one layer cannot slip between another's particles). Pairs that are close
 //! *on the cloth itself* (geodesic rest distance below `EXCLUDE_RADII`
 //! radii, through seams too) are never candidates: they touch because the
 //! cloth is folding, and repelling them would resist ordinary folds.
@@ -12,26 +12,42 @@
 //! to within a radius of each other move as one when pushed: pushing one
 //! side alone would reopen the seam, since contacts are solved after it.
 //!
-//! Candidate pairs are gathered once per frame with a margin and resolved
-//! at every substep. They are sorted, so results are deterministic.
+//! Candidate pairs are gathered with a margin at each frame's start, and
+//! again within the frame whenever a particle has moved half the margin
+//! since ([`moved`]): the seams close at up to 20–35 m/s, and pairs kept
+//! for a whole frame let the cloth through itself (docs/physics.md, the
+//! M73 study). They are resolved at every substep, sorted, so results are
+//! deterministic.
 
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
 
 use glam::{Vec2, Vec3};
 
-/// Particle radius as a fraction of the median rest edge length.
+/// Particle radius as a fraction of its garment's median rest edge length.
 const RADIUS_PER_SPACING: f32 = 0.4;
 /// Pairs closer than this many radii along the cloth do not collide.
 const EXCLUDE_RADII: f32 = 4.0;
 /// Extra distance when gathering candidates, for motion within a frame (m).
 pub const MARGIN: f32 = 0.01;
 
+/// Whether the cloth `x` has moved far enough from `gathered` (where it
+/// was when the candidates were gathered) to need new ones: two particles
+/// can then have closed by [`MARGIN`].
+pub fn moved(x: &[Vec3], gathered: &[Vec3]) -> bool {
+    let limit = (MARGIN / 2.0) * (MARGIN / 2.0);
+    x.iter()
+        .zip(gathered)
+        .any(|(a, b)| a.distance_squared(*b) > limit)
+}
+
 /// What self-collision needs to know of the cloth, fixed for a scene.
 #[derive(Debug, Clone, Default)]
 pub struct SelfContact {
-    /// Particle radius (m).
-    pub radius: f32,
+    /// Each particle's radius (m), the same over a garment: one for the
+    /// whole outfit, a finely meshed top left a skirt spheres too small to
+    /// hold its folds apart.
+    pub radius: Vec<f32>,
     /// For each particle, the particles near it on the cloth (sorted).
     pub excluded: Vec<Vec<u32>>,
     /// For each particle, the others sewn to it (its seam group, empty
@@ -108,8 +124,9 @@ impl SelfContact {
         let n = rest.len();
         // Cloth graph: mesh edges (rest length) and seams (length 0).
         let mut graph: Vec<Vec<(u32, f32)>> = vec![Vec::new(); n];
-        let mut lengths = Vec::with_capacity(triangles.len() * 3);
+        let mut lengths: HashMap<u16, Vec<f32>> = HashMap::new();
         for t in triangles {
+            let lengths = lengths.entry(garment[t[0] as usize]).or_default();
             for k in 0..3 {
                 let (a, b) = (t[k], t[(k + 1) % 3]);
                 let l = rest[a as usize].distance(rest[b as usize]);
@@ -122,14 +139,23 @@ impl SelfContact {
             graph[*a as usize].push((*b, 0.0));
             graph[*b as usize].push((*a, 0.0));
         }
-        lengths.sort_by(f32::total_cmp);
-        let spacing = lengths.get(lengths.len() / 2).copied().unwrap_or(0.0);
-        let radius = RADIUS_PER_SPACING * spacing;
-        let reach = EXCLUDE_RADII * radius;
+        let radii: HashMap<u16, f32> = lengths
+            .into_iter()
+            .map(|(g, mut l)| {
+                l.sort_by(f32::total_cmp);
+                let spacing = l.get(l.len() / 2).copied().unwrap_or(0.0);
+                (g, RADIUS_PER_SPACING * spacing)
+            })
+            .collect();
+        let radius: Vec<f32> = garment
+            .iter()
+            .map(|g| radii.get(g).copied().unwrap_or(0.0))
+            .collect();
 
         let mut best = vec![f32::INFINITY; n];
         let mut excluded = Vec::with_capacity(n);
-        for start in 0..n {
+        for (start, radius) in radius.iter().enumerate() {
+            let reach = EXCLUDE_RADII * radius;
             let mut seen = Vec::new();
             let mut heap = BinaryHeap::from([Visit(0.0, start as u32)]);
             best[start] = 0.0;
@@ -204,16 +230,22 @@ impl SelfContact {
         }
     }
 
+    /// Whether `i` and `j`, sewn together, move as one: they are within
+    /// `i`'s radius of each other (the seam has closed).
+    fn closed(&self, x: &[Vec3], i: usize, j: usize) -> bool {
+        let r = self.radius[i];
+        x[j].distance_squared(x[i]) <= r * r
+    }
+
     /// The particles that move with `i` when it is pushed: itself and the
-    /// particles sewn to it that are within a radius (the seam has closed).
+    /// particles sewn to it, once the seam has closed.
     fn welded<'a>(&'a self, x: &'a [Vec3], i: usize) -> impl Iterator<Item = usize> + 'a {
-        let r2 = self.radius * self.radius;
         let partners = self.sewn.get(i).map(Vec::as_slice).unwrap_or_default();
         std::iter::once(i).chain(
             partners
                 .iter()
                 .map(|j| *j as usize)
-                .filter(move |j| x[*j].distance_squared(x[i]) <= r2),
+                .filter(move |j| self.closed(x, i, *j)),
         )
     }
 
@@ -232,10 +264,8 @@ impl SelfContact {
     /// Move `i` and what is welded to it by `delta`.
     pub(crate) fn shift(&self, x: &mut [Vec3], i: usize, delta: Vec3) {
         let partners = self.sewn.get(i).map(Vec::as_slice).unwrap_or_default();
-        let r2 = self.radius * self.radius;
-        let at = x[i];
         for j in partners.iter().map(|j| *j as usize) {
-            if x[j].distance_squared(at) <= r2 {
+            if self.closed(x, i, j) {
                 x[j] += delta;
             }
         }
@@ -247,28 +277,26 @@ impl SelfContact {
     /// [`crate::untangle`]).
     pub fn candidates(&self, x: &[Vec3], w: &[f32], loose: &[[u32; 2]], pairs: &mut Vec<[u32; 2]>) {
         pairs.clear();
-        if self.radius <= 0.0 {
-            return;
-        }
-        let reach = 2.0 * self.radius + MARGIN;
-        let cell = |p: Vec3| (p / reach).floor().as_ivec3().to_array();
-        let mut grid: HashMap<[i32; 3], Vec<u32>> = HashMap::new();
+        // One grid per garment, its cells as wide as its particles reach.
+        let reach = |i: usize| 2.0 * self.radius[i] + MARGIN;
+        let cell = |i: usize, p: Vec3| (p / reach(i)).floor().as_ivec3().to_array();
+        let mut grid: HashMap<(u16, [i32; 3]), Vec<u32>> = HashMap::new();
         for (i, p) in x.iter().enumerate() {
-            grid.entry(cell(*p)).or_default().push(i as u32);
+            let at = (self.garment[i], cell(i, *p));
+            grid.entry(at).or_default().push(i as u32);
         }
         for (i, p) in x.iter().enumerate() {
-            let c = cell(*p);
+            let (g, c, reach) = (self.garment[i], cell(i, *p), reach(i));
             for dz in -1..=1 {
                 for dy in -1..=1 {
                     for dx in -1..=1 {
-                        let Some(list) = grid.get(&[c[0] + dx, c[1] + dy, c[2] + dz]) else {
+                        let Some(list) = grid.get(&(g, [c[0] + dx, c[1] + dy, c[2] + dz])) else {
                             continue;
                         };
                         for &j in list {
                             let (iu, ju) = (i as u32, j);
                             if ju <= iu
                                 || w[i] + w[j as usize] == 0.0
-                                || self.garment.get(i) != self.garment.get(j as usize)
                                 || x[j as usize].distance_squared(*p) > reach * reach
                                 || self.excluded[i].binary_search(&ju).is_ok()
                                 || loose.binary_search(&[iu, ju]).is_ok()
@@ -286,9 +314,9 @@ impl SelfContact {
 
     /// Push apart the candidate `pairs` that overlap.
     pub fn solve(&self, pairs: &[[u32; 2]], x: &mut [Vec3], w: &[f32]) {
-        let min = 2.0 * self.radius;
         for [a, b] in pairs {
             let (a, b) = (*a as usize, *b as usize);
+            let min = 2.0 * self.radius[a];
             let d = x[b] - x[a];
             let len = d.length();
             if len >= min || len < 1e-9 {
@@ -369,7 +397,7 @@ mod tests {
     fn near_on_the_cloth_is_excluded_far_is_not() {
         let (rest, tris) = strip(20);
         let s = SelfContact::new(&rest, &tris, &[], &[], &vec![0; rest.len()]);
-        assert!((s.radius - 0.004).abs() < 1e-6);
+        assert!((s.radius[0] - 0.004).abs() < 1e-6);
         // Reach 4 radii = 16 mm: 1 cm and the 1.4 cm diagonal are in, 3 cm
         // along the strip is out.
         assert!(s.is_excluded(0, 2) && s.is_excluded(0, 3));
@@ -377,6 +405,34 @@ mod tests {
         // A seam joining both ends makes them neighbours.
         let s = SelfContact::new(&rest, &tris, &[[0, 40]], &[], &vec![0; rest.len()]);
         assert!(s.is_excluded(0, 40) && s.is_excluded(2, 40));
+    }
+
+    #[test]
+    fn a_fine_garment_leaves_a_coarse_one_its_radius() {
+        let (mut rest, mut tris) = strip(20);
+        let (fine, tris2) = strip(60);
+        rest.extend(fine.iter().map(|p| *p / 5.0));
+        tris.extend(tris2.iter().map(|t| t.map(|v| v + 42)));
+        let garment: Vec<u16> = (0..rest.len()).map(|i| u16::from(i >= 42)).collect();
+        let s = SelfContact::new(&rest, &tris, &[], &[], &garment);
+        assert!((s.radius[0] - 0.004).abs() < 1e-6);
+        assert!((s.radius[42] - 0.0008).abs() < 1e-6);
+        // Two far points of the coarse strip, 6 mm apart, are pushed to
+        // two of its radii; the fine one's, as far apart, are left.
+        let mut x: Vec<Vec3> = (0..rest.len())
+            .map(|i| Vec3::new(i as f32, 1.0, 0.0))
+            .collect();
+        for k in [0, 42] {
+            x[k] = Vec3::new(0.0, k as f32, 0.0);
+            x[k + 30] = Vec3::new(0.006, k as f32, 0.0);
+        }
+        let w = vec![1.0; rest.len()];
+        let mut pairs = Vec::new();
+        s.candidates(&x, &w, &[], &mut pairs);
+        assert_eq!(pairs, vec![[0, 30], [42, 72]]);
+        s.solve(&pairs, &mut x, &w);
+        assert!((x[0].distance(x[30]) - 0.008).abs() < 1e-6);
+        assert!((x[42].distance(x[72]) - 0.006).abs() < 1e-6);
     }
 
     #[test]
@@ -418,7 +474,7 @@ mod tests {
         s.solve(&pairs, &mut x, &w);
         // Pushed apart, and the seam stayed as it was: both sides moved
         // together, as one particle of twice the mass.
-        assert!(x[20].distance(x[0]) > 1.9 * s.radius - 1e-6);
+        assert!(x[20].distance(x[0]) > 1.9 * s.radius[0] - 1e-6);
         assert!((x[42] - x[0]).distance(Vec3::new(0.0, 0.0, 0.0005)) < 1e-6);
         assert!(x[20].x - 0.001 > 1.9 * (0.0 - x[0].x));
     }

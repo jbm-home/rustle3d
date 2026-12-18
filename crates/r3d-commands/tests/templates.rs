@@ -392,9 +392,10 @@ fn a_hoodie_has_a_hood_and_gathered_cuffs() {
     assert_eq!(p.elastics().count(), 4);
     let (low, high) = drape(&s, 180);
     eprintln!("hoodie: {low:.3}..{high:.3}");
-    // The hood settles over the head and falls down the back, below the
-    // head's top (1.68 m); the hem gathered above the thighs.
-    assert!(high > 1.42 && high < 1.65, "top at {high}");
+    // The hood stays over the head (top 1.68 m, the cloth on it) or falls
+    // down the back; it does not stand above it. The hem gathered above
+    // the thighs.
+    assert!(high > 1.42 && high < 1.74, "top at {high}");
     assert!(low > 0.7, "hem at {low}");
 }
 
@@ -428,8 +429,11 @@ fn a_circle_skirt_hangs_from_its_waistband() {
     assert_eq!(p.seams().len(), 6);
     let (low, high) = drape(&s, 180);
     eprintln!("circle skirt: {low:.3}..{high:.3}");
-    // The band stays across the waist (1.04 m); the hem 55 cm below it.
-    assert!(high > 1.03 && high < 1.08, "top at {high}");
+    // The band (4 cm) holds at the body's narrowest girth, 73 cm at about
+    // 1.10 m (the waist landmark says 1.04 m, where the girth is 77 cm:
+    // the band, stretched 14 % before the membranes converged, sat
+    // there); the hem 55 cm below.
+    assert!(high > 1.06 && high < 1.12, "top at {high}");
     assert!(low > 0.42 && low < 0.6, "hem at {low}");
 }
 
@@ -590,8 +594,10 @@ fn a_pyjama_is_its_bottoms_and_a_top_worn_over_them() {
     let (low, high) = drape(&s, 180);
     eprintln!("pyjama: {low:.3}..{high:.3}");
     assert!(high > 0.8 && high < 0.95, "top at {high}");
-    // The legs open at the ankles, down on the feet.
-    assert!(low < 0.08, "hems at {low}");
+    // The open legs hang at their cut length, 10 cm above the floor
+    // (they sagged 2 cm onto the feet before the membranes converged,
+    // M73).
+    assert!(low > 0.07 && low < 0.11, "hems at {low}");
 }
 
 #[test]

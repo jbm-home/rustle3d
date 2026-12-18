@@ -10,8 +10,17 @@
 
 use glam::Vec3;
 
-/// Substeps per frame.
-pub const SUBSTEPS: u32 = 30;
+/// Substeps per frame. One constraint iteration per substep leaves a
+/// residual that falls as the square of the substep (Macklin et al.
+/// 2019): a woven strip hung 1 m long stretches 2.4 mm at 30 substeps,
+/// 0.6 mm at 60, where its fabric gives 0.1 (docs/physics.md, "Converged
+/// membranes").
+pub const SUBSTEPS: u32 = 60;
+/// Substeps per frame while the sewing is quiet ([`quiet`]): without
+/// speed, a substep is a relaxation step, not a step in time, and its
+/// size sets how far the bending resists the seams closing; the
+/// sewing keeps the step it was tuned with.
+pub const QUIET_SUBSTEPS: u32 = 30;
 /// Time over which seams pull together (s).
 pub const SEWING_TIME: f32 = 0.6;
 /// Time over which elastics gather to their relaxed length (s): half the
@@ -54,19 +63,16 @@ pub fn closure_target(before: f32, h: f32) -> f32 {
     (before - CLOSING_SPEED * h).max(0.0)
 }
 
-/// Woven cloth bends this many times stiffer while it is sewn: the seams
-/// pull hard then, and cloth that is stiff in its plane but supple in
-/// bending folds flat through itself instead of stretching (the corpus's
-/// waistband corners, puffed sleeves, crotches; docs/physics.md, "Stiffer
-/// while sewn"). Outcomes flip with it on chaotic scenes (a shirt tucked
-/// into trousers on the GPU showed through at 8–10, not at 4–6 or
-/// 11–16): this is the middle of a range where every test passes.
+/// Cloth bends this many times stiffer while it is sewn: the seams pull
+/// hard then, and cloth that is stiff in its plane but supple in bending
+/// folds flat through itself instead of stretching (the corpus's
+/// waistband corners, puffed sleeves, crotches; a jersey bodysuit's
+/// crotch; docs/physics.md, "Stiffer while sewn"). The quiet sewing is a
+/// relaxation, not time, so this only sets how far the folds smooth out
+/// before the cloth is let go. Outcomes flip with it on chaotic scenes (a
+/// shirt tucked into trousers on the GPU showed through at 8–10, not at
+/// 4–6 or 11–16): this is the middle of a range where every test passes.
 pub const SEWING_STIFFENING: f32 = 12.0;
-/// Cloth at least this stiff in its plane, warp and weft (N/m), counts as
-/// woven for [`SEWING_STIFFENING`]. Knits, far softer (a jersey's 150–300
-/// N/m), take the seams' pull by stretching; stiffened they gathered less
-/// at their elastics (joggers' cuffs on the floor).
-pub const WOVEN_STRETCH: f32 = 2000.0;
 /// Time over which the cloth's bending comes back from its sewing
 /// stiffness to its own, after the sewing (s).
 pub const RELAXING_TIME: f32 = 0.4;
@@ -103,9 +109,28 @@ pub fn damped(v: Vec3, damping: f32, h: f32) -> Vec3 {
     v * (1.0 - (damping + settling) * h).max(0.0)
 }
 
+/// Substeps in the frame starting at `time`.
+pub fn substeps(time: f32, has_seams: bool) -> u32 {
+    if quiet(time, has_seams) {
+        QUIET_SUBSTEPS
+    } else {
+        SUBSTEPS
+    }
+}
+
 /// How far the sewing phase has gone at `time` (0 → 1).
 pub fn sewing_ramp(time: f32) -> f32 {
     (time / SEWING_TIME).clamp(0.0, 1.0)
+}
+
+/// Whether the cloth keeps no speed at `time`: while its seams close
+/// (a quasi-static sewing, docs/physics.md §4). The seams snap points
+/// together in a substep or two; kept as speed, that motion whipped the
+/// cloth through itself and the body. Positions are solved as usual, the
+/// velocities set to zero after every substep, and the cloth is let go
+/// when the sewing ends. Without seams nothing is sewn: the cloth falls.
+pub fn quiet(time: f32, has_seams: bool) -> bool {
+    has_seams && time < SEWING_TIME
 }
 
 /// How far the elastics have gathered at `time` (0 → 1).
@@ -406,11 +431,12 @@ mod tests {
     }
 
     #[test]
-    fn woven_cloth_is_stiffer_while_sewn_then_its_own() {
+    fn cloth_is_stiffer_while_sewn_then_its_own() {
         let hinge = crate::model::Hinge {
             v: [0, 1, 2, 3],
             alpha: 1.0,
             alpha_sewing: 1.0 / SEWING_STIFFENING,
+            gradient: 1.0,
         };
         let at = |t: f32| hinge_compliance(&hinge, stiffening(t, true));
         assert!((at(0.0) - 1.0 / SEWING_STIFFENING).abs() < 1e-6);

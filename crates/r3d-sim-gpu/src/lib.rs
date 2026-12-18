@@ -35,13 +35,13 @@ use glam::Vec3;
 use r3d_geom::Rigid;
 use r3d_sim::collide::{BAND, BRICK};
 use r3d_sim::layers::{BORDER, LAYER_SKIN, OPEN_SEAM, OVERHANG, RECOVER, RECOVERY_SPEED, TURNED};
-use r3d_sim::model::Model;
+use r3d_sim::model::{Hinge, Model};
 use r3d_sim::motion::{BodyMotion, ITERATIONS, ON_SKIN};
 use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
     BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR,
     SETTLING_DAMPING, SETTLING_SPEED, SEWING_TIME, SKIN, SUBSTEPS, StepError, StepStats, gathering,
-    grabbed, inflation, sewing, stiffening,
+    grabbed, inflation, quiet, sewing, stiffening, substeps,
 };
 use r3d_sim::untangle::{Tangles, UNTANGLE_GAP, Untangling};
 use r3d_sim::weld::{Welds, all_welded};
@@ -60,14 +60,25 @@ const FIXED: f32 = 1e-7;
 /// by this (successive over-relaxation of averaged constraints, Macklin et
 /// al. 2014 §4.2: from 1 to 2).
 const LAYER_RELAXATION: f32 = 1.5;
+/// Words per particle of the sums of its contacts between garments (see
+/// `layer_delta` in `xpbd.wgsl`).
+const LAYER_WORDS: u32 = 12;
 /// Marks a triangle of the cloth's own in `GpuLayerTri::bridged`.
 const NONE: u32 = u32::MAX;
-/// Contacts between garments gather their candidates again, if the cloth
-/// has moved enough, every this many substeps once the garment is sewn
-/// (every substep before, when the seams close at up to 20 m/s): a check
-/// is six dispatches, and checked every substep they made the frame of a
-/// shirt and trousers 6 ms longer (RTX 2080).
+/// Self-collision and the contacts between garments gather their
+/// candidates again, if the cloth has moved enough, every this many
+/// substeps once the garment is sewn (every substep before, when the seams
+/// close at up to 20 m/s): a check is a dozen dispatches, and the layers'
+/// alone checked every substep made the frame of a shirt and trousers 6 ms
+/// longer (RTX 2080). Let go after a quiet sewing, cloth falling at 1 m/s
+/// moves 3 mm in that many substeps: within the margin.
 const REGATHER_EVERY: u32 = 5;
+/// The pairs of self-collision are pushed in this many batches, one after
+/// the other, each batch at once (docs/physics.md §6, "Self-collision").
+const SELF_BATCHES: u32 = 2;
+/// The same during the quiet sewing ([`quiet`]), where most knots are
+/// made and which lasts 0.6 s.
+const QUIET_SELF_BATCHES: u32 = 8;
 /// Room per particle, while untangling, for the particles it must not
 /// repel and the triangles it goes back through (past it, the highest
 /// indices are dropped).
@@ -113,7 +124,8 @@ struct RangeUniform {
 struct SceneUniform {
     sdf_origin: [f32; 4],
     sdf_dims: [u32; 4],
-    contact: [f32; 4],
+    /// x: 1 to collide with the ground.
+    ground: [f32; 4],
     /// Particles, hash table size, grabbed particles, probes.
     counts: [u32; 4],
     /// Where the field's nodes' vertices start in its values, bones of a
@@ -179,8 +191,15 @@ struct GpuElastic {
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
 struct GpuHinge {
     v: [u32; 4],
+    /// Compliance, compliance while sewn, the most hinge corners on one of
+    /// its corners' welded groups and the hinge's `gradient`
+    /// (`hinge_jacobi` in xpbd.wgsl).
     alpha: [f32; 4],
 }
+
+/// The frame the app and the commands step (s): which hinges are soft is
+/// decided at its substep.
+const NOMINAL_FRAME: f32 = 1.0 / 60.0;
 
 /// Storage bindings of group 1 (see `xpbd.wgsl`).
 mod bind {
@@ -228,11 +247,21 @@ mod bind {
     pub const TRI_CELL_COUNT: u32 = 37;
     pub const TRI_CELL_START: u32 = 38;
     pub const TRI_SORTED: u32 = 39;
+    /// Where the particles were when their self-collision neighbours were
+    /// gathered.
+    pub const PAIRED: u32 = 40;
+    /// The hinges' corrections, before they are summed into the particles.
+    pub const HINGE_DX: u32 = 41;
+    /// Per welded group, the hinge corners on it.
+    pub const HINGE_ROWS: u32 = 42;
+    /// Per particle, its sums of contacts between garments in metres, two
+    /// `vec4f` (see `layer_sums` in `xpbd.wgsl`).
+    pub const LAYER_SUMS: u32 = 43;
     /// Bindings the kernels only read.
-    pub const READ_ONLY: [u32; 22] = [
+    pub const READ_ONLY: [u32; 23] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
         BODY, CLOSURES, GARMENT, INCIDENT, TRIANGLES, ELASTICS, PARTNER, LOOSE, FIXES, STACKS,
-        WELDS, PROBES,
+        WELDS, PROBES, HINGE_ROWS,
     ];
 }
 
@@ -265,7 +294,7 @@ mod kernel {
     pub const LAYER_FIND: usize = 21;
     pub const LAYER_SOLVE: usize = 22;
     pub const LAYER_LIE: usize = 23;
-    pub const LAYER_AVERAGE: usize = 24;
+    pub const LAYER_COLLECT: usize = 24;
     pub const ELASTIC: usize = 25;
     pub const SHARE: usize = 26;
     pub const INFLATE: usize = 27;
@@ -278,6 +307,12 @@ mod kernel {
     pub const TRI_SCAN: usize = 33;
     pub const TRI_SCATTER: usize = 34;
     pub const LAYER_THROUGH: usize = 35;
+    pub const SELF_MOVED: usize = 36;
+    pub const SELF_PAIRED: usize = 37;
+    pub const SELF_RESET: usize = 38;
+    pub const HINGE_GATHER: usize = 39;
+    pub const HINGE_JACOBI: usize = 40;
+    pub const LAYER_APPLY: usize = 41;
 
     /// The kernels whose hash is the triangles'.
     pub const OF_TRIANGLES: [usize; 6] = [
@@ -289,7 +324,7 @@ mod kernel {
         LAYER_THROUGH,
     ];
 
-    pub const ALL: [(&str, &[u32]); 36] = [
+    pub const ALL: [(&str, &[u32]); 42] = [
         ("predict", &[X, PREV, VEL, PDATA]),
         ("membrane", &[X, MEMBRANES, WELDS]),
         ("hinge", &[X, HINGES, WELDS]),
@@ -307,10 +342,13 @@ mod kernel {
         ),
         ("apply", &[X, DELTA]),
         ("velocity", &[X, PREV, VEL, PDATA]),
-        ("hash_clear", &[CELL_COUNT]),
-        ("hash_count", &[X, CELL_COUNT]),
-        ("hash_scan", &[CELL_COUNT, CELL_START]),
-        ("hash_scatter", &[X, CELL_COUNT, SORTED]),
+        ("hash_clear", &[CELL_COUNT, NEIGHBOUR_COUNT]),
+        ("hash_count", &[X, PDATA, CELL_COUNT, NEIGHBOUR_COUNT]),
+        ("hash_scan", &[CELL_COUNT, CELL_START, NEIGHBOUR_COUNT]),
+        (
+            "hash_scatter",
+            &[X, PDATA, CELL_COUNT, SORTED, NEIGHBOUR_COUNT],
+        ),
         (
             "find_neighbours",
             &[
@@ -369,7 +407,7 @@ mod kernel {
             "layer_lie",
             &[X, TRIANGLES, TOUCHES, SDF_SLOTS, SDF_VALUES, BODY],
         ),
-        ("layer_average", &[X, LAYER_DELTA, DELTA, SEWN]),
+        ("layer_collect", &[X, LAYER_DELTA, DELTA, SEWN, LAYER_SUMS]),
         ("elastic", &[X, ELASTICS, PRESS, WELDS]),
         ("share", &[X, PREV, PRESS, PARTNER]),
         ("inflate", &[X, VEL, PDATA, INCIDENT, TRIANGLES]),
@@ -389,6 +427,12 @@ mod kernel {
                 X, EDGE_ROWS, GARMENT, CELL_START, SORTED, TRIANGLES, TOUCHES,
             ],
         ),
+        ("self_moved", &[X, NEIGHBOUR_COUNT, PAIRED]),
+        ("self_paired", &[X, NEIGHBOUR_COUNT, PAIRED]),
+        ("self_reset", &[NEIGHBOUR_COUNT]),
+        ("hinge_gather", &[X, HINGE_DX, HINGE_ROWS]),
+        ("hinge_jacobi", &[X, HINGES, WELDS, HINGE_DX]),
+        ("layer_apply", &[X, PREV, DELTA, SEWN, LAYER_SUMS]),
     ];
 }
 
@@ -446,7 +490,7 @@ impl GpuContext {
 
     fn compile(device: &wgpu::Device, queue: &wgpu::Queue) -> Self {
         let source = format!(
-            "const SKIN: f32 = {SKIN:?};\nconst NEAR: f32 = {NEAR:?};\nconst BAND: f32 = {BAND:?};\n\
+            "const LAYER_WORDS: u32 = {LAYER_WORDS}u;\nconst SKIN: f32 = {SKIN:?};\nconst NEAR: f32 = {NEAR:?};\nconst BAND: f32 = {BAND:?};\n\
              const BRICK: u32 = {BRICK}u;\nconst MAX_NEIGHBOURS: u32 = {MAX_NEIGHBOURS}u;\n\
              const ITERATIONS: u32 = {ITERATIONS}u;\nconst ON_SKIN: f32 = {ON_SKIN:?};\n\
              const CLOSURE_COMPLIANCE: f32 = {CLOSURE_COMPLIANCE:?};\n\
@@ -608,11 +652,17 @@ pub struct GpuSolver {
     body_buffer: wgpu::Buffer,
     motion: Option<BodyMotion>,
     x_buffer: wgpu::Buffer,
+    /// Where the particles were when the layers' candidates were gathered,
+    /// and whether each is dressed.
+    gathered_buffer: wgpu::Buffer,
     readback: wgpu::Buffer,
     /// Once per frame, before the substeps.
     frame_passes: Vec<Dispatch>,
     /// Every substep.
     substep_passes: Vec<Dispatch>,
+    /// Self-collision's pushes, batch by batch, in the quiet sewing and
+    /// after it (empty without self-collision).
+    self_passes: [Vec<Dispatch>; 2],
     /// Before each substep but the first while sewing, then every
     /// [`REGATHER_EVERY`]th.
     regather_passes: Vec<Dispatch>,
@@ -620,8 +670,9 @@ pub struct GpuSolver {
     pull: Dispatch,
     /// Where `pull` goes in `substep_passes`.
     pull_at: usize,
-    /// Where untangling's pushes go in `substep_passes`, while the cloth
-    /// is untangled (`untangle` then `self_apply`).
+    /// Where self-collision's pushes go in `substep_passes`, then
+    /// untangling's while the cloth is untangled (`untangle` then
+    /// `self_apply`).
     untangle_at: usize,
     untangling: Untangling,
     /// The rows of the pairs not repelled and of the pushes, and whether
@@ -838,14 +889,14 @@ fn field_words(grid: &r3d_sim::collide::Grid<'_>) -> Vec<u32> {
 /// The body buffer's rows for a frame from `time` in substeps of `h`:
 /// per substep and part, its motion at the substep's end (quaternion,
 /// translation), the inverse of that, and its motion at the start.
-fn body_rows(motion: &BodyMotion, time: f32, h: f32, parts: usize) -> Vec<[f32; 4]> {
+fn body_rows(motion: &BodyMotion, time: f32, h: f32, substeps: u32, parts: usize) -> Vec<[f32; 4]> {
     let rigid = |r: &Rigid| {
         let t = r.translation;
         [r.rotation.to_array(), [t.x, t.y, t.z, 0.0]]
     };
-    let mut rows = Vec::with_capacity(SUBSTEPS as usize * parts * 6);
+    let mut rows = Vec::with_capacity(substeps as usize * parts * 6);
     let mut before = motion.at(time);
-    for s in 1..=SUBSTEPS {
+    for s in 1..=substeps {
         let now = motion.at(time + s as f32 * h);
         for k in 0..parts {
             let (Some(n), Some(b)) = (now.get(k), before.get(k)) else {
@@ -863,6 +914,13 @@ fn body_rows(motion: &BodyMotion, time: f32, h: f32, parts: usize) -> Vec<[f32; 
 
 fn vec4s(v: &[Vec3]) -> Vec<[f32; 4]> {
     v.iter().map(|p| [p.x, p.y, p.z, 0.0]).collect()
+}
+
+/// The layers' gathering buffer: where each particle was, and whether it
+/// is dressed (r3d-sim `LayerContact::candidates`).
+fn gathered(x: &[Vec3], dressed: bool) -> Vec<[f32; 4]> {
+    let w = if dressed { 1.0 } else { 0.0 };
+    x.iter().map(|p| [p.x, p.y, p.z, w]).collect()
 }
 
 impl GpuSolver {
@@ -907,17 +965,69 @@ impl GpuSolver {
                 ],
             })
             .collect();
-        let (hinge_order, hinge_ranges) = colour(
-            &model.hinges.iter().map(|h| h.v.map(f)).collect::<Vec<_>>(),
+        // Hinges (xpbd.wgsl `hinge_jacobi`): the soft ones all at once,
+        // first, then the stiff ones in colour order. Per group every
+        // allowed weld would make, the hinge corners on it.
+        let mut on_group = vec![0u32; n];
+        for h in &model.hinges {
+            for v in h.v {
+                if let Some(c) = on_group.get_mut(f(v) as usize) {
+                    *c += 1;
+                }
+            }
+        }
+        let most = |h: &Hinge| {
+            h.v.iter()
+                .map(|v| on_group.get(f(*v) as usize).copied().unwrap_or(1))
+                .max()
+                .unwrap_or(1)
+                .max(1) as f32
+        };
+        // Soft at the drape's step with its own bending; while sewn,
+        // stiffer and at the quiet sewing's longer step, the split keeps
+        // the soft ones from overshooting (the sewing only relaxes).
+        let h2 = (NOMINAL_FRAME / SUBSTEPS as f32).powi(2);
+        let soft = |h: &Hinge| {
+            let w =
+                h.v.iter()
+                    .map(|v| model.inv_mass.get(*v as usize).copied().unwrap_or(0.0))
+                    .fold(0.0, f32::max);
+            h.alpha / h2 >= (most(h) - 1.0) * w * h.gradient
+        };
+        let gpu_hinge = |h: &Hinge| GpuHinge {
+            v: h.v,
+            alpha: [h.alpha, h.alpha_sewing, most(h), h.gradient],
+        };
+        let (soft_hinges, stiff_hinges): (Vec<&Hinge>, Vec<&Hinge>) =
+            model.hinges.iter().partition(|h| soft(h));
+        let (stiff_order, stiff_ranges) = colour(
+            &stiff_hinges.iter().map(|h| h.v.map(f)).collect::<Vec<_>>(),
             n,
         );
-        let hinges: Vec<GpuHinge> = hinge_order
+        let hinges: Vec<GpuHinge> = soft_hinges
             .iter()
-            .filter_map(|k| model.hinges.get(*k))
-            .map(|h| GpuHinge {
-                v: h.v,
-                alpha: [h.alpha, h.alpha_sewing, 0.0, 0.0],
-            })
+            .map(|h| gpu_hinge(h))
+            .chain(
+                stiff_order
+                    .iter()
+                    .filter_map(|k| stiff_hinges.get(*k))
+                    .map(|h| gpu_hinge(h)),
+            )
+            .collect();
+        let soft_count = u32::try_from(soft_hinges.len())
+            .map_err(|_| GpuSimError::Setup("too many hinges".into()))?;
+        let mut corners: Vec<Vec<u32>> = vec![Vec::new(); n];
+        for (k, h) in (0u32..).zip(&soft_hinges) {
+            for (j, v) in (0u32..).zip(h.v) {
+                if let Some(row) = corners.get_mut(f(v) as usize) {
+                    row.push(4 * k + j);
+                }
+            }
+        }
+        let hinge_rows = csr(corners.iter().map(Vec::as_slice));
+        let stiff_ranges: Vec<(u32, u32)> = stiff_ranges
+            .iter()
+            .map(|(start, count)| (start + soft_count, *count))
             .collect();
         let (seam_order, seam_ranges) =
             colour(&model.seams.iter().map(|s| s.map(f)).collect::<Vec<_>>(), n);
@@ -995,6 +1105,7 @@ impl GpuSolver {
                     model.damping[i],
                 ]
             })
+            .chain(contact.radius.iter().map(|r| [*r, 0.0, 0.0, 0.0]))
             .collect();
 
         // The body's field, with its skin if it moves.
@@ -1024,8 +1135,7 @@ impl GpuSolver {
             Some(m) => (part_boxes.len() / 2).min(m.parts()) as u32,
             None => 0,
         };
-        let self_collision = contact.radius > 0.0 && n > 1;
-        let reach = 2.0 * contact.radius + MARGIN;
+        let self_collision = n > 1 && contact.radius.iter().any(|r| *r > 0.0);
         // Contacts between garments: their triangles (the cloth's, then
         // the seams' bridges) and each particle's.
         let layers = &model.layers;
@@ -1075,12 +1185,7 @@ impl GpuSolver {
         let scene = SceneUniform {
             sdf_origin,
             sdf_dims,
-            contact: [
-                contact.radius,
-                reach,
-                if model.ground { 1.0 } else { 0.0 },
-                0.0,
-            ],
+            ground: [if model.ground { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0],
             counts: [n32, table, 0, probe_count],
             body: [values, parts, 2 * values, 0],
             layers: [
@@ -1239,9 +1344,31 @@ impl GpuSolver {
                 bind::NEIGHBOURS,
                 zeroed("cloth neighbours", 4 * u64::from(MAX_NEIGHBOURS) * n as u64),
             ),
+            // The counts, then the flag raised (the first frame gathers).
+            (bind::NEIGHBOUR_COUNT, {
+                let mut words = vec![0u32; n];
+                words.push(1);
+                storage(
+                    "cloth neighbour counts",
+                    bytemuck::cast_slice(&words),
+                    U::empty(),
+                )
+            }),
             (
-                bind::NEIGHBOUR_COUNT,
-                zeroed("cloth neighbour counts", 4 * n as u64),
+                bind::PAIRED,
+                storage("cloth paired", bytemuck::cast_slice(&start), U::empty()),
+            ),
+            (
+                bind::HINGE_DX,
+                zeroed("cloth hinge corrections", 64 * u64::from(soft_count)),
+            ),
+            (
+                bind::HINGE_ROWS,
+                storage(
+                    "cloth hinge rows",
+                    bytemuck::cast_slice(&hinge_rows),
+                    U::empty(),
+                ),
             ),
             (bind::CONTACTS, zeroed("cloth contacts", 4 * n as u64)),
             (
@@ -1276,7 +1403,11 @@ impl GpuSolver {
                 words.extend(std::iter::repeat_n(0, layers.triangles.len()));
                 storage("layer touches", bytemuck::cast_slice(&words), U::empty())
             }),
-            (bind::LAYER_DELTA, zeroed("layer pushes", 16 * n as u64)),
+            (
+                bind::LAYER_DELTA,
+                zeroed("layer pushes", 4 * u64::from(LAYER_WORDS) * n as u64),
+            ),
+            (bind::LAYER_SUMS, zeroed("layer sums", 32 * n as u64)),
             // Rows written at each frame while untangling (no rows: n + 1
             // offsets all pointing past themselves).
             (
@@ -1289,7 +1420,11 @@ impl GpuSolver {
             ),
             (
                 bind::GATHERED,
-                storage("layer gathered", bytemuck::cast_slice(&start), U::empty()),
+                storage(
+                    "layer gathered",
+                    bytemuck::cast_slice(&gathered(&model.positions, model.seams.is_empty())),
+                    U::COPY_DST,
+                ),
             ),
         ]
         .into_iter()
@@ -1329,7 +1464,10 @@ impl GpuSolver {
             (first..).zip(list.iter().map(|r| r.1)).collect()
         };
         let membrane_slots = slots(&membrane_ranges);
-        let hinge_slots = slots(&hinge_ranges);
+        let jacobi_slots = slots(&[(0, soft_count)]);
+        let batch_slots = [QUIET_SELF_BATCHES, SELF_BATCHES]
+            .map(|n| slots(&(0..n).map(|b| (b, n)).collect::<Vec<_>>()));
+        let hinge_slots = slots(&stiff_ranges);
         let seam_slots = slots(&seam_ranges);
         let closure_slots = slots(&closure_ranges);
         let stack_slots = slots(&stack_ranges);
@@ -1385,6 +1523,9 @@ impl GpuSolver {
             buffers.get(&bind::FIXES).cloned(),
         ) else {
             return Err(GpuSimError::Setup("no untangling buffers".into()));
+        };
+        let Some(gathered_buffer) = buffers.get(&bind::GATHERED).cloned() else {
+            return Err(GpuSimError::Setup("no layer gathering buffer".into()));
         };
         let mut bind_groups = Vec::with_capacity(kernel::ALL.len());
         for (id, ((entry, bindings), (layout, _))) in
@@ -1445,11 +1586,17 @@ impl GpuSolver {
             all(LAYER_THROUGH),
             one(LAYER_RESET),
         ];
-        let hash = [
+        // Gather the self-collision neighbours again if the cloth has
+        // moved.
+        let pair = [
+            all(SELF_MOVED),
             over(HASH_CLEAR, table),
             all(HASH_COUNT),
             one(HASH_SCAN),
             all(HASH_SCATTER),
+            all(FIND_NEIGHBOURS),
+            all(SELF_PAIRED),
+            one(SELF_RESET),
         ];
         let mut frame_passes = Vec::new();
         let mut substep_passes = Vec::new();
@@ -1463,7 +1610,13 @@ impl GpuSolver {
         if welding {
             substep_passes.push(all(WELD_FOLD));
         }
-        let regather_passes = if layered { gather.to_vec() } else { Vec::new() };
+        let mut regather_passes = Vec::new();
+        if self_collision {
+            regather_passes.extend(pair);
+        }
+        if layered {
+            regather_passes.extend(gather);
+        }
         let coloured = |kernel, slots: &[(u32, u32)]| {
             slots
                 .iter()
@@ -1475,6 +1628,10 @@ impl GpuSolver {
                 .collect::<Vec<_>>()
         };
         substep_passes.extend(coloured(MEMBRANE, &membrane_slots));
+        if soft_count > 0 {
+            substep_passes.extend(coloured(HINGE_JACOBI, &jacobi_slots));
+            substep_passes.push(all(HINGE_GATHER));
+        }
         substep_passes.extend(coloured(HINGE, &hinge_slots));
         // The elastics before the seams, as on the CPU.
         substep_passes.extend(coloured(ELASTIC, &elastic_slots));
@@ -1484,21 +1641,26 @@ impl GpuSolver {
         if welding {
             substep_passes.push(all(WELD_SPREAD));
         }
-        if self_collision {
-            frame_passes.extend(hash);
-            frame_passes.push(all(FIND_NEIGHBOURS));
-            substep_passes.push(all(SELF_COUNT));
-            substep_passes.push(all(SELF_GATHER));
-            substep_passes.push(all(SELF_APPLY));
-        }
+        frame_passes.extend(regather_passes.iter().cloned());
+        let self_passes = batch_slots.map(|slots| {
+            slots
+                .iter()
+                .filter(|_| self_collision)
+                .flat_map(|(range, _)| {
+                    [SELF_COUNT, SELF_GATHER, SELF_APPLY].map(|kernel| Dispatch {
+                        range: *range,
+                        ..all(kernel)
+                    })
+                })
+                .collect()
+        });
         // Before the contacts between garments, as on the CPU: they have
         // the last word over cloth pushed back through its own garment.
         let untangle_at = substep_passes.len();
         if layered {
-            frame_passes.extend(gather);
             substep_passes.push(all(LAYER_SOLVE));
-            substep_passes.push(all(LAYER_AVERAGE));
-            substep_passes.push(all(SELF_APPLY));
+            substep_passes.push(all(LAYER_COLLECT));
+            substep_passes.push(all(LAYER_APPLY));
         }
         let pull_at = substep_passes.len();
         substep_passes.push(all(SHARE));
@@ -1535,9 +1697,11 @@ impl GpuSolver {
             body_buffer,
             motion: model.motion.filter(|_| parts > 0),
             x_buffer,
+            gathered_buffer,
             readback,
             frame_passes,
             substep_passes,
+            self_passes,
             regather_passes,
             pull: Dispatch {
                 kernel: PULL,
@@ -1567,7 +1731,7 @@ impl GpuSolver {
         })
     }
 
-    fn encode(&self, encoder: &mut wgpu::CommandEncoder) {
+    fn encode(&self, encoder: &mut wgpu::CommandEncoder, substeps: u32) {
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
             label: Some("cloth frame"),
             timestamp_writes: None,
@@ -1620,7 +1784,13 @@ impl GpuSolver {
         } else {
             REGATHER_EVERY
         };
-        for s in 0..SUBSTEPS {
+        let [sewn, worn] = &self.self_passes;
+        let self_passes = if quiet(self.time, self.has_seams) {
+            sewn
+        } else {
+            worn
+        };
+        for s in 0..substeps {
             if s > 0 && s % every == 0 {
                 for d in &self.regather_passes {
                     run(d, s);
@@ -1628,7 +1798,7 @@ impl GpuSolver {
             }
             for (k, d) in self.substep_passes.iter().enumerate() {
                 if k == self.untangle_at {
-                    for d in &untangle {
+                    for d in self_passes.iter().chain(&untangle) {
                         run(d, s);
                     }
                 }
@@ -1755,8 +1925,9 @@ impl Solver for GpuSolver {
         {
             self.joins.write(&self.context.queue);
         }
-        let h = frame_dt / SUBSTEPS as f32;
-        let mut bytes = vec![0u8; (SLOT * u64::from(SUBSTEPS)) as usize];
+        let substeps = substeps(self.time, self.has_seams);
+        let h = frame_dt / substeps as f32;
+        let mut bytes = vec![0u8; (SLOT * u64::from(substeps)) as usize];
         let target = self.grab.unwrap_or_default();
         // A free weightless cloth keeps no rigid motion: its velocities
         // estimated from the last frame's motion.
@@ -1776,7 +1947,7 @@ impl Solver for GpuSolver {
             .map_or([[0.0; 4]; 3], |d| {
                 [d.velocity, d.spin, d.centre].map(|v| [v.x, v.y, v.z, 0.0])
             });
-        for s in 0..SUBSTEPS as usize {
+        for s in 0..substeps as usize {
             let t = self.time + s as f32 * h;
             let (gravity, seam_alpha) = sewing(t, self.has_seams);
             let gravity = if self.weightless { Vec3::ZERO } else { gravity };
@@ -1793,7 +1964,7 @@ impl Solver for GpuSolver {
                     gathering(t),
                     self.pressure * inflation(t),
                     stiffening(t, self.has_seams),
-                    0.0,
+                    if quiet(t, self.has_seams) { 1.0 } else { 0.0 },
                 ],
                 drift: if s == 0 { drift } else { [[0.0; 4]; 3] },
             };
@@ -1808,7 +1979,7 @@ impl Solver for GpuSolver {
         self.write_rows(tangles.as_ref());
         if let Some(motion) = &self.motion {
             let parts = self.scene.body[1] as usize;
-            let body = body_rows(motion, self.time, h, parts);
+            let body = body_rows(motion, self.time, h, substeps, parts);
             // After the parts' boxes.
             let at = 2 * 16 * parts as u64;
             self.context
@@ -1825,7 +1996,7 @@ impl Solver for GpuSolver {
                 .create_command_encoder(&wgpu::CommandEncoderDescriptor {
                     label: Some("cloth frame"),
                 });
-        self.encode(&mut encoder);
+        self.encode(&mut encoder, substeps);
         let result = self.run_frame(encoder);
         if let Some(e) = pollster::block_on(scope.pop()) {
             return Err(StepError::Device(e.to_string()));
@@ -1853,6 +2024,13 @@ impl Solver for GpuSolver {
     fn continue_at(&mut self, t: f32) {
         self.time = t.max(0.0);
         self.untangling.restart(self.time);
+        // Past the sewing, it continues a dressing already done.
+        let dressed = stiffening(self.time, self.has_seams) < 1.0;
+        self.context.queue.write_buffer(
+            &self.gathered_buffer,
+            0,
+            bytemuck::cast_slice(&gathered(&self.x, dressed)),
+        );
     }
 
     fn grab(&mut self, index: usize) {

@@ -74,10 +74,12 @@ soft knit).
   The same mesh and constraints as the drape, so the coarse mesh's own
   stiffness is part of the fit. The warp's and the weft's are combined as
   their geometric mean (Peirce's overall rigidity). On a long overhang a
-  soft fabric hangs as a limp strip on the 25 mm mesh (every rigidity
-  under about 4 µN·m on 15 cm): a reading that drops more than a limp
-  strip is refused, asking for a shorter overhang (from 2 cm; a jersey
-  is told apart on 4 cm).
+  soft fabric hangs as a limp strip on the 25 mm mesh (on 15 cm every
+  rigidity up to about 100 µN·m droops within 6 mm of a limp strip,
+  since the hinges were given a plate's stiffness in M73): a reading that
+  drops more than a limp strip is refused, asking for a shorter overhang
+  (from 2 cm; on 4 cm a jersey, 4 µN·m, drops 39 mm against 40 limp:
+  told apart, barely).
 
 Readings are checked (overhang 20–1000 mm, drop between 0 and the
 overhang, lengths under load

@@ -90,7 +90,7 @@ element's rest area or length as each method prescribes.
 |---|---|---|---|
 | Stretch warp/weft, shear | Triangle **strain-based** constraint in the material frame (warp = u, weft = v) | Strain Based Dynamics [4] | Gives three independent stiffnesses: warp, weft, shear. Essential for woven vs knit behavior. |
 | Stretch limit (wovens) | Unilateral strain limit (inequality constraint) | [4], [15] | Woven fabrics are nearly inextensible past a small strain. Keeps the main stiffness low enough for good wrinkles. |
-| Bending | **Dihedral angle** on interior edges (4-point stencil), stiffness `6B|e|²/A` of discrete shells | Bridson et al. gradients, Grinspun et al. [47] | Isotropic: one rigidity per fabric (the grain is not weighed). Isometric quadratic bending [5] was the plan; the M73 study found the code dihedral, about 40 % of the CPU frame. Woven cloth bends ×12 stiffer while sewn: see "Stiffer while sewn". |
+| Bending | **Dihedral angle** on interior edges (4-point stencil), stiffness `B|e|²/(A₁+A₂)` (a plate's energy, Seung & Nelson [48]) | Bridson et al. gradients, Grinspun et al. [47] | Isotropic: one rigidity per fabric (the grain is not weighed). Isometric quadratic bending [5] was the plan; the M73 study found the code dihedral, about 40 % of the CPU frame. Cloth bends ×12 stiffer while sewn: see "Stiffer while sewn". |
 | Seams | Zero-rest-length distance constraints between paired seam vertices, compliance ramped from soft to stiff during "sewing" | [2] | Once closed (within 1 mm, after the first frame), the pair is **welded** into one particle: see "Welded seams" below. |
 | Pins / grab | Attachment constraint to a world target, with its own compliance | [2] | The mouse grab uses a soft compliance, so cloth follows the cursor without exploding. |
 | Closures (buttons, zippers) | Stiff distance constraint whose rest length shrinks to zero at a bounded speed | [2] | See "Closures" below: fastened at any time without snapping. |
@@ -201,17 +201,23 @@ is stiff in its plane and supple in bending: pulled hard, it folds
 sharply rather than stretching, and the folds pass through each other
 between the particles' spheres.
 
-So while the garment is sewn (`SEWING_TIME`), woven cloth bends
+So while the garment is sewn (`SEWING_TIME`), cloth bends
 `SEWING_STIFFENING` (12) times stiffer, back to its own bending over
 `RELAXING_TIME` (0.4 s) after; each hinge keeps both compliances and the
 solver interpolates the stiffness (`solver::hinge_compliance`; on the
 GPU the step uniform carries how far, `sewing.z`). The drape at rest is
 the fabric's: only how the garment closes changes.
 
-- Woven means at least `WOVEN_STRETCH` (2 000 N/m) warp and weft. A
-  knit takes the seams' pull by stretching: stiffened, joggers gathered
-  less at their elastics and hung 2 cm lower, cuffs on the floor, and a
-  hoodie's crossings did not drop.
+- Knits too since M73 plan A step 4 (2026-12-17). M65 stiffened only
+  woven cloth (at least 2 000 N/m warp and weft): stiffened, joggers
+  gathered less at their elastics and hung 2 cm lower, cuffs on the
+  floor. That was ×12 on hinges six times a plate's stiffness (×72 in
+  today's units); with the hinges at a plate's, an unstiffened jersey
+  bodysuit folded through itself at the crotch while sewing (0 and 11
+  crossings at rest on two nudged starts), and the old factor 6 had
+  been stiffening knits without saying so. Every fabric at ×12: the
+  bodysuit 0 on four starts, joggers 6.2 cm down (5.6 unstiffened, 8.2
+  before M73), the other knit templates unchanged; ×6 gave the same.
 - Cloth gathered by an elastic (the buckling band, "Elastic") keeps its
   bending: stiffened it could not gather.
 - Not in scenes without seams.
@@ -568,6 +574,178 @@ The study's advice: Plan A, steps 1 and 2 first: they are cheap, they
 remove most crossings and the whip on everything measured, and they
 are the precondition of everything else.
 
+### Converged membranes: M73 plan A step 4 (2026-12-17)
+
+Measured on the M73 bench (the templates on two starts, 14 corpus
+patterns on four, the starts nudged by 10 µm: the corpus drapes are
+chaotic, one run says little), CPU, 300 frames, against the engine
+before the step.
+
+- **Small steps, not more iterations** [3]. One Gauss–Seidel sweep
+  leaves a residual stretch g·h²·L²/(2Δx²): a cotton strip hung 1 m
+  long (25 mm spacing) stretches 2.42 mm at 30 substeps, 0.63 at 60,
+  0.30 at 90, 0.19 at 120. `SUBSTEPS` is 60. Sub-cycling only the
+  membranes inside a substep was tried first: the slow constraints then
+  act once per several steps, which made noise at rest (a pair of
+  jeans' speed p99 0.004 → 2.4 m/s) and broke the settling damping.
+  Every constraint runs at every step.
+- **Velocity from the prediction.** At 60 substeps and more a free fall
+  came out at 0.7 g, then 1.26 g at 120 (f32 rounding of
+  `(x − prev) / h`, §4). With the velocity from the prediction, a
+  free strip falls within 0.05 % of the damped analytic fall at any
+  step.
+- **Bending at a plate's stiffness.** Rolled onto a cylinder, the hinges
+  with the discrete-shells weight `6B|e|²/A` stored 5.2–5.8 times a
+  plate's energy B·A/(2r²) (grid or lattice, either axis, 9 to 33
+  vertices a side); with `B|e|²/(A₁+A₂)` [48], 0.83–0.97
+  (`model::tests::hinge_energy_on_a_cylinder`). Peirce's cantilever
+  [29] (overhang 2.5 bending lengths): at 5 mm spacing, bending length
+  0.85–1.0 of theory for cotton, organza, wool, jersey (silk 0.65,
+  denim 0.83); at 25 mm 0.69–0.78 for cotton, organza and wool, silk,
+  jersey and denim folding over the edge next to the clamp (2–3 edges
+  of overhang). It was 1.4–1.5 (rigidity 2.5–3.3 times the fabric's)
+  at 25 mm. Measured fabrics (spec 49) are fitted in the solver and
+  follow.
+- **Quiet sewing at 30 substeps.** With 60 while sewing, a few
+  crossings were born in the bodysuit (3–6) while the seams closed;
+  the quiet sewing is a relaxation whose result depends on its step,
+  so it keeps 30 (`QUIET_SUBSTEPS`), at half the cost.
+- **Every fabric stiffer while sewn** (see "Stiffer while sewn").
+
+| | before | after |
+|---|---|---|
+| Templates: crossings within a garment at rest | 0 | 0 (bodysuit 0 on four starts) |
+| Templates: hem drops, sum | 84 cm | 60 cm (joggers 8.2 → 6.2, skirt 104 cm 12.0 → 3.0) |
+| Corpus subset: crossings at rest, mean of 4 starts | 63 | 73 (spread per start 40–90 both) |
+| Corpus subset: drops, sum | 278 cm | 133 cm |
+| M69 gown: within / between | 0 / 68 | 0 / 85 |
+| Seam gaps | | no wider |
+
+Cost: the CPU frame about doubles (bench sums 1.37 → 2.81 s for the
+corpus subset, 1.13 → 2.67 s on the templates, all runs sharing the
+machine). GPU (RTX 2080), at 60 substeps throughout: T-shirt 7.5 →
+12.6 ms, hoodie 7.4 → 14.5, skirt 104 cm 9.9 → 16.7, jogging suit
+11.0 → 20.9, M69 gown 48.5 → 86.3 (11.6 fps), within the maintainer's
+floor of 10 fps for this step; 90 substeps would put the gown near 7.
+Winning dispatches back (a Jacobi hinge kernel) is step 5.
+
+Tried and dropped, each measured on four starts:
+
+- A start pose with one radius per panel (a generalized cylinder, arc
+  lengths kept): the start strain of skirts, tops, the dress and the
+  bodysuit went to zero, but the strain at 0.6 s did not move (it is
+  made by the seams closing over the body during the quiet sewing),
+  corpus crossings 81 → 75 (noise), and one pattern fell (drop 3 →
+  94 cm). Trousers, shorts and joggers use `wrap_leg`, unchanged.
+- Kinetic damping (Barnes) instead of the quiet sewing (velocities
+  kept, zeroed at each peak of kinetic energy): the shoulders' strain
+  at 0.6 s fell (43 → 15 % on one pattern) but corpus crossings rose
+  81 → 121 and the peak energy at release ×3.5.
+- No body friction while sewing: the band's strain at 0.6 s 10.8 →
+  10.3 %, nothing.
+
+Step 5 (same day): the GPU solves the soft hinges all at once (§6, "Soft
+hinges at once"), and untangling stops only once every edge still
+crossing has crossed for 30 frames (§5, "Untangling"). GPU, RTX 2080,
+300 frames, the templates and the 14 corpus patterns: summed frame time
+442 → 349 ms (T-shirt 11.4 → 8.8, hoodie 14.1 → 9.7, skirt 104 cm 15.9
+→ 13.1), the M69 gown at parity (79.6 → 81.6 ms, 12 fps: its colours
+already filled the GPU), crossings at rest 107 → 78. CPU, four starts:
+corpus subset 73 → 59 crossings, templates 0. Left then: the GPU
+bodysuit gathered crossings, 3 to 22 by run (step 6, below).
+
+Step 6, self-collision on the GPU (2026-12-18). On hard patterns the GPU
+kept about 1.7 times the CPU's crossings (14 corpus patterns, 4 starts:
+299 against 178). Cause: all the pairs pushed at once, each scaled by its
+particles' contact count. The same scheme put in the CPU solver gave it
+the GPU's knots (a pattern's 9 → 38, the GPU 34; another's 61 → 87, the
+GPU 86). Now the pairs go in batches, one after the other (§6,
+"Self-collision"): 8 in the quiet sewing, 2 after it. Crossings after
+3 s, summed over 12 starts of 8 hard garments:
+
+| Batches, sewing / after | Crossings | Starts without any, of 96 |
+|---|---|---|
+| 1 / 1 (before) | 777 | 26 |
+| 4 / 2 | 573 | 29 |
+| 8 / 1 | 730 | 31 |
+| **8 / 2** | **513** | 40 |
+| 8 / 4 | 493 | 41 |
+
+8 / 2 against before: −264, 95 % interval −409 to −130 (bootstrap over
+the starts). Cost over 300 frames (RTX 2080): T-shirt 7.8 → 8.9 ms,
+hoodie 9.7 → 11.3, trousers 8.7 → 9.8 (about +14 %), a five-garment
+evening outfit of 29 194 particles 60 → 66 ms. Twelve other templates and
+a baby's bodysuit have no crossing on 4 starts, before or after. The bodysuit with
+crossings was this baby's template on an adult: its crotch, cut 14 cm
+wide, crumples in the 2 to 3 cm between the thighs, less than two
+particle spheres.
+
+Open: a shirt tucked into trousers shows one point through them on 4
+starts of 60, against 1 of 60 before (within chance, p ≈ 0.4, but to
+watch).
+
+Tried and dropped: candidates checked every substep, longer candidate
+lists (never full on most patterns), the push along the pair's direction
+at the substep's start, the old part of an overlap pre-stabilised as
+between garments (bodysuit 50 → 263). Four whole passes did as well as
+the batches on the corpus but cost +29 %, and left the bodysuit as it
+was. Between garments, one average for a whole welded group (two sewn
+points each took the group's push, then added them) did worse alone
+(Test.r3d's fast particles at 8 s, over 5 starts, 1–90 → 0–930); taken
+up again below, with the weights.
+
+Several garments after step 6 (2026-12-18), two corrections:
+
+- **A self-collision radius per garment** (CPU and GPU). It came from the
+  median edge of the whole outfit: in Test.r3d a smocked top meshed at
+  4.8 mm gave the skirt under it, meshed at 23 mm, spheres of 1.9 mm,
+  which hold none of its folds apart (now 9 mm). A garment alone drapes
+  bit for bit as before: the full corpus (CPU) gives the same 100 rows
+  as after step 5.
+- **Averages between garments on the GPU**: a contact counts for its part
+  in it (1 for the particle, its barycentric weight for a triangle's
+  corner), and a welded group takes one average of all its contacts.
+
+| GPU, nudged starts | Before | Radius | + weights | + group | **+ both** |
+|---|---|---|---|---|---|
+| Tucked shirt, good drapes | 28/30 | 56/60 | 29/30 | 57/60 | **60/60** |
+| Shirt and trousers walking, crossings (3 starts × 3 times) | 22 | 19 | 36 | 3 | **0** |
+| Test.r3d, starts with over 100 fast particles at 8 s | 1/32 | 3/24 | 1/8 | 4/24 | 6/28 |
+
+DemoProm (walk, then stop) and two circle skirts hold as before. In
+Test.r3d with both, every agitated start is one whose armpit side seam
+stayed open (6 of 13; 0 of the 15 that closed): what is left there is
+the seam, settled in the first 0.5 s and open before too (7 starts of 32;
+13 of 28 now, p ≈ 0.06: to watch). Cost (RTX 2080, draped, at rest):
+DemoProm 67 → 57 ms a frame, Test.r3d 80 → 62, a garment alone the same
+(T-shirt 8.8, hoodie 11.2).
+
+Full corpus (spec 43, 100 patterns, 300 frames, CPU), steps 1–5 against
+main (same code as the 2026-12-16 baseline): crossings at rest 3 453 →
+309 (garments with any 50 → 21), slid 17 → 9 (summed 3.15 → 0.44 m),
+seams open 26 → 17, clean 42 → 46, inside the body 1 → 0, CPU time 1 758
+→ 2 959 s. Not settled 34 → 47: the drapes are at rest (frame speed
+p99 about 1 cm/s at 5 s) but the report takes the fastest particle over
+the last frame (5 cm/s): a few welded seam points in an armpit whose
+speed at a substep reaches 2 m/s while they move about 1 mm a frame
+(the body's push and the weld's averaging, every substep, over a
+concave skin; a smaller step makes the same jitter a larger speed), or
+a hem still settling. Open (step 6 or later).
+
+Found on the way, with the cloth no longer stretched:
+
+- A circle skirt's band (4 cm, no ease) now holds at the body's
+  narrowest girth, 73 cm at about 1.10 m on the women's M body, where
+  the waist landmark says 1.04 m (77 cm there): the landmark is about
+  6 cm low, which the band's 14 % stretch hid. Not changed here: every
+  draft uses it.
+- A cuff resting on a 4-year-old's hand stayed 2 mm inside it: at 5 mm
+  the body's distance field does not resolve fingers about 8 mm thick,
+  and a push along its gradient did not get out. The field's step now
+  shrinks with the stature below 150 cm, as the cloth's spacing does.
+- Pyjama bottoms hang at their cut length, 10 cm above the floor; they
+  used to sag 2 cm onto the feet.
+
 ### Closures (M20)
 
 A buttoned button holds two points of the garment together (the button
@@ -871,29 +1049,43 @@ A garment's fabric can take what the user measured on a sample
   with its sides free stretches by ¼ (1/k_u + 1/k_v + 1/k_s) per unit
   tension, so k_s = 1 / (4/k₄₅ − 1/k_u − 1/k_v). A test hangs a heavy
   bias strip under its own weight in the solver: it stretches as the
-  formula says, within 10 %.
+  formula says, within 5 % on a gauge over its lower half (the clamp
+  keeps a width of the strip from shearing; beyond 5 % shear the bias
+  stretches as √(1 + c), less than the linear law).
 - **Bending, fitted in the solver**: Peirce's cantilever [29] run on a
   strip meshed like the drape (25 mm), clamped on a table, its overhang
   hanging under gravity in the CPU solver for 4 s (damping raised to
   10/s: the rest shape does not depend on it); a bisection on the
   bending's logarithm matches the tip's drop. Measured, the mesh is
-  coarse for soft fabrics: on 15 cm of overhang, every rigidity below
-  about 4 µN·m hangs as a limp strip (141 mm of drop, 133 mm at 30
-  µN·m), so a jersey's (bending length 1.3 cm) is told apart only on a
-  short overhang (4 cm: 30 mm of drop at 4 µN·m, 17 mm at 11), and a
-  strip that drops more than a limp one is refused. On a 4 cm overhang
-  the mesh droops more than beam theory says (Peirce's formula gives
-  11 µN·m for a 30 mm drop where the solver needs 4): the fit takes the
-  solver's value, so the drape bends like the sample. The warp's and
+  coarse for soft fabrics. With the hinges at a plate's stiffness (M73
+  plan A step 4; drops in mm at 1 / 4 / 11 / 30 / 60 / 120 / 240
+  µN·m): on 15 cm 146 / 146 / 145 / 145 / 143 / 140 / 132, every
+  rigidity up to about 100 µN·m within 6 mm of a limp strip; on 7.5 cm
+  68 / 68 / 67 / 64 / 58 / 48 / 31; on 4 cm 40 / 39 / 37 / 27 / 19 /
+  10 / 5. A jersey's (bending length 1.3 cm, half an edge) is told
+  apart only on a short overhang, barely, and a strip that drops more
+  than a limp one is refused. The mesh droops more than beam theory
+  says (bending lengths 0.69–0.78 of theory at 25 mm spacing, 0.85–1.0
+  at 5 mm, "Converged membranes"): the fit takes the solver's value,
+  so the drape bends like the sample. The warp's and
   the weft's are combined as their geometric mean (one bending in the
   solver). The fit is made at the adult drape's spacing; a child's finer
   mesh bends a little more freely with it.
 
 ## 4. Time integration
 
-- Fixed frame `dt = 1/60 s`, **N substeps** (30) with 1 iteration each [3].
-  Fewer substeps leave the membrane unconverged on garment-sized meshes: at
-  15, a skirt fitted at the waist slowly creeps down to the hips.
+- Fixed frame `dt = 1/60 s`, **60 substeps** (`SUBSTEPS`) with 1
+  iteration each [3], 30 while the quiet sewing lasts (`QUIET_SUBSTEPS`:
+  a relaxation, not time). One sweep leaves a residual stretch that falls
+  as the square of the step [3]: a strip hung 1 m long
+  stretches 2.4 mm at 30, 0.63 at 60 (M73 plan A step 4, "Converged
+  membranes"). At 15, a skirt fitted at the waist slowly creeps down to
+  the hips.
+- Velocities are the predicted velocity plus what the corrections added,
+  `v + (x − (prev + v·h)) / h`, not `(x − prev) / h`: gravity moves a
+  particle g·h² ≈ 0.8 µm a substep at 60, a few units in the last place
+  of a position in f32, and the plain difference fell at 0.7 g with
+  smaller steps. `prev` carries the contacts' pre-stabilisation.
 - Per substep: predict positions (gravity, external forces) → solve
   constraints in fixed color order → update velocities → apply friction and
   damping.
@@ -901,6 +1093,19 @@ A garment's fabric can take what the user measured on a sample
   simulated time, and in a scene with seams gravity ramps from zero to
   full over the same time, so that panels do not fall before they are
   sewn (a skirt that closed below the waist would slide down the hips).
+  **The sewing is quasi-static** (M73 plan A step 1, 2026-12-16): while
+  the seams close the cloth keeps no speed, its velocities set to zero
+  after every substep (`solver::quiet`, both backends), its positions
+  solved as usual; it is let go when the sewing ends. The seams'
+  snap used to become speed (the peak kinetic energy of every drape, at
+  its first frame: 0.9 J on the T-shirt, 3.1 J on the hoodie, 5.1 J on
+  the M69 gown) and whip the cloth through itself and the body; now the
+  peak comes as the cloth is let go, under 5 % of it on the templates
+  (T-shirt 0.006 J, hoodie 0.012 J, the skirt at 104 cm 0.18 J of
+  3.85), 6 % on the gown. A drape continued after an edit past the
+  sewing keeps its speed (`Solver::continue_at`); before 0.6 s it
+  stays quiet until then. Gravity's ramp no longer matters much: the
+  cloth gathers about 3 µm of fall a substep.
   Seams close in the first frame: even their softest compliance
   (10⁻³ m/N) is stiff for particles of tens of milligrams, so a seam's
   two points meet within a substep or two (up to 35 cm in 16 ms, a
@@ -1159,9 +1364,13 @@ At each height the radius is the larger of
   side by side) / 2π, so the panels start just touching.
 
 Arc lengths along the pattern are kept at the chosen radius (the angle and
-the radius are settled by two fixed-point steps), so the start pose is not
-stretched: an inconsistent first version stretched the panels at the hips
-and the hem bunched up 7 cm when they relaxed.
+the radius are settled by two fixed-point steps) row by row: an
+inconsistent first version stretched the panels at the hips and the hem
+bunched up 7 cm when they relaxed. Rows of different radii still shear
+the cloth between them by about arc · Δr / r: the M73 study measured
+the start pose stretched up to ×4 (skirt 104 cm warp +103 %, trousers
++54 %); a pose with one radius per panel removes most of it but the
+drapes were no better (M73 plan A step 4, "Converged membranes").
 
 Below the crotch, alone (2026-11-27). A dress down to the ankles started
 with its side seams 13 cm open at the hem and 21–29 cm at the knees and
@@ -1464,34 +1673,99 @@ particles that did, substep by substep:
   the trousers without end. Past a free edge a particle lies over no
   triangle (elsewhere up to 20 % of the triangle past an edge counts, for
   creases).
-- **Cloth hanging free is left alone once sewn** (M69, 2026-12-15).
-  Coming back is safe where the body is behind the cloth. In the folds of
-  skirts worn over each other it feeds on itself: a point pulled back
-  through one wall of a fold comes out through the next and drags others,
-  and the outfit flies up in a knot (two circle skirts: from no crossing
-  to 100 000 in a second; a T-shirt, joggers and a hoodie: 3 400
-  crossings on average over 16 starts moved by 10 µm, 111 since). So what
-  comes back depends on how the triangle lies (`layers::Lie`):
+- **Too close at the start: pre-stabilised** (M73, 2026-12-18). Cloth
+  on its side but closer than the gap when the substep began is pushed
+  out in full, but that part of the push also moves the substep's start
+  (`prev`), so it makes no speed (pre-stabilisation, Macklin et al.
+  2014 [7] §4.4). Friction is bounded by μ × the rest, the push that
+  undoes this substep's approach (§6.1). Pushed out as speed (depth / h),
+  a shirred bodice over an A-line skirt (Test.r3d) never settled. The
+  leftovers of the GPU's averaged pushes came back each substep as a
+  kick of up to a few m/s, and friction locked on them: 765 to 3 311
+  particles faster than 0.1 m/s at 8 s over three starts (main 15–30).
+  Its armpit seam stayed 6–11 mm open. Contacts with other garments off,
+  the bodice was calm. Pre-stabilised: 1 to 90 over five starts, and the
+  armpit seam closes on four. Two details mattered:
+  - The part already too close is measured as the contact is: over the
+    same triangle at the start, including its overhang. The plane alone
+    classed a real approach beside a fold as old.
+  - On the GPU, friction is bounded once per particle on the averages
+    (Coulomb on the summed cancels, against μ × the averaged push). Each
+    contact bounded on its own sees the full depth that the averaging
+    then shares out, and sticks.
+  A speed cap on the old part instead (the recovery's 0.5 m/s, or 2 m/s)
+  left Jacobi leftovers stuck below it, and the GPU's tucked shirt
+  failed on 10 starts of 10.
 
-  | The triangle | What comes back through it |
+  During the quiet sewing (0.6 s, no speed kept), these contacts only
+  keep the garments apart. No start moves: the body's friction measures
+  the sliding from `prev` and must see the whole push, or the shirt slid
+  over the body under the trousers. No friction between garments either:
+  while the seams closed it dragged the shirt's buttoned bands along with
+  the trousers, and once speed was kept they sprang 8 mm out through the
+  trousers' front within two frames. GPU tucked shirt over 30 nudged
+  starts: shifted starts and friction 4 failures, full friction while
+  quiet 11, quiet contacts as now 1 (before pre-stabilisation 0). Walking shirt and
+  trousers, two circle skirts and DemoProm hold as before.
+- **Cloth comes back until it is dressed** (M69, 2026-12-15; M73,
+  2026-12-17). In the folds of skirts worn over each other, a point
+  pulled back through one wall of a fold comes out through the next and
+  drags others, and the outfit flies up in a knot (two circle skirts:
+  from no crossing to 100 000 in a second). What comes back depends on
+  how the triangle lies (`layers::Lie`):
+
+  | The triangle | What comes back through it, until dressed |
   |---|---|
   | within 2 cm of the body | any particle, as above |
   | up to 2 cm farther, the body right under it | one seen to be through |
-  | farther, hanging free | one seen to be through, while the seams close |
+  | farther, hanging free | one seen to be through, only while sewing |
 
-  New crossings are stopped everywhere, and free cloth needs no more (two
-  circle skirts stay at none). A particle is seen to be through when, the
-  first time one of its edges goes through that garment, it leaves from
-  the wrong side (`goes_through`; an edge cutting across a fold has both
-  ends on the right one). Each row was needed: without the third, what
-  got through before the cloth reached the body was closed over, and a
-  tucked shirt showed through the trousers in 5 starts of 16 (none of 64
-  with it, as before); without the second, crossings between a shirt and
-  trousers built up as the body walked (345 after 5 s, 141 before M69,
-  about 120 with it; the same at 4, 6 or 8 cm). Tried in free cloth and
-  dropped, each still blowing up: coming back when seen to be through, at
-  any time; the push shared with the triangle; a tenth of the speed; only
-  after the sewing; any particle while sewn.
+  A particle is seen to be through when, the first time one of its edges
+  goes through that garment, it leaves from the wrong side
+  (`goes_through`; an edge cutting across a fold has both ends on the
+  right one). Without the recovery, what got through before the cloth
+  reached the body was closed over, and a tucked shirt showed through the
+  trousers in 5 starts of 16.
+
+  A particle is *dressed* at its first gathering after the sewing where
+  it lies on the wrong side of no other garment (within 2 cm, not at a
+  free edge, but over a fold of it), and stays so; a solver that goes on
+  from a drape past the sewing (a new motion, an edit) starts with every
+  particle dressed, and so does one without seams. Once dressed, nothing
+  comes back: new crossings are stopped at once, and what is through
+  stays. The recovery finishes the dressing, once per particle; cloth
+  found later on the wrong side is a new event. The cloth keeps no speed
+  while sewn (`quiet`), so it reaches the body only after the sewing:
+  stopped with the sewing (0.6 s), the recovery missed a point of a
+  tucked shirt, through from the first frame, that the trousers pressed
+  back at 0.55 to 0.65 s (2 starts of 10 on the GPU). Measured with the
+  rule before (3 starts each): particles never dressed came back at 0.65
+  s mostly, up to 1.25 s; none was left undressed at 2.5 s on the tucked
+  shirt, DemoProm, a long asymmetric dress or a smocked top over a skirt;
+  but on DemoProm standing still 340 to 450 dressed particles went back
+  to the wrong side within 4 s (veils over each other), and these are
+  what was pulled back harmfully.
+
+  Under M69 the first two rows held at all times (a shirt and trousers
+  walking: 345 crossings between them after 5 s without the second row,
+  about 120 with it). In the M73 engine they made the cloth go through
+  itself as the body moved: a particle pulled back alone, at up to 0.75
+  m/s, drags a spike of its own garment through itself, which particle
+  spheres do not stop. Veils swept against the legs lie "within 2 cm of
+  the body", where layered skirts change order legitimately. DemoProm
+  (leggings, dress, three circle-skirt veils; 3 starts moved by 10 µm)
+  walking 2.4 s then standing 4 s: crossings within a garment 50 / 80 101
+  / 149 with recovery at all times (candidates gathered every substep),
+  0 / 0 / 0 once dressed (34 585 before, at the usual cadence). A shirt
+  and trousers walking 5 s: 2 109 / 1 525 within the shirt, 4 / 22 / 0
+  once dressed. The tucked shirt passes 10 starts of 10, two circle
+  skirts have no crossing between them in 10. Tried and dropped:
+  recovering only while sewing (above); recovering near the body only
+  when seen to be through (1 054 / 1 300 / 0), only through cloth
+  touching the body (21 / 418 / 0 on DemoProm). Earlier, in free cloth:
+  coming back when seen to be through, at any time; the push shared with
+  the triangle; a tenth of the speed; only after the sewing; any particle
+  while sewn.
 - **Seams bridged while open.** A seam still closing leaves a gap no
   triangle covers: the shirt slipped through the trousers' centre back
   and the seam closed over it. Two contact-only triangles span each
@@ -1535,13 +1809,23 @@ one and the inseam swept through the gap.
 ### Self-collision
 
 - **Current** (`selfcollide`): particle–particle repulsion [7]. Each
-  particle is a sphere of radius 0.4 × the median rest edge length (≈ 10 mm
-  at 25 mm spacing), so one layer cannot slip between another's particles.
+  particle is a sphere of radius 0.4 × its garment's median rest edge
+  length (≈ 9 mm at 23 mm), so one layer cannot slip between another's
+  particles. Each garment has its own since 2026-12-18 (§4, "Several
+  garments after step 6"), and its own hash cells, as wide as its
+  particles reach: only particles of one garment are paired.
   Pairs closer than 4 radii *along the cloth* (bounded Dijkstra over mesh
   edges and seams, at build time) never collide: they touch because the
   cloth folds, and repelling them would stiffen ordinary folds. Candidate
-  pairs come from a spatial hash [8] once per frame (with a 1 cm margin
-  for motion) and are resolved every substep, sorted for determinism.
+  pairs come from a spatial hash [8] (with a 1 cm margin for motion) at
+  each frame's start, and again within the frame as soon as a particle
+  has moved half the margin since the last gathering
+  (`selfcollide::moved`, M73 plan A step 2); they are resolved every
+  substep, sorted for determinism. Gathered once a frame, they let the
+  cloth through itself while the seams closed (792 of the T-shirt's 893
+  crossings at its first frame had no pair, the M73 study). At rest a
+  scene gathers 0.1 to 2 more times a frame, the 29 194-particle gown
+  3.
   Particles sewn together (seam groups, by union–find) that have closed to
   within a radius move as one particle of their summed mass when pushed:
   contacts are solved after the seams, and pushing one side alone held a
@@ -1574,10 +1858,17 @@ Baraff, Witkin and Kass, "Untangling Cloth" (SIGGRAPH 2003):
 - **When**: from the drape's start for up to 3 s (`UNTANGLE_TIME`), and
   again for as long on `Solver::untangle` (the app's Untangle button)
   and on a drape continued after an edit. Once the sewing is done
-  (0.6 s) it stops when no crossing was found for 10 frames, or when 30
-  frames went by without fewer crossings than ever before
-  (`STALL_FRAMES`): pushing on what does not come undone held a jeans'
-  seam open and kept a sleeve's elastic hem from gathering.
+  (0.6 s) it stops when no crossing was found for 10 frames, or when
+  every edge still crossing has crossed for 30 frames in a row
+  (`STALL_FRAMES`, counted from the end of the sewing): pushing on what
+  does not come undone held a jeans' seam open and kept a sleeve's
+  elastic hem from gathering. Counted from the drape's start, the quiet
+  sewing (§4) made it stop as the cloth was let go. Until M73 step 5 it
+  stopped after 30 frames without fewer crossings than ever since the
+  sewing: knots born after the release, undone as they came but never
+  below the count at the release, stopped it while it still made
+  progress (a bodysuit left with 30 crossings on the GPU, 3 on the
+  CPU).
 - **Finding the crossings**: at the start of each frame, every mesh edge
   against the triangles of its own garment near it (a grid of cells
   twice the median edge, sorted cell hashes, in parallel). Not counted:
@@ -1735,19 +2026,49 @@ kernel per stage:
   still Gauss–Seidel, in colour order instead of index order. The ≈ 1 000
   dispatches per frame that made per-colour parallelism twice slower on
   the CPU (above) cost ≈ 4 µs each on a GPU.
+- **Soft hinges at once** (M73 plan A step 5). A hinge whose compliance
+  over h² is at least (n − 1) times its particles' inertia term
+  (`Hinge::gradient`, a bound on Σ|∇θ|² at rest, times the largest
+  inverse mass; n the most hinge corners on one of its welded groups)
+  closes a small part of its angle per substep, so the n hinges on a
+  particle cannot overshoot together and their summed corrections are
+  what a Gauss–Seidel sweep gives. Those are solved all at once
+  (`hinge_jacobi`, each correction written with the particle it moves)
+  and summed per welded group (`hinge_gather`): two dispatches instead
+  of their 21–22 colours. Which are soft is decided at the drape's step
+  with the fabric's own bending; while sewn (×12 and the quiet sewing's
+  longer step) or at another step, each soft hinge sees its particles'
+  inverse masses times the least split that keeps n of them from
+  overshooting, max(1, n − (α/h²) / (w·gradient)) (mass splitting,
+  Tonge, Benevolenski & Voroshilov 2012 [49], reduced to what the bound
+  needs): the sewing only relaxes the cloth, so slower bending there
+  changes how far it smooths, not where it goes. The stiff ones
+  (interfacing, weightless objects) keep their colours: a full split
+  made a heavily interfaced band fall and a cushion crease. Dispatches
+  per substep: T-shirt 47 → 28, skirt 104 cm 49 → 30, M69 gown 52 →
+  35.
 - **Contacts gather.** Body contacts, the edges kept out of the body and
   self-collision are computed per particle from what it reads (Jacobi),
   then applied, so no two invocations write one particle; no atomics on
   positions.
 - **Self-collision.** Candidates come from a spatial hash rebuilt on the
-  GPU once per frame [8] (count, prefix sum, scatter), each particle's
-  list kept sorted by index (32 at most), so a run is deterministic on a
-  given GPU; they are the CPU's pairs exactly (checked). The pushes are
+  GPU [8] (count, prefix sum, scatter), each particle's list kept sorted
+  by index (32 at most), so a run is deterministic on a given GPU; they
+  are the CPU's pairs exactly (checked). As on the CPU they are gathered
+  again when a particle has moved half the margin, through a flag the
+  hash kernels read (after the neighbour counts), checked with the
+  contacts between garments (below): every substep while sewing, every
+  5 after. The pushes are
   gathered and a pair is scaled by 1 / the larger contact count of its
   two particles, the same on both sides. Averaging each particle by its
   own count (constraint averaging [7] §4.2) moved the two sides of a pair
   by unequal impulses: tangled cloth propelled itself (a sheet hung from
-  a held corner whipped at 10 m/s, against 2 m/s on the CPU). Particles
+  a held corner whipped at 10 m/s, against 2 m/s on the CPU). The pairs
+  are pushed in batches, by a hash of their two indices, each batch
+  seeing the cloth moved by the one before (a block Gauss–Seidel, as the
+  CPU's sweep goes pair by pair): 8 batches in the quiet sewing, 2 after
+  it, three dispatches each. All at once, crumpled cloth stayed crossed
+  (§4, "Converged membranes", step 6). Particles
   sewn together and closed move as one, as on the CPU: each adds the
   pushes of its welded partners.
 - **Contacts between garments** (§5, Several garments): a particle's
@@ -1758,8 +2079,10 @@ kernel per stage:
   a check costs its dispatches even when nothing moved. A contact pushes
   a triangle's three corners, which other invocations push too: the
   pushes are summed with integer atomics (units of 0.1 µm, a sum that
-  does not depend on its order) and averaged per particle (Jacobi),
-  over-relaxed by 1.5 [7] §4.2: averaged alone, a tucked shirt pressed
+  does not depend on its order) and averaged (Jacobi), each contact
+  weighted by the particle's part in it, one average for a whole group of
+  points sewn together and closed, over-relaxed by 1.5 [7] §4.2: averaged
+  alone, a tucked shirt pressed
   between the trousers and the body slipped out through them over a few
   substeps at their centre back, where the CPU's sweep held it.
 - **Per frame**: one command buffer (the substeps' uniforms in 256-byte
@@ -1934,5 +2257,7 @@ positions alone, so the CPU and GPU results read alike:
 45. H. Wang, J. O'Brien, R. Ramamoorthi. *Multi-Resolution Isotropic Strain Limiting.* SIGGRAPH Asia 2010.
 46. C. Giles, E. Diaz, C. Yuksel. *Augmented Vertex Block Descent.* ACM TOG 44 (SIGGRAPH 2025).
 47. E. Grinspun, A. N. Hirani, M. Desbrun, P. Schröder. *Discrete Shells.* SCA 2003.
+48. H. S. Seung, D. R. Nelson. *Defects in Flexible Membranes with Crystalline Order.* Physical Review A 38, 1988 (the discrete bending energy of a triangulated sheet).
+49. R. Tonge, F. Benevolenski, A. Voroshilov. *Mass Splitting for Jitter-Free Parallel Rigid Body Simulation.* ACM TOG 31(4), SIGGRAPH 2012.
 
 Reading order for contributors: [1] → [2] → [3] → [4] → [5] → [7] → [8] → [6].

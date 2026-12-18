@@ -12,7 +12,9 @@ if command -v flutter_rust_bridge_codegen >/dev/null; then
   # Stale bindings compile until someone regenerates them: check they are
   # up to date with crates/r3d-ffi/src/api.
   echo "== flutter bindings"
-  bindings() { find app/lib/src/rust crates/r3d-ffi/src/frb_generated.rs -type f -exec shasum {} + | sort; }
+  # macOS has shasum, Git for Windows sha256sum (shasum is not on its PATH).
+  if command -v sha256sum >/dev/null; then sha=(sha256sum); else sha=(shasum -a 256); fi
+  bindings() { find app/lib/src/rust crates/r3d-ffi/src/frb_generated.rs -type f -exec "${sha[@]}" {} + | sort; }
   before="$(bindings)"
   (cd app && flutter_rust_bridge_codegen generate >/dev/null 2>&1)
   [ "$before" = "$(bindings)" ] \

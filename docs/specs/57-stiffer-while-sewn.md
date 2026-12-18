@@ -53,7 +53,7 @@ rose from 26 to 39. Measured on 2026-12-11:
 
 ## Behavior
 
-- While the garment is sewn (`SEWING_TIME`, 0.6 s) woven cloth bends
+- While the garment is sewn (`SEWING_TIME`, 0.6 s) cloth bends
   twelve times stiffer (`SEWING_STIFFENING`); its stiffness then comes
   back to the fabric's own over 0.4 s (`RELAXING_TIME`). The drape at
   rest is the fabric's: only the way the garment closes changes.
@@ -61,11 +61,13 @@ rose from 26 to 39. Measured on 2026-12-11:
   factor. A shirt tucked into trousers showed two points through them on
   the GPU at 8–10 and none at 4–6 or 11–16; 12 is the middle of a range
   where every test passes on both backends.
-- Woven means at least 2 000 N/m in the plane, warp and weft
-  (`WOVEN_STRETCH`): the presets cotton, denim, silk and wool. A knit
-  (jersey, 150–300 N/m) takes the seams' pull by stretching; stiffened,
-  joggers gathered less at their elastics and hung 2 cm lower, their
-  cuffs on the floor, and a hoodie's crossings did not drop.
+- Every fabric, knits included (since M73 plan A step 4, 2026-12-17).
+  Until then only woven cloth, at least 2 000 N/m in the plane warp and
+  weft: stiffened, joggers gathered less at their elastics. That was on
+  hinges six times a plate's stiffness; once the hinges were made a
+  plate's, an unstiffened jersey bodysuit folded through itself while
+  sewing, and every fabric at ×12 gave it no crossing, the joggers 6.2
+  cm down (docs/physics.md, "Stiffer while sewn").
 - Cloth gathered by an elastic (within the buckling band, docs/physics.md
   "Elastic") keeps its own bending: stiffened, it could not gather.
 - A scene without seams (an object, a sheet) is not stiffened.

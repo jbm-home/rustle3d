@@ -62,11 +62,18 @@ pub const FIXES_PER_PARTICLE: usize = 2;
 /// Untangling stops after this many frames in a row without a crossing.
 pub const CLEAN_FRAMES: u32 = 10;
 
-/// Untangling also stops once the garment is sewn and this many frames
-/// went by without fewer crossings than ever before: what is left does
+/// Untangling also stops once the garment is sewn and every edge still
+/// crossing has crossed for this many frames in a row: what is left does
 /// not come undone, and pushing it on held seams open and elastics from
 /// gathering (a jeans' seam 5.7 mm open, a sleeve's hem 3 % longer).
-pub const STALL_FRAMES: u32 = 30;
+/// Counted from the end of the sewing: the cloth keeps no speed while it
+/// is sewn ([`crate::solver::quiet`]), knots born then are undone after
+/// it. Until M73 it stopped after this many frames without fewer
+/// crossings than ever since the sewing: knots born after the cloth was
+/// let go, untangled as they came but never below the count at the
+/// release, stopped it while it still undid them (a bodysuit left with 30
+/// crossings on the GPU).
+pub const STALL_FRAMES: u8 = 30;
 
 /// A particle pushed back to one side of a triangle.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -460,10 +467,9 @@ pub struct Untangling {
     age: Vec<u8>,
     until: f32,
     clean: u32,
-    /// The fewest crossings found since untangling started, and the
-    /// frames since then.
-    fewest: usize,
-    stalled: u32,
+    /// Whether the crossings' ages were counted from the end of the
+    /// sewing yet.
+    since_sewn: bool,
     crossings: usize,
 }
 
@@ -482,8 +488,7 @@ impl Untangling {
             age: vec![0; model.edges.len()],
             until: UNTANGLE_TIME,
             clean: 0,
-            fewest: usize::MAX,
-            stalled: 0,
+            since_sewn: false,
             crossings: 0,
         }
     }
@@ -492,8 +497,7 @@ impl Untangling {
     pub fn restart(&mut self, time: f32) {
         self.until = time + UNTANGLE_TIME;
         self.clean = 0;
-        self.fewest = usize::MAX;
-        self.stalled = 0;
+        self.since_sewn = false;
         self.age.fill(0);
     }
 
@@ -529,15 +533,15 @@ impl Untangling {
         } else {
             self.clean = 0;
         }
-        if tangles.crossings < self.fewest {
-            self.fewest = tangles.crossings;
-            self.stalled = 0;
-        } else {
-            self.stalled += 1;
-        }
         let sewn = time > SEWING_TIME;
-        if sewn && (self.clean >= CLEAN_FRAMES || (self.clean == 0 && self.stalled >= STALL_FRAMES))
-        {
+        if sewn && !self.since_sewn {
+            for a in &mut self.age {
+                *a = (*a).min(1);
+            }
+            self.since_sewn = true;
+        }
+        let stuck = self.age.iter().all(|a| *a == 0 || *a >= STALL_FRAMES);
+        if sewn && (self.clean >= CLEAN_FRAMES || (self.clean == 0 && stuck)) {
             self.until = time;
         }
         Some(tangles)

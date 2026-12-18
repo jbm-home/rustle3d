@@ -85,9 +85,9 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
 | M73 | A sound cloth engine (step 1, the solver spike, done 2026-12-15, gate not passed; refocused 2026-12-16: study the causes first; step 2, the study, done 2026-12-16) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
 
-Next: M73 step 3 (plan A, steps 1 and 2 first), the 2026-12-15 test report's
-small fixes, M68 (the skeleton in USD, spec 59 step 4, once tried in
-Maya or 3ds Max), then M52.
+Next: M73's armpit seam and the A pose's arms, the
+2026-12-15 test report's small fixes, M68 (the skeleton in USD, spec 59
+step 4, once tried in Maya or 3ds Max), then M52.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -555,7 +555,97 @@ Proposed 2026-12-09 by the maintainer:
     that cannot cross) only after it. Plan A chosen by the maintainer
     2026-12-16, steps 1 and 2 first.
   - **Step 3 and on**: the plan chosen, on both backends, the
-    compensations it makes useless removed.
+    compensations it makes useless removed. On the branch
+    `m73-plan-a` (pushed, not merged), 2026-12-17: plan A steps 1–2
+    (quiet sewing, fresh pairs), 4 (converged membranes: 60 substeps,
+    velocity from the prediction, hinges at a plate's stiffness, every
+    fabric stiffer while sewn) and 5 (the GPU's soft hinges at once,
+    untangling until what is left lasts). Full corpus against main:
+    crossings 3 453 → 309, slid 17 → 9, seams open 26 → 17; CPU about
+    ×1.7, GPU about +20 % over main on the templates (T-shirt 7.5 →
+    8.8 ms), the M69 gown 48.5 → 81.6 ms (12 fps, the maintainer's
+    floor is 10). Left: the GPU bodysuit's crossings after untangling
+    (self-collision pushes), welded armpit points that jitter at rest
+    ("not settled" 34 → 47), the waist landmark about 6 cm low, then
+    step 3 (start pose) and 6 (between garments) if still needed.
+    Details: docs/physics.md, "Converged membranes".
+  - **Test 2026-12-17, walking then standing still** (maintainer, project
+    DemoProm: leggings, a cotton dress, three circle-skirt veils in tulle,
+    tulle and organza): the drape is good, but after two walk cycles,
+    back to standing with the simulation on, the veils fly up, go through
+    each other and end in a ball that never settles. Reproduced headless
+    on the GPU (the app's backend): no crossing after the drape, 34 585 at
+    the end of the walk, millions after; not caused by the stop (walking
+    on, or not restarting the untangling, gives the same). Cause: contact
+    candidates go stale while cloth moves fast. The GPU checks whether
+    the cloth moved 5 mm only every 5th substep (the CPU every substep),
+    for self-collision and between garments alike. Checking both every
+    substep: the walk ends with 0 crossings, the bodysuit's 22 go to 0,
+    the templates cost 10–15 % more, but DemoProm goes 80 → 180 ms a frame
+    (one moving particle rebuilds the whole scene's candidates: 5–7 times
+    a frame at rest, about 35 walking, each set off by one or two
+    particles). Separately, the untangling restarted when the app rebuilds
+    the solver at a motion switch creates about 60 crossings on clean
+    cloth. Choice (maintainer, 2026-12-17, after two independent reviews):
+    **option C**, keep the contacts but make their refresh correct and
+    cheap, before any contact model that cannot cross (plan B, or a
+    side-aware hybrid within a garment if a residue remains). Steps, each
+    measured: refresh only around the particles that moved, checked every
+    substep with a trigger that allows for speed (alone, at every 5th
+    substep: 34 585 → 407, free); full candidate lists keep the nearest,
+    not the lowest indices; contacts between garments found by distance,
+    their crossings counted too; pushes between garments that keep
+    momentum, and a speed limit on pushes out of an overlap; then 30 s of
+    walking, turning and raised arms on DemoProm and the M69 gown, three
+    nudged starts. Experiment knobs and the probe: local branch
+    `m73-walk-probe`, not to merge.
+    **Outcome (2026-12-17):** measured over several nudged starts, stale
+    candidates were not the main cause (the "0 crossings" was one lucky
+    run); the pulls bringing cloth back through another garment after the
+    sewing were. Fixed: cloth comes back only until it is *dressed*, a
+    per-particle latch set after the sewing once it lies on its side of
+    every other garment (docs/physics.md). DemoProm walk then stop: 0
+    crossings on 3 starts; shirt and trousers walking 4 / 22 / 0 (was
+    about 2 000); tucked shirt 10 starts of 10. Open: Test.r3d (smocked
+    top over an A-line skirt) stays agitated in the M73 engine with or
+    without this (main is calm): the skirt sits 2 cm higher and the
+    shirred bodice never settles, its armpit seam stays open.
+    **Test.r3d (2026-12-18):** the skirt's 2 cm is right (its waist
+    stretched less, 0–3 % against 3–6 %). The bodice's agitation came
+    from the contacts between garments pushing out, as speed in one
+    substep, cloth that was already too close when it began; friction
+    locked on that push. Now pre-stabilised (Macklin et al. 2014 §4.4,
+    both backends; GPU friction bounded on the averages). Fast particles
+    at 8 s are 1–90 on 5 starts (were 765–3 311; main 15–30), and the
+    armpit seam closes on 4 of 5. During the quiet sewing these contacts
+    now only keep the garments apart. Tucked shirt 30 of 31 starts,
+    walks and two circle skirts as before (docs/physics.md, "Too close at
+    the start"). Left apart: the armpit side-seam gap (also in main),
+    agitation after an engine rebuild (`continue_at`), and the GPU
+    counting a welded partner's layer push twice.
+    **Step 6, the GPU's self-collision (2026-12-18):** the GPU kept about
+    1.7 times the CPU's crossings on hard patterns because it pushed
+    every pair at once. Pushed in batches (8 while sewing, 2 after):
+    crossings 777 → 513 on 96 drapes, GPU about +10 to 14 %
+    (docs/physics.md, step 6). The bodysuit's crossings came mostly from
+    draping a baby's template on an adult.
+    - Done 2026-12-18: a self-collision radius per garment (the skirt of
+      Test.r3d had spheres of 1.9 mm, now 9), and on the GPU contacts
+      between garments averaged by weight, once for a whole welded group.
+      Tucked shirt 60 starts of 60 (was 28 of 30), shirt and trousers
+      walking without a crossing, DemoProm 67 → 57 ms a frame. The full
+      corpus is as after step 5 (docs/physics.md, "Several garments after
+      step 6").
+    - Tried in the app by the maintainer 2026-12-18, passed: Test.r3d
+      draped several times (flutters less, still a little under the arms,
+      acceptable), DemoProm walking then stopped (no visible change since
+      the day before), a shirt tucked into trousers. Merged into main the same day.
+    - Left out of M73, to take up after it: the armpit side seam that
+      stays open on some starts of Test.r3d (also on main; with it open
+      the bodice can stay agitated), a garment that drapes through the
+      arms in the A pose (seen on Test.r3d, not studied yet),
+      `continue_at`, the waist landmark.
+      Step 3 of plan A (the start pose) only if something asks for it.
 
 ## Test report 2026-11-24 (open points: to take up next)
 

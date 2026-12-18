@@ -53,7 +53,10 @@ pub const DEFAULT_SPACING_MM: f64 = 25.0;
 /// On a body shorter than this (cm), a child's, the cloth's vertices come
 /// closer in proportion: a baby's arm is only a few spacings round.
 const FINE_BELOW_CM: f64 = 150.0;
-/// Grid step of the avatar's distance field (m).
+/// Grid step of the avatar's distance field on an adult (m); on a body
+/// shorter than [`FINE_BELOW_CM`] it shrinks in proportion, as the
+/// cloth's spacing does: at 5 mm a 4-year-old's fingers (about 8 mm) were
+/// not a distance field, and a cuff resting on the hand stayed 2 mm in.
 const BODY_VOXEL: f32 = 0.005;
 /// Stature assumed when there is no avatar (m).
 const DEFAULT_HEIGHT_M: f32 = 1.68;
@@ -922,8 +925,13 @@ impl Form {
                 weights: w.weights,
             })
             .collect();
-        let collider =
-            StaticMesh::with_skin(positions.clone(), triangles.clone(), BODY_VOXEL, skin);
+        let small = (height * 100.0 / FINE_BELOW_CM as f32).clamp(0.3, 1.0);
+        let collider = StaticMesh::with_skin(
+            positions.clone(),
+            triangles.clone(),
+            BODY_VOXEL * small,
+            skin,
+        );
         Self {
             positions,
             triangles,

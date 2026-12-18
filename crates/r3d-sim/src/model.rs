@@ -12,7 +12,7 @@ use crate::layers::LayerContact;
 use crate::motion::BodyMotion;
 use crate::scene::{SimScene, Stack};
 use crate::selfcollide::SelfContact;
-use crate::solver::{SEWING_STIFFENING, WEIGHTLESS_DAMPING, WEIGHTLESS_INERTIA, WOVEN_STRETCH};
+use crate::solver::{SEWING_STIFFENING, WEIGHTLESS_DAMPING, WEIGHTLESS_INERTIA};
 
 /// Strain-based membrane on one triangle (Müller et al. 2014): stretch
 /// `|F·u| − 1`, `|F·v| − 1` and shear `F·u · F·v` in the material frame.
@@ -66,10 +66,14 @@ pub struct Hinge {
     pub v: [u32; 4],
     /// Compliance (1/(N·m)).
     pub alpha: f32,
-    /// Compliance while the garment is sewn: woven cloth bends
+    /// Compliance while the garment is sewn: cloth bends
     /// [`SEWING_STIFFENING`] times stiffer then, except where an elastic
     /// gathers it (docs/physics.md, "Stiffer while sewn").
     pub alpha_sewing: f32,
+    /// A bound on Σ |∇θ|² over the four corners, flat at rest (1/m²):
+    /// 3 (|e|/2A₁ + |e|/2A₂)². Tells which hinges are far softer than
+    /// their particles' inertia (the GPU solves those all at once).
+    pub gradient: f32,
 }
 
 /// No seam partner (in [`Model::partner`]).
@@ -284,16 +288,26 @@ impl Model {
                     let e2 = (rest(a0) - rest(b0)).length_squared();
                     let areas = rest_area[tj] + rest_area[ti];
                     if areas > 1e-10 && bending > 0.0 {
-                        let k = bending * 6.0 * e2 / areas;
-                        let woven = [fabric_a, fabric_b]
-                            .iter()
-                            .all(|f| f.stretch_warp.min(f.stretch_weft) >= WOVEN_STRETCH);
-                        let stiffens = woven && !gathers(&triangles[tj]) && !gathers(t);
+                        // A plate's energy B/2·κ² over the two triangles
+                        // (Seung & Nelson 1988): θ²/2 · B·|e|²/(A₁ + A₂).
+                        // The discrete-shells weight 6·B·|e|²/A stored six
+                        // times a plate's energy on a cylinder (test
+                        // `hinge_energy_on_a_cylinder`).
+                        let k = bending * e2 / areas;
+                        let stiffens = !gathers(&triangles[tj]) && !gathers(t);
                         let sewing = if stiffens { SEWING_STIFFENING } else { 1.0 };
+                        let e = e2.sqrt();
+                        let (a1, a2) = (rest_area[tj], rest_area[ti]);
+                        let reach = if a1 > 0.0 && a2 > 0.0 {
+                            e / (2.0 * a1) + e / (2.0 * a2)
+                        } else {
+                            f32::INFINITY
+                        };
                         hinges.push(Hinge {
                             v: [opp0, opp, a0, b0],
                             alpha: 1.0 / k,
                             alpha_sewing: 1.0 / (k * sewing),
+                            gradient: 3.0 * reach * reach,
                         });
                     }
                 } else {
@@ -479,4 +493,108 @@ fn closed(n: usize, corners: &[[u32; 3]], ties: &[[u32; 2]], free: &[u8]) -> Vec
             !open.get(r as usize).copied().unwrap_or(true)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
+    use super::*;
+    use crate::FabricPreset;
+    use crate::scene::{Particle, Triangle};
+
+    /// A 0.2 m square of `n` × `n` vertices, either a grid cut along one
+    /// diagonal or a lattice of near-equilateral triangles (odd rows
+    /// shifted half a step).
+    fn square(n: usize, equilateral: bool) -> SimScene {
+        let d = 0.2 / (n - 1) as f32;
+        let mut particles = Vec::new();
+        for j in 0..n {
+            for i in 0..n {
+                let shift = if equilateral && j % 2 == 1 {
+                    d / 2.0
+                } else {
+                    0.0
+                };
+                let rest = Vec2::new(i as f32 * d + shift, j as f32 * d);
+                particles.push(Particle {
+                    position: rest.extend(0.0),
+                    rest,
+                    pinned: false,
+                });
+            }
+        }
+        let mut triangles = Vec::new();
+        for j in 0..n - 1 {
+            for i in 0..n - 1 {
+                let a = (j * n + i) as u32;
+                let (b, c, e) = (a + 1, a + n as u32, a + n as u32 + 1);
+                let pair = if !equilateral || j % 2 == 0 {
+                    [[a, b, c], [b, e, c]]
+                } else {
+                    [[a, b, e], [a, e, c]]
+                };
+                for vertices in pair {
+                    triangles.push(Triangle {
+                        vertices,
+                        fabric: 0,
+                        garment: 0,
+                        warp: Vec2::Y,
+                    });
+                }
+            }
+        }
+        SimScene {
+            particles,
+            triangles,
+            fabrics: vec![FabricPreset::Cotton.params()],
+            ..SimScene::default()
+        }
+    }
+
+    /// The hinges' energy, Σ θ² / 2α, on the square rolled onto a
+    /// cylinder of radius `r` (axis along y, or along x with `across`),
+    /// over plate theory's B·area / 2r².
+    fn rolled_energy(n: usize, equilateral: bool, across: bool, r: f32) -> f32 {
+        let scene = square(n, equilateral);
+        let model = Model::new(scene.clone());
+        let roll = |p: Vec2| {
+            let (s, t) = if across { (p.y, p.x) } else { (p.x, p.y) };
+            let a = s / r;
+            let q = Vec3::new(r * a.sin(), 0.0, r * (1.0 - a.cos()));
+            if across {
+                Vec3::new(t, q.x, q.z)
+            } else {
+                Vec3::new(q.x, t, q.z)
+            }
+        };
+        let x: Vec<Vec3> = scene.particles.iter().map(|p| roll(p.rest)).collect();
+        let energy: f32 = model
+            .hinges
+            .iter()
+            .filter_map(|h| {
+                let p = h.v.map(|i| x[i as usize]);
+                crate::solver::dihedral(p).map(|(theta, _)| theta * theta / (2.0 * h.alpha))
+            })
+            .sum();
+        let area: f32 = model
+            .membranes
+            .iter()
+            .map(|m| m.cu.perp_dot(m.cv).abs().recip() / 2.0)
+            .sum();
+        let b = FabricPreset::Cotton.params().bending;
+        energy / (b * area / (2.0 * r * r))
+    }
+
+    /// Rolled onto a cylinder, the hinges store a plate's bending energy
+    /// (within the mesh's anisotropy: 0.83 across a lattice's rows).
+    #[test]
+    fn hinge_energy_on_a_cylinder() {
+        for (equilateral, across) in [(false, false), (false, true), (true, false), (true, true)] {
+            let ratio = rolled_energy(33, equilateral, across, 0.1);
+            assert!(
+                (0.8..1.05).contains(&ratio),
+                "equilateral {equilateral}, across {across}: {ratio}"
+            );
+        }
+    }
 }
