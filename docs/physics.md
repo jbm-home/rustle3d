@@ -61,8 +61,9 @@ returns an error only when a GPU loses its device.
 ## 2. Discretization
 
 - Each panel is triangulated in 2D (constrained Delaunay, `r3d-geom`) with a
-  target **particle spacing** (default 10 mm, so ~10k particles for a
-  T-shirt). Spacing can be set per panel.
+  target **particle spacing** (25 mm, `drape::DEFAULT_SPACING_MM`; closer
+  on a child's body). Why 25 and what a finer one changes: "Mesh size"
+  in §7.
 - The refinement may add as many points as the panel's area needs
   (`mesh_in_frame`): the library stops at ten times the points of the
   outline, and left a circle skirt, large for its outline, edges of
@@ -2322,6 +2323,53 @@ frame of the solver alone; the skirts' mesh was too coarse before, §2):
 Half of the 32 ms looks for the contacts between garments. Shirt and
 trousers over 2.5 s, averaged over 8 to 16 starts: 54 to 16 ms on the
 GPU, 259 to 105 ms on the CPU.
+
+### Mesh size (M76, 2026-12-20)
+
+The spacing stays at **25 mm** for every fabric. A finer mesh gives finer,
+more natural folds, but today it costs too much on a large outfit and
+brings crossings back. To take up again once the engine is faster.
+
+Measured with M76's laws on the GPU (RTX 2080, 60 substeps, idle machine,
+solver alone), on the maintainer's projects:
+
+| | 25 mm | 16 mm |
+|---|---|---|
+| Asymmetric silk dress | 18 ms/frame | 23 ms/frame |
+| Shirt and trousers | 23 ms/frame | 30 ms/frame |
+| Ball gown | 90 ms/frame | 171 ms/frame |
+| Crossings, shirt and trousers walking | 0–5 | 24–34 |
+| Crossings, the `Test` outfit | 5 | 12–15 |
+
+- **Gained**: at 25 mm a silk fold is often one sharp edge, and its
+  facets show; at 16 and 12 mm the gathers under a waistband become
+  several round folds. Less cloth hides in folds the mesh cannot show: a
+  silk curtain keeps 95 % of its area at 25 mm, 99 % at 12 mm.
+- **Not gained**: the crumples. They came from the cloth's laws
+  ("Buckling", §3) and are cured at 25 mm; a finer mesh alone (M75, 12 mm)
+  kept them, and the maintainer saw no improvement.
+- **Waists slip**, one sweep of the membranes converging less on a finer
+  mesh. Before M76's laws, a skirt's waist sat at 109.4 cm at 25 mm,
+  105.3 at 12 mm, and 109.0 at 12 mm with 120 substeps; trousers at
+  114.1, 112.3 and 113.8. Not measured again since.
+- **More substeps double the cost**. Before M76's laws, at 60 then 120
+  substeps: the dress 21 and 38 ms at 16 mm, 24 and 49 at 12 mm; the gown
+  155–176 and 328 ms at 16 mm, 363–468 and 611 at 12 mm.
+
+To try it again:
+
+1. Change `DEFAULT_SPACING_MM`. The buckling limit needs no change, it
+   follows the triangle. Measured fabrics are fitted on a strip of that
+   same spacing (`fabric_fit.rs`), and the CPU (CLI, MCP) uses it too.
+2. Check the solver's fixed sizes: the GPU's list of self-collision
+   neighbours, 32 long, overflowed at 12 mm (M75 took 64).
+3. Look first at why layers cross more, then at the waists. Compare
+   several starts, at rest and walking, on images with smooth shading:
+   the share of sharply bent edges depends on the mesh and misleads.
+4. A mesh finer only where the GPU can afford it, with the quick one
+   during edits, is written on the local branch `m75-drape` (a298d94,
+   014be33, f75e619); the trials and images of this section are on
+   `m76-crumple-probe` (`probe-m76/`).
 
 Not measured yet: Apple M-series (Metal), Linux (Vulkan).
 

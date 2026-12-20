@@ -665,10 +665,13 @@ Proposed 2026-12-09 by the maintainer:
     swung like a heavy rubber sheet.
   - **Edges against the body** hold the cloth by friction and give it no
     speed; they had no friction, so tight cloth slid.
-  - **Next**: the mesh for limp fabrics (silk folds over less than a
-    25 mm edge), chosen by the maintainer on images against its cost;
-    then the earlier compensations (×12 while sewn, untangling), each
-    tried off.
+  - **Mesh kept at 25 mm** (maintainer, 2026-12-20): 16 mm folds more
+    finely, but nearly doubles the ball gown's time and brings crossings
+    back. Figures and how to take it up again once the engine is faster:
+    physics.md, "Mesh size".
+  - **Next**: the silk hem caught by the leg while walking, the seams
+    left open at one point; then the earlier compensations (×12 while
+    sewn, untangling), each tried off.
 - **M74 — Trial: contacts that cannot cross, by Divide and Truncate**
   (decided with the maintainer 2026-12-18, after a look at NeDO, Zhou
   et al. 2026, a learned cloth solver that uses it). A short, isolated
