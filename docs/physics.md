@@ -99,8 +99,38 @@ element's rest area or length as each method prescribes.
 | Avatar contact | Unilateral SDF constraint `φ(x) ≥ h` | [6], [7] | Thickness `h` from the fabric. |
 | Self-contact | Particle–particle unilateral distance `≥ h`, excluding rest neighbors | [7], [8] | Basic self-collision for the MVP; see §5. |
 | Friction | Position-based Coulomb friction (static/kinetic) on contacts | [7] | Separate cloth–body and cloth–cloth coefficients. |
-| Damping | Light global velocity damping, stronger as the cloth comes to rest | [2] | See "Coming to rest" in §4. Air drag later. |
+| Damping | Light global velocity damping, stronger as the cloth comes to rest | [2] | The yarns' friction. See "Coming to rest" in §4. |
+| Compression | Each thread's multiplier stops at the buckling load of a piece of cloth the size of its triangle | [25] | See "Buckling" below. |
+| Air | Drag on each triangle, across it only, with the square of the speed | [50] | See "Air" in §4. |
 | Stuffing (objects) | Pressure force along each closed triangle's area-weighted normal | [1], [27] | Weightless scenes only; see "Objects" in §5. |
+
+### Buckling (M76)
+
+Real cloth resists pulling and folds when pushed. A mesh of flat
+triangles can only fold along its edges: following a round fold, some of
+its threads have to shorten. While they resisted that as hard as a pull
+(5 000 N/m for silk), the mesh could not follow (membrane locking): the
+cloth caught in crumples and knots that its weight, a pull or a walk did
+not undo. It shows without a body, a seam or a contact: a silk curtain
+gathered to 70 % of its width crumpled, its hem caught up, with nothing
+crossing (`tests/material.rs`).
+
+A thread's compression now stops at a load (Choi and Ko [25], whose
+cloth also answers compression by its bending). Cloth of rigidity `B` and
+length `l` buckles at Euler's load `π²·B/l²` (N/m). With `l` the size of
+the triangle, the triangle would fold within itself there, which the mesh
+cannot show, and weighs no more. In the solver the load is the most the
+multiplier of one projection may be, times the triangle's area
+`√3/4·l²`: the size goes away and the limit is `π²·√3/4·B`
+(`model::BUCKLING`), for every fabric and mesh, with nothing to set.
+Along an elastic it is zero: the cloth gathers there ("Elastic").
+
+The cloth hidden in those folds is missing from the surface shown: a
+silk curtain measures 95 % of its pattern at 25 mm and 99 % at 12 mm.
+A load of fixed fold width (19 mm) kept 97 % at 12 mm and 98 % at 6 mm,
+so the limit follows the mesh. Dropped too: one load for all fabrics (an
+interfaced band fell), a floor under the compression (the folds caught
+again), internal friction instead (only halved a flutter).
 
 ### Welded seams (M58)
 
@@ -939,8 +969,8 @@ them; the elastic's side is sampled at 8 mm, and a seam on it gets as
 many points on its other side.
 
 On the GPU the elastic segments are coloured like seams and solved in
-their own dispatches after the closures; whether a membrane buckles is
-the fourth of its compliances, and the sewing ramp a field of the
+their own dispatches after the closures; the load a membrane buckles at
+is the fourth of its compliances, and the sewing ramp a field of the
 substep's uniforms.
 
 Checked on both backends (`an_elastic_gathers_the_edge_it_is_sewn_on`):
@@ -1217,6 +1247,18 @@ A garment's fabric can take what the user measured on a sample
   sleeping, [7] §4.5), which stops all motion but holds cloth pulled by
   less than half its weight where it is, since the velocity restarts from
   zero each substep.
+- **Air** (M76): each triangle is pushed back by the drag of a plate
+  square to its motion, `½·ρ·C·A·v²` with `v` its speed along its normal,
+  ρ = 1.2 kg/m³ and C = 1.2; nothing along the cloth (Ling et al. [50];
+  `solver::air_drag`, kernel `air`). Each corner takes a third at its own
+  speed, so the GPU's particles do not race. Silk weighs 80 g/m²: at 3 m/s
+  the air pushes it back by eight times its weight. The only damping was
+  1/s of the velocity, which holds a fast sheet back no more than a slow
+  one, light cloth no more than heavy: let go from the horizontal, a sheet
+  of 0.5 m swung 56° past the vertical and for 5.6 s, silk and cotton
+  alike. Now 14° and 1.6 s for silk, 17° and 2.1 s for cotton
+  (`tests/material.rs`). What is left of the fabric's damping is its
+  yarns' friction, 0.1/s.
 - Simulated time is decoupled from wall time. If a frame is late, we drop
   simulated time rather than take larger steps.
 
@@ -1279,6 +1321,26 @@ A garment's fabric can take what the user measured on a sample
   ends it pushed out, and a particle's pushes from its ~6 edges are
   averaged (constraint averaging [7] §4.2), not summed. Settled cloth now
   moves ≈ 1 mm/s; a template test checks the T-shirt comes to rest.
+- The edges' pushes are a contact like the particles' (M76). They give no
+  speed away from the body (pre-stabilisation [7]): given again every
+  substep, it kept a slack jersey fluttering at 2 cm/s once its threads
+  no longer held compression. And they hold the cloth by **friction**,
+  relative to the skin's own move: they lift their ends off the skin, so
+  where the cloth is tight they carry most of what presses it on, and
+  those ends, off the skin, had no friction at all. Tight leggings slid
+  down until their own cloth, stiff in compression, stood on the ankles;
+  a girl's, once it buckled, fell from 0.82 to 0.43 m. With the friction
+  they stay where they were put on. Not while the seams close, as between
+  garments: a top laid out across the arms stayed caught on them, its
+  underarms drawn out 5 cm in points. This is why
+  the M73 study saw the edges "make garments slide". The leggings
+  template started 7 cm high to make up for it and now starts where they
+  are worn.
+  Still open: this friction holds some garments before their seams have
+  quite met (without it they close as before). Of 100 corpus patterns 22 keep a seam open by
+  more than 10 mm at its widest point (17 before), about 1 mm on average
+  along it. Letting an open seam's ends free of this friction, or holding
+  only what its two ends move in common, did not close them.
 - **The floor** (`y = 0`) keeps particles their thickness above it.
   Cloth under it when a substep begins comes up onto it without the
   speed of the push (pre-stabilisation [7], as for a moving body below):
@@ -1865,11 +1927,17 @@ particles that did, substep by substep:
   On the GPU the push is computed with the group's mass too, and the
   averaged pushes go through `self_apply`, which adds a particle's
   welded partners' pushes to its own.
-- **Shock propagation.** The inner cloth of a contact that rests on the
-  body does not move; the outer one takes the whole push (Guendelman et
-  al. [23]). Pushed by its share, a light shirt went into the body, the
-  body (solved last) pushed it back out, and the trousers' waist crept
-  through it by a millimetre per substep.
+- **Shock propagation.** The inner cloth of a contact gives way the less
+  the closer it lies to the body, and not at all on it; the outer one
+  takes the push (Guendelman et al. [23]). Pushed by its share, a light
+  shirt went into the body, the body (solved last) pushed it back out, and
+  the trousers' waist crept through it by a millimetre per substep. Until
+  M76 cloth within 5 mm of touching was held whole and beyond it free. A
+  particle crosses that limit again and again, and each change gave the
+  cloth energy: the waist of a tucked shirt buzzed (the outfit at 0.013 to
+  0.021 m/s on average, 0.035 once the cloth no longer held compression;
+  0.002 now). Without the rule it is as calm, but the elastic of a pyjama
+  top pressed the bottoms 1.04 mm into the body (the test's limit is 1).
 
 A shirt under trousers drapes tucked into them and a T-shirt over them
 hides them, on both solvers (`tests/garments.rs`: no shirt seen through
@@ -2030,7 +2098,7 @@ shape its seams give it instead of hanging in folds.
   on the cloth closed all around: each such triangle is pushed along its
   area-weighted normal `(b − a) × (c − a) / 2`, towards its right side,
   a third to each corner [1, 27] (`solver::stuffing`; the GPU kernel
-  `inflate` gathers it per particle over its triangles, before
+  `air` gathers it per particle over its triangles, before
   `predict`). On a closed surface these forces sum to no force and no
   torque. A triangle is stuffed when its piece of cloth, joined by seams
   and closures (union–find), has no free edge (`Model::inflated`); an
@@ -2361,5 +2429,6 @@ positions alone, so the CPU and GPU results read alike:
 47. E. Grinspun, A. N. Hirani, M. Desbrun, P. Schröder. *Discrete Shells.* SCA 2003.
 48. H. S. Seung, D. R. Nelson. *Defects in Flexible Membranes with Crystalline Order.* Physical Review A 38, 1988 (the discrete bending energy of a triangulated sheet).
 49. R. Tonge, F. Benevolenski, A. Voroshilov. *Mass Splitting for Jitter-Free Parallel Rigid Body Simulation.* ACM TOG 31(4), SIGGRAPH 2012.
+50. L. Ling, M. Damodaran, R. K. L. Gay. *Aerodynamic Force Models for Animating Cloth Motion in an Air Flow.* The Visual Computer 12, 1996.
 
 Reading order for contributors: [1] → [2] → [3] → [4] → [5] → [7] → [8] → [6].

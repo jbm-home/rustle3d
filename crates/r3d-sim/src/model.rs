@@ -4,6 +4,7 @@
 //! they run it.
 
 use std::collections::HashMap;
+use std::f32::consts::PI;
 
 use glam::{Vec2, Vec3};
 
@@ -26,10 +27,11 @@ pub struct Membrane {
     pub alpha_u: f32,
     pub alpha_v: f32,
     pub alpha_s: f32,
-    /// Along an elastic: warp and weft resist stretching only. The cloth
-    /// there gathers in folds finer than the mesh rather than compresses
-    /// (Choi and Ko 2002).
-    pub buckles: bool,
+    /// The most a thread's compression weighs here (N·m: the load per
+    /// width times the area): past it the cloth buckles in folds finer
+    /// than the mesh ([`BUCKLING`]). None along an elastic, where it
+    /// gathers.
+    pub buckling: f32,
 }
 
 /// Around a point of a buttoned band and its point on the other band,
@@ -37,6 +39,14 @@ pub struct Membrane {
 /// the other on purpose and does not repel it: more than the mesh
 /// spacing, so the patches cover the whole overlap.
 const STACKED_REACH: f32 = 0.03;
+
+/// The most a thread's compression weighs in a triangle (N·m), per unit of
+/// the cloth's bending rigidity `B`. A flat triangle cannot fold: cloth
+/// its size `l` holds Euler's load `π²·B/l²` (N/m), then folds within it
+/// and weighs no more (post-buckling response: Choi and Ko 2002;
+/// docs/physics.md, "Buckling"). Times the area `√3/4·l²`, the size goes
+/// away. The finer the mesh, the more of the folds it shows itself.
+const BUCKLING: f32 = PI * PI * 0.433_012_7;
 
 /// How far from an elastic the cloth gathers in folds finer than the
 /// mesh, on the pattern (m; docs/physics.md, "Elastic"). Narrower, the
@@ -250,7 +260,11 @@ impl Model {
                 alpha_u: 1.0 / (fabric.stretch_warp * area),
                 alpha_v: 1.0 / (fabric.stretch_weft * area),
                 alpha_s: 1.0 / (fabric.shear * area),
-                buckles: gathers(t),
+                buckling: if gathers(t) {
+                    0.0
+                } else {
+                    BUCKLING * fabric.bending
+                },
             });
             for i in t.vertices {
                 let i = i as usize;

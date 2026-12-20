@@ -233,8 +233,8 @@ impl FabricPreset {
             shear,
             bending: bend * 1e-6,
             friction,
-            // Mostly air drag: light cloth settles within a couple of seconds.
-            damping: 1.0,
+            // The yarns' friction; the air's drag is apart (`air_drag`).
+            damping: 0.1,
         }
     }
 }

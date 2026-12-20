@@ -85,6 +85,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M72 | Several faces for the avatar, spec 62 (done 2026-12-15; not seen in the app yet) | In the appearance side, twelve faces drawn on the body's own head (MakeHuman CC0 targets, our own mixes, chosen by the maintainer); one click gives the body another face, its measurements unchanged |
 | M73 | A sound cloth engine (done 2026-12-18) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
 | M74 | Trial: contacts that cannot cross, by Divide and Truncate (stopped 2026-12-18 at its first measure: at most 8 % of the crossings on the CPU and 17 % on the GPU are born after the sewing, physics.md) | After the sewing, no cloth goes through itself on the circle skirt, the hoodie and the ball gown, within a frame time fixed before starting |
+| M76 | Cloth that folds and moves like cloth (physics.md, "Buckling", "Air") | Robe Asym without a knot at rest, after a pull and after a walk; a bare silk curtain hangs in folds; a sheet let go swings under 25° past the vertical; tight leggings stay where they are put on; no exception per fabric or garment |
 
 Next: the 2026-12-15 test report's small fixes, M68 (the
 skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
@@ -652,6 +653,22 @@ Proposed 2026-12-09 by the maintainer:
       agitation back (seen on a copy of DemoProm2).
       Step 3 of plan A (the start pose) only if something asks for it.
 
+- **M76 — Cloth that folds and moves like cloth** (maintainer,
+  2026-12-19: the cloth of a single piece crumples from the first
+  simulation, is hard to straighten and does not behave like cloth). A
+  bare curtain, without body, seam or contact, crumpled too: the faults
+  were in the cloth's own laws.
+  - **Buckling**: a thread pushed holds its triangle's buckling load, no
+    more; it resisted a push as hard as a pull. Replaces the elastics'
+    own rule.
+  - **Air**: drag across the cloth; there was none, and every fabric
+    swung like a heavy rubber sheet.
+  - **Edges against the body** hold the cloth by friction and give it no
+    speed; they had no friction, so tight cloth slid.
+  - **Next**: the mesh for limp fabrics (silk folds over less than a
+    25 mm edge), chosen by the maintainer on images against its cost;
+    then the earlier compensations (×12 while sewn, untangling), each
+    tried off.
 - **M74 — Trial: contacts that cannot cross, by Divide and Truncate**
   (decided with the maintainer 2026-12-18, after a look at NeDO, Zhou
   et al. 2026, a learned cloth solver that uses it). A short, isolated

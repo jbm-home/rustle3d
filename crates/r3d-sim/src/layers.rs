@@ -150,8 +150,9 @@ pub struct Cloth<'a> {
     /// Collision thickness (m).
     pub thickness: &'a [f32],
     pub friction: &'a [f32],
-    /// Resting on the body (in the last contact pass with it).
-    pub on_body: &'a [bool],
+    /// How close to the body it lies (in the last contact pass with it):
+    /// 1 touching it, down to 0 at [`crate::solver::NEAR`] off it.
+    pub on_body: &'a [f32],
     /// Dressed ([`LayerContact::candidates`]): cloth on the wrong side
     /// comes back only until then.
     pub dressed: &'a [bool],
@@ -761,11 +762,12 @@ impl LayerContact {
     /// closed and let them spring out through the trousers once speed was
     /// kept.
     ///
-    /// The inner cloth of a contact that rests on the body does not move:
-    /// the outer one takes the whole push (shock propagation, Guendelman,
-    /// Bridson and Fedkiw 2003). Pushed by its share, a light shirt went
-    /// into the body, the body (solved last) pushed it back out, and the
-    /// trousers' waist crept through it by a millimetre per substep.
+    /// The inner cloth of a contact gives way the less the closer it lies to
+    /// the body, and not at all on it: the outer one takes the push (shock
+    /// propagation, Guendelman, Bridson and Fedkiw 2003). Pushed by its
+    /// share, a light shirt went into the body and the body (solved last)
+    /// pushed it back out. Held or free with nothing between, it buzzed
+    /// as it came near the skin and left it.
     pub fn solve(
         &self,
         touches: &[Touch],
@@ -823,14 +825,11 @@ impl LayerContact {
                 continue;
             }
             let corners = t.map(|v| v as usize);
-            // Inverse masses (with what is welded to each), the inner
-            // side's 0 where it rests on the body.
+            // Inverse masses, with what is welded to each, the inner side's
+            // less the closer it lies to the body.
             let held = |i: usize, inner: bool| {
-                if inner && cloth.on_body.get(i).copied().unwrap_or(false) {
-                    0.0
-                } else {
-                    self.welded_w(x, cloth.w, i)
-                }
+                let close = cloth.on_body.get(i).copied().filter(|_| inner);
+                self.welded_w(x, cloth.w, i) * (1.0 - close.unwrap_or(0.0))
             };
             // Cloth coming back moves alone.
             let wp = held(p, side < 0.0 && !back);
@@ -1136,7 +1135,7 @@ mod tests {
     }
 
     /// Solve `touches` `times` times, gathered where `x` was.
-    fn solve_from(contact: &LayerContact, x: &mut [Vec3], prev: &mut [Vec3], on_body: &[bool]) {
+    fn solve_from(contact: &LayerContact, x: &mut [Vec3], prev: &mut [Vec3], on_body: &[f32]) {
         let n = x.len();
         let (w, thickness, friction) = (vec![1.0; n], vec![0.0005; n], vec![0.0; n]);
         let mut touches = Vec::new();
@@ -1170,18 +1169,27 @@ mod tests {
     }
 
     #[test]
-    fn cloth_on_the_body_lets_the_outer_layer_take_the_push() {
-        let (mut x, contact, first_upper) = two_sheets(0.003);
-        let mut prev = x.clone();
-        for p in &mut x[first_upper..] {
-            p.y -= 0.005;
-        }
-        let on_body: Vec<bool> = (0..x.len()).map(|i| i < first_upper).collect();
-        solve_from(&contact, &mut x, &mut prev, &on_body);
-        assert!(x[..first_upper].iter().all(|p| p.y == 0.0));
-        let gap = 0.001 + LAYER_SKIN;
-        let middle = first_upper + 2 * 5 + 1;
-        assert!(x[middle].y > gap - 1e-4, "{}", x[middle].y);
+    fn the_closer_cloth_is_to_the_body_the_less_it_gives_way() {
+        // How far the lower sheet goes down under the upper one, so close
+        // to the body.
+        let down = |close: f32| {
+            let (mut x, contact, first_upper) = two_sheets(0.003);
+            let mut prev = x.clone();
+            for p in &mut x[first_upper..] {
+                p.y -= 0.005;
+            }
+            let on_body: Vec<f32> = (0..x.len())
+                .map(|i| if i < first_upper { close } else { 0.0 })
+                .collect();
+            solve_from(&contact, &mut x, &mut prev, &on_body);
+            let gap = 0.001 + LAYER_SKIN;
+            let middle = first_upper + 2 * 5 + 1;
+            assert!(x[middle].y - x[2 * 5 + 2].y > gap - 1e-4);
+            -x[2 * 5 + 2].y
+        };
+        assert_eq!(down(1.0), 0.0);
+        let (half, free) = (down(0.5), down(0.0));
+        assert!(half > 1e-4 && half < free, "{half} {free}");
     }
 
     #[test]

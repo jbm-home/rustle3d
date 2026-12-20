@@ -412,10 +412,10 @@ fn joggers_hang_from_their_elastic_waist() {
     assert_eq!(p.elastics().count(), 8);
     let (low, high) = drape(&s, 180);
     eprintln!("joggers: {low:.3}..{high:.3}");
-    // The elastic holds the waist (1.04 m) up; the ankles gathered just
-    // above the floor.
+    // The elastic holds the waist (1.04 m) up; the hems gathered at the
+    // ankles (10 cm: the legs hold them too, M76; they slid before).
     assert!(high > 1.0, "joggers slid down: top at {high}");
-    assert!(low > 0.02 && low < 0.1, "hem at {low}");
+    assert!(low > 0.02 && low < 0.11, "hem at {low}");
 }
 
 #[test]

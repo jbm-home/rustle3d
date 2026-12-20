@@ -39,7 +39,7 @@ use r3d_sim::model::{Hinge, Model};
 use r3d_sim::motion::{BodyMotion, ITERATIONS, ON_SKIN};
 use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
-    BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR,
+    AIR_DRAG, BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR,
     SETTLING_DAMPING, SETTLING_SPEED, SEWING_TIME, SKIN, SUBSTEPS, StepError, StepStats, gathering,
     grabbed, inflation, quiet, sewing, stiffening, substeps,
 };
@@ -301,7 +301,7 @@ mod kernel {
     pub const LAYER_COLLECT: usize = 24;
     pub const ELASTIC: usize = 25;
     pub const SHARE: usize = 26;
-    pub const INFLATE: usize = 27;
+    pub const AIR: usize = 27;
     pub const UNTANGLE: usize = 28;
     pub const STACK: usize = 29;
     pub const WELD_FOLD: usize = 30;
@@ -344,7 +344,7 @@ mod kernel {
                 X, PDATA, NEARBY, DELTA, EDGE_ROWS, SDF_SLOTS, SDF_VALUES, BODY,
             ],
         ),
-        ("apply", &[X, DELTA]),
+        ("apply", &[X, PREV, PDATA, DELTA]),
         ("velocity", &[X, PREV, VEL, PDATA]),
         ("hash_clear", &[CELL_COUNT, NEIGHBOUR_COUNT]),
         ("hash_count", &[X, PDATA, CELL_COUNT, NEIGHBOUR_COUNT]),
@@ -414,7 +414,7 @@ mod kernel {
         ("layer_collect", &[X, LAYER_DELTA, DELTA, SEWN, LAYER_SUMS]),
         ("elastic", &[X, ELASTICS, PRESS, WELDS]),
         ("share", &[X, PREV, PRESS, PARTNER]),
-        ("inflate", &[X, VEL, PDATA, INCIDENT, TRIANGLES]),
+        ("air", &[X, VEL, PDATA, INCIDENT, TRIANGLES]),
         ("untangle", &[X, PREV, PDATA, DELTA, SEWN, FIXES]),
         ("stack", &[X, PREV, PDATA, STACKS, WELDS]),
         ("weld_fold", &[X, PDATA, WELDS]),
@@ -505,6 +505,7 @@ impl GpuContext {
              const RECOVERY_SPEED: f32 = {RECOVERY_SPEED:?};\n\
              const SETTLING_DAMPING: f32 = {SETTLING_DAMPING:?};\n\
              const SETTLING_SPEED: f32 = {SETTLING_SPEED:?};\n\
+             const AIR_DRAG: f32 = {AIR_DRAG:?};\n\
              const OPEN_SEAM: f32 = {OPEN_SEAM:?};\nconst BORDER: u32 = {BORDER}u;\n\
              const MARGIN: f32 = {MARGIN:?};\nconst FIXED: f32 = {FIXED:?};\n\
              const LAYER_RELAXATION: f32 = {LAYER_RELAXATION:?};\n\
@@ -962,12 +963,7 @@ impl GpuSolver {
             .map(|m| GpuMembrane {
                 v: [m.v[0], m.v[1], m.v[2], 0],
                 coef: [m.cu.x, m.cu.y, m.cv.x, m.cv.y],
-                alpha: [
-                    m.alpha_u,
-                    m.alpha_v,
-                    m.alpha_s,
-                    if m.buckles { 1.0 } else { 0.0 },
-                ],
+                alpha: [m.alpha_u, m.alpha_v, m.alpha_s, m.buckling],
             })
             .collect();
         // Hinges (xpbd.wgsl `hinge_jacobi`): the soft ones all at once,
@@ -1303,7 +1299,7 @@ impl GpuSolver {
                 storage("cloth pdata", bytemuck::cast_slice(&pdata), U::empty()),
             ),
             (bind::NEARBY, zeroed("cloth near", 4 * n as u64)),
-            (bind::DELTA, zeroed("cloth delta", 16 * n as u64)),
+            (bind::DELTA, zeroed("cloth delta", 2 * 16 * n as u64)),
             // Per particle: the elastics' pull and the seam's sliding share.
             (bind::PRESS, zeroed("cloth press", 32 * n as u64)),
             (
@@ -1619,9 +1615,7 @@ impl GpuSolver {
         ];
         let mut frame_passes = Vec::new();
         let mut substep_passes = Vec::new();
-        if model.pressure > 0.0 && model.inflated.iter().any(|t| *t) {
-            substep_passes.push(all(INFLATE));
-        }
+        substep_passes.push(all(AIR));
         substep_passes.push(all(PREDICT));
         // The cloth's constraints act on each welded group's particle,
         // contacts on every particle (as on the CPU).

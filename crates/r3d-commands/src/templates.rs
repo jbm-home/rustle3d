@@ -2861,11 +2861,14 @@ fn leggings(d: &mut Draft, s: &Sizes, avatar: &Avatar) -> Result<(), CommandErro
     }
     d.sew(front.edge(5)?, front_right.edge(5)?)?;
     d.sew(back.edge(4)?, back_right.edge(4)?)?;
-    let back_top = waist_top + cb_up / 10.0;
+    // Where they are worn: the hem where the length says, the top so much
+    // under the waist. They stay where they are put on.
+    let front_top = waist_top - (worn - len) / 10.0;
+    let back_top = front_top + cb_up / 10.0;
     for (piece, around, angle, top) in [
-        (&front, Around::LeftLeg, 0.0, waist_top),
+        (&front, Around::LeftLeg, 0.0, front_top),
         (&back, Around::LeftLeg, 180.0, back_top),
-        (&front_right, Around::RightLeg, 0.0, waist_top),
+        (&front_right, Around::RightLeg, 0.0, front_top),
         (&back_right, Around::RightLeg, 180.0, back_top),
     ] {
         d.place_at(piece, around, angle, top, 30.0, Some(piece.origin_x))?;

@@ -34,8 +34,8 @@ use crate::scene::{SimScene, Stack};
 use crate::selfcollide;
 use crate::solver::{
     BAND_COMPLIANCE, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, Solver, StepError,
-    StepStats, closure_target, damped, dihedral, elastic_target, grabbed, hinge_compliance,
-    inflation, quiet, sewing, stiffening, stuffing, substeps,
+    StepStats, air_drag, closure_target, damped, dihedral, elastic_target, grabbed,
+    hinge_compliance, inflation, quiet, sewing, stiffening, stuffing, substeps,
 };
 use crate::untangle::{self, Tangles, Untangling};
 use crate::weld::Welds;
@@ -67,12 +67,13 @@ pub struct CpuSolver {
     /// Particles dressed ([`crate::layers::LayerContact::candidates`]): all of them
     /// without seams.
     dressed: Vec<bool>,
-    /// Particles near the body (within their contact distance + [`NEAR`])
-    /// in the last contact pass.
-    near: Vec<bool>,
-    /// Per particle: the sum and count of its edges' pushes out of the
-    /// body in a substep (reused buffer).
-    edge_push: Vec<(Vec3, u32)>,
+    /// How close to the body each particle was in the last contact pass: 1
+    /// within its contact distance, down to 0 at [`NEAR`] more.
+    near: Vec<f32>,
+    /// Per particle: the sums of its edges' pushes out of the body and of
+    /// the moves of the skin there, and how many, in a substep (reused
+    /// buffer).
+    edge_push: Vec<(Vec3, Vec3, u32)>,
     /// Per particle: the pull of the elastics on it this substep (N), so
     /// friction knows how hard they press it on the body.
     press: Vec<Vec3>,
@@ -80,9 +81,9 @@ pub struct CpuSolver {
     /// hold it as one with the particle it is sewn to (half the
     /// difference of their motions; zero when held alone; reused buffer).
     slide: Vec<Vec3>,
-    /// Per particle: the stuffing's push on it this substep (N; reused
-    /// buffer).
-    stuffed: Vec<Vec3>,
+    /// Per particle: the push on it of the stuffing and of the air this
+    /// substep (N; reused buffer).
+    pushed: Vec<Vec3>,
     /// Where the particles were at the start of the last frame.
     start: Vec<Vec3>,
     grab: Option<Grab>,
@@ -125,11 +126,11 @@ impl CpuSolver {
             gathered: Vec::new(),
             lies: Vec::new(),
             dressed: vec![model.seams.is_empty(); n],
-            near: vec![false; n],
-            edge_push: vec![(Vec3::ZERO, 0); n],
+            near: vec![0.0; n],
+            edge_push: vec![(Vec3::ZERO, Vec3::ZERO, 0); n],
             press: vec![Vec3::ZERO; n],
             slide: vec![Vec3::ZERO; n],
-            stuffed: vec![Vec3::ZERO; n],
+            pushed: vec![Vec3::ZERO; n],
             start: model.positions.clone(),
             grab: None,
             untangling: Untangling::new(&model),
@@ -149,15 +150,24 @@ impl CpuSolver {
             gravity
         };
         let pressure = self.model.pressure * inflation(self.time);
-        self.stuffed.fill(Vec3::ZERO);
+        self.pushed.fill(Vec3::ZERO);
+        let cloth = self.model.inflated.len();
+        let triangles = self.model.layers.triangles.get(..cloth).unwrap_or_default();
+        air_drag(
+            &self.x,
+            &self.v,
+            &self.model.inv_mass,
+            triangles,
+            h,
+            &mut self.pushed,
+        );
         if pressure > 0.0 {
-            let cloth = self.model.inflated.len();
             stuffing(
                 &self.x,
-                self.model.layers.triangles.get(..cloth).unwrap_or_default(),
+                triangles,
                 &self.model.inflated,
                 pressure,
-                &mut self.stuffed,
+                &mut self.pushed,
             );
         }
         // Where the body's parts are at the start and the end of the
@@ -171,7 +181,7 @@ impl CpuSolver {
         for i in 0..self.x.len() {
             self.prev[i] = self.x[i];
             if w[i] > 0.0 {
-                self.v[i] += (gravity + self.stuffed[i] * w[i]) * h;
+                self.v[i] += (gravity + self.pushed[i] * w[i]) * h;
                 self.x[i] += self.v[i] * h;
             }
         }
@@ -354,7 +364,7 @@ impl CpuSolver {
             .enumerate()
             .with_min_len(64)
             .for_each(|(i, ((((x, prev), near), press), slide))| {
-                *near = false;
+                *near = 0.0;
                 let (Some(w), Some(thickness), Some(friction)) =
                     (w.get(i), thickness.get(i), friction.get(i))
                 else {
@@ -374,7 +384,7 @@ impl CpuSolver {
                     && let Some((c, carried)) = touch(body, posed, *x)
                     && c.distance < distance + NEAR
                 {
-                    *near = true;
+                    *near = (1.0 - (c.distance - distance) / NEAR).min(1.0);
                     if c.distance < distance {
                         let depth = distance - c.distance;
                         *x += c.normal * depth;
@@ -440,16 +450,24 @@ impl CpuSolver {
     /// let go of them, they fell back and were pushed again, every
     /// substep, and the garment never came to rest. A particle ends about
     /// six edges: their pushes are averaged (constraint averaging, Macklin
-    /// et al. 2014 §4.2), not summed.
+    /// et al. 2014 §4.2), not summed. They give the cloth no speed away
+    /// from the body (pre-stabilisation, as for a particle): that speed,
+    /// given again every substep, kept a slack jersey fluttering for good.
+    /// They hold it by friction as a particle's do: they lift the ends off
+    /// the skin, so where the cloth is tight they carry most of what
+    /// presses it on, and without friction tight leggings slid down. Not
+    /// while the seams close, as between garments: a top laid out across
+    /// the arms stayed caught on them.
     fn collide_edges(&mut self, posed: Option<&Posed>) {
         let m = &self.model;
         let Some(body) = m.collider.as_ref() else {
             return;
         };
-        self.edge_push.fill((Vec3::ZERO, 0));
+        let sewing = quiet(self.time, !m.seams.is_empty());
+        self.edge_push.fill((Vec3::ZERO, Vec3::ZERO, 0));
         for [a, b] in &m.edges {
             let (a, b) = (*a as usize, *b as usize);
-            if !(self.near[a] && self.near[b]) {
+            if self.near[a] <= 0.0 || self.near[b] <= 0.0 {
                 continue;
             }
             let (wa, wb) = (m.inv_mass[a], m.inv_mass[b]);
@@ -458,23 +476,47 @@ impl CpuSolver {
             }
             let middle = (self.x[a] + self.x[b]) / 2.0;
             let distance = (m.thickness[a] + m.thickness[b]) / 2.0 + SKIN;
-            if let Some((c, _)) = touch(body, posed, middle)
+            if let Some((c, carried)) = touch(body, posed, middle)
                 && c.distance < distance
             {
                 // Moving a by 2δ·wa/(wa+wb) and b by 2δ·wb/(wa+wb) moves
                 // the middle by δ.
                 let push = c.normal * (2.0 * (distance - c.distance) / (wa + wb));
                 for (i, wi) in [(a, wa), (b, wb)] {
-                    if let Some((sum, count)) = self.edge_push.get_mut(i) {
+                    if let Some((sum, along, count)) = self.edge_push.get_mut(i) {
                         *sum += push * wi;
+                        *along += carried;
                         *count += 1;
                     }
                 }
             }
         }
-        for (x, (sum, count)) in self.x.iter_mut().zip(&self.edge_push) {
-            if *count > 0 {
-                *x += *sum / *count as f32;
+        for (((x, prev), (sum, along, count)), friction) in self
+            .x
+            .iter_mut()
+            .zip(&mut self.prev)
+            .zip(&self.edge_push)
+            .zip(&m.friction)
+        {
+            if *count == 0 {
+                continue;
+            }
+            let push = *sum / *count as f32;
+            *x += push;
+            let depth = push.length();
+            if depth > 0.0 {
+                let n = push / depth;
+                *prev += n * (*x - *prev).dot(n).clamp(0.0, depth);
+                if sewing {
+                    continue;
+                }
+                // Friction, as for a particle.
+                let moved = *x - *prev - *along / *count as f32;
+                let tangential = moved - n * moved.dot(n);
+                let sliding = tangential.length();
+                if sliding > 0.0 {
+                    *x -= tangential * (friction * depth / sliding).min(1.0);
+                }
             }
         }
     }
@@ -619,6 +661,19 @@ impl Solver for CpuSolver {
 /// One XPBD update of a scalar constraint `c` with gradients `grads` on
 /// particles `idx`; `alpha_tilde` = compliance / h².
 fn project(x: &mut [Vec3], w: &[f32], idx: &[usize], grads: &[Vec3], c: f32, alpha_tilde: f32) {
+    project_up_to(x, w, idx, grads, c, alpha_tilde, f32::INFINITY);
+}
+
+/// [`project`], its multiplier at most `most`.
+fn project_up_to(
+    x: &mut [Vec3],
+    w: &[f32],
+    idx: &[usize],
+    grads: &[Vec3],
+    c: f32,
+    alpha_tilde: f32,
+    most: f32,
+) {
     let denom: f32 = idx
         .iter()
         .zip(grads)
@@ -628,7 +683,7 @@ fn project(x: &mut [Vec3], w: &[f32], idx: &[usize], grads: &[Vec3], c: f32, alp
     if denom <= 1e-12 || !c.is_finite() {
         return;
     }
-    let dl = -c / denom;
+    let dl = (-c / denom).min(most);
     for (i, g) in idx.iter().zip(grads) {
         x[*i] += *g * (dl * w[*i]);
     }
@@ -745,10 +800,9 @@ fn membrane(x: &mut [Vec3], w: &[f32], m: &Membrane, h2: f32) {
         if len > 1e-9 {
             let n = f / len;
             let (g1, g2) = (n * coef.x, n * coef.y);
-            if len < 1.0 && m.buckles {
-                continue;
-            }
-            project(x, w, &idx, &[-(g1 + g2), g1, g2], len - 1.0, alpha / h2);
+            // Compressed (a positive multiplier), up to the buckling load.
+            let grads = [-(g1 + g2), g1, g2];
+            project_up_to(x, w, &idx, &grads, len - 1.0, alpha / h2, m.buckling * h2);
         }
     }
     let (fu, fv) = (deform(x, m.cu), deform(x, m.cv));

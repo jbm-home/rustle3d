@@ -76,7 +76,8 @@ struct Membrane {
     v: vec4u,
     // cu.xy, cv.xy
     coef: vec4f,
-    // warp, weft, shear compliances (m/N); w: 1 along an elastic (buckles)
+    // warp, weft, shear compliances (m/N); w: the most a
+    // thread's compression weighs (N·m; r3d-sim `Membrane::buckling`)
     alpha: vec4f,
 }
 
@@ -101,7 +102,7 @@ struct Hinge {
 @group(1) @binding(4) var<storage, read> membranes: array<Membrane>;
 @group(1) @binding(5) var<storage, read> hinges: array<Hinge>;
 @group(1) @binding(6) var<storage, read> seams: array<vec2u>;
-@group(1) @binding(7) var<storage, read_write> near: array<u32>;
+@group(1) @binding(7) var<storage, read_write> near: array<f32>;
 // Per particle: xyz a correction; w a count or a mask (see the kernels).
 @group(1) @binding(8) var<storage, read_write> delta: array<vec4f>;
 // Compressed rows: row i is csr[csr[i]] .. csr[csr[i + 1]].
@@ -248,29 +249,39 @@ fn predict(@builtin(global_invocation_id) id: vec3u) {
     }
 }
 
-// The stuffing's push (r3d-sim `stuffing`): the pressure on each
-// inflated triangle the particle is a corner of, along its area-weighted
-// normal, a third to each corner; it changes the velocity before
-// `predict`. Reads positions only, so particles do not race.
+// The pushes of the stuffing and of the air (r3d-sim `stuffing` and
+// `air_drag`) from each triangle the particle is a corner of; they change
+// its velocity before `predict`. Reads no other particle's velocity, so
+// particles do not race.
 @compute @workgroup_size(WG)
-fn inflate(@builtin(global_invocation_id) id: vec3u) {
+fn air(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
     if i >= scene.counts.x || pdata[i].x <= 0.0 {
         return;
     }
+    let h = step.gravity_h.w;
     let cloth = u32(scene.layers.y);
     var push = vec3f(0.0);
     for (var k = incident_csr[i]; k < incident_csr[i + 1u]; k++) {
         let t = incident_csr[k];
-        if t >= cloth || triangles[t].inflated == 0u {
+        if t >= cloth {
             continue;
         }
         let v = triangles[t].v;
         let a = x[v.x].xyz;
-        push += cross(x[v.y].xyz - a, x[v.z].xyz - a);
+        let area = cross(x[v.y].xyz - a, x[v.z].xyz - a);
+        if triangles[t].inflated != 0u {
+            push += area * (step.sewing.y / 6.0);
+        }
+        let twice = length(area);
+        if twice > 1e-12 {
+            let n = area / twice;
+            let across = dot(vel[i].xyz, n);
+            let drag = AIR_DRAG * twice / 6.0 * abs(across);
+            push -= n * (across * drag / (1.0 + drag * pdata[i].x * h));
+        }
     }
-    let h = step.gravity_h.w;
-    let dv = push * (step.sewing.y / 6.0) * pdata[i].x * h;
+    let dv = push * pdata[i].x * h;
     vel[i] = vec4f(vel[i].xyz + dv, 0.0);
 }
 
@@ -373,14 +384,13 @@ fn membrane(@builtin(global_invocation_id) id: vec3u) {
         let alpha = select(m.alpha.x, m.alpha.y, k == 1u) * inv_h2;
         let f = (p1 - p0) * coef.x + (p2 - p0) * coef.y;
         let len = length(f);
-        // Along an elastic the cloth resists stretching only (it gathers).
-        let buckled = m.alpha.w > 0.5 && len < 1.0;
-        if len > 1e-9 && !buckled {
+        if len > 1e-9 {
             let n = f / len;
             let g1 = n * coef.x;
             let g2 = n * coef.y;
             let g = array<vec3f, 3>(-(g1 + g2), g1, g2);
-            let dl = dlambda3(len - 1.0, g, w, alpha);
+            // Compressed (a positive multiplier), up to the buckling load.
+            let dl = min(dlambda3(len - 1.0, g, w, alpha), m.alpha.w / inv_h2);
             p0 += g[0] * (dl * w.x);
             p1 += g[1] * (dl * w.y);
             p2 += g[2] * (dl * w.z);
@@ -966,7 +976,7 @@ fn collide(@builtin(global_invocation_id) id: vec3u) {
     if i >= scene.counts.x {
         return;
     }
-    near[i] = 0u;
+    near[i] = 0.0;
     let pressing = press[i].pull.xyz;
     let slide = press[i].slide.xyz;
     press[i] = Press(vec4f(0.0), vec4f(0.0));
@@ -985,7 +995,7 @@ fn collide(@builtin(global_invocation_id) id: vec3u) {
     let t = touch(p);
     let c = t.c;
     if c.w < BAND && c.w < distance + NEAR {
-        near[i] = 1u;
+        near[i] = min(1.0 - (c.w - distance) / NEAR, 1.0);
         if c.w < distance {
             depth = distance - c.w;
             p += c.xyz * depth;
@@ -1038,35 +1048,57 @@ fn edges(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     var sum = vec3f(0.0);
+    var carried = vec3f(0.0);
     var count = 0u;
     let wa = pdata[a].x;
-    if near[a] != 0u && wa > 0.0 {
+    if near[a] > 0.0 && wa > 0.0 {
         let xa = x[a].xyz;
         for (var k = edge_csr[a]; k < edge_csr[a + 1u]; k++) {
             let b = edge_csr[k];
-            if near[b] == 0u {
+            if near[b] <= 0.0 {
                 continue;
             }
             let wb = pdata[b].x;
             let middle = (xa + x[b].xyz) * 0.5;
             let distance = (pdata[a].y + pdata[b].y) * 0.5 + SKIN;
-            let c = touch(middle).c;
+            let t = touch(middle);
+            let c = t.c;
             if c.w < BAND && c.w < distance {
+                carried += t.moved;
                 sum += c.xyz * (2.0 * (distance - c.w) / (wa + wb) * wa);
                 count += 1u;
             }
         }
     }
-    delta[a] = vec4f(sum / f32(max(count, 1u)), 0.0);
+    let n = f32(max(count, 1u));
+    delta[a] = vec4f(sum / n, 0.0);
+    delta[scene.counts.x + a] = vec4f(carried / n, 0.0);
 }
 
+// Those pushes, without the speed away from the body they would give
+// (pre-stabilisation), and their friction, as on the CPU.
 @compute @workgroup_size(WG)
 fn apply(@builtin(global_invocation_id) id: vec3u) {
     let i = id.x;
     if i >= scene.counts.x {
         return;
     }
-    x[i] = vec4f(x[i].xyz + delta[i].xyz, 0.0);
+    let push = delta[i].xyz;
+    let depth = length(push);
+    if depth > 0.0 {
+        var p = x[i].xyz + push;
+        let n = push / depth;
+        prev[i] = vec4f(prev[i].xyz + n * clamp(dot(p - prev[i].xyz, n), 0.0, depth), 0.0);
+        // None while the seams close.
+        let held = select(pdata[i].z * depth, 0.0, step.sewing.w > 0.0);
+        let moved = p - prev[i].xyz - delta[scene.counts.x + i].xyz;
+        let tangential = moved - n * dot(moved, n);
+        let sliding = length(tangential);
+        if sliding > 0.0 {
+            p -= tangential * min(held / sliding, 1.0);
+        }
+        x[i] = vec4f(p, 0.0);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1943,7 +1975,7 @@ const SHARES: f32 = 65536.0;
 // i's part in the contact (1 for the particle, its barycentric weight for
 // a corner): counted whole, a contact that hardly touches a corner
 // diluted the average of those that press on it. One that does not move
-// it (`w` 0: pinned, or the inner side resting on the body) is not
+// it (`w` 0: pinned, or the inner side on the body) is not
 // counted, or it would dilute the average of those that do. Each part is
 // rounded on its own, so the settling cancels exactly in the velocity.
 fn scatter(i: u32, v: vec3f, settle: vec3f, full: vec3f, cone: f32, share: f32, w: f32) {
@@ -1967,13 +1999,12 @@ fn scatter(i: u32, v: vec3f, settle: vec3f, full: vec3f, cone: f32, share: f32, 
     atomicAdd(&layer_delta[at + 11u], i32(round(cone * (share / FIXED))));
 }
 
-// Inverse mass of i in a contact: 0 if it is the inner side and rests on
-// the body (shock propagation, Guendelman et al. 2003).
-// With the particles sewn to it that are closed to within OPEN_SEAM, as
-// one particle of their summed mass (they move together, see
-// `layer_collect`).
+// Inverse mass of i in a contact, the inner side's less the closer it lies
+// to the body (as on the CPU). With the particles sewn to it that are
+// closed to within OPEN_SEAM, as one particle of their summed mass (they
+// move together, see `layer_collect`).
 fn held_w(i: u32, inner: bool) -> f32 {
-    return select(welded_w(i, OPEN_SEAM), 0.0, inner && near[i] != 0u);
+    return welded_w(i, OPEN_SEAM) * select(1.0, 1.0 - near[i], inner);
 }
 
 // Each candidate of this batch that came too close: XPBD on side·(p − q)·n ≥ gap (q the

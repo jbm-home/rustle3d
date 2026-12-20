@@ -268,6 +268,46 @@ pub fn stuffing(
     }
 }
 
+/// The drag of still air on a flat sheet square to its motion: half the
+/// air's density (1.2 kg/m³) times a plate's drag coefficient (1.2), in
+/// N per m² of cloth and (m/s)².
+pub const AIR_DRAG: f32 = 0.5 * 1.2 * 1.2;
+
+/// The air's push on each particle of `x` moving at `v` (N): on every
+/// triangle the drag of a plate, [`AIR_DRAG`] times its area and the
+/// square of the speed across it, along its normal; nothing along the
+/// cloth, which slips through the air (Ling, Damodaran and Gay 1996;
+/// docs/physics.md §4). Each corner takes a third of it at its own speed.
+/// Implicit in that speed over the substep `h`, so it never turns the
+/// motion back. Added to `out`.
+pub fn air_drag(
+    x: &[Vec3],
+    v: &[Vec3],
+    inv_mass: &[f32],
+    triangles: &[[u32; 3]],
+    h: f32,
+    out: &mut [Vec3],
+) {
+    for t in triangles {
+        let at = |i: u32| x.get(i as usize).copied().unwrap_or_default();
+        let (a, b, c) = (at(t[0]), at(t[1]), at(t[2]));
+        let cross = (b - a).cross(c - a);
+        let twice = cross.length();
+        if twice <= 1e-12 {
+            continue;
+        }
+        let n = cross / twice;
+        for i in t.map(|i| i as usize) {
+            let (Some(v), Some(w), Some(o)) = (v.get(i), inv_mass.get(i), out.get_mut(i)) else {
+                continue;
+            };
+            let across = v.dot(n);
+            let drag = AIR_DRAG * twice / 6.0 * across.abs();
+            *o -= n * (across * drag / (1.0 + drag * w * h));
+        }
+    }
+}
+
 /// Statistics of the last step.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct StepStats {
@@ -460,6 +500,35 @@ mod tests {
             v = damped(v, damping, h);
         }
         assert!(v.x < 1e-3 * 0.4 && v.x > 0.0, "{v}");
+    }
+
+    #[test]
+    fn air_holds_cloth_back_across_it_only() {
+        // A right triangle of 0.5 m², falling flat, then edge on.
+        let x = [Vec3::ZERO, Vec3::Z, Vec3::X];
+        let (w, h) = ([1.0; 3], 1e-6);
+        let push = |v: Vec3| {
+            let mut out = [Vec3::ZERO; 3];
+            air_drag(&x, &[v; 3], &w, &[[0, 1, 2]], h, &mut out);
+            out.iter().sum::<Vec3>()
+        };
+        let flat = push(Vec3::NEG_Y * 2.0);
+        assert!(
+            (flat - Vec3::Y * AIR_DRAG * 0.5 * 4.0).length() < 1e-4,
+            "{flat}"
+        );
+        assert!(push(Vec3::X * 2.0).length() < 1e-6);
+        // Light cloth blown fast slows down, it does not turn back.
+        let mut out = [Vec3::ZERO; 3];
+        air_drag(
+            &x,
+            &[Vec3::Y * 1e3; 3],
+            &[1e4; 3],
+            &[[0, 1, 2]],
+            1e-2,
+            &mut out,
+        );
+        assert!(out.iter().all(|f| 1e3 + f.y * 1e4 * 1e-2 >= 0.0));
     }
 
     #[test]
