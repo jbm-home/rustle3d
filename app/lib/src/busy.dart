@@ -87,6 +87,8 @@ class _BusyCardState extends State<_BusyCard> {
   }
 
   void _read(Engine engine) {
+    // A step that failed may close its project before the card is gone.
+    if (engine.isDisposed) return;
     try {
       final now = engine.progress();
       if (mounted) setState(() => _progress = now);

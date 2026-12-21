@@ -195,7 +195,7 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "seam.match_length", "seam": seam, "keep": poly_edge}));
     h.round_trip(json!({"type": "garment.arrange"}));
     h.round_trip(json!({"type": "template.apply", "template": "t_shirt",
-        "sizes": {"chest_cm": 100}}));
+        "sizes": {"chest_cm": 100}, "neckline": {"shape": "v", "depth_cm": 18}}));
     h.round_trip(json!({"type": "seam.remove", "seam": seam}));
     h.round_trip(json!({"type": "edge.lengthen", "edge": poly_edge, "mm": 12}));
     h.round_trip(json!({"type": "edge.set_length", "edge": poly_edge, "length_mm": 150}));

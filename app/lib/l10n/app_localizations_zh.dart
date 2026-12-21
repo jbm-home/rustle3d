@@ -362,6 +362,35 @@ class LZh extends L {
   String get sizeEaseHint => '在人体尺寸上增加的余量；小于 0 时裁得比人体小，穿着时拉伸贴身';
 
   @override
+  String get neckline => '领口';
+
+  @override
+  String get neckRound => '圆领';
+
+  @override
+  String get neckV => 'V 领';
+
+  @override
+  String get neckSquare => '方领';
+
+  @override
+  String get neckSweetheart => '心形领';
+
+  @override
+  String get neckDepth => '深度';
+
+  @override
+  String get neckDepthHint => '从颈侧的肩缝垂直向下到领口最低点';
+
+  @override
+  String errNeckDepth(String min, String max, String unit) {
+    return '在此人体上，领口深度必须在 $min 到 $max $unit 之间。';
+  }
+
+  @override
+  String get errNoNeckline => '只有 T 恤和连衣裙可以选择领口。';
+
+  @override
   String get pieceFront => '前片';
 
   @override

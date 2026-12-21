@@ -751,6 +751,60 @@ abstract class L {
   /// **'Room added to the body; below 0, cut smaller than the body to stretch over it'**
   String get sizeEaseHint;
 
+  /// No description provided for @neckline.
+  ///
+  /// In en, this message translates to:
+  /// **'Neckline'**
+  String get neckline;
+
+  /// No description provided for @neckRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round'**
+  String get neckRound;
+
+  /// No description provided for @neckV.
+  ///
+  /// In en, this message translates to:
+  /// **'V'**
+  String get neckV;
+
+  /// No description provided for @neckSquare.
+  ///
+  /// In en, this message translates to:
+  /// **'Square'**
+  String get neckSquare;
+
+  /// No description provided for @neckSweetheart.
+  ///
+  /// In en, this message translates to:
+  /// **'Sweetheart'**
+  String get neckSweetheart;
+
+  /// No description provided for @neckDepth.
+  ///
+  /// In en, this message translates to:
+  /// **'Depth'**
+  String get neckDepth;
+
+  /// No description provided for @neckDepthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the shoulder seam, beside the neck, straight down to the lowest point'**
+  String get neckDepthHint;
+
+  /// No description provided for @errNeckDepth.
+  ///
+  /// In en, this message translates to:
+  /// **'The neckline\'s depth must be between {min} and {max} {unit} on this body.'**
+  String errNeckDepth(String min, String max, String unit);
+
+  /// No description provided for @errNoNeckline.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a T-shirt or a dress lets you choose its neckline.'**
+  String get errNoNeckline;
+
   /// No description provided for @pieceFront.
   ///
   /// In en, this message translates to:

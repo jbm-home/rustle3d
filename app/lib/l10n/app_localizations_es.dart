@@ -380,6 +380,37 @@ class LEs extends L {
       'Espacio añadido al cuerpo; por debajo de 0, cortado más pequeño que el cuerpo para estirarse sobre él';
 
   @override
+  String get neckline => 'Escote';
+
+  @override
+  String get neckRound => 'Redondo';
+
+  @override
+  String get neckV => 'En V';
+
+  @override
+  String get neckSquare => 'Cuadrado';
+
+  @override
+  String get neckSweetheart => 'Corazón';
+
+  @override
+  String get neckDepth => 'Profundidad';
+
+  @override
+  String get neckDepthHint =>
+      'Desde la costura del hombro, junto al cuello, en línea recta hasta el punto más bajo';
+
+  @override
+  String errNeckDepth(String min, String max, String unit) {
+    return 'La profundidad del escote debe estar entre $min y $max $unit en este cuerpo.';
+  }
+
+  @override
+  String get errNoNeckline =>
+      'Solo la camiseta y el vestido permiten elegir el escote.';
+
+  @override
   String get pieceFront => 'Delantero';
 
   @override

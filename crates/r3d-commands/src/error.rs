@@ -82,6 +82,8 @@ pub enum Invalid {
     Overlaps,
     #[error("would leave several pieces, or nothing")]
     Apart,
+    #[error("can only be chosen on a t_shirt or a dress")]
+    NoNeckline,
     #[error("has holes: fill them first (panel.remove_hole)")]
     HasHoles,
     #[error("the piece's dimensions or constraints would no longer hold: remove them first")]
@@ -161,6 +163,7 @@ impl Invalid {
             Invalid::NotWholeEdges => "invalid.not_whole_edges",
             Invalid::Overlaps => "invalid.overlaps",
             Invalid::Apart => "invalid.apart",
+            Invalid::NoNeckline => "invalid.no_neckline",
             Invalid::HasHoles => "invalid.has_holes",
             Invalid::Constrained => "invalid.constrained",
             Invalid::NotAsDrawn => "invalid.not_as_drawn",

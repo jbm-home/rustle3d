@@ -121,6 +121,43 @@ void main() {
     expect(sizes(), isNot(first));
   });
 
+  testWidgets('a T-shirt starts with the neckline chosen', (tester) async {
+    final store = newStore();
+    await tester.pumpWidget(Rustle3dApp(store: store));
+    await until(tester, () => find.text('T-shirt').evaluate().isNotEmpty);
+    await tester.tap(find.text('T-shirt').first);
+    await until(tester, () => ready(tester));
+    final depth = find.byKey(const Key('neckDepth'));
+    String text() => tester.widget<TextField>(depth).controller!.text;
+    final round = double.parse(text());
+    // Each shape comes with its usual depth.
+    await tester.ensureVisible(find.byKey(const Key('neck_v')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('neck_v')));
+    await tester.pump();
+    expect(double.parse(text()), greaterThan(round));
+    // Too deep for the body: said in the window, which stays open.
+    await tester.enterText(depth, '80');
+    await tester.ensureVisible(create);
+    await tester.pump();
+    await tester.tap(create);
+    final refused = find.textContaining('depth must be between 5 and');
+    await until(tester, () => refused.evaluate().isNotEmpty);
+    await tester.ensureVisible(depth);
+    await tester.enterText(depth, '19');
+    await tester.ensureVisible(create);
+    await tester.pump();
+    await tester.tap(create);
+    await until(tester, () => create.evaluate().isEmpty);
+    final project = Directory(store.projectsDir)
+        .listSync()
+        .whereType<Directory>()
+        .map((d) => File('${d.path}/project.json'))
+        .singleWhere((f) => f.existsSync());
+    final saved = project.readAsStringSync().replaceAll(RegExp(r'\s'), '');
+    expect(saved, contains('"neckline":{"shape":"v","depth_cm":19.0}'));
+  });
+
   testWidgets('sizes and lengths in US sizes and inches, remembered', (
     tester,
   ) async {

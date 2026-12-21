@@ -10,7 +10,8 @@ seams still match).
 
 ## Status
 
-Approved 2026-12-21 (schema v43).
+Approved and done 2026-12-21 (schema v43); to be tried in the app by the
+maintainer.
 
 ## User story
 
@@ -28,11 +29,13 @@ without redrawing the front.
 
 Without `neckline` the templates are drafted exactly as before.
 Refused on any other template, and when the depth is out of range: at
-least 5 cm, at most down to 5 cm above the waist.
+least 5 cm, at most down to 5 cm above the waist, or above the hem of a
+shorter garment.
 
 The garment remembers it with its template (`TemplateRef::neckline`,
 schema v43, nothing to migrate), so that a new body and the size range
-draft it again. The depth is the same in every size.
+draft it again. A depth given is the same in every size; a usual one
+follows each size's neck.
 
 ## The shapes
 
@@ -57,6 +60,8 @@ which takes the shape's usual one when the shape changes.
 
 - The other templates (a shirt's collar and a hoodie's hood are drafted
   on their neckline).
+- Choosing the neckline when adding a template from the library to an
+  open project (agents can: `template.apply`).
 - Changing the shape of a garment already started, other than by moving
   its points.
 - Facings and binding of the neckline (M79, M87); a strapless
@@ -66,6 +71,6 @@ which takes the shape's usual one when the shape changes.
 
 - A T-shirt and a dress are made in each shape at the depth given, and
   drape without falling off the shoulders.
-- Graded, the depth is the same in every size and the shoulder seams
+- Graded, a depth given is the same in every size and the shoulder seams
   match.
 - Without a neckline given, the drafts do not change.

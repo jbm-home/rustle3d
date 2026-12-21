@@ -7210,13 +7210,52 @@ Set how a contour point moves from size to size (its grade rule): either `step`,
 
 ### `template.apply`
 
-Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.
+Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.
 
 <details><summary>Parameters (JSON schema)</summary>
 
 ```json
 {
   "$defs": {
+    "NeckShape": {
+      "description": "The shapes of a front neckline.",
+      "oneOf": [
+        {
+          "enum": [
+            "round",
+            "v",
+            "square"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "sweetheart",
+          "description": "Two arches that meet in a point in the middle.",
+          "type": "string"
+        }
+      ]
+    },
+    "Neckline": {
+      "additionalProperties": false,
+      "description": "A front neckline: its shape, and how deep it goes.",
+      "properties": {
+        "depth_cm": {
+          "description": "From the neck point, where the shoulder seam meets the neck,\nstraight down to the front's lowest point (a sweetheart's middle\none). Omitted: the shape's usual depth.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "shape": {
+          "$ref": "#/$defs/NeckShape"
+        }
+      },
+      "required": [
+        "shape"
+      ],
+      "type": "object"
+    },
     "Sizes": {
       "additionalProperties": false,
       "description": "Sizes for a template (cm). Any left out come from the avatar's\nmeasurements, or from a standard size without an avatar.",
@@ -7390,6 +7429,17 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
   "additionalProperties": false,
   "description": "Draft a starter garment from body measurements.",
   "properties": {
+    "neckline": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Neckline"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The front neckline of a `t_shirt` or a `dress` (see template.list\nfor the usual depths). Omitted: round, as the template draws it."
+    },
     "sizes": {
       "$ref": "#/$defs/Sizes",
       "default": {},
@@ -9618,7 +9668,7 @@ Every construction detail: elastics (their side, piece, ratio, width, the side's
 
 ### `template.list`
 
-The starter garments template.apply can draft, each with the sizes it reads (cm), filled in from the avatar's measurements (or a standard size without one).
+The starter garments template.apply can draft, each with the sizes it reads (cm), filled in from the avatar's measurements (or a standard size without one), and for a T-shirt and a dress the `necklines` it can have, each at its usual depth.
 
 <details><summary>Parameters (JSON schema)</summary>
 

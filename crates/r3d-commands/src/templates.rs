@@ -16,7 +16,8 @@ use rayon::prelude::*;
 use r3d_core::detail::ELASTIC_RATIO;
 use r3d_core::{
     AnyId, Around, Avatar, Body, Edge, EdgeCurve, EdgeId, Fabric, Garment, GarmentId,
-    InternalLineId, Measure, Panel, PanelId, Point, Project, TemplateRef, Transaction,
+    InternalLineId, Measure, NeckShape, Neckline, Panel, PanelId, Point, Project, TemplateRef,
+    Transaction,
 };
 use r3d_geom::{CubicBez, DVec2};
 use schemars::JsonSchema;
@@ -29,7 +30,7 @@ use crate::commands::{
     SegmentSpec, TopstitchAdd, ZipperAdd, arcs, mirrored_source, waist_height_cm,
 };
 use crate::drape::arm_drop;
-use crate::error::{CommandError, positive};
+use crate::error::{CommandError, Invalid, positive};
 use crate::library::PatternKind;
 use crate::progress::{Progress, Status};
 use crate::spec::CommandSpec;
@@ -203,6 +204,11 @@ impl Template {
         }
     }
 
+    /// Whether its neckline's shape and depth can be chosen.
+    pub fn has_neckline(self) -> bool {
+        matches!(self, Template::TShirt | Template::Dress)
+    }
+
     /// The sizes this template reads.
     fn uses(self) -> &'static [&'static str] {
         match self {
@@ -265,6 +271,15 @@ pub struct Sizes {
     /// stretches over the body (leggings).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ease_cm: Option<f64>,
+}
+
+/// What a garment is drafted from.
+#[derive(Clone, Copy, Debug)]
+pub struct Recipe {
+    pub template: Template,
+    pub sizes: Sizes,
+    /// None: the template's own.
+    pub neckline: Option<Neckline>,
 }
 
 /// Measurements used without an avatar: a standard women's M.
@@ -411,6 +426,17 @@ impl Upper {
         f64::from(self.body.neck_cm) * 10.0 / std::f64::consts::TAU + NECK_EASE_MM * self.scale
     }
 
+    /// How deep a front neckline of `shape` usually goes (mm).
+    fn usual_depth(&self, shape: NeckShape) -> f64 {
+        let below = match shape {
+            NeckShape::Round => return self.neck_half() + 10.0,
+            NeckShape::V => 80.0,
+            NeckShape::Square => 60.0,
+            NeckShape::Sweetheart => 100.0,
+        };
+        self.neck_half() + below * self.scale
+    }
+
     /// From the shoulder's tip down to the bottom of the armhole.
     fn armhole_depth(&self) -> f64 {
         f64::from(self.body.shoulder_top_cm - self.body.armpit_cm) * 10.0
@@ -536,6 +562,10 @@ pub struct TemplateInfo {
     pub title: &'static str,
     pub kind: PatternKind,
     pub sizes: Sizes,
+    /// The necklines it can have, each at its usual depth; the first is
+    /// its own. Empty: its neckline cannot be chosen.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub necklines: Vec<Neckline>,
 }
 
 /// Every template with its default sizes for `project`'s avatar (or the
@@ -543,6 +573,11 @@ pub struct TemplateInfo {
 pub fn list(project: &Project) -> Result<Vec<TemplateInfo>, CommandError> {
     let avatar = avatar_of(project);
     let waist = waist_height_cm(project)?;
+    let upper = Upper::of(project)?;
+    let necklines = NECK_SHAPES.map(|shape| Neckline {
+        shape,
+        depth_cm: Some(round1(upper.usual_depth(shape) / 10.0)),
+    });
     Ok(Template::ALL
         .into_iter()
         .map(|t| TemplateInfo {
@@ -550,6 +585,10 @@ pub fn list(project: &Project) -> Result<Vec<TemplateInfo>, CommandError> {
             title: t.title(),
             kind: t.kind(),
             sizes: Sizes::default().resolve(t, &avatar, waist),
+            necklines: match t.has_neckline() {
+                true => necklines.to_vec(),
+                false => Vec::new(),
+            },
         })
         .collect())
 }
@@ -1123,17 +1162,16 @@ fn stretch(edge: EdgeId, from: Option<f64>, to: Option<f64>, reversed: bool) -> 
     }
 }
 
-/// Draft `template` into the project. Returns the created panels and
+/// Draft `recipe` into the project. Returns the created panels and
 /// seams. In a project with a size range, the pieces are drafted in every
 /// size and their points graded to match.
 pub fn draft(
     tx: &mut Transaction<'_>,
-    template: Template,
-    sizes: Sizes,
+    recipe: Recipe,
     progress: &Progress,
 ) -> Result<Vec<AnyId>, CommandError> {
     let drafts = match tx.project().grading() {
-        Some(_) => Some(every_size(tx.project(), template, sizes, progress)?),
+        Some(_) => Some(every_size(tx.project(), recipe, progress)?),
         None => None,
     };
     // Each piece takes the room of its widest size on the board, so the
@@ -1151,7 +1189,7 @@ pub fn draft(
             }
         }
     }
-    let (created, origins) = draft_in(tx, template, sizes, &room)?;
+    let (created, origins) = draft_in(tx, recipe, &room)?;
     // Each piece remembers its rank in the drafting order, so the garment
     // is drafted again and graded with pieces deleted or added since.
     let ranked: Vec<(usize, PanelId)> = origins.keys().copied().enumerate().collect();
@@ -1179,7 +1217,7 @@ pub fn draft(
         tx.put_garment(
             id,
             Garment {
-                template: Some(template_ref(template, sizes)),
+                template: Some(template_ref(recipe)),
                 ..g
             },
         );
@@ -1190,15 +1228,17 @@ pub fn draft(
     Ok(created)
 }
 
-/// How a garment remembers its template: its id and the sizes given.
-fn template_ref(template: Template, sizes: Sizes) -> TemplateRef {
-    let sizes = serde_json::to_value(sizes)
+/// How a garment remembers its template: its id, the sizes and the
+/// neckline given.
+fn template_ref(recipe: Recipe) -> TemplateRef {
+    let sizes = serde_json::to_value(recipe.sizes)
         .ok()
         .and_then(|v| serde_json::from_value(v).ok())
         .unwrap_or_default();
     TemplateRef {
-        name: template.id().to_owned(),
+        name: recipe.template.id().to_owned(),
         sizes,
+        neckline: recipe.neckline,
     }
 }
 
@@ -1227,13 +1267,13 @@ pub fn grade_garment(
             .values()
             .any(|pt| pt.panel == *id && !pt.grade.is_empty())
     });
-    let Some((template, sizes)) = parse_ref(&reference) else {
+    let Some(recipe) = parse_ref(&reference) else {
         return Ok(false);
     };
     if graded || panels.is_empty() {
         return Ok(false);
     }
-    let drafts = every_size(p, template, sizes, progress)?;
+    let drafts = every_size(p, recipe, progress)?;
     let drafted = drafts.first().map_or(0, |d| d.origins.len());
     if drafts.iter().any(|d| d.origins.len() != drafted) {
         return Ok(false);
@@ -1242,12 +1282,16 @@ pub fn grade_garment(
     Ok(grade(tx, &pieces, &drafts, g.base))
 }
 
-/// The template and sizes a garment remembers.
-fn parse_ref(reference: &TemplateRef) -> Option<(Template, Sizes)> {
+/// What a garment remembers being drafted from.
+fn parse_ref(reference: &TemplateRef) -> Option<Recipe> {
     let template =
         serde_json::from_value::<Template>(serde_json::Value::String(reference.name.clone()));
     let sizes = serde_json::to_value(&reference.sizes).and_then(serde_json::from_value::<Sizes>);
-    Some((template.ok()?, sizes.ok()?))
+    Some(Recipe {
+        template: template.ok()?,
+        sizes: sizes.ok()?,
+        neckline: reference.neckline,
+    })
 }
 
 /// The pieces of `garment` that are its template's (of `drafted` pieces):
@@ -1302,12 +1346,13 @@ pub(crate) fn redraft(
     let Some(g) = p.garments().get(&garment).cloned() else {
         return Err(CommandError::not_found(garment));
     };
-    let Some((template, sizes)) = g.template.as_ref().and_then(parse_ref) else {
+    let Some(recipe) = g.template.as_ref().and_then(parse_ref) else {
         return Ok(Vec::new());
     };
     let to = avatar_of(p);
     let panels = garment_panels(p, garment);
-    let new_sizes = Sizes {
+    let sizes = recipe.sizes;
+    let sizes = Sizes {
         chest_cm: sizes
             .chest_cm
             .map(|v| v + to.body.bust_cm - from.body.bust_cm),
@@ -1319,8 +1364,9 @@ pub(crate) fn redraft(
             .map(|v| v + to.body.hips_cm - from.body.hips_cm),
         ..sizes
     };
-    let old = draft_for(from.clone(), template, sizes)?;
-    let new = draft_for(to, template, new_sizes)?;
+    let old = draft_for(from.clone(), recipe)?;
+    let recipe = Recipe { sizes, ..recipe };
+    let new = draft_for(to, recipe)?;
     if old.origins.len() != new.origins.len() {
         return Ok(panels);
     }
@@ -1342,7 +1388,7 @@ pub(crate) fn redraft(
     tx.put_garment(
         garment,
         Garment {
-            template: Some(template_ref(template, new_sizes)),
+            template: Some(template_ref(recipe)),
             ..g
         },
     );
@@ -1357,15 +1403,14 @@ struct Drafted {
     project: Project,
 }
 
-/// `template` drafted for the body of every size of `p`'s range, in
+/// `recipe` drafted for the body of every size of `p`'s range, in
 /// parallel. Body measurements given (chest, waist, hips) were taken in
 /// the base size: each size changes them as its body differs; lengths
 /// and ease stay as given. Each size fits a body (seconds): `progress`
 /// hears of each one drafted, and stops the drafting when it asks.
 fn every_size(
     p: &Project,
-    template: Template,
-    sizes: Sizes,
+    recipe: Recipe,
     progress: &Progress,
 ) -> Result<Vec<Drafted>, CommandError> {
     let n = p.grading().map_or(0, |g| g.sizes.len());
@@ -1383,7 +1428,7 @@ fn every_size(
             // Sizes run side by side: stop before a size and after it
             // (a body fit cannot stop halfway).
             progress.check()?;
-            let drafted = draft_size(p, template, sizes, i)?;
+            let drafted = draft_size(p, recipe, i)?;
             progress.check()?;
             progress.report(&Status {
                 task: "template.sizes",
@@ -1423,37 +1468,33 @@ impl Drafted {
     }
 }
 
-/// `template` drafted for `avatar`, on a project of its own.
-fn draft_for(avatar: Avatar, template: Template, sizes: Sizes) -> Result<Drafted, CommandError> {
+/// `recipe` drafted for `avatar`, on a project of its own.
+fn draft_for(avatar: Avatar, recipe: Recipe) -> Result<Drafted, CommandError> {
     let mut project = Project::new("");
     let mut tx = Transaction::begin(&mut project);
     tx.set_avatar(Some(avatar));
-    let (_, origins) = draft_in(&mut tx, template, sizes, &[])?;
+    let (_, origins) = draft_in(&mut tx, recipe, &[])?;
     Ok(Drafted {
         origins,
         project: tx.project().clone(),
     })
 }
 
-/// `template` drafted for the body of size `i` of `p`'s range.
-fn draft_size(
-    p: &Project,
-    template: Template,
-    sizes: Sizes,
-    i: usize,
-) -> Result<Drafted, CommandError> {
+/// `recipe` drafted for the body of size `i` of `p`'s range.
+fn draft_size(p: &Project, recipe: Recipe, i: usize) -> Result<Drafted, CommandError> {
     let avatar = size_avatar(p, i).ok_or_else(|| CommandError::internal(format!("no size {i}")))?;
     let size = p
         .grading()
         .and_then(|g| g.sizes.get(i))
         .ok_or_else(|| CommandError::internal(format!("no size {i}")))?;
+    let sizes = recipe.sizes;
     let sizes = Sizes {
         chest_cm: sizes.chest_cm.map(|v| v + size.bust_cm),
         waist_cm: sizes.waist_cm.map(|v| v + size.waist_cm),
         hips_cm: sizes.hips_cm.map(|v| v + size.hips_cm),
         ..sizes
     };
-    draft_for(avatar, template, sizes)
+    draft_for(avatar, Recipe { sizes, ..recipe })
 }
 
 /// The avatar a template is drafted for in size `i`: the project's (or a
@@ -1578,14 +1619,21 @@ fn grade(
     any
 }
 
-/// Draft `template` in the avatar's body, ungraded; piece `k` takes at
+/// Draft `recipe` in the avatar's body, ungraded; piece `k` takes at
 /// least `room[k]` on the board (its extent around its origin, mm).
 fn draft_in(
     tx: &mut Transaction<'_>,
-    template: Template,
-    sizes: Sizes,
+    recipe: Recipe,
     room: &[(f64, f64)],
 ) -> Result<(Vec<AnyId>, BTreeMap<PanelId, f64>), CommandError> {
+    let Recipe {
+        template,
+        sizes,
+        neckline,
+    } = recipe;
+    if neckline.is_some() && !template.has_neckline() {
+        return Err(CommandError::invalid("neckline", Invalid::NoNeckline));
+    }
     let avatar = avatar_of(tx.project());
     let sizes = sizes.resolve(template, &avatar, waist_height_cm(tx.project())?);
     let fresh = tx.project().panels().is_empty();
@@ -1610,19 +1658,19 @@ fn draft_in(
         Template::ALineSkirt => skirt(&mut d, &sizes, &avatar.body, 0.2)?,
         Template::CircleSkirt => circle_skirt(&mut d, &sizes)?,
         Template::TShirt => {
-            t_shirt(&mut d, &sizes, &avatar, Top::TShirt)?;
+            t_shirt(&mut d, &sizes, &avatar, Top::TShirt, neckline)?;
         }
         Template::Hoodie => {
-            t_shirt(&mut d, &sizes, &avatar, Top::Hoodie)?;
+            t_shirt(&mut d, &sizes, &avatar, Top::Hoodie, None)?;
         }
         Template::Bodysuit => {
-            t_shirt(&mut d, &sizes, &avatar, Top::Bodysuit)?;
+            t_shirt(&mut d, &sizes, &avatar, Top::Bodysuit, None)?;
         }
         Template::Sweatshirt => {
-            t_shirt(&mut d, &sizes, &avatar, Top::Sweatshirt)?;
+            t_shirt(&mut d, &sizes, &avatar, Top::Sweatshirt, None)?;
         }
         Template::PyjamaTop => {
-            t_shirt(&mut d, &sizes, &avatar, Top::Pyjama)?;
+            t_shirt(&mut d, &sizes, &avatar, Top::Pyjama, None)?;
         }
         Template::PyjamaBottoms => trousers(&mut d, &sizes, &avatar, Legs::Pyjama)?,
         Template::Pyjama | Template::JoggingSuit => {
@@ -1634,7 +1682,7 @@ fn draft_in(
         Template::Leggings => leggings(&mut d, &sizes, &avatar)?,
         Template::Jeans => trousers(&mut d, &sizes, &avatar, Legs::Jeans)?,
         Template::Shorts => trousers(&mut d, &sizes, &avatar, Legs::Shorts)?,
-        Template::Dress => dress(&mut d, &sizes, &avatar.body)?,
+        Template::Dress => dress(&mut d, &sizes, &avatar.body, neckline)?,
         Template::ToteBag => tote_bag(&mut d, &sizes)?,
         Template::Cushion => cushion(&mut d, &sizes)?,
     }
@@ -1875,6 +1923,110 @@ impl Top {
 const CROTCH_HALF: f64 = 1.0 / 14.0;
 const LEG_SIDE: f64 = 0.45;
 
+/// The shapes a neckline can have, the templates' own first.
+const NECK_SHAPES: [NeckShape; 4] = [
+    NeckShape::Round,
+    NeckShape::V,
+    NeckShape::Square,
+    NeckShape::Sweetheart,
+];
+
+/// The back neckline's depth (mm).
+const BACK_NECK_MM: f64 = 20.0;
+/// The least depth of a front neckline that is asked for, and how far
+/// above the waist the deepest one stops (cm).
+const NECK_DEPTH_MIN_CM: f64 = 5.0;
+const NECK_ABOVE_WAIST_CM: f64 = 5.0;
+/// A square and a sweetheart neckline open the shoulder seam by this
+/// share: as narrow as the neck, they look like a slot.
+const NECK_OPENING: f64 = 0.35;
+
+/// A point of an outline, with the curve of the edge that leaves it
+/// ([`Draft::panel`]).
+type Vertex = (DVec2, Option<[DVec2; 2]>);
+
+/// The necklines of a front and its back, each from the right shoulder's
+/// end to the left one's.
+struct Neck {
+    front: Vec<Vertex>,
+    back: Vec<Vertex>,
+}
+
+impl Neck {
+    /// `neckline` (none: a round one of the usual depth) on a front whose
+    /// neck point is at height `len` and whose shoulder's tip is at `tip`
+    /// (mm).
+    fn of(
+        project: &Project,
+        upper: &Upper,
+        neckline: Option<Neckline>,
+        len: f64,
+        tip: DVec2,
+    ) -> Result<Self, CommandError> {
+        let shape = neckline.map(|n| n.shape).unwrap_or_default();
+        let depth = match neckline.and_then(|n| n.depth_cm) {
+            Some(cm) => {
+                let waist = waist_height_cm(project)?;
+                let body = avatar_of(project).body;
+                let to_waist = Stature::of(&body).neck * body.height_cm - waist;
+                let most = to_waist.min(len / 10.0) - NECK_ABOVE_WAIST_CM;
+                if !(NECK_DEPTH_MIN_CM..=most).contains(&cm) {
+                    let range = Invalid::Range(NECK_DEPTH_MIN_CM, round1(most));
+                    return Err(CommandError::invalid("depth_cm", range));
+                }
+                cm * 10.0
+            }
+            None => upper.usual_depth(shape),
+        };
+        let point = p(upper.neck_half(), len);
+        let start = match shape {
+            NeckShape::Round | NeckShape::V => point,
+            NeckShape::Square | NeckShape::Sweetheart => point.lerp(tip, NECK_OPENING),
+        };
+        let low = len - depth;
+        // The corners down the sides; the other half mirrors.
+        let (x, end) = (start.x, p(-start.x, start.y));
+        let round = |depth: f64| {
+            let k = start.y - 4.0 / 3.0 * depth;
+            vec![(start, Some([p(x, k), p(-x, k)])), (end, None)]
+        };
+        let front = match shape {
+            NeckShape::Round => round(depth),
+            NeckShape::V => vec![(start, None), (p(0.0, low), None), (end, None)],
+            NeckShape::Square => vec![
+                (start, None),
+                (p(x, low), None),
+                (p(-x, low), None),
+                (end, None),
+            ],
+            NeckShape::Sweetheart => {
+                // Each arch leaves its side almost level, then falls to the
+                // middle.
+                let fall = (0.55 * x).min(0.35 * (start.y - low));
+                let (y, top) = (low + fall, low + 1.35 * fall);
+                let arch = [p(0.75 * x, top), p(0.3 * x, top)];
+                let [a, b] = arch.map(|q| p(-q.x, q.y));
+                vec![
+                    (start, None),
+                    (p(x, y), Some(arch)),
+                    (p(0.0, low), Some([b, a])),
+                    (p(-x, y), None),
+                    (end, None),
+                ]
+            }
+        };
+        Ok(Self {
+            front,
+            back: round(BACK_NECK_MM),
+        })
+    }
+
+    /// How many edges more than the back's the front's has.
+    fn more_edges(&self) -> usize {
+        self.front.len() - self.back.len()
+    }
+}
+
 /// A T-shirt: front and back bodices (whole, symmetric) and two short
 /// sleeves (the right one a mirror copy of the left). With long sleeves
 /// (hoodie, sweatshirt, pyjama) they narrow towards the wrists, gathered
@@ -1892,6 +2044,7 @@ fn t_shirt(
     s: &Sizes,
     avatar: &Avatar,
     top: Top,
+    neckline: Option<Neckline>,
 ) -> Result<(Piece, Piece), CommandError> {
     let body = &avatar.body;
     let chest = mm("chest_cm", s.chest_cm)?;
@@ -1905,8 +2058,8 @@ fn t_shirt(
     let hem = w.max((hips + ease) / 4.0);
     let upper = Upper::of(d.tx.project())?;
     let shoulder = upper.shoulder_half(chest);
-    let neck = upper.neck_half();
     let y_s = len - upper.shoulder_drop();
+    let neck = Neck::of(d.tx.project(), &upper, neckline, len, p(shoulder, y_s))?;
     let y_a = y_s - upper.armhole_depth();
     let h = body.height_cm;
     let stature = Stature::of(body);
@@ -1916,8 +2069,7 @@ fn t_shirt(
     let rise = (waist_height_cm(d.tx.project())? - stature.crotch * h) * 10.0;
     let y_leg = (LEG_SIDE * rise).min(0.5 * y_a);
     let leg = [p(crotch, 0.6 * y_leg), p(0.6 * hem, y_leg)];
-    let bodice = |d: &mut Draft, name: &str, neck_depth: f64| {
-        let k = 4.0 / 3.0 * neck_depth;
+    let bodice = |d: &mut Draft, name: &str, neck: &[Vertex]| {
         // Armhole: leaves the underarm going in, reaches the shoulder
         // nearly upright.
         let hole = |sign: f64| {
@@ -1936,11 +2088,9 @@ fn t_shirt(
             vec![(p(-hem, 0.0), None), (p(hem, 0.0), None)]
         };
         let mirror = |[a, b]: [DVec2; 2]| [p(-b.x, b.y), p(-a.x, a.y)];
+        outline.extend([(p(w, y_a), Some(hole(1.0))), (p(shoulder, y_s), None)]);
+        outline.extend(neck);
         outline.extend([
-            (p(w, y_a), Some(hole(1.0))),
-            (p(shoulder, y_s), None),
-            (p(neck, len), Some([p(neck, len - k), p(-neck, len - k)])),
-            (p(-neck, len), None),
             (p(-shoulder, y_s), Some(reverse(hole(-1.0)))),
             (p(-w, y_a), None),
         ]);
@@ -1949,10 +2099,12 @@ fn t_shirt(
         }
         d.panel(name, &outline)
     };
-    let front = bodice(d, "Front", neck + 10.0)?;
-    let back = bodice(d, "Back", 20.0)?;
+    let front = bodice(d, "Front", &neck.front)?;
+    let back = bodice(d, "Back", &neck.back)?;
     // Edge `k` of a T-shirt's bodice is edge `k + o` of a bodysuit's.
     let o = usize::from(top == Top::Bodysuit);
+    // And the front's edges past its neckline come later than the back's.
+    let f = o + neck.more_edges();
     let hole_len = armhole_length(d, &front, &back, 2 + o)?;
     let half = (0.33 * chest + 60.0 * upper.scale) / 2.0;
     // A long sleeve narrows to the shirt's cuff.
@@ -1966,12 +2118,12 @@ fn t_shirt(
     // Seen from outside, the front's +x side is the body's left, the
     // back's +x side its right; a left sleeve's +x side faces the back.
     d.sew(front.edge(1 + o)?, back.edge(7 + o)?)?;
-    d.sew(front.edge(7 + o)?, back.edge(1 + o)?)?;
+    d.sew(front.edge(7 + f)?, back.edge(1 + o)?)?;
     d.sew(front.edge(3 + o)?, back.edge(5 + o)?)?;
-    d.sew(front.edge(5 + o)?, back.edge(3 + o)?)?;
+    d.sew(front.edge(5 + f)?, back.edge(3 + o)?)?;
     d.sew(left.edge(3)?, front.edge(2 + o)?)?;
     d.sew(left.edge(2)?, back.edge(6 + o)?)?;
-    d.sew(right.edge(3)?, front.edge(6 + o)?)?;
+    d.sew(right.edge(3)?, front.edge(6 + f)?)?;
     d.sew(right.edge(2)?, back.edge(2 + o)?)?;
     d.sew(left.edge(1)?, left.edge(4)?)?;
     d.sew(right.edge(1)?, right.edge(4)?)?;
@@ -3346,7 +3498,12 @@ fn jeans(d: &mut Draft, b: &Block) -> Result<(), CommandError> {
 /// How far a dress's side seam sits towards the back (mm per quarter).
 const SIDE_TO_BACK_MM: f64 = 10.0;
 
-fn dress(d: &mut Draft, s: &Sizes, body: &Body) -> Result<(), CommandError> {
+fn dress(
+    d: &mut Draft,
+    s: &Sizes,
+    body: &Body,
+    neckline: Option<Neckline>,
+) -> Result<(), CommandError> {
     let chest = mm("chest_cm", s.chest_cm)?;
     let waist = mm("waist_cm", s.waist_cm)?;
     let hips = mm("hips_cm", s.hips_cm)?;
@@ -3361,8 +3518,8 @@ fn dress(d: &mut Draft, s: &Sizes, body: &Body) -> Result<(), CommandError> {
     let b = (hips + ease) / 4.0;
     let upper = Upper::of(d.tx.project())?;
     let shoulder = upper.shoulder_half(chest);
-    let neck = upper.neck_half();
     let y_s = len - upper.shoulder_drop();
+    let neck = Neck::of(d.tx.project(), &upper, neckline, len, p(shoulder, y_s))?;
     let y_a = y_s - upper.armhole_depth();
     // Neck to waist on the body, then waist to hips.
     let y_w = (len - (neck_height - waist_height_cm(d.tx.project())?) * 10.0).max(0.4 * len);
@@ -3372,11 +3529,10 @@ fn dress(d: &mut Draft, s: &Sizes, body: &Body) -> Result<(), CommandError> {
     // front, over the bust, is 4 cm wider around than the back, which
     // would otherwise hang in folds. The whole side moves, so both sides
     // of each seam keep the same length.
-    let piece = |d: &mut Draft, name: &str, neck_depth: f64, shift: f64| {
+    let piece = |d: &mut Draft, name: &str, neck: &[Vertex], shift: f64| {
         let (w, a, b) = (w + shift, a + shift, b + shift);
         let c = b + flare * (y_w - depth);
         let hip = p(b, y_w - depth);
-        let k = 4.0 / 3.0 * neck_depth;
         let hole = |sign: f64| {
             [
                 p(sign * (shoulder + 0.3 * (w - shoulder)), y_a),
@@ -3391,29 +3547,30 @@ fn dress(d: &mut Draft, s: &Sizes, body: &Body) -> Result<(), CommandError> {
                 depth,
             )
         };
-        d.panel(
-            name,
-            &[
-                (p(-c, 0.0), None),
-                (p(c, 0.0), Some(side(1.0))),
-                (p(a, y_w), None),
-                (p(w, y_a), Some(hole(1.0))),
-                (p(shoulder, y_s), None),
-                (p(neck, len), Some([p(neck, len - k), p(-neck, len - k)])),
-                (p(-neck, len), None),
-                (p(-shoulder, y_s), Some(reverse(hole(-1.0)))),
-                (p(-w, y_a), None),
-                (p(-a, y_w), Some(reverse(side(-1.0)))),
-            ],
-        )
+        let mut outline = vec![
+            (p(-c, 0.0), None),
+            (p(c, 0.0), Some(side(1.0))),
+            (p(a, y_w), None),
+            (p(w, y_a), Some(hole(1.0))),
+            (p(shoulder, y_s), None),
+        ];
+        outline.extend(neck);
+        outline.extend([
+            (p(-shoulder, y_s), Some(reverse(hole(-1.0)))),
+            (p(-w, y_a), None),
+            (p(-a, y_w), Some(reverse(side(-1.0)))),
+        ]);
+        d.panel(name, &outline)
     };
-    let front = piece(d, "Front", neck + 10.0, SIDE_TO_BACK_MM)?;
-    let back = piece(d, "Back", 20.0, -SIDE_TO_BACK_MM)?;
+    let front = piece(d, "Front", &neck.front, SIDE_TO_BACK_MM)?;
+    let back = piece(d, "Back", &neck.back, -SIDE_TO_BACK_MM)?;
     // Edges: 0 hem, 1–2 right side (hips, waist to underarm), 3 right
     // armhole, 4 right shoulder, 5 neckline, 6 left shoulder, 7 left
     // armhole, 8–9 left side. The front's right is the body's left, the
-    // back's right the body's right.
-    for (f, b) in [(1, 9), (2, 8), (4, 6), (6, 4), (8, 2), (9, 1)] {
+    // back's right the body's right. The front's edges past its neckline
+    // come later with a neckline of several edges.
+    let m = neck.more_edges();
+    for (f, b) in [(1, 9), (2, 8), (4, 6), (6 + m, 4), (8 + m, 2), (9 + m, 1)] {
         d.sew(front.edge(f)?, back.edge(b)?)?;
     }
     d.place(&front, Around::Body, 0.0, neck_height + TOP_LIFT_CM)?;

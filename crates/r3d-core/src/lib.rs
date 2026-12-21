@@ -59,8 +59,8 @@ pub use message::{Localizable, Message};
 pub use model::{
     Along, Around, Avatar, Body, Constraint, DisplayUnit, Edge, EdgeCurve, EdgeEnd, Fabric,
     FabricDetails, FabricFamily, FabricLook, Garment, Grading, Guide, InternalLine, MirrorLink,
-    Notch, Panel, PathSegment, PatternSource, Pin, Placement, Point, Project, Seam, SeamSide, Size,
-    SourcePiece, Symmetry, TemplateRef,
+    NeckShape, Neckline, Notch, Panel, PathSegment, PatternSource, Pin, Placement, Point, Project,
+    Seam, SeamSide, Size, SourcePiece, Symmetry, TemplateRef,
 };
 pub use object::ObjectSetup;
 pub use photo::{PhotoCamera, PhotoLight, PhotoSetup};

@@ -379,6 +379,37 @@ class LEn extends L {
       'Room added to the body; below 0, cut smaller than the body to stretch over it';
 
   @override
+  String get neckline => 'Neckline';
+
+  @override
+  String get neckRound => 'Round';
+
+  @override
+  String get neckV => 'V';
+
+  @override
+  String get neckSquare => 'Square';
+
+  @override
+  String get neckSweetheart => 'Sweetheart';
+
+  @override
+  String get neckDepth => 'Depth';
+
+  @override
+  String get neckDepthHint =>
+      'From the shoulder seam, beside the neck, straight down to the lowest point';
+
+  @override
+  String errNeckDepth(String min, String max, String unit) {
+    return 'The neckline\'s depth must be between $min and $max $unit on this body.';
+  }
+
+  @override
+  String get errNoNeckline =>
+      'Only a T-shirt or a dress lets you choose its neckline.';
+
+  @override
   String get pieceFront => 'Front';
 
   @override

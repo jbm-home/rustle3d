@@ -382,6 +382,37 @@ class LFr extends L {
       'Ampleur ajoutée au corps ; en dessous de 0, coupé plus petit que le corps pour s’étirer dessus';
 
   @override
+  String get neckline => 'Encolure';
+
+  @override
+  String get neckRound => 'Ronde';
+
+  @override
+  String get neckV => 'En V';
+
+  @override
+  String get neckSquare => 'Carrée';
+
+  @override
+  String get neckSweetheart => 'En cœur';
+
+  @override
+  String get neckDepth => 'Profondeur';
+
+  @override
+  String get neckDepthHint =>
+      'De la couture d’épaule, au ras du cou, tout droit jusqu’au point le plus bas';
+
+  @override
+  String errNeckDepth(String min, String max, String unit) {
+    return 'La profondeur de l’encolure doit être comprise entre $min et $max $unit sur ce corps.';
+  }
+
+  @override
+  String get errNoNeckline =>
+      'Seuls le T-shirt et la robe laissent choisir leur encolure.';
+
+  @override
   String get pieceFront => 'Devant';
 
   @override

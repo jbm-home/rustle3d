@@ -1013,7 +1013,7 @@ impl QuerySpec for DetailList {
 pub struct TemplateList {}
 
 impl Described for TemplateList {
-    const SUMMARY: &'static str = "The starter garments template.apply can draft, each with the sizes it reads (cm), filled in from the avatar's measurements (or a standard size without one).";
+    const SUMMARY: &'static str = "The starter garments template.apply can draft, each with the sizes it reads (cm), filled in from the avatar's measurements (or a standard size without one), and for a T-shirt and a dress the `necklines` it can have, each at its usual depth.";
 }
 
 impl QuerySpec for TemplateList {

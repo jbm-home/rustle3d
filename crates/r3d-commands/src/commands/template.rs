@@ -1,13 +1,13 @@
 //! Start a garment from a template.
 
-use r3d_core::Transaction;
+use r3d_core::{Neckline, Transaction};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::error::CommandError;
 use crate::progress::Progress;
 use crate::spec::{CommandOutput, CommandSpec, Described};
-use crate::templates::{Sizes, Template, draft};
+use crate::templates::{Recipe, Sizes, Template, draft};
 
 /// Draft a starter garment from body measurements.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -22,10 +22,14 @@ pub struct TemplateApply {
     /// Sizes in cm; any left out come from the avatar (see template.list).
     #[serde(default)]
     pub sizes: Sizes,
+    /// The front neckline of a `t_shirt` or a `dress` (see template.list
+    /// for the usual depths). Omitted: round, as the template draws it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub neckline: Option<Neckline>,
 }
 
 impl Described for TemplateApply {
-    const SUMMARY: &'static str = "Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.";
+    const SUMMARY: &'static str = "Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.";
 }
 
 impl CommandSpec for TemplateApply {
@@ -55,7 +59,12 @@ impl CommandSpec for TemplateApply {
                     ..self.sizes
                 }
             };
-            created.extend(draft(tx, part, sizes, progress)?);
+            let recipe = Recipe {
+                template: part,
+                sizes,
+                neckline: self.neckline,
+            };
+            created.extend(draft(tx, recipe, progress)?);
         }
         Ok(CommandOutput { created })
     }

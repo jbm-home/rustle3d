@@ -97,11 +97,11 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M85 | Bustier template, with boning | A strapless sweetheart bustier drapes and stays up without straps or pins |
 | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt away from the legs, at rest and walking |
 | M87 | Flounces, straps, bias bindings | A flounce, a strap or a binding is made from the edge it goes on, already sewn and placed |
-| M88 | Necklines in the templates | A T-shirt or a dress is made with a round, V, square or sweetheart neckline, at the depth given |
+| M88 | Necklines in the templates, spec 67 (2026-12-21: done, to be tried in the app by the maintainer) | A T-shirt or a dress is made with a round, V, square or sweetheart neckline, at the depth given |
 | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos |
 
-Next (maintainer, 2026-12-21): M88, then M79, then M87; M78 (spec 65)
-and M81 (spec 66) done. To decide: the 2026-12-15 test report's small fixes, M68 (the
+Next (maintainer, 2026-12-21): M79, then M87; M78 (spec 65), M81 (spec
+66) and M88 (spec 67) done. To decide: the 2026-12-15 test report's small fixes, M68 (the
 skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), M52 and
 the rest of M77 to M89, planned below.
 
@@ -772,7 +772,8 @@ All to be done too (maintainer, 2026-12-21), from the wishes of the
   a little shorter than the edge, and its strip (length, unfolded width,
   cut at 45°) is in the tech pack and the marker. What leaves the edge
   (ties, a strap going on) needs a real piece.
-- **M88 — Necklines in the templates**: shape and depth as parameters.
+- **M88 — Necklines in the templates**: shape and depth as parameters
+  (spec 67).
 - **M89 — Lace**: a cut-out motif, not the even openness of the sheer
   fabrics.
 

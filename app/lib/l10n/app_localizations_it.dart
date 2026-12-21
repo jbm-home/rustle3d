@@ -380,6 +380,37 @@ class LIt extends L {
       'Spazio aggiunto al corpo; sotto 0, tagliato più piccolo del corpo per tendersi su di esso';
 
   @override
+  String get neckline => 'Scollatura';
+
+  @override
+  String get neckRound => 'Rotonda';
+
+  @override
+  String get neckV => 'A V';
+
+  @override
+  String get neckSquare => 'Quadrata';
+
+  @override
+  String get neckSweetheart => 'A cuore';
+
+  @override
+  String get neckDepth => 'Profondità';
+
+  @override
+  String get neckDepthHint =>
+      'Dalla cucitura della spalla, accanto al collo, dritto fino al punto più basso';
+
+  @override
+  String errNeckDepth(String min, String max, String unit) {
+    return 'La profondità della scollatura deve essere tra $min e $max $unit su questo corpo.';
+  }
+
+  @override
+  String get errNoNeckline =>
+      'Solo la T-shirt e il vestito permettono di scegliere la scollatura.';
+
+  @override
   String get pieceFront => 'Davanti';
 
   @override

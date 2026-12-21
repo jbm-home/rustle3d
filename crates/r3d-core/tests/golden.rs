@@ -189,6 +189,11 @@ fn sample() -> Project {
             template: Some(TemplateRef {
                 name: "shirt".into(),
                 sizes: [("length_cm".to_owned(), 70.0)].into(),
+                // v43.
+                neckline: Some(r3d_core::Neckline {
+                    shape: r3d_core::NeckShape::Sweetheart,
+                    depth_cm: Some(14.5),
+                }),
             }),
             notes: "Topstitch the collar 6 mm from the edge.\nPress seams open.".into(),
             source: None,

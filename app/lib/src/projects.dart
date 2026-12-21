@@ -187,6 +187,7 @@ class ProjectStore {
         _noCard,
     String? template,
     Map<String, double> sizes = const {},
+    Map<String, Object?>? neckline,
     Map<String, String> pieceNames = const {},
   }) async {
     final path = freeProjectPath(parent: projectsDir, name: name);
@@ -211,6 +212,7 @@ class ProjectStore {
               'type': 'template.apply',
               'template': template,
               'sizes': sizes,
+              'neckline': ?neckline,
             }),
           ),
         );

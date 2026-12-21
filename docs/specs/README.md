@@ -76,3 +76,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 64 | [Small drafting tools](64-small-drafting-tools.md) | M82 |
 | 65 | [Colour in the app, contrast fabrics](65-colour-and-contrast-fabrics.md) | M78 |
 | 66 | [An image placed on a piece](66-image-on-a-piece.md) | M81 |
+| 67 | [Necklines in the templates](67-necklines.md) | M88 |

@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 6c7fe12367e8240f
+source-sha256: bf2bd23e69e5f92e
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -88,6 +88,13 @@ que le fichier est arrivé intact.
   voir Les objets) ; puis le corps, ou le rembourrage de l’objet ; et pour
   un modèle, ses mesures, calculées pour le corps à mesure que vous le
   changez.
+- **Encolure**, pour un T-shirt ou une robe : **Ronde**, **En V**,
+  **Carrée** ou **En cœur**, et sa **Profondeur**, de la couture d’épaule
+  au ras du cou, tout droit jusqu’au point le plus bas. Chaque forme vient
+  avec une profondeur courante, que vous pouvez changer. Une profondeur
+  saisie est la même dans toutes les tailles. Les encolures carrée et en
+  cœur sont aussi plus larges aux épaules. Pour changer l’encolure ensuite,
+  déplacez ses points sur le patron.
 - **Choisir le corps** : qui il habille (**Femme**, **Homme**, **Fille**,
   **Garçon**, **Bébé**, ou l’un de **Mes corps** enregistrés), la
   **Taille** (ou l’âge), une **Silhouette** qui garde le tour de poitrine
