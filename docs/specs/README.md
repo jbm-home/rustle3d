@@ -74,3 +74,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 62 | [Several faces for the avatar](62-faces.md) | M72 |
 | 63 | [The right panel](63-right-panel.md) | M84 |
 | 64 | [Small drafting tools](64-small-drafting-tools.md) | M82 |
+| 65 | [Colour in the app, contrast fabrics](65-colour-and-contrast-fabrics.md) | M78 |
