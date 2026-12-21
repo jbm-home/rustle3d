@@ -2948,6 +2948,22 @@ class LEn extends L {
   String get pleatStitched => 'Stitched down';
 
   @override
+  String get pleatCount => 'Number';
+
+  @override
+  String get pleatGap => 'Gap between pleats';
+
+  @override
+  String pleatedLength(Object from, Object to) {
+    return 'The edge: $from, $to once pleated.';
+  }
+
+  @override
+  String errEdgeTooShort(Object left, Object needed) {
+    return 'The edge is too short: $needed needed, $left left from there.';
+  }
+
+  @override
   String get pleatKnife => 'Knife';
 
   @override

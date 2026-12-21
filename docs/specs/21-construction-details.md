@@ -48,6 +48,7 @@ from another.
   the middle); a box pleat is two such folds facing away from each
   other. With `stitched_mm`, the outer folds are stitched together that
   far down the piece, along internal lines. Notches mark the folds.
+  `count` and `gap_mm` make a row of them in one step (spec 64).
 - **Holes.** Closed paths inside a piece, not crossing its outline or
   each other, left out of the cloth; their edges can be sewn and
   notched. They count in the piece's area, show on the board and in the

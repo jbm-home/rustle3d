@@ -2956,6 +2956,22 @@ class LIt extends L {
   String get pleatStitched => 'Impunturata';
 
   @override
+  String get pleatCount => 'Numero';
+
+  @override
+  String get pleatGap => 'Distanza tra le pieghe';
+
+  @override
+  String pleatedLength(Object from, Object to) {
+    return 'Il bordo: $from, $to una volta pieghettato.';
+  }
+
+  @override
+  String errEdgeTooShort(Object left, Object needed) {
+    return 'Il bordo è troppo corto: servono $needed, ne restano $left da lì.';
+  }
+
+  @override
   String get pleatKnife => 'A coltello';
 
   @override

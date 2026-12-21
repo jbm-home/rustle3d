@@ -1453,7 +1453,7 @@ class _ShellState extends State<Shell> {
     _refresh();
   }
 
-  /// Pleat: folded and sewn from where the edge was clicked.
+  /// Pleats: folded and sewn from where the edge was clicked.
   Future<void> _pleatTap(Offset mm, double mmPerPx) async {
     final spot = _spot(mm, mmPerPx);
     if (spot == null) return;
@@ -1464,11 +1464,26 @@ class _ShellState extends State<Shell> {
       fields: [
         (l.pleatDepth, Quantity.cm, 3),
         (l.pleatStitched, Quantity.cm, 0),
+        (l.pleatCount, Quantity.count, 1),
+        (l.pleatGap, Quantity.cm, 2),
       ],
       choices: [l.pleatKnife, l.pleatBox],
+      result: (values, choice) {
+        final [depth, _, count, gap] = values;
+        final n = count.round();
+        final takeUp = n * depth * 10 * (choice == 0 ? 2 : 4);
+        final row = takeUp + (n - 1) * gap * 10;
+        final left = spot.lengthMm - spot.offsetMm;
+        return row > left + 1e-6
+            ? l.errEdgeTooShort(context.length(left), context.length(row))
+            : l.pleatedLength(
+                context.length(spot.lengthMm),
+                context.length(spot.lengthMm - takeUp),
+              );
+      },
     );
     if (picked == null || !mounted) return;
-    final ([depth, stitched], choice) = picked;
+    final ([depth, stitched, count, gap], choice) = picked;
     _run({
       'type': 'pleat.add',
       'edge': spot.edge,
@@ -1476,6 +1491,7 @@ class _ShellState extends State<Shell> {
       'depth_mm': depth * 10,
       'kind': choice == 0 ? 'knife' : 'box',
       if (stitched > 0) 'stitched_mm': stitched * 10,
+      if (count.round() != 1) ...{'count': count.round(), 'gap_mm': gap * 10},
     });
     _refresh();
   }

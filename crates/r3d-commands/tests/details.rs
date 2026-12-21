@@ -224,6 +224,77 @@ fn pleats_fold_an_edge_onto_itself() {
 }
 
 #[test]
+fn a_row_of_pleats_fits_its_edge_or_is_refused() {
+    let edge = |width: f64| {
+        let mut s = Session::new(Project::new("t"));
+        let p = ok(
+            &mut s,
+            json!({"type": "panel.create_rect", "width": width, "height": 500}),
+        );
+        (s, id(&p, 7))
+    };
+    let row = |edge: &str| {
+        json!({"type": "pleat.add", "edge": edge, "at_mm": 0,
+            "depth_mm": 30, "count": 4, "gap_mm": 20})
+    };
+    // 4 × 60 mm of pleats and 3 × 20 mm between them.
+    let (mut s, waist) = edge(300.0);
+    let before = s.project().clone();
+    let out = ok(&mut s, row(&waist));
+    assert_eq!(out["created"].as_array().unwrap().len(), 4 + 12);
+    let after = s.project().clone();
+    ok(&mut s, json!({"type": "history.undo"}));
+    assert_eq!(s.project(), &before);
+    ok(&mut s, json!({"type": "history.redo"}));
+    assert_eq!(s.project(), &after);
+    let mut starts: Vec<f64> = s
+        .project()
+        .seams()
+        .values()
+        .map(|m| m.a.from_mm.unwrap())
+        .collect();
+    starts.sort_by(f64::total_cmp);
+    assert_eq!(starts, [0.0, 80.0, 160.0, 240.0]);
+
+    let (mut s, waist) = edge(290.0);
+    let before = s.project().clone();
+    let err = run(&mut s, row(&waist)).unwrap_err();
+    assert_eq!(err.message().code, "invalid.edge_too_short");
+    assert_eq!(s.project(), &before);
+    let mut none = row(&waist);
+    none["count"] = json!(0);
+    assert_eq!(
+        run(&mut s, none).unwrap_err().message().code,
+        "invalid.range"
+    );
+}
+
+#[test]
+fn pleats_side_by_side_and_stitched_down_drape() {
+    let mut s = Session::new(Project::new("t"));
+    let p = ok(
+        &mut s,
+        json!({"type": "panel.create_rect", "width": 400, "height": 500}),
+    );
+    // No flat cloth between them: each starts where the last one ends.
+    for kind in ["knife", "box"] {
+        ok(
+            &mut s,
+            json!({"type": "pleat.add", "edge": id(&p, 7), "at_mm": 20, "depth_mm": 15,
+                "kind": kind, "stitched_mm": 60, "count": 3}),
+        );
+        s.project().check_integrity().unwrap();
+        ok(
+            &mut s,
+            json!({"type": "panel.place", "panel": id(&p, 0), "angle_deg": 0, "top_cm": 104}),
+        );
+        build(s.project(), None, DEFAULT_SPACING_MM).unwrap();
+        ok(&mut s, json!({"type": "history.undo"}));
+        ok(&mut s, json!({"type": "history.undo"}));
+    }
+}
+
+#[test]
 fn a_skirt_with_darts_a_pleat_and_a_patch_pocket_drapes() {
     let mut s = Session::new(Project::new("t"));
     common::women_m(&mut s);

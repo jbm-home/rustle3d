@@ -1,7 +1,9 @@
 //! Construction details: darts and pleats (spec 21), drawn, folded and
 //! sewn in one command.
 
-use r3d_core::{AnyId, Edge, EdgeCurve, EdgeId, InternalLineId, Panel, Point, Transaction};
+use r3d_core::{
+    AnyId, Edge, EdgeCurve, EdgeId, InternalLineId, Panel, PanelId, Point, Transaction,
+};
 use r3d_geom::DVec2;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -10,7 +12,7 @@ use super::{
     EdgeSplit, InternalLineAdd, NotchAdd, SeamAdd, SeamSideSpec, SegmentSpec, editable_edge_panel,
     not_sewn,
 };
-use crate::error::{CommandError, Invalid, positive};
+use crate::error::{CommandError, Invalid, non_negative, positive};
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
 /// Keep this far from an edge's ends (mm).
@@ -167,32 +169,105 @@ pub struct PleatAdd {
     /// the edge only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stitched_mm: Option<f64>,
+    /// How many pleats, one after the other, all alike (1 to 100).
+    #[serde(default = "one")]
+    #[schemars(range(min = 1, max = 100))]
+    pub count: u32,
+    /// Flat cloth between the end of a pleat and the start of the next
+    /// (mm, ≥ 0).
+    #[serde(default)]
+    pub gap_mm: f64,
+}
+
+/// More pleats than any edge holds; bounds the work of one command.
+const MAX_PLEATS: u32 = 100;
+
+fn one() -> u32 {
+    1
 }
 
 impl Described for PleatAdd {
-    const SUMMARY: &'static str = "Fold and sew a pleat on an outline edge (a skirt's waist): from `at_mm`, a knife pleat folds `depth_mm` of cloth under (the edge's stretch of 2 × depth is sewn to itself, folded in the middle), a box pleat two such folds facing away from each other; with `stitched_mm`, the folds are also stitched down that far into the piece (along internal lines). Notches mark the fold lines. Returns the seams, then the lines and notches.";
+    const SUMMARY: &'static str = "Fold and sew a pleat on an outline edge (a skirt's waist): from `at_mm`, a knife pleat folds `depth_mm` of cloth under (the edge's stretch of 2 × depth is sewn to itself, folded in the middle), a box pleat two such folds facing away from each other; with `stitched_mm`, the folds are also stitched down that far into the piece (along internal lines). Notches mark the fold lines. With `count`, a row of such pleats, `gap_mm` of flat cloth apart; refused when the edge is too short for the row (`invalid.edge_too_short`). Returns the seams, then the lines and notches.";
 }
 
 impl CommandSpec for PleatAdd {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
         positive("depth_mm", self.depth_mm)?;
-        let stitched = self.stitched_mm.unwrap_or(0.0);
-        crate::error::non_negative("stitched_mm", stitched)?;
+        non_negative("stitched_mm", self.stitched_mm.unwrap_or(0.0))?;
+        non_negative("gap_mm", self.gap_mm)?;
+        if !(1..=MAX_PLEATS).contains(&self.count) {
+            return Err(CommandError::invalid(
+                "count",
+                Invalid::Range(1.0, f64::from(MAX_PLEATS)),
+            ));
+        }
         let (edge, _) = editable_edge_panel(tx, self.edge)?;
         let len = tx.project().edge_length(self.edge).unwrap_or_default();
         let d = self.depth_mm;
-        let folds: Vec<f64> = match self.kind {
-            PleatKind::Knife => vec![self.at_mm],
-            PleatKind::Box => vec![self.at_mm, self.at_mm + 2.0 * d],
+        let take_up = match self.kind {
+            PleatKind::Knife => 2.0 * d,
+            PleatKind::Box => 4.0 * d,
         };
-        let end = folds.last().copied().unwrap_or(self.at_mm) + 2.0 * d;
-        if !(self.at_mm >= 0.0 && end <= len + 1e-6) {
+        let count = f64::from(self.count);
+        let needed = count * take_up + (count - 1.0) * self.gap_mm;
+        if !(0.0..=len).contains(&self.at_mm) {
             return Err(CommandError::invalid("at_mm", Invalid::OutsideEdge(len)));
+        }
+        if self.at_mm + needed > len + 1e-6 {
+            return Err(CommandError::invalid(
+                "at_mm",
+                Invalid::EdgeTooShort {
+                    needed,
+                    left: len - self.at_mm,
+                },
+            ));
         }
         let mut seams = Vec::new();
         let mut rest = Vec::new();
         // Where the fold lines meet the edge, marked with notches.
         let mut marks: Vec<f64> = Vec::new();
+        for i in 0..self.count {
+            let at = self.at_mm + f64::from(i) * (take_up + self.gap_mm);
+            self.fold(
+                tx,
+                edge.panel,
+                at,
+                take_up,
+                (&mut seams, &mut rest, &mut marks),
+            )?;
+        }
+        for s in marks {
+            let n = NotchAdd {
+                edge: self.edge,
+                offset_mm: s,
+            }
+            .apply(tx)?;
+            rest.extend(n.created);
+        }
+        seams.extend(rest);
+        Ok(CommandOutput { created: seams })
+    }
+}
+
+/// What a pleat makes: its seams, its stitched lines, and where its fold
+/// lines meet the edge (mm along it).
+type Folded<'a> = (&'a mut Vec<AnyId>, &'a mut Vec<AnyId>, &'a mut Vec<f64>);
+
+impl PleatAdd {
+    /// One pleat of the row, starting `start` mm along the edge.
+    fn fold(
+        &self,
+        tx: &mut Transaction<'_>,
+        panel: PanelId,
+        start: f64,
+        take_up: f64,
+        (seams, rest, marks): Folded<'_>,
+    ) -> Result<(), CommandError> {
+        let d = self.depth_mm;
+        let folds: Vec<f64> = match self.kind {
+            PleatKind::Knife => vec![start],
+            PleatKind::Box => vec![start, start + 2.0 * d],
+        };
         for (k, p0) in folds.iter().enumerate() {
             let (p1, p2) = (p0 + d, p0 + 2.0 * d);
             // The stretch [p0, p1] folded onto [p1, p2]: p0 meets p2. A box
@@ -227,13 +302,13 @@ impl CommandSpec for PleatAdd {
                 }
             }
         }
-        if stitched > 0.0 {
+        if let Some(stitched) = self.stitched_mm.filter(|s| *s > 0.0) {
             // The outer fold lines meet: stitched together down the piece.
             let mut line = |s: f64| -> Result<InternalLineId, CommandError> {
                 let (at, inward) = along(tx, self.edge, s)?;
                 let to = at + inward * stitched;
                 let out = InternalLineAdd {
-                    panel: edge.panel,
+                    panel,
                     start: [at.x, at.y],
                     segments: vec![SegmentSpec::Line { to: [to.x, to.y] }],
                 }
@@ -245,7 +320,7 @@ impl CommandSpec for PleatAdd {
                     }),
                 }
             };
-            let (la, lb) = (line(self.at_mm)?, line(end)?);
+            let (la, lb) = (line(start)?, line(start + take_up)?);
             let out = SeamAdd {
                 a: SeamSideSpec {
                     line: Some(la),
@@ -264,15 +339,6 @@ impl CommandSpec for PleatAdd {
             rest.push(lb.into());
             seams.extend(out.created);
         }
-        for s in marks {
-            let n = NotchAdd {
-                edge: self.edge,
-                offset_mm: s,
-            }
-            .apply(tx)?;
-            rest.extend(n.created);
-        }
-        seams.extend(rest);
-        Ok(CommandOutput { created: seams })
+        Ok(())
     }
 }

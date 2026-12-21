@@ -2773,7 +2773,7 @@ Draw a dart on an outline edge, fold it and sew it, in one step: the edge is ope
 
 ### `pleat.add`
 
-Fold and sew a pleat on an outline edge (a skirt's waist): from `at_mm`, a knife pleat folds `depth_mm` of cloth under (the edge's stretch of 2 × depth is sewn to itself, folded in the middle), a box pleat two such folds facing away from each other; with `stitched_mm`, the folds are also stitched down that far into the piece (along internal lines). Notches mark the fold lines. Returns the seams, then the lines and notches.
+Fold and sew a pleat on an outline edge (a skirt's waist): from `at_mm`, a knife pleat folds `depth_mm` of cloth under (the edge's stretch of 2 × depth is sewn to itself, folded in the middle), a box pleat two such folds facing away from each other; with `stitched_mm`, the folds are also stitched down that far into the piece (along internal lines). Notches mark the fold lines. With `count`, a row of such pleats, `gap_mm` of flat cloth apart; refused when the edge is too short for the row (`invalid.edge_too_short`). Returns the seams, then the lines and notches.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -2810,6 +2810,14 @@ Fold and sew a pleat on an outline edge (a skirt's waist): from `at_mm`, a knife
       "format": "double",
       "type": "number"
     },
+    "count": {
+      "default": 1,
+      "description": "How many pleats, one after the other, all alike (1 to 100).",
+      "format": "uint32",
+      "maximum": 100,
+      "minimum": 1,
+      "type": "integer"
+    },
     "depth_mm": {
       "description": "How deep each fold is (mm, > 0): a knife pleat takes up twice that\nalong the edge, a box pleat four times.",
       "format": "double",
@@ -2817,6 +2825,12 @@ Fold and sew a pleat on an outline edge (a skirt's waist): from `at_mm`, a knife
     },
     "edge": {
       "$ref": "#/$defs/EdgeId"
+    },
+    "gap_mm": {
+      "default": 0.0,
+      "description": "Flat cloth between the end of a pleat and the start of the next\n(mm, ≥ 0).",
+      "format": "double",
+      "type": "number"
     },
     "kind": {
       "$ref": "#/$defs/PleatKind",

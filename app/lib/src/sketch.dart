@@ -824,6 +824,8 @@ Future<(List<double>, int)?> _askNumbers(
   required List<(String, Quantity, double)> fields,
   List<String> choices = const [],
   String? hint,
+  // What the values typed so far give, under the fields.
+  String Function(List<double> values, int choice)? result,
 }) {
   final shown = [
     for (final (_, unit, v) in fields) context.fieldText(unit, v, 1),
@@ -837,16 +839,21 @@ Future<(List<double>, int)?> _askNumbers(
     builder: (context) => StatefulBuilder(
       builder: (context, setState) {
         final l = context.l;
-        void done() {
+        // Null while a field is not a number.
+        List<double>? typed() {
           // A value left as shown stays exact (not rounded to inches).
           final values = [
             for (final (i, c) in controllers.indexed)
               c.text == shown[i]
                   ? fields[i].$3
                   : context.fieldValue(fields[i].$2, c.text),
-          ];
-          if (values.any((v) => v == null)) return;
-          Navigator.pop(context, ([for (final v in values) v!], choice));
+          ].nonNulls.toList();
+          return values.length == fields.length ? values : null;
+        }
+
+        void done() {
+          final values = typed();
+          if (values != null) Navigator.pop(context, (values, choice));
         }
 
         return AlertDialog(
@@ -896,6 +903,22 @@ Future<(List<double>, int)?> _askNumbers(
                       height: 1.4,
                       color: Tokens.of(context).textMuted,
                     ),
+                  ),
+                if (result != null)
+                  ListenableBuilder(
+                    listenable: Listenable.merge(controllers),
+                    builder: (context, _) {
+                      final values = typed();
+                      return Text(
+                        values == null ? '' : result(values, choice),
+                        key: const ValueKey('numbersResult'),
+                        style: ts(
+                          fontSize: 12.5,
+                          height: 1.4,
+                          color: Tokens.of(context).textMuted,
+                        ),
+                      );
+                    },
                   ),
               ],
             ),

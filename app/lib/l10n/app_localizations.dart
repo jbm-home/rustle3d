@@ -4945,6 +4945,30 @@ abstract class L {
   /// **'Stitched down'**
   String get pleatStitched;
 
+  /// No description provided for @pleatCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get pleatCount;
+
+  /// No description provided for @pleatGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Gap between pleats'**
+  String get pleatGap;
+
+  /// No description provided for @pleatedLength.
+  ///
+  /// In en, this message translates to:
+  /// **'The edge: {from}, {to} once pleated.'**
+  String pleatedLength(Object from, Object to);
+
+  /// No description provided for @errEdgeTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The edge is too short: {needed} needed, {left} left from there.'**
+  String errEdgeTooShort(Object left, Object needed);
+
   /// No description provided for @pleatKnife.
   ///
   /// In en, this message translates to:

@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: fcd25fd26201998e
+source-sha256: 999a868eea1d8383
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -610,7 +610,10 @@ certaines contraintes en répètent d’autres.
   choisissez plat (une pliure) ou creux (deux pliures opposées). Un pli plat
   prend deux fois sa profondeur le long du bord. Avec « Piqué sur », les
   pliures sont aussi cousues sur cette longueur dans la pièce. Des crans
-  marquent les lignes de pliure.
+  marquent les lignes de pliure. Pour une rangée, saisissez le **Nombre**
+  de plis et l’**Écart entre les plis**, le tissu à plat laissé entre deux
+  d’entre eux : la fenêtre montre la longueur du bord une fois plissé, ou
+  dit que la rangée ne tient pas.
 - **Trou** (avec les outils de dessin) : sélectionnez une pièce, puis cliquez les coins du trou à
   l’intérieur et appuyez sur Entrée. Il n’y a pas de tissu dans un trou ;
   ses bords peuvent être cousus (une parementure) comme les autres.

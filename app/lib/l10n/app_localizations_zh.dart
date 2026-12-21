@@ -2790,6 +2790,22 @@ class LZh extends L {
   String get pleatStitched => '压线固定';
 
   @override
+  String get pleatCount => '数量';
+
+  @override
+  String get pleatGap => '褶间距';
+
+  @override
+  String pleatedLength(Object from, Object to) {
+    return '该边：$from，打褶后 $to。';
+  }
+
+  @override
+  String errEdgeTooShort(Object left, Object needed) {
+    return '该边太短：需要 $needed，从该处起仅剩 $left。';
+  }
+
+  @override
   String get pleatKnife => '顺风褶';
 
   @override

@@ -24,6 +24,8 @@ pub enum Invalid {
     ZeroVector,
     #[error("must be strictly between 0 and the edge length ({0:.3} mm)")]
     OutsideEdge(f64),
+    #[error("the edge is too short: {needed:.1} mm needed, {left:.1} mm left")]
+    EdgeTooShort { needed: f64, left: f64 },
     #[error("is not a linked mirror copy")]
     NotLinked,
     #[error("must be on the same panel")]
@@ -126,6 +128,7 @@ impl Invalid {
             Invalid::Negative => "invalid.negative",
             Invalid::ZeroVector => "invalid.zero_vector",
             Invalid::OutsideEdge(_) => "invalid.outside_edge",
+            Invalid::EdgeTooShort { .. } => "invalid.edge_too_short",
             Invalid::NotLinked => "invalid.not_linked",
             Invalid::OtherPanel => "invalid.other_panel",
             Invalid::Range(..) => "invalid.range",
@@ -296,6 +299,9 @@ impl Localizable for CommandError {
                 match reason {
                     Invalid::TooFewPoints(n) => m.arg("min", n),
                     Invalid::OutsideEdge(len) => m.arg("length_mm", format!("{len:.3}")),
+                    Invalid::EdgeTooShort { needed, left } => m
+                        .arg("needed_mm", format!("{needed:.3}"))
+                        .arg("left_mm", format!("{left:.3}")),
                     Invalid::Range(min, max) => m.arg("min", min).arg("max", max),
                     Invalid::Fitted(got, min, max) => m
                         .arg("value", format!("{got:.3}"))

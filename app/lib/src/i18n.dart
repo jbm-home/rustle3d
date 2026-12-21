@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import 'design/tokens.dart';
 import 'rust/api/engine.dart';
+import 'region.dart';
 
 export '../l10n/app_localizations.dart' show L;
 
@@ -120,6 +121,10 @@ extension Messages on BuildContext {
       'line_outside' => l.errLineOutside,
       'cancelled' => l.errCancelled,
       'invalid.inverted' => l.errInverted,
+      'invalid.edge_too_short' => l.errEdgeTooShort(
+        length(double.tryParse(arg('left_mm')) ?? 0),
+        length(double.tryParse(arg('needed_mm')) ?? 0),
+      ),
       'model.malformed' => l.errModelMalformed(arg('format'), arg('detail')),
       'model.external_buffers' => l.errModelExternalBuffers,
       'model.compressed' => l.errModelCompressed(arg('extension')),

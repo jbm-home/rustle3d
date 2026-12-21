@@ -2971,6 +2971,22 @@ class LFr extends L {
   String get pleatStitched => 'Piqué sur';
 
   @override
+  String get pleatCount => 'Nombre';
+
+  @override
+  String get pleatGap => 'Écart entre les plis';
+
+  @override
+  String pleatedLength(Object from, Object to) {
+    return 'Le bord : $from, $to une fois plissé.';
+  }
+
+  @override
+  String errEdgeTooShort(Object left, Object needed) {
+    return 'Le bord est trop court : il faut $needed, il reste $left à partir de là.';
+  }
+
+  @override
   String get pleatKnife => 'Couché';
 
   @override

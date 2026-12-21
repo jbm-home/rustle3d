@@ -2961,6 +2961,22 @@ class LEs extends L {
   String get pleatStitched => 'Pespunteado';
 
   @override
+  String get pleatCount => 'Número';
+
+  @override
+  String get pleatGap => 'Separación entre pliegues';
+
+  @override
+  String pleatedLength(Object from, Object to) {
+    return 'El borde: $from, $to una vez plisado.';
+  }
+
+  @override
+  String errEdgeTooShort(Object left, Object needed) {
+    return 'El borde es demasiado corto: hacen falta $needed y quedan $left desde ahí.';
+  }
+
+  @override
   String get pleatKnife => 'De cuchillo';
 
   @override
