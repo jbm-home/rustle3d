@@ -63,6 +63,18 @@ fn a_skirt_saved_from_one_project_is_added_to_another() {
         json!({"type": "garment.set_print", "garment": skirt,
             "print": {"image": "textures/cloth.png"}}),
     );
+    // And a contrast cloth's.
+    std::fs::write(a.dir().join("textures/lining.png"), b"not decoded either").unwrap();
+    let contrast = run(
+        &mut a,
+        json!({"type": "garment.add_cloth", "garment": skirt, "name": "Waistband"}),
+    )["created"][0]
+        .clone();
+    run(
+        &mut a,
+        json!({"type": "garment.set_print", "cloth": contrast,
+            "print": {"image": "textures/lining.png"}}),
+    );
 
     let saved = run(
         &mut a,
@@ -116,6 +128,7 @@ fn a_skirt_saved_from_one_project_is_added_to_another() {
     assert_eq!(g.name, "A-line skirt");
     // The print came along into the project.
     assert!(b.dir().join("textures/cloth.png").is_file());
+    assert!(b.dir().join("textures/lining.png").is_file());
     let summary = run(&mut b, json!({"type": "project.summary"}));
     assert_eq!(
         summary["garments"][1]["print"]["source"]["image"],

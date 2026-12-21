@@ -1,5 +1,5 @@
 //! Garments' prints as pixels and texture coordinates (spec 25): the
-//! built-ins drawn in the garment's colour, images read from the project
+//! built-ins drawn in the cloth's colour, images read from the project
 //! folder, and where each cloth vertex falls on the print. Shared by the
 //! app, the headless renders and the 3D exports.
 
@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use glam::DVec2;
 use r3d_core::print::{BuiltinPrint, builtin};
-use r3d_core::{GarmentId, PrintSource, Project, Texture};
+use r3d_core::{ClothRef, PrintSource, Project, Texture};
 
 use crate::drape::{Drape, Piece};
 
@@ -17,7 +17,7 @@ use crate::drape::{Drape, Piece};
 /// until they fit. The exports carry the original file.
 pub const MAX_DRAWN_SIDE: u32 = 2048;
 
-/// A garment's print, ready to draw.
+/// A cloth's print, ready to draw.
 #[derive(Debug)]
 pub struct PrintImage {
     /// Changes whenever the pixels do (another print, colour or file).
@@ -59,17 +59,17 @@ fn hash(key: &Key) -> u64 {
 }
 
 impl Prints {
-    /// The print of `garment`, its image read from `dir` (the project
-    /// folder; none: images are left out). `None` for a plain garment or
-    /// an image that is missing or unreadable: the garment shows its
+    /// The print of `cloth`, its image read from `dir` (the project
+    /// folder; none: images are left out). `None` for a plain cloth or
+    /// an image that is missing or unreadable: the cloth shows its
     /// colour.
     pub fn of(
         &mut self,
         project: &Project,
         dir: Option<&Path>,
-        garment: GarmentId,
+        cloth: ClothRef,
     ) -> Option<Arc<PrintImage>> {
-        let g = project.garments().get(&garment)?;
+        let g = project.cloth(cloth)?;
         let print = g.print.as_ref()?;
         let key = match &print.source {
             PrintSource::Builtin(b) => Key::Builtin(*b, g.rgb()),
@@ -121,21 +121,21 @@ impl Prints {
         made
     }
 
-    /// The print of every garment that has one (and can be read).
+    /// The print of every cloth that has one (and can be read).
     pub fn all(
         &mut self,
         project: &Project,
         dir: Option<&Path>,
-    ) -> HashMap<GarmentId, Arc<PrintImage>> {
+    ) -> HashMap<ClothRef, Arc<PrintImage>> {
         project
-            .garments()
-            .keys()
-            .filter_map(|id| Some((*id, self.of(project, dir, *id)?)))
+            .cloths()
+            .into_iter()
+            .filter_map(|at| Some((at, self.of(project, dir, at)?)))
             .collect()
     }
 }
 
-/// Texture coordinates of `piece`'s particles on its garment's print
+/// Texture coordinates of `piece`'s particles on its cloth's print
 /// (spec 25), in repeats; one unit per metre along the grain without a
 /// print. `aspect` is the print image's height over width (1 when
 /// unknown).
@@ -158,24 +158,24 @@ pub fn piece_uvs(project: &Project, drape: &Drape, piece: &Piece, aspect: f64) -
         .collect()
 }
 
-/// The aspect of `piece`'s garment's print among `prints` (1 without).
+/// The aspect of `piece`'s cloth's print among `prints` (1 without).
 pub fn aspect_of(
     project: &Project,
-    prints: &HashMap<GarmentId, Arc<PrintImage>>,
+    prints: &HashMap<ClothRef, Arc<PrintImage>>,
     piece: &Piece,
 ) -> f64 {
     project
-        .panel(piece.panel)
-        .and_then(|p| prints.get(&p.garment))
+        .cloth_ref(piece.panel)
+        .and_then(|at| prints.get(&at))
         .map_or(1.0, |p| p.aspect)
 }
 
-/// Every garment's print and relief: what the 3D views and exports draw
+/// Every cloth's print and relief: what the 3D views and exports draw
 /// cloth with.
 #[derive(Debug, Default, Clone)]
 pub struct Looks {
-    pub prints: HashMap<GarmentId, Arc<PrintImage>>,
-    pub reliefs: HashMap<GarmentId, crate::reliefs::GarmentRelief>,
+    pub prints: HashMap<ClothRef, Arc<PrintImage>>,
+    pub reliefs: HashMap<ClothRef, crate::reliefs::ClothRelief>,
 }
 
 impl Looks {

@@ -8,7 +8,7 @@ laid out apart; collar and cuffs usually share one).
 
 ## Status
 
-Approved 2026-12-21, step 1 done the same day. Two parts, the first useful alone.
+Approved and done 2026-12-21 (schema v41).
 
 ## User story
 
@@ -56,7 +56,8 @@ lists two fabrics, with what to buy of each.
 - **Marker and yardage**: one marker per cloth. The marker window picks
   the cloth; the garment's cost is their sum.
 - **Tech pack**: colourways and bill of materials list every cloth, with
-  its pieces, yardage and cost.
+  its yardage and cost, and the garment's total; the table of pieces says
+  which cloth each is cut in.
 - **3D and game exports**: one material per cloth, named after the
   garment and the cloth.
 - **Mirror copy**: follows its source's cloth. Cut and duplicated pieces

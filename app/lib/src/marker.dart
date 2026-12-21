@@ -45,6 +45,9 @@ class _MarkerDialog extends StatefulWidget {
 
 class _MarkerDialogState extends State<_MarkerDialog> {
   late String? _garment;
+
+  /// The contrast fabric laid out on; null: the garment's main one.
+  String? _cloth;
   final Set<String> _sizes = {};
   final _width = TextEditingController();
 
@@ -67,15 +70,26 @@ class _MarkerDialogState extends State<_MarkerDialog> {
       s as String,
   ];
 
-  /// The garment's fabric width (cm), if set.
-  double? _fabricWidthCm(String? garment) {
+  /// The width of the fabric laid out on (cm), if set.
+  double? get _fabricWidthCm {
     for (final g in (widget.indicators?['garments'] as List? ?? const [])) {
-      if (g['id'] == garment) {
-        final w = g['fabric_details']?['width_mm'] as num?;
+      if (g['id'] == _garment) {
+        final cloth = _clothOf(g as Map<String, dynamic>, _cloth);
+        final w = cloth['fabric_details']?['width_mm'] as num?;
         return w == null ? null : w / 10;
       }
     }
     return null;
+  }
+
+  /// Lay out another garment, or another of its fabrics.
+  void _choose(String? garment, String? cloth) {
+    setState(() {
+      _garment = garment;
+      _cloth = cloth;
+    });
+    _showWidth(_fabricWidthCm ?? 150);
+    _layOut();
   }
 
   @override
@@ -86,7 +100,7 @@ class _MarkerDialogState extends State<_MarkerDialog> {
     if (shown != null) _sizes.add(shown);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _showWidth(_fabricWidthCm(_garment) ?? 150);
+      _showWidth(_fabricWidthCm ?? 150);
       _layOut();
     });
   }
@@ -110,6 +124,7 @@ class _MarkerDialogState extends State<_MarkerDialog> {
 
   String get _spec => jsonEncode({
     'garment': ?_garment,
+    'cloth': ?_cloth,
     if (_allSizes.isNotEmpty)
       'sizes': [
         for (final s in _allSizes)
@@ -206,14 +221,17 @@ class _MarkerDialogState extends State<_MarkerDialog> {
                       child: Text(g['name'] as String),
                     ),
                 ],
-                onChanged: (g) {
-                  setState(() => _garment = g);
-                  if (_fabricWidthCm(g) case final cm?) _showWidth(cm);
-                  _layOut();
-                },
+                onChanged: (g) => _choose(g, null),
               ),
               const SizedBox(height: Space.m),
             ],
+            if (garments.where((g) => g['id'] == _garment).firstOrNull
+                case final g?)
+              _ClothChoice(
+                garment: g,
+                current: _cloth,
+                onPick: (cloth) => _choose(_garment, cloth),
+              ),
             if (_allSizes.isNotEmpty) ...[
               Text(l.markerSizes, style: ts(fontSize: 13, color: p.text)),
               const SizedBox(height: Space.xs),

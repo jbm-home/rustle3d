@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 
 use glam::Vec3;
-use r3d_core::{EdgeId, GarmentId, PanelId};
+use r3d_core::{ClothRef, EdgeId, GarmentId, PanelId};
 use r3d_render::board::BoardView;
 use r3d_render::{OrbitCamera, Theme};
 
@@ -19,10 +19,10 @@ pub(crate) struct FrameKey {
     pub theme: Theme,
     pub selected: Vec<PanelId>,
     pub edges: Vec<EdgeId>,
-    /// Each garment's print, by the key that changes with its pixels.
-    pub prints: Vec<(GarmentId, u64)>,
-    /// Each garment's relief, the same way.
-    pub reliefs: Vec<(GarmentId, u64)>,
+    /// Each cloth's print, by the key that changes with its pixels.
+    pub prints: Vec<(ClothRef, u64)>,
+    /// Each cloth's relief, the same way.
+    pub reliefs: Vec<(ClothRef, u64)>,
     pub shown: Shown,
 }
 

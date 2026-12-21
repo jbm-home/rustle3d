@@ -199,6 +199,12 @@ class _RightPanel extends StatelessWidget {
         _ => const [],
       };
 
+  List<Map<String, dynamic>> _panels() =>
+      switch (query({'type': 'panel.list'})) {
+        final List<dynamic> all => all.cast<Map<String, dynamic>>(),
+        _ => const [],
+      };
+
   Widget _settings(List<Map<String, dynamic>> garments) {
     final garment = garments.where((g) => g['id'] == picked).firstOrNull;
     return switch (selection.length) {
@@ -240,6 +246,9 @@ class _RightPanel extends StatelessWidget {
       ),
       1 when panel != null => _PieceSettings(
         key: ValueKey(selection.first),
+        engine: engine,
+        panels: _panels(),
+        runLive: runLive,
         panel: panel!,
         query: query,
         figures: _figures,
@@ -260,6 +269,12 @@ class _RightPanel extends StatelessWidget {
       ),
       _ => _PiecesSettings(
         key: ValueKey(selection.join(',')),
+        engine: engine,
+        garments: garments,
+        panels: _panels(),
+        runLive: runLive,
+        tab: tabs['pieces'],
+        onTab: (t) => onTab('pieces', t),
         pieces: selection,
         query: query,
         figures: _figures,
@@ -557,12 +572,26 @@ class _PinList extends StatelessWidget {
 class _PiecesSettings extends StatelessWidget {
   const _PiecesSettings({
     super.key,
+    required this.engine,
+    required this.garments,
+    required this.panels,
+    required this.runLive,
+    required this.tab,
+    required this.onTab,
     required this.pieces,
     required this.query,
     required this.figures,
     required this.run,
   });
 
+  final Engine engine;
+  final List<Map<String, dynamic>> garments;
+
+  /// All the project's pieces (`panel.list`).
+  final List<Map<String, dynamic>> panels;
+  final _RunLive runLive;
+  final String? tab;
+  final ValueChanged<String> onTab;
   final List<String> pieces;
   final dynamic Function(Map<String, Object?>) query;
   final List<Map<String, dynamic>> Function() figures;
@@ -583,6 +612,11 @@ class _PiecesSettings extends StatelessWidget {
         for (final f in g['pieces'] as List)
           if (pieces.contains(f['panel'])) f['mass_g'] as num,
     ].fold(0.0, (sum, g) => sum + g);
+    // Pieces of one garment choose among its fabrics.
+    final of = {for (final x in panels) x['garment']};
+    final garment = of.length == 1
+        ? garments.where((g) => g['id'] == of.first).firstOrNull
+        : null;
     // A mirror copy follows its source.
     final own = [
       for (final x in panels)
@@ -603,13 +637,13 @@ class _PiecesSettings extends StatelessWidget {
     });
     return _Tabs(
       header: _SettingsTitle(l.piecesPicked(pieces.length)),
-      current: null,
-      onTab: (_) {},
+      current: tab,
+      onTab: onTab,
       tabs: [
         (
           id: 'pieces',
           icon: Icons.layers_outlined,
-          label: '',
+          label: l.piecesTab,
           rows: () => [
             _SliderRow(
               fieldKey: const Key('seam-allowance'),
@@ -644,6 +678,22 @@ class _PiecesSettings extends StatelessWidget {
             ),
           ],
         ),
+        if (garment != null)
+          (
+            id: 'fabric',
+            icon: Icons.texture_rounded,
+            label: l.fabric,
+            rows: () => [
+              _PieceCloth(
+                engine: engine,
+                garment: garment,
+                pieces: panels,
+                panels: this.panels,
+                run: run,
+                runLive: runLive,
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -653,6 +703,9 @@ class _PiecesSettings extends StatelessWidget {
 class _PieceSettings extends StatelessWidget {
   const _PieceSettings({
     super.key,
+    required this.engine,
+    required this.panels,
+    required this.runLive,
     required this.panel,
     required this.query,
     required this.figures,
@@ -670,7 +723,12 @@ class _PieceSettings extends StatelessWidget {
     required this.onTab,
   });
 
+  final Engine engine;
   final Map<String, dynamic> panel;
+
+  /// All the project's pieces (`panel.list`).
+  final List<Map<String, dynamic>> panels;
+  final _RunLive runLive;
   final dynamic Function(Map<String, Object?>) query;
 
   /// `production.indicators`' garments, with each piece's cut area and
@@ -883,17 +941,15 @@ class _PieceSettings extends StatelessWidget {
             icon: Icons.texture_rounded,
             label: l.fabric,
             rows: () => [
-              // Changing it changes every piece of that garment.
-              FabricPicker(
-                title: l.fabricOfGarment(g['name'] as String),
-                current: g['fabric'] as String? ?? 'cotton',
-                onPick: (fabric) => run({
-                  'type': 'garment.set_fabric',
-                  'garment': g['id'],
-                  'fabric': fabric,
-                }),
+              _PieceCloth(
+                engine: engine,
+                garment: g,
+                pieces: [panel],
+                panels: panels,
+                run: run,
+                runLive: runLive,
               ),
-              if (g['print'] != null) ...[
+              if (_clothOf(g, panel['cloth'] as String?)['print'] != null) ...[
                 const SizedBox(height: Space.l),
                 _PiecePrint(panel: panel, run: run),
               ],
@@ -1300,10 +1356,13 @@ class _NumberField extends StatelessWidget {
 
 /// The piece's name; the pencil or a double click turns it into a field.
 class _PieceName extends StatefulWidget {
-  const _PieceName({required this.name, required this.onRename});
+  const _PieceName({required this.name, required this.onRename, this.tip});
 
   final String name;
   final ValueChanged<String> onRename;
+
+  /// Of the pencil; none: that it renames the piece.
+  final String? tip;
 
   @override
   State<_PieceName> createState() => _PieceNameState();
@@ -1343,7 +1402,7 @@ class _PieceNameState extends State<_PieceName> {
         _LineButton(
           key: const Key('piece-rename'),
           icon: Icons.edit_outlined,
-          tip: context.l.renamePiece,
+          tip: widget.tip ?? context.l.renamePiece,
           onTap: _edit,
         ),
       ],
@@ -1416,8 +1475,8 @@ class _GarmentSettings extends StatefulWidget {
 }
 
 class _GarmentSettingsState extends State<_GarmentSettings> {
-  /// The colour follows the pointer: the prints' previews wait for its end.
-  bool _dragging = false;
+  /// The contrast fabric its tabs set; null: the main one.
+  String? _picked;
 
   @override
   Widget build(BuildContext context) {
@@ -1433,6 +1492,16 @@ class _GarmentSettingsState extends State<_GarmentSettings> {
     final p = Tokens.of(context);
     final l = context.l;
     final id = garment['id'] as String;
+    // Gone when it was removed, or its making undone.
+    final picked = _contrasts(garment).any((c) => c['id'] == _picked)
+        ? _picked
+        : null;
+    final cloth = _clothOf(garment, picked);
+    final choice = _ClothChoice(
+      garment: garment,
+      current: picked,
+      onPick: (id) => setState(() => _picked = id),
+    );
     return _Tabs(
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1453,16 +1522,17 @@ class _GarmentSettingsState extends State<_GarmentSettings> {
           icon: Icons.texture_rounded,
           label: l.fabric,
           rows: () => [
+            choice,
             FabricPicker(
-              current: garment['fabric'] as String? ?? 'cotton',
+              current: cloth['fabric'] as String? ?? 'cotton',
               onPick: (fabric) => run({
                 'type': 'garment.set_fabric',
-                'garment': id,
+                ..._on(cloth),
                 'fabric': fabric,
               }),
             ),
             const SizedBox(height: Space.s),
-            _MeasuredFabric(garment: garment, run: run),
+            _MeasuredFabric(garment: cloth, run: run),
           ],
         ),
         (
@@ -1470,20 +1540,14 @@ class _GarmentSettingsState extends State<_GarmentSettings> {
           icon: Icons.palette_outlined,
           label: l.tabLook,
           rows: () => [
-            _ColourPicker(
-              garment: garment,
-              run: runLive,
-              onDragging: (on) => setState(() => _dragging = on),
-            ),
-            const SizedBox(height: Space.l),
-            _PrintPicker(
+            choice,
+            _ClothLook(
+              key: ValueKey(picked),
               engine: engine,
-              garment: garment,
+              cloth: cloth,
               run: run,
-              still: _dragging,
+              runLive: runLive,
             ),
-            const SizedBox(height: Space.l),
-            _ReliefPicker(engine: engine, garment: garment, run: run),
           ],
         ),
         (
@@ -1491,9 +1555,15 @@ class _GarmentSettingsState extends State<_GarmentSettings> {
           icon: Icons.shopping_bag_outlined,
           label: l.tabBuying,
           rows: () => [
+            choice,
             if (figures().where((f) => f['id'] == id).firstOrNull
                 case final f?) ...[
-              _FabricDetails(garment: id, figures: f, run: run),
+              _FabricDetails(
+                key: ValueKey(picked),
+                cloth: cloth,
+                figures: _clothOf(f, picked),
+                run: run,
+              ),
               const SizedBox(height: Space.l),
             ],
             _GarmentNotes(
@@ -1590,16 +1660,18 @@ class _GarmentNotesState extends State<_GarmentNotes> {
   }
 }
 
-/// The garment's fabric as bought (weight, width, price per metre), each
+/// A cloth as bought (weight, width, price per metre), each
 /// typed in a field, and what its pieces take of it.
 class _FabricDetails extends StatefulWidget {
   const _FabricDetails({
-    required this.garment,
+    super.key,
+    required this.cloth,
     required this.figures,
     required this.run,
   });
 
-  final String garment;
+  /// As [_clothOf] gives it.
+  final Map<String, dynamic> cloth;
 
   /// Its `production.indicators` entry.
   final Map<String, dynamic> figures;
@@ -1672,7 +1744,7 @@ class _FabricDetailsState extends State<_FabricDetails> {
     final price = _parseNumber(_price.text);
     final step = <String, Object?>{
       'type': 'garment.set_fabric_details',
-      'garment': widget.garment,
+      ..._on(widget.cloth),
       'weight_gsm': ?weight,
       'width_mm': ?width,
       'price_per_m': ?price,
@@ -1768,14 +1840,14 @@ class _FabricDetailsState extends State<_FabricDetails> {
   }
 }
 
-/// Previews of prints already drawn, by what they show (garment, print,
+/// Previews of prints already drawn, by what they show (cloth, print,
 /// colour), so rebuilding the inspector does not draw them again.
 final _printPreviews = <String, Uint8List?>{};
 
-/// The last one shown for each garment and print.
+/// The last one shown for each cloth and print.
 final _lastPreviews = <String, Uint8List?>{};
 
-/// The garment's print (spec 25): none, a built-in drawn in its colour,
+/// A cloth's print (spec 25): none, a built-in drawn in its colour,
 /// or an image the user adds; one repeat's size and the angle to the
 /// grainline.
 class _PrintPicker extends StatelessWidget {
@@ -1806,10 +1878,10 @@ class _PrintPicker extends StatelessWidget {
     _ => id,
   };
 
-  String get _id => garment['id'] as String;
+  String get _id => (garment['cloth'] ?? garment['id']) as String;
   Map<String, dynamic>? get _print => garment['print'] as Map<String, dynamic>?;
 
-  /// One repeat of `builtin` in the garment's colour, or of its own
+  /// One repeat of `builtin` in the cloth's colour, or of its own
   /// print; null when there is none or it cannot be read.
   Uint8List? _preview(String? builtin) {
     final key = [
@@ -1823,7 +1895,11 @@ class _PrintPicker extends StatelessWidget {
     if (_printPreviews.length > 64) _printPreviews.clear();
     return _lastPreviews[what] = _printPreviews.putIfAbsent(key, () {
       try {
-        final png = engine.printPreview(garment: _id, builtin: builtin);
+        final png = engine.printPreview(
+          garment: garment['id'] as String,
+          cloth: garment['cloth'] as String?,
+          builtin: builtin,
+        );
         return png.isEmpty ? null : png;
       } on ApiError {
         return null;
@@ -1842,7 +1918,7 @@ class _PrintPicker extends StatelessWidget {
     final now = _print;
     run({
       'type': 'garment.set_print',
-      'garment': _id,
+      ..._on(garment),
       'print': source ?? now?['source'],
       if (width != null)
         'width_mm': width
@@ -1933,7 +2009,7 @@ class _PrintPicker extends StatelessWidget {
               tip: l.printNone,
               on: print == null,
               onTap: () =>
-                  run({'type': 'garment.remove_print', 'garment': _id}),
+                  run({'type': 'garment.remove_print', ..._on(garment)}),
               child: Icon(Icons.block_rounded, size: 18, color: p.textMuted),
             ),
             for (final b in builtins)
@@ -2028,7 +2104,7 @@ class _PrintPicker extends StatelessWidget {
   }
 }
 
-/// The garment's relief (spec 40): its fabric's weave, another weave,
+/// A cloth's relief (spec 40): its fabric's weave, another weave,
 /// smooth, or the user's normal and roughness maps; how strong, and with
 /// maps one repeat's size.
 class _ReliefPicker extends StatelessWidget {
@@ -2055,7 +2131,6 @@ class _ReliefPicker extends StatelessWidget {
     _ => id,
   };
 
-  String get _id => garment['id'] as String;
   Map<String, dynamic> get _relief =>
       garment['relief'] as Map<String, dynamic>? ?? const {};
   bool get _own => garment['own_relief'] as bool? ?? false;
@@ -2077,7 +2152,7 @@ class _ReliefPicker extends StatelessWidget {
     final images = src?['images'] != null;
     run({
       'type': 'garment.set_relief',
-      'garment': _id,
+      ..._on(garment),
       'relief': src,
       if (width != null)
         'width_mm': width
@@ -2160,7 +2235,7 @@ class _ReliefPicker extends StatelessWidget {
               'fabric',
               l.reliefFabric(_name(l, fabricWeave)),
               !_own,
-              () => run({'type': 'garment.remove_relief', 'garment': _id}),
+              () => run({'type': 'garment.remove_relief', ..._on(garment)}),
             ),
             for (final w in weaves)
               chip(

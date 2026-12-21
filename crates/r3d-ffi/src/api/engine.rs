@@ -37,8 +37,8 @@ use crate::photo::{Look, OpenScene, PhotoJob, SCENE_SAMPLES, Subject};
 use crate::sim::SimThread;
 use r3d_core::seam::Track;
 use r3d_core::{
-    BodyPoint, EdgeId, Fabric, GarmentId, GuideId, InternalLineId, Localizable, Message, NotchId,
-    PanelId, PointId, SeamSide,
+    BodyPoint, ClothRef, EdgeId, Fabric, GarmentId, GuideId, InternalLineId, Localizable, Message,
+    NotchId, PanelId, PointId, SeamSide,
 };
 use r3d_render::avatar::Appearance;
 use r3d_render::board::BoardView;
@@ -200,6 +200,17 @@ fn shown_in_3d(project: &r3d_core::Project, hidden: &BTreeSet<GarmentId>, panel:
         .is_none_or(|p| !hidden.contains(&p.garment))
 }
 
+/// The cloth the UI names by its garment and, for a contrast one, its id.
+fn cloth_ref(garment: &str, cloth: Option<&str>) -> Result<ClothRef, ApiError> {
+    let malformed = |what: &str| ApiError::new("malformed", format!("not a cloth: {what}"));
+    Ok(ClothRef {
+        garment: garment.parse().map_err(|_| malformed(garment))?,
+        cloth: cloth
+            .map(|c| c.parse().map_err(|_| malformed(c)))
+            .transpose()?,
+    })
+}
+
 fn piece_meshes(
     drape: &Drape,
     cloth: &ClothAt,
@@ -211,9 +222,9 @@ fn piece_meshes(
         .pieces
         .iter()
         .filter_map(|piece| {
-            let garment = project.panel(piece.panel).map(|p| p.garment);
-            let print = garment.and_then(|g| looks.prints.get(&g)).cloned();
-            let relief = garment.and_then(|g| looks.reliefs.get(&g)).cloned();
+            let cut_in = project.cloth_ref(piece.panel);
+            let print = cut_in.and_then(|at| looks.prints.get(&at)).cloned();
+            let relief = cut_in.and_then(|at| looks.reliefs.get(&at)).cloned();
             let mesh = Mesh {
                 positions: cloth.positions.get(piece.particles.clone())?.to_vec(),
                 normals: cloth.normals.get(piece.particles.clone())?.to_vec(),
@@ -2306,18 +2317,17 @@ impl Engine {
     }
 
     /// One repeat of a print as PNG, for the inspector: the built-in
-    /// `builtin` (`stripes`, `gingham`, `dots`, `twill`) in `garment`'s
-    /// colour, or without it the garment's own print. Empty when the
-    /// garment has no print or its image cannot be read.
+    /// `builtin` (`stripes`, `gingham`, `dots`, `twill`) in the colour of
+    /// `garment`'s contrast cloth `cloth` (without it, its main cloth), or
+    /// without `builtin` that cloth's own print. Empty when it has none or its image cannot be read.
     #[frb(sync)]
     pub fn print_preview(
         &self,
         garment: String,
+        cloth: Option<String>,
         builtin: Option<String>,
     ) -> Result<Vec<u8>, ApiError> {
-        let id = garment
-            .parse::<r3d_core::GarmentId>()
-            .map_err(|_| ApiError::new("malformed", format!("not a garment: {garment}")))?;
+        let at = cloth_ref(&garment, cloth.as_deref())?;
         let ws = self.workspace()?;
         let project = ws.session().project();
         let texture = match builtin {
@@ -2325,13 +2335,12 @@ impl Engine {
                 let kind: r3d_core::BuiltinPrint = serde_json::from_value(serde_json::json!(name))
                     .map_err(|_| ApiError::new("malformed", format!("no built-in print {name}")))?;
                 let rgb = project
-                    .garments()
-                    .get(&id)
-                    .ok_or_else(|| ApiError::new("not_found", format!("no garment {garment}")))?
+                    .cloth(at)
+                    .ok_or_else(|| ApiError::new("not_found", format!("no cloth of {garment}")))?
                     .rgb();
                 r3d_core::print::builtin(kind, rgb)
             }
-            None => match self.looks_of(project, ws.dir())?.prints.get(&id) {
+            None => match self.looks_of(project, ws.dir())?.prints.get(&at) {
                 Some(print) => (*print.texture).clone(),
                 None => return Ok(Vec::new()),
             },

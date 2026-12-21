@@ -106,7 +106,7 @@ fn colors_and_fabrics_are_validated() {
     )
     .unwrap();
     let g = s.project().garments().values().next().unwrap();
-    assert_eq!(g.fabric, r3d_core::Fabric::Silk);
+    assert_eq!(g.cloth.fabric, r3d_core::Fabric::Silk);
 }
 
 #[test]

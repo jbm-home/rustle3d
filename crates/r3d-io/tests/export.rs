@@ -44,6 +44,7 @@ fn project(w: f64, h: f64, allowance: f64) -> Project {
         Panel {
             name: "Front & <back>".into(),
             garment,
+            cloth: None,
             contour,
             grain_angle_deg: 90.0,
             seam_allowance_mm: allowance,

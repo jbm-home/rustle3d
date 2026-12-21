@@ -462,20 +462,25 @@ impl ActionSpec for LibraryAdd {
     }
 
     fn run_with(&self, ws: &mut Workspace, progress: &Progress) -> Result<Value, WorkspaceError> {
-        let (mut doc, dir) = ws.patterns()?.document(&self.name)?;
+        let (doc, dir) = ws.patterns()?.document(&self.name)?;
+        // In today's schema, whichever the file has.
+        let saved = r3d_core::file::to_json(&r3d_core::file::from_value(doc)?.project)?;
+        let mut doc: Value = serde_json::from_str(&saved).map_err(|e| FileError::Json {
+            detail: e.to_string(),
+        })?;
         // Print and relief images come into the project; the pattern names
         // its copy.
         if let Some(garments) = doc
             .pointer_mut("/project/garments")
             .and_then(Value::as_object_mut)
         {
-            for g in garments.values_mut() {
+            for cloth in garments.values_mut().flat_map(cloths_mut) {
                 for at in [
                     "/print/source/image",
                     "/relief/source/images/normal",
                     "/relief/source/images/roughness",
                 ] {
-                    let Some(image) = g.pointer_mut(at) else {
+                    let Some(image) = cloth.pointer_mut(at) else {
                         continue;
                     };
                     let Some(file) = image.as_str().map(str::to_owned) else {
@@ -492,6 +497,28 @@ impl ActionSpec for LibraryAdd {
         let out = ws.session_mut().execute_with(&cmd, progress)?;
         Ok(json!({ "created": out.created }))
     }
+}
+
+/// The main cloth of a garment's JSON, then its contrast ones.
+fn cloths_mut(garment: &mut Value) -> Vec<&mut Value> {
+    let Some(g) = garment.as_object_mut() else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for (key, value) in g {
+        match key.as_str() {
+            "cloth" => out.push(value),
+            "contrasts" => out.extend(
+                value
+                    .as_object_mut()
+                    .into_iter()
+                    .flat_map(|c| c.values_mut())
+                    .filter_map(|c| c.get_mut("cloth")),
+            ),
+            _ => {}
+        }
+    }
+    out
 }
 
 /// Save a garment to the user's library.

@@ -11,7 +11,7 @@
 
 use std::collections::BTreeMap;
 
-use r3d_core::{GarmentId, PanelId, Project};
+use r3d_core::{ClothRef, GarmentId, PanelId, Project};
 use r3d_geom::DVec2;
 pub use r3d_io::techpack::Image;
 use r3d_io::techpack::{
@@ -47,6 +47,7 @@ pub const LABELS: &[(&str, &str)] = &[
     ("price", "Price per metre"),
     ("consumption", "Fabric per garment (m)"),
     ("cost", "Cost per garment"),
+    ("total", "Total"),
     ("consumption_by_size", "Fabric per garment by size (m)"),
     ("trims", "Trims"),
     ("no_trims", "No trims."),
@@ -183,7 +184,7 @@ pub struct ExportTechPack {
 }
 
 impl Described for ExportTechPack {
-    const SUMMARY: &'static str = "Write the project's tech pack as a PDF (landscape A4 or Letter): pictures of the garment, colourways (each garment's colour and fabric), the bill of materials (each garment's fabric with weight, width and price, the fabric one garment takes from its marker in the sample size, and by size when graded; trims), the measurements (size chart, every piece's length along the grain, width, sewing line, areas, allowance and mass, and by size), the pattern to scale, and the sewing notes (every seam with its sides' lengths, ease, gathering; the garments' notes). Returns the path and the fabric per garment.";
+    const SUMMARY: &'static str = "Write the project's tech pack as a PDF (landscape A4 or Letter): pictures of the garment, colourways (each cloth's colour and fabric), the bill of materials (each garment's main and contrast cloths with weight, width and price, how much one garment takes of each from its marker in the sample size, and by size when graded; trims), the measurements (size chart, every piece's length along the grain, width, sewing line, areas, allowance and mass, and by size), the pattern to scale, and the sewing notes (every seam with its sides' lengths, ease, gathering; the garments' notes). Returns the path and the fabric per garment.";
 }
 
 /// Text of a label: the request's, or the English default.
@@ -197,10 +198,10 @@ fn label<'a>(labels: &'a BTreeMap<String, String>, key: &'a str) -> &'a str {
         .map_or(key, |(_, v)| *v)
 }
 
-/// What one garment's marker takes in the sample size.
+/// What one cloth's marker takes in the sample size.
 #[derive(Clone, Debug, PartialEq)]
 struct Consumption {
-    garment: GarmentId,
+    cloth: ClothRef,
     yardage_m: Option<f64>,
     cost: Option<f64>,
 }
@@ -227,6 +228,18 @@ impl Writer<'_> {
         self.project.garments_by_layer()
     }
 
+    /// The cloths to buy: those pieces are cut in, and the main cloth of a
+    /// garment still without pieces.
+    fn cloths(&self) -> Vec<ClothRef> {
+        let p = self.project;
+        let used = |at: ClothRef| p.panels().keys().any(|id| p.cloth_ref(*id) == Some(at));
+        let empty = |g: GarmentId| p.panels().values().all(|panel| panel.garment != g);
+        p.cloths()
+            .into_iter()
+            .filter(|at| used(*at) || (at.cloth.is_none() && empty(at.garment)))
+            .collect()
+    }
+
     fn garment_name(&self, id: GarmentId) -> String {
         self.project
             .garments()
@@ -235,12 +248,11 @@ impl Writer<'_> {
             .unwrap_or_default()
     }
 
-    fn fabric_name(&self, id: GarmentId) -> String {
+    fn fabric_name(&self, at: ClothRef) -> String {
         let key = self
             .project
-            .garments()
-            .get(&id)
-            .and_then(|g| serde_json::to_value(g.fabric).ok())
+            .cloth(at)
+            .and_then(|c| serde_json::to_value(c.fabric).ok())
             .and_then(|v| v.as_str().map(str::to_owned))
             .unwrap_or_default();
         self.labels
@@ -268,6 +280,23 @@ impl Writer<'_> {
             return format!("{} - {name}", g.name);
         }
         name
+    }
+
+    /// What a piece is cut in: its contrast cloth's name, or its
+    /// garment's main fabric.
+    fn piece_cloth(&self, id: PanelId) -> String {
+        let contrast = self.project.panel(id).and_then(|p| {
+            self.project
+                .garments()
+                .get(&p.garment)?
+                .contrasts
+                .get(&p.cloth?)
+        });
+        match (contrast, self.project.cloth_ref(id)) {
+            (Some(c), _) => c.name.clone(),
+            (None, Some(at)) => self.fabric_name(at),
+            (None, None) => String::new(),
+        }
     }
 
     fn sizes(&self) -> Vec<String> {
@@ -299,16 +328,16 @@ impl Writer<'_> {
 
     fn colourways(&self) -> Section {
         let swatches = self
-            .garments()
+            .cloths()
             .into_iter()
-            .filter_map(|id| {
-                let g = self.project.garments().get(&id)?;
+            .filter_map(|at| {
+                let rgb = self.project.cloth(at)?.rgb();
                 Some(Swatch {
-                    rgb: g.rgb(),
+                    rgb,
                     lines: vec![
-                        g.name.clone(),
-                        self.fabric_name(id),
-                        format!("#{:06X}", g.rgb()),
+                        self.project.cloth_name(at),
+                        self.fabric_name(at),
+                        format!("#{rgb:06X}"),
                     ],
                 })
             })
@@ -319,22 +348,23 @@ impl Writer<'_> {
         }
     }
 
-    /// The fabric one garment takes: its marker in the sample size, or
-    /// in size `size`.
-    fn consumption(&self, id: GarmentId, size: Option<&str>) -> Consumption {
+    /// How much one garment takes of a cloth: its marker in the sample
+    /// size, or in size `size`.
+    fn consumption(&self, cloth: ClothRef, size: Option<&str>) -> Consumption {
         let spec = MarkerSpec {
-            garment: Some(id),
+            garment: Some(cloth.garment),
+            cloth: cloth.cloth,
             sizes: size.map(|s| vec![s.to_owned()]),
             ..MarkerSpec::default()
         };
         match production::compute(self.project, &spec) {
             Ok(m) => Consumption {
-                garment: id,
+                cloth,
                 yardage_m: Some(m.yardage_m),
                 cost: m.cost,
             },
             Err(_) => Consumption {
-                garment: id,
+                cloth,
                 yardage_m: None,
                 cost: None,
             },
@@ -343,16 +373,16 @@ impl Writer<'_> {
 
     fn materials(&self, consumption: &[Consumption]) -> Section {
         let dash = || "-".to_owned();
-        let rows = consumption
+        let mut rows: Vec<Vec<String>> = consumption
             .iter()
             .filter_map(|c| {
-                let g = self.project.garments().get(&c.garment)?;
-                let d = g.fabric_details;
+                let cloth = self.project.cloth(c.cloth)?;
+                let d = cloth.fabric_details;
                 Some(vec![
-                    g.name.clone(),
-                    self.fabric_name(c.garment),
-                    format!("#{:06X}", g.rgb()),
-                    self.num(g.weight_gsm(), 0),
+                    self.project.cloth_name(c.cloth),
+                    self.fabric_name(c.cloth),
+                    format!("#{:06X}", cloth.rgb()),
+                    self.num(cloth.weight_gsm(), 0),
                     d.width_mm
                         .or(Some(production::DEFAULT_WIDTH_MM))
                         .map_or_else(dash, |w| self.num(w / 10.0, 0)),
@@ -362,6 +392,17 @@ impl Writer<'_> {
                 ])
             })
             .collect();
+        // What a garment cut in several cloths costs, once all are priced.
+        for id in self.garments() {
+            let own = || consumption.iter().filter(|c| c.cloth.garment == id);
+            let costs: Option<Vec<f64>> = own().map(|c| c.cost).collect();
+            if let Some(costs) = costs.filter(|c| c.len() > 1) {
+                let mut row = vec![format!("{} - {}", self.garment_name(id), self.t("total"))];
+                row.resize(7, String::new());
+                row.push(self.num(costs.iter().sum(), 2));
+                rows.push(row);
+            }
+        }
         let mut blocks = vec![
             Block::Subheading(self.t("fabrics")),
             Block::Table {
@@ -383,12 +424,12 @@ impl Writer<'_> {
             let mut columns = vec![Column::text(self.t("garment"), 2.0)];
             columns.extend(sizes.iter().map(|s| Column::number(s.clone(), 1.0)));
             let rows = self
-                .garments()
+                .cloths()
                 .into_iter()
-                .map(|id| {
-                    let mut row = vec![self.garment_name(id)];
+                .map(|at| {
+                    let mut row = vec![self.project.cloth_name(at)];
                     row.extend(sizes.iter().map(|s| {
-                        self.consumption(id, Some(s))
+                        self.consumption(at, Some(s))
                             .yardage_m
                             .map_or_else(dash, |y| self.num(y, 2))
                     }));
@@ -840,15 +881,20 @@ impl Writer<'_> {
                     .map(|(id, _)| *id)
             })
             .collect();
+        // Which cloth each piece is cut in, when there is a choice.
+        let several = p.garments().values().any(|g| !g.contrasts.is_empty());
         let rows = ids
             .iter()
             .filter_map(|id| {
                 let panel = p.panel(*id)?;
                 let cut = Cut::of(p, *id)?;
                 let (len, wid) = Self::extent(p, *id)?;
-                let gsm = p.garment_of(*id).map_or(0.0, |g| g.weight_gsm());
-                Some(vec![
-                    self.piece_name(p, *id),
+                let gsm = p.cloth_of(*id).map_or(0.0, |c| c.weight_gsm());
+                let mut row = vec![self.piece_name(p, *id)];
+                if several {
+                    row.push(self.piece_cloth(*id));
+                }
+                row.extend([
                     self.num(len / 10.0, 1),
                     self.num(wid / 10.0, 1),
                     self.num(p.panel_perimeter(*id).unwrap_or_default() / 10.0, 1),
@@ -856,7 +902,8 @@ impl Writer<'_> {
                     self.num(cut.cut_area() / 100.0, 0),
                     self.num(panel.seam_allowance_mm, 0),
                     self.num(mass_g(cut.cut_area(), gsm), 1),
-                ])
+                ]);
+                Some(row)
             })
             .collect();
         let mut title = self.t("pieces");
@@ -866,19 +913,20 @@ impl Writer<'_> {
             title = format!("{title} - {}", base.name);
         }
         blocks.push(Block::Subheading(title));
-        blocks.push(Block::Table {
-            columns: vec![
-                Column::text(self.t("piece"), 2.6),
-                Column::number(self.t("length"), 1.0),
-                Column::number(self.t("piece_width"), 1.0),
-                Column::number(self.t("perimeter"), 1.2),
-                Column::number(self.t("area"), 1.0),
-                Column::number(self.t("cut_area"), 1.1),
-                Column::number(self.t("allowance"), 1.1),
-                Column::number(self.t("mass"), 0.9),
-            ],
-            rows,
-        });
+        let mut columns = vec![Column::text(self.t("piece"), 2.6)];
+        if several {
+            columns.push(Column::text(self.t("fabric"), 1.4));
+        }
+        columns.extend([
+            Column::number(self.t("length"), 1.0),
+            Column::number(self.t("piece_width"), 1.0),
+            Column::number(self.t("perimeter"), 1.2),
+            Column::number(self.t("area"), 1.0),
+            Column::number(self.t("cut_area"), 1.1),
+            Column::number(self.t("allowance"), 1.1),
+            Column::number(self.t("mass"), 0.9),
+        ]);
+        blocks.push(Block::Table { columns, rows });
         if !sizes.is_empty() {
             let sized: Vec<Project> = (0..sizes.len()).map(|i| p.at_size(i)).collect();
             let mut columns = vec![Column::text(self.t("piece"), 2.2)];
@@ -1017,10 +1065,10 @@ pub fn techpack(
     }
     let w = Writer { project, labels };
     let consumption: Vec<Consumption> = w
-        .garments()
+        .cloths()
         .into_iter()
-        .filter(|g| project.panels().values().any(|p| p.garment == *g))
-        .map(|g| w.consumption(g, None))
+        .filter(|at| project.panels().values().any(|p| p.garment == at.garment))
+        .map(|at| w.consumption(at, None))
         .collect();
     let mut sections = Vec::new();
     if !images.is_empty() {
@@ -1045,7 +1093,14 @@ pub fn techpack(
     };
     let fabric: Vec<Value> = consumption
         .iter()
-        .map(|c| json!({ "garment": c.garment, "yardage_m": c.yardage_m, "cost": c.cost }))
+        .map(|c| {
+            json!({
+                "garment": c.cloth.garment,
+                "cloth": c.cloth.cloth,
+                "yardage_m": c.yardage_m,
+                "cost": c.cost,
+            })
+        })
         .collect();
     Ok((techpack_pdf(&tp), json!({ "fabric": fabric })))
 }

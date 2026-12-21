@@ -98,7 +98,7 @@ pub(crate) struct PhotoCloth {
     pub mesh: Mesh,
     pub surface: Surface,
     pub print: Option<std::sync::Arc<r3d_commands::prints::PrintImage>>,
-    pub relief: Option<r3d_commands::reliefs::GarmentRelief>,
+    pub relief: Option<r3d_commands::reliefs::ClothRelief>,
 }
 
 /// What a photo shows, gathered on the caller's thread.

@@ -50,7 +50,7 @@ class _ColourPicker extends StatefulWidget {
     required this.onDragging,
   });
 
-  /// As `project.summary` lists it.
+  /// The cloth, as [_clothOf] gives it.
   final Map<String, dynamic> garment;
   final _RunLive run;
 
@@ -109,7 +109,7 @@ class _ColourPickerState extends State<_ColourPicker> {
 
   void _set(int? rgb, {bool done = true}) => widget.run({
     'type': 'garment.set_color',
-    'garment': widget.garment['id'],
+    ..._on(widget.garment),
     if (rgb != null) 'color': _hex(rgb),
   }, done: done);
 

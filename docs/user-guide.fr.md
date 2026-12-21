@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 60b39c5b4a1aeccd
+source-sha256: a40506e87d8d3708
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -830,12 +830,26 @@ sont fluides, le **lin** reste sec et net. Le tulle, l’organza et la
 mousseline sont transparents : le corps et les
 vêtements du dessous se voient au travers, moins là où le tissu se
 superpose.
-L’onglet **Tissu** d’une pièce sélectionnée montre aussi le tissu de son vêtement ;
-le changer là change toutes les pièces de ce vêtement.
 Le tissu change la façon dont un vêtement tombe et son aspect ; le tombé
 suit.
 
-Sous le tissu, **Mesurer mon tissu…** fait tomber le vêtement comme un
+**Tissus contrastés.** Un vêtement est coupé dans son tissu principal ;
+certaines de ses pièces peuvent l’être dans d’autres, comme un col et des
+poignets blancs sur une chemise bleue. Sélectionnez les pièces (sur le
+patron, ou dans la liste avec **⌘-clic**) et ouvrez **Tissu** : **Comme le
+vêtement**, les tissus contrastés du vêtement par leur nom, et **Nouveau
+tissu**, qui commence par une copie du tissu principal. Sous la liste
+viennent les réglages de ce tissu : sa matière, **Couleur**, **Imprimé** et
+**Relief**. Ils changent toutes les pièces coupées dedans, nommées sous le
+nom du tissu ; le crayon le renomme, et la corbeille le retire (ses pièces
+reprennent le tissu principal). Avec **Comme le vêtement**, ces réglages
+sont ceux du vêtement. Quand un vêtement a des tissus contrastés, une ligne
+en haut de ses onglets **Tissu**, **Aspect** et **Achat** choisit celui que
+l’on règle, et sa ligne dans la liste montre un carré de couleur pour
+chacun. Chaque tissu tombe selon son poids et sa raideur. Une copie
+symétrique est coupée comme son original.
+
+Sous le tissu du vêtement, **Mesurer mon tissu…** fait tomber le vêtement comme un
 échantillon de votre propre tissu. Quelques essais à la maison, chacun
 facultatif ; ce que vous laissez vide garde la valeur habituelle du tissu :
 
@@ -1376,9 +1390,11 @@ ou quelques-unes, utilisez la ligne de commande
 **Exporter** → **Placement : les pièces posées sur le tissu…** dispose les
 pièces d’un vêtement sur son tissu comme le fait un atelier de coupe, pour
 savoir combien de tissu acheter :
+- Avec des tissus contrastés, choisissez d’abord le **tissu** : chacun a
+  son placement, avec les pièces coupées dedans.
 - Choisissez les **tailles à couper** (avec une gamme de tailles ; la
-  taille affichée en 3D est choisie d’abord) et la **laize du tissu** (celle
-  du vêtement, sinon 150 cm). Chaque pièce est posée une fois par taille,
+  taille affichée en 3D est choisie d’abord) et la **laize du tissu** (la
+  sienne, sinon 150 cm). Chaque pièce est posée une fois par taille,
   avec sa valeur de couture, son droit-fil le long de la lisière (elle peut
   être retournée bout pour bout). Une pièce gauche et une pièce droite (une
   copie symétrique) font deux pièces.
@@ -1408,10 +1424,12 @@ plus de fois, par paires ou avec un droit-fil libre (`marker.compute`,
 du vêtement, en pages A4 à l’italienne, dans la langue de l’application :
 - **Vues** : le vêtement de face et de dos, tel que le montre la vue 3D à
   cet instant (lancez d’abord le tombé pour un vêtement qui tombe bien).
-- **Coloris** : la couleur, le tissu et le code couleur de chaque vêtement.
-- **Nomenclature** : le tissu de chaque vêtement avec son grammage, sa
-  laize et son prix au mètre, le tissu que prend un vêtement (d’après son
-  placement dans la taille où le patron est tracé) et son coût ; avec des
+- **Coloris** : la couleur, la matière et le code couleur des tissus de
+  chaque vêtement.
+- **Nomenclature** : les tissus de chaque vêtement, principal et
+  contrastés, avec leur grammage, leur laize et leur prix au mètre, ce
+  qu’un vêtement prend de chacun (d’après son placement dans la taille où
+  le patron est tracé), son coût et le total ; avec des
   tailles, le tissu par vêtement dans chaque taille ; les fournitures :
   boutons par taille et fermetures éclair par longueur, combien, et les
   pièces sur lesquelles elles vont.

@@ -2133,6 +2133,10 @@ class LZh extends L {
       'garment_add': '添加服装',
       'garment_rename': '重命名服装',
       'garment_remove': '移除服装',
+      'garment_add_cloth': '添加面料',
+      'garment_rename_cloth': '重命名面料',
+      'garment_remove_cloth': '移除面料',
+      'panel_set_cloth': '更改裁片面料',
       'garment_set_layer': '更改层次',
       'panel_set_garment': '移到服装',
       'grading_set_sizes': '设置尺码',
@@ -4664,6 +4668,39 @@ class LZh extends L {
   String fabricOfGarment(String garment) {
     return '整件服装的面料：$garment';
   }
+
+  @override
+  String get clothMain => '主面料';
+
+  @override
+  String get clothAsGarment => '与服装相同';
+
+  @override
+  String get clothNew => '新面料';
+
+  @override
+  String clothName(int n) {
+    return '撞色 $n';
+  }
+
+  @override
+  String get clothRemove => '移除此面料：其裁片恢复为主面料';
+
+  @override
+  String clothPieces(int n, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n 个裁片：$names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get piecesTab => '裁片';
+
+  @override
+  String get tpTotal => '合计';
 
   @override
   String piecesPicked(int count) {

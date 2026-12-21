@@ -1,15 +1,16 @@
 use r3d_core::{
-    AnyId, Fabric, FabricDetails, FabricMeasurements, Garment, GarmentId, MeasuredFabric, PanelId,
-    Transaction,
+    AnyId, Cloth, ClothId, Fabric, FabricDetails, FabricMeasurements, Garment, GarmentId,
+    MeasuredFabric, PanelId, Transaction,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::PanelDelete;
+use super::cloth::{change_cloth, cloth_key};
 use crate::error::{CommandError, Invalid, positive};
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
-fn garment(
+pub(super) fn garment(
     tx: &Transaction<'_>,
     id: Option<GarmentId>,
 ) -> Result<(GarmentId, Garment), CommandError> {
@@ -38,6 +39,10 @@ pub struct GarmentSetFabric {
     /// Defaults to the project's garment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
+    /// One of its contrast cloths (garment.add_cloth); omitted: its main
+    /// cloth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloth: Option<ClothId>,
     /// `cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`,
     /// `organza` (both seen through), `satin`, `taffeta`,
     /// `brocade`, `linen`, `viscose`, `gabardine`, `sweatshirting`,
@@ -52,15 +57,12 @@ impl Described for GarmentSetFabric {
 
 impl CommandSpec for GarmentSetFabric {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
-        let (id, g) = garment(tx, self.garment)?;
-        tx.put_garment(
-            id,
-            Garment {
+        change_cloth(tx, self.garment, self.cloth, |c| {
+            Ok(Cloth {
                 fabric: self.fabric,
-                ..g
-            },
-        );
-        Ok(CommandOutput::default())
+                ..c
+            })
+        })
     }
 }
 
@@ -71,6 +73,10 @@ pub struct GarmentSetFabricDetails {
     /// Defaults to the project's garment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
+    /// One of its contrast cloths (garment.add_cloth); omitted: its main
+    /// cloth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloth: Option<ClothId>,
     /// Weight (g/m², 10–2000); omitted: the fabric's usual weight.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub weight_gsm: Option<f64>,
@@ -103,25 +109,23 @@ impl CommandSpec for GarmentSetFabricDetails {
         if let Some(price) = self.price_per_m {
             crate::error::non_negative("price_per_m", price)?;
         }
-        let (id, g) = garment(tx, self.garment)?;
-        tx.put_garment(
-            id,
-            Garment {
+        change_cloth(tx, self.garment, self.cloth, |c| {
+            Ok(Cloth {
                 fabric_details: FabricDetails {
                     weight_gsm: self.weight_gsm,
                     width_mm: self.width_mm,
                     price_per_m: self.price_per_m,
                 },
-                ..g
-            },
-        );
-        Ok(CommandOutput::default())
+                ..c
+            })
+        })
     }
 
     fn merge_key(&self) -> Option<String> {
-        Some(format!(
-            "garment.set_fabric_details:{}",
-            self.garment.map(|g| g.to_string()).unwrap_or_default()
+        Some(cloth_key(
+            "garment.set_fabric_details",
+            self.garment,
+            self.cloth,
         ))
     }
 }
@@ -133,6 +137,10 @@ pub struct GarmentMeasureFabric {
     /// Defaults to the project's garment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
+    /// One of its contrast cloths (garment.add_cloth); omitted: its main
+    /// cloth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloth: Option<ClothId>,
     /// The readings (mm, g, °); each test is optional. None at all: the
     /// fabric goes back to its preset.
     #[serde(default)]
@@ -145,43 +153,36 @@ impl Described for GarmentMeasureFabric {
 
 impl CommandSpec for GarmentMeasureFabric {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
-        let (id, g) = garment(tx, self.garment)?;
         let m = &self.measurements;
-        if m.is_empty() {
-            tx.put_garment(
-                id,
-                Garment {
+        change_cloth(tx, self.garment, self.cloth, |c| {
+            if m.is_empty() {
+                return Ok(Cloth {
                     measured: None,
-                    ..g
+                    ..c
+                });
+            }
+            let weight_gsm = match &m.weighed {
+                Some(w) => Some(crate::fabric_fit::weight_gsm(w)?),
+                None => c.fabric_details.weight_gsm,
+            };
+            let weighed = Cloth {
+                fabric_details: FabricDetails {
+                    weight_gsm,
+                    ..c.fabric_details
                 },
-            );
-            return Ok(CommandOutput::default());
-        }
-        let weight_gsm = match &m.weighed {
-            Some(w) => Some(crate::fabric_fit::weight_gsm(w)?),
-            None => g.fabric_details.weight_gsm,
-        };
-        let weighed = Garment {
-            fabric_details: FabricDetails {
-                weight_gsm,
-                ..g.fabric_details
-            },
-            measured: None,
-            ..g
-        };
-        let preset = crate::drape::garment_fabric(&weighed);
-        let fit = crate::fabric_fit::fit(m, preset)?;
-        tx.put_garment(
-            id,
-            Garment {
+                measured: None,
+                ..c
+            };
+            let preset = crate::drape::cloth_fabric(&weighed);
+            let fit = crate::fabric_fit::fit(m, preset)?;
+            Ok(Cloth {
                 measured: Some(MeasuredFabric {
                     measurements: m.clone(),
                     fit,
                 }),
                 ..weighed
-            },
-        );
-        Ok(CommandOutput::default())
+            })
+        })
     }
 }
 
@@ -235,6 +236,10 @@ pub struct GarmentSetColor {
     /// Defaults to the project's garment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
+    /// One of its contrast cloths (garment.add_cloth); omitted: its main
+    /// cloth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloth: Option<ClothId>,
     /// `#RRGGBB`, or omitted to use the fabric's usual colour.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
@@ -248,22 +253,16 @@ impl Described for GarmentSetColor {
 impl CommandSpec for GarmentSetColor {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
         check_color(self.color.as_deref())?;
-        let (id, g) = garment(tx, self.garment)?;
-        tx.put_garment(
-            id,
-            Garment {
+        change_cloth(tx, self.garment, self.cloth, |c| {
+            Ok(Cloth {
                 color: self.color.clone(),
-                ..g
-            },
-        );
-        Ok(CommandOutput::default())
+                ..c
+            })
+        })
     }
 
     fn merge_key(&self) -> Option<String> {
-        Some(format!(
-            "garment.set_color:{}",
-            self.garment.map(|g| g.to_string()).unwrap_or_default()
-        ))
+        Some(cloth_key("garment.set_color", self.garment, self.cloth))
     }
 }
 
@@ -301,20 +300,15 @@ impl CommandSpec for GarmentAdd {
         let id = tx.new_garment_id();
         tx.put_garment(
             id,
-            Garment {
-                name: name.to_owned(),
-                fabric: self.fabric,
-                color: self.color.clone(),
+            Garment::new(
+                name,
+                Cloth {
+                    fabric: self.fabric,
+                    color: self.color.clone(),
+                    ..Cloth::default()
+                },
                 layer,
-                template: None,
-                fabric_details: FabricDetails::default(),
-                notes: String::new(),
-                print: None,
-                relief: None,
-                source: None,
-                draped: true,
-                measured: None,
-            },
+            ),
         );
         Ok(CommandOutput {
             created: vec![AnyId::Garment(id)],
@@ -492,26 +486,17 @@ pub struct PanelSetGarment {
 }
 
 impl Described for PanelSetGarment {
-    const SUMMARY: &'static str = "Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it. The piece then drapes in that garment's fabric, colour and layer.";
+    const SUMMARY: &'static str = "Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it. The piece is then cut in that garment's main cloth, and worn in its layer.";
 }
 
 impl CommandSpec for PanelSetGarment {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
         let (garment_id, _) = garment(tx, Some(self.garment))?;
         let p = tx.project();
-        let panel = p
-            .panel(self.panel)
-            .ok_or_else(|| CommandError::not_found(self.panel))?;
-        // The mirror family: the source and every copy of it.
-        let root = panel.mirror_of.as_ref().map_or(self.panel, |m| m.source);
-        let family: Vec<PanelId> = p
-            .panels()
-            .iter()
-            .filter(|(id, pn)| {
-                **id == root || pn.mirror_of.as_ref().is_some_and(|m| m.source == root)
-            })
-            .map(|(id, _)| *id)
-            .collect();
+        if p.panel(self.panel).is_none() {
+            return Err(CommandError::not_found(self.panel));
+        }
+        let family = super::mirror_family(p, self.panel);
         for id in family {
             let Some(pn) = tx.project().panel(id).cloned() else {
                 continue;
@@ -521,6 +506,8 @@ impl CommandSpec for PanelSetGarment {
                     id,
                     r3d_core::Panel {
                         garment: garment_id,
+                        // The contrast cloths stay with their garment.
+                        cloth: None,
                         ..pn
                     },
                 );
@@ -530,7 +517,7 @@ impl CommandSpec for PanelSetGarment {
     }
 }
 
-fn check_color(color: Option<&str>) -> Result<(), CommandError> {
+pub(super) fn check_color(color: Option<&str>) -> Result<(), CommandError> {
     if let Some(c) = color {
         let ok =
             c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|h| h.is_ascii_hexdigit());

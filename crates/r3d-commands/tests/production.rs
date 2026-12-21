@@ -38,13 +38,13 @@ fn fabric_details_are_checked_and_undone() {
         json!({"type": "garment.set_fabric_details", "weight_gsm": 150, "width_mm": 1400, "price_per_m": 9.9}),
     );
     let g = s.project().garments().values().next().unwrap();
-    assert_eq!(g.weight_gsm(), 150.0);
-    assert_eq!(g.fabric_details.width_mm, Some(1400.0));
+    assert_eq!(g.cloth.weight_gsm(), 150.0);
+    assert_eq!(g.cloth.fabric_details.width_mm, Some(1400.0));
     // Omitted: back to the defaults.
     ok(&mut s, json!({"type": "garment.set_fabric_details"}));
     let g = s.project().garments().values().next().unwrap();
-    assert_eq!(g.weight_gsm(), Fabric::Cotton.weight_gsm());
-    assert_eq!(g.fabric_details.price_per_m, None);
+    assert_eq!(g.cloth.weight_gsm(), Fabric::Cotton.weight_gsm());
+    assert_eq!(g.cloth.fabric_details.price_per_m, None);
     // Typing merges into one undo step.
     s.undo().unwrap();
     assert_eq!(s.project(), &before);

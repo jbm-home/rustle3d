@@ -347,6 +347,7 @@ abstract class RustLibApi extends BaseApi {
   Uint8List crateApiEngineEnginePrintPreview({
     required Engine that,
     required String garment,
+    String? cloth,
     String? builtin,
   });
 
@@ -2553,6 +2554,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Uint8List crateApiEngineEnginePrintPreview({
     required Engine that,
     required String garment,
+    String? cloth,
     String? builtin,
   }) {
     return handler.executeSync(
@@ -2564,6 +2566,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(garment, serializer);
+          sse_encode_opt_String(cloth, serializer);
           sse_encode_opt_String(builtin, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 56)!;
         },
@@ -2572,7 +2575,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_api_error,
         ),
         constMeta: kCrateApiEngineEnginePrintPreviewConstMeta,
-        argValues: [that, garment, builtin],
+        argValues: [that, garment, cloth, builtin],
         apiImpl: this,
       ),
     );
@@ -2581,7 +2584,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiEngineEnginePrintPreviewConstMeta =>
       const TaskConstMeta(
         debugName: "Engine_print_preview",
-        argNames: ["that", "garment", "builtin"],
+        argNames: ["that", "garment", "cloth", "builtin"],
       );
 
   @override
@@ -8248,15 +8251,19 @@ class EngineImpl extends RustOpaque implements Engine {
   );
 
   /// One repeat of a print as PNG, for the inspector: the built-in
-  /// `builtin` (`stripes`, `gingham`, `dots`, `twill`) in `garment`'s
-  /// colour, or without it the garment's own print. Empty when the
-  /// garment has no print or its image cannot be read.
-  Uint8List printPreview({required String garment, String? builtin}) =>
-      RustLib.instance.api.crateApiEngineEnginePrintPreview(
-        that: this,
-        garment: garment,
-        builtin: builtin,
-      );
+  /// `builtin` (`stripes`, `gingham`, `dots`, `twill`) in the colour of
+  /// `garment`'s contrast cloth `cloth` (without it, its main cloth), or
+  /// without `builtin` that cloth's own print. Empty when it has none or its image cannot be read.
+  Uint8List printPreview({
+    required String garment,
+    String? cloth,
+    String? builtin,
+  }) => RustLib.instance.api.crateApiEngineEnginePrintPreview(
+    that: this,
+    garment: garment,
+    cloth: cloth,
+    builtin: builtin,
+  );
 
   /// Where the long step running is, or `None` when none is.
   StepProgress? progress() =>

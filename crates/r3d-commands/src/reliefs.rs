@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use glam::DVec2;
-use r3d_core::{GarmentId, Project, ReliefImages, ReliefSource, Texture, Weave, relief};
+use r3d_core::{ClothRef, Project, ReliefImages, ReliefSource, Texture, Weave, relief};
 
 use crate::drape::{Drape, Piece};
 use crate::prints::MAX_DRAWN_SIDE;
@@ -41,9 +41,9 @@ pub struct ReliefImage {
     pub roughness: Option<ImageFile>,
 }
 
-/// A garment's relief to draw: its maps, how strong, how rough.
+/// A cloth's relief to draw: its maps, how strong, how rough.
 #[derive(Debug, Clone)]
-pub struct GarmentRelief {
+pub struct ClothRelief {
     pub image: Arc<ReliefImage>,
     /// 0 (smooth, never given here) to 2.
     pub strength: f32,
@@ -113,16 +113,16 @@ fn normal_png(texture: &Texture) -> Vec<u8> {
 }
 
 impl Reliefs {
-    /// The relief `garment` shows, its images read from `dir` (the
+    /// The relief `cloth` shows, its images read from `dir` (the
     /// project folder; none: images are left out). `None` when it is
     /// smooth (strength 0) or its images are all missing or unreadable.
     pub fn of(
         &mut self,
         project: &Project,
         dir: Option<&Path>,
-        garment: GarmentId,
-    ) -> Option<GarmentRelief> {
-        let g = project.garments().get(&garment)?;
+        cloth: ClothRef,
+    ) -> Option<ClothRelief> {
+        let g = project.cloth(cloth)?;
         let relief = g.shown_relief();
         if relief.strength <= 0.0 {
             return None;
@@ -160,7 +160,7 @@ impl Reliefs {
         } else {
             g.fabric.look().roughness
         };
-        Some(GarmentRelief {
+        Some(ClothRelief {
             image,
             strength: relief.strength as f32,
             roughness_factor,
@@ -221,21 +221,17 @@ impl Reliefs {
         }
     }
 
-    /// The relief of every garment that shows one.
-    pub fn all(
-        &mut self,
-        project: &Project,
-        dir: Option<&Path>,
-    ) -> HashMap<GarmentId, GarmentRelief> {
+    /// The relief of every cloth that shows one.
+    pub fn all(&mut self, project: &Project, dir: Option<&Path>) -> HashMap<ClothRef, ClothRelief> {
         project
-            .garments()
-            .keys()
-            .filter_map(|id| Some((*id, self.of(project, dir, *id)?)))
+            .cloths()
+            .into_iter()
+            .filter_map(|at| Some((at, self.of(project, dir, at)?)))
             .collect()
     }
 }
 
-/// Texture coordinates of `piece`'s particles on its garment's relief
+/// Texture coordinates of `piece`'s particles on its cloth's relief
 /// (spec 40), in repeats along the grain; `aspect` is the normal map's
 /// height over width (1 when unknown).
 pub fn piece_uvs(project: &Project, drape: &Drape, piece: &Piece, aspect: f64) -> Vec<[f32; 2]> {
@@ -257,14 +253,14 @@ pub fn piece_uvs(project: &Project, drape: &Drape, piece: &Piece, aspect: f64) -
         .collect()
 }
 
-/// The aspect of `piece`'s garment's relief among `reliefs` (1 without).
+/// The aspect of `piece`'s cloth's relief among `reliefs` (1 without).
 pub fn aspect_of(
     project: &Project,
-    reliefs: &HashMap<GarmentId, GarmentRelief>,
+    reliefs: &HashMap<ClothRef, ClothRelief>,
     piece: &Piece,
 ) -> f64 {
     project
-        .panel(piece.panel)
-        .and_then(|p| reliefs.get(&p.garment))
+        .cloth_ref(piece.panel)
+        .and_then(|at| reliefs.get(&at))
         .map_or(1.0, |r| r.image.aspect)
 }

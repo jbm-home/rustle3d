@@ -12,11 +12,11 @@ use std::path::PathBuf;
 use glam::DVec2;
 use r3d_core::file::{self, SCHEMA_VERSION};
 use r3d_core::{
-    Along, Around, Avatar, AvatarMesh, Body, BodyPoint, Button, Buttonhole, Constraint, Edge,
-    EdgeCurve, EdgeEnd, Fabric, FabricDetails, Garment, Grading, Guide, InternalLine, Notch,
-    ObjectSetup, Panel, PathSegment, PatternSource, PhotoCamera, PhotoLight, PhotoSetup, Pin,
-    Placement, Point, Print, PrintPlacement, PrintSource, Project, Seam, SeamSide, Size,
-    SourcePiece, Symmetry, TemplateRef, Transaction, UpAxis, Zipper,
+    Along, Around, Avatar, AvatarMesh, Body, BodyPoint, Button, Buttonhole, Cloth, Constraint,
+    Contrast, Edge, EdgeCurve, EdgeEnd, Fabric, FabricDetails, Garment, Grading, Guide,
+    InternalLine, Notch, ObjectSetup, Panel, PathSegment, PatternSource, PhotoCamera, PhotoLight,
+    PhotoSetup, Pin, Placement, Point, Print, PrintPlacement, PrintSource, Project, Seam, SeamSide,
+    Size, SourcePiece, Symmetry, TemplateRef, Transaction, UpAxis, Zipper,
 };
 use r3d_core::{
     Cantilever, FabricFit, FabricMeasurements, Load, MeasuredFabric, StripTest, Weighed,
@@ -97,6 +97,7 @@ fn sample() -> Project {
         Panel {
             name: "Front".into(),
             garment,
+            cloth: None,
             contour: contour.clone(),
             grain_angle_deg: 90.0,
             seam_allowance_mm: 10.0,
@@ -129,71 +130,75 @@ fn sample() -> Project {
         outer,
         Garment {
             name: "Jacket".into(),
-            // A dressy fabric (v40).
-            fabric: Fabric::Brocade,
-            color: Some("#334455".into()),
+            cloth: Cloth {
+                // A dressy fabric (v40).
+                fabric: Fabric::Brocade,
+                color: Some("#334455".into()),
+                fabric_details: FabricDetails {
+                    weight_gsm: Some(310.0),
+                    width_mm: Some(1450.0),
+                    price_per_m: Some(18.5),
+                },
+                print: Some(Print {
+                    source: PrintSource::Image("textures/tweed.jpg".into()),
+                    width_mm: 320.0,
+                    height_mm: None,
+                    angle_deg: 45.0,
+                }),
+                // The user's maps (v31).
+                relief: Some(Relief {
+                    source: ReliefSource::Images(ReliefImages {
+                        normal: Some("textures/tweed_normal.png".into()),
+                        roughness: Some("textures/tweed_roughness.png".into()),
+                    }),
+                    width_mm: 320.0,
+                    height_mm: Some(300.0),
+                    strength: 1.5,
+                }),
+                // Measured on a sample (v33).
+                measured: Some(MeasuredFabric {
+                    measurements: FabricMeasurements {
+                        weighed: Some(Weighed {
+                            length_mm: 200.0,
+                            width_mm: 200.0,
+                            mass_g: 12.4,
+                        }),
+                        stretch_bias: Some(StripTest {
+                            width_mm: 50.0,
+                            length_mm: 200.0,
+                            loads: vec![Load {
+                                mass_g: 200.0,
+                                length_mm: 206.5,
+                            }],
+                        }),
+                        bend_warp: Some(Cantilever {
+                            overhang_mm: 120.0,
+                            drop_mm: 45.0,
+                        }),
+                        ..FabricMeasurements::default()
+                    },
+                    fit: FabricFit {
+                        shear_n_m: Some(48.5),
+                        bending_un_m: Some(22.0),
+                        ..FabricFit::default()
+                    },
+                }),
+            },
+            contrasts: Default::default(),
             layer: 1,
             template: Some(TemplateRef {
                 name: "shirt".into(),
                 sizes: [("length_cm".to_owned(), 70.0)].into(),
             }),
-            fabric_details: FabricDetails {
-                weight_gsm: Some(310.0),
-                width_mm: Some(1450.0),
-                price_per_m: Some(18.5),
-            },
             notes: "Topstitch the collar 6 mm from the edge.\nPress seams open.".into(),
-            print: Some(Print {
-                source: PrintSource::Image("textures/tweed.jpg".into()),
-                width_mm: 320.0,
-                height_mm: None,
-                angle_deg: 45.0,
-            }),
-            // The user's maps (v31).
-            relief: Some(Relief {
-                source: ReliefSource::Images(ReliefImages {
-                    normal: Some("textures/tweed_normal.png".into()),
-                    roughness: Some("textures/tweed_roughness.png".into()),
-                }),
-                width_mm: 320.0,
-                height_mm: Some(300.0),
-                strength: 1.5,
-            }),
             source: None,
             // Taken out of the drape (v26).
             draped: false,
-            // Measured on a sample (v33).
-            measured: Some(MeasuredFabric {
-                measurements: FabricMeasurements {
-                    weighed: Some(Weighed {
-                        length_mm: 200.0,
-                        width_mm: 200.0,
-                        mass_g: 12.4,
-                    }),
-                    stretch_bias: Some(StripTest {
-                        width_mm: 50.0,
-                        length_mm: 200.0,
-                        loads: vec![Load {
-                            mass_g: 200.0,
-                            length_mm: 206.5,
-                        }],
-                    }),
-                    bend_warp: Some(Cantilever {
-                        overhang_mm: 120.0,
-                        drop_mm: 45.0,
-                    }),
-                    ..FabricMeasurements::default()
-                },
-                fit: FabricFit {
-                    shear_n_m: Some(48.5),
-                    bending_un_m: Some(22.0),
-                    ..FabricFit::default()
-                },
-            }),
         },
     );
     // The first garment was imported from a parametric pattern.
     let first = tx.project().garments().get(&garment).cloned().unwrap();
+    let contrast = tx.new_cloth_id();
     tx.put_garment(
         garment,
         Garment {
@@ -212,13 +217,29 @@ fn sample() -> Project {
                 }),
                 pieces: vec![SourcePiece { panel, piece: 200 }],
             }),
-            // A weave of its own, smooth (v31).
-            relief: Some(Relief {
-                source: ReliefSource::Weave(Weave::Satin),
-                width_mm: 0.5,
-                height_mm: None,
-                strength: 0.0,
-            }),
+            cloth: Cloth {
+                // A weave of its own, smooth (v31).
+                relief: Some(Relief {
+                    source: ReliefSource::Weave(Weave::Satin),
+                    width_mm: 0.5,
+                    height_mm: None,
+                    strength: 0.0,
+                }),
+                ..first.cloth
+            },
+            // A contrast cloth (v41), which its piece is cut in.
+            contrasts: [(
+                contrast,
+                Contrast {
+                    name: "Collar and cuffs".into(),
+                    cloth: Cloth {
+                        fabric: Fabric::Velvet,
+                        color: Some("#101820".into()),
+                        ..Cloth::default()
+                    },
+                },
+            )]
+            .into(),
             ..first
         },
     );
@@ -268,6 +289,7 @@ fn sample() -> Project {
         .collect();
     let mut with_hole = tx.project().panel(panel).unwrap().clone();
     with_hole.holes = vec![hole];
+    with_hole.cloth = Some(contrast);
     tx.put_panel(panel, with_hole);
     let notch = tx.new_notch_id();
     tx.put_notch(

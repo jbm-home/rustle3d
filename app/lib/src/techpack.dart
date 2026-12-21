@@ -29,6 +29,7 @@ Map<String, String> techpackLabels(L l) {
     'price': l.tpPrice,
     'consumption': l.tpConsumption,
     'cost': l.tpCost,
+    'total': l.tpTotal,
     'consumption_by_size': l.tpConsumptionBySize,
     'trims': l.tpTrims,
     'no_trims': l.tpNoTrims,

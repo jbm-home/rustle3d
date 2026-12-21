@@ -1085,6 +1085,7 @@ mod tests {
             Panel {
                 name: "Q".into(),
                 garment,
+                cloth: None,
                 contour: edges.to_vec(),
                 grain_angle_deg: 90.0,
                 seam_allowance_mm: 10.0,

@@ -2791,6 +2791,7 @@ fn wire__crate__api__engine__Engine_print_preview_impl(
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Engine>,
             >>::sse_decode(&mut deserializer);
             let api_garment = <String>::sse_decode(&mut deserializer);
+            let api_cloth = <Option<String>>::sse_decode(&mut deserializer);
             let api_builtin = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, crate::api::engine::ApiError>((move || {
@@ -2811,6 +2812,7 @@ fn wire__crate__api__engine__Engine_print_preview_impl(
                 let output_ok = crate::api::engine::Engine::print_preview(
                     &*api_that_guard,
                     api_garment,
+                    api_cloth,
                     api_builtin,
                 )?;
                 std::result::Result::Ok(output_ok)

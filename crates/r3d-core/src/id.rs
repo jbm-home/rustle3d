@@ -182,6 +182,13 @@ define_id!(
     "detail"
 );
 
+define_id!(
+    /// A contrast cloth of a garment (spec 65).
+    ClothId,
+    Cloth,
+    "cloth"
+);
+
 /// Any entity ID, for messages and command outputs.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum AnyId {
@@ -198,6 +205,7 @@ pub enum AnyId {
     Button(ButtonId),
     Zipper(ZipperId),
     Detail(DetailId),
+    Cloth(ClothId),
 }
 
 impl fmt::Display for AnyId {
@@ -216,6 +224,7 @@ impl fmt::Display for AnyId {
             AnyId::Button(id) => id.fmt(f),
             AnyId::Zipper(id) => id.fmt(f),
             AnyId::Detail(id) => id.fmt(f),
+            AnyId::Cloth(id) => id.fmt(f),
         }
     }
 }
@@ -244,9 +253,10 @@ impl FromStr for AnyId {
             ButtonId::PREFIX => s.parse().map(AnyId::Button),
             ZipperId::PREFIX => s.parse().map(AnyId::Zipper),
             DetailId::PREFIX => s.parse().map(AnyId::Detail),
+            ClothId::PREFIX => s.parse().map(AnyId::Cloth),
             _ => Err(ParseIdError {
                 text: s.to_owned(),
-                expected: "garment|panel|point|edge|notch|line|seam|pin|constraint|guide|button|zipper|detail",
+                expected: "garment|panel|point|edge|notch|line|seam|pin|constraint|guide|button|zipper|detail|cloth",
             }),
         }
     }
@@ -272,7 +282,7 @@ impl JsonSchema for AnyId {
     fn json_schema(_: &mut SchemaGenerator) -> Schema {
         json_schema!({
             "type": "string",
-            "pattern": "^(garment|panel|point|edge|notch|line|seam|pin|constraint|guide|button|zipper|detail):[1-9][0-9]*$",
+            "pattern": "^(garment|panel|point|edge|notch|line|seam|pin|constraint|guide|button|zipper|detail|cloth):[1-9][0-9]*$",
         })
     }
 }

@@ -2249,6 +2249,10 @@ class LFr extends L {
       'garment_add': 'Ajouter un vêtement',
       'garment_rename': 'Renommer le vêtement',
       'garment_remove': 'Retirer le vêtement',
+      'garment_add_cloth': 'Ajouter un tissu',
+      'garment_rename_cloth': 'Renommer le tissu',
+      'garment_remove_cloth': 'Retirer le tissu',
+      'panel_set_cloth': 'Changer le tissu des pièces',
       'garment_set_layer': 'Changer de couche',
       'panel_set_garment': 'Changer de vêtement',
       'grading_set_sizes': 'Définir les tailles',
@@ -4929,6 +4933,41 @@ class LFr extends L {
   String fabricOfGarment(String garment) {
     return 'Tissu de tout le vêtement : $garment';
   }
+
+  @override
+  String get clothMain => 'Tissu principal';
+
+  @override
+  String get clothAsGarment => 'Comme le vêtement';
+
+  @override
+  String get clothNew => 'Nouveau tissu';
+
+  @override
+  String clothName(int n) {
+    return 'Contraste $n';
+  }
+
+  @override
+  String get clothRemove =>
+      'Retirer ce tissu : ses pièces reprennent le tissu principal';
+
+  @override
+  String clothPieces(int n, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n pièces : $names',
+      one: '1 pièce : $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get piecesTab => 'Pièces';
+
+  @override
+  String get tpTotal => 'Total';
 
   @override
   String piecesPicked(int count) {

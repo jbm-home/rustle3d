@@ -22,7 +22,7 @@ use r3d_avatar::look::Follows;
 use r3d_avatar::motion::{EASE_IN_S, Motion};
 use r3d_avatar::pack::Influences;
 use r3d_avatar::skeleton::Skeleton;
-use r3d_core::{GarmentId, Project, Texture};
+use r3d_core::{ClothRef, Project, Texture};
 use r3d_geom::Rigid;
 use r3d_geom::bake::{Sheet, bake_colour, bake_normals, tangents};
 use r3d_geom::decimate::decimate;
@@ -258,16 +258,16 @@ pub struct Dressed<'a> {
     /// The avatar's motion and the simulated time of `positions`.
     pub animation: Option<&'a Animation>,
     pub time: f32,
-    pub prints: &'a HashMap<GarmentId, Arc<PrintImage>>,
+    pub prints: &'a HashMap<ClothRef, Arc<PrintImage>>,
     /// Captured motions exported as animations besides the built-in
     /// ones.
     pub motions: &'a [Motion],
 }
 
-/// One garment's pieces merged into one mesh.
+/// A garment's pieces cut in one cloth, merged into one mesh.
 struct Merged {
     name: String,
-    garment: GarmentId,
+    cloth: ClothRef,
     /// Draped (then rest-pose) positions.
     positions: Vec<Vec3>,
     /// Atlas coordinates.
@@ -416,27 +416,22 @@ fn merge(d: &Dressed<'_>) -> Vec<Merged> {
     // Quilted cloth with its puffs.
     let draped = d.drape.puffed(d.positions);
     project
-        .garments_by_layer()
+        .cloths()
         .into_iter()
-        .filter_map(|id| {
-            let garment = project.garments().get(&id)?;
+        .filter_map(|cloth| {
             let pieces: Vec<_> = d
                 .drape
                 .pieces
                 .iter()
-                .filter(|p| {
-                    project
-                        .panel(p.panel)
-                        .is_some_and(|panel| panel.garment == id)
-                })
+                .filter(|p| project.cloth_ref(p.panel) == Some(cloth))
                 .collect();
             if pieces.is_empty() {
                 return None;
             }
-            let print = d.prints.get(&id);
+            let print = d.prints.get(&cloth);
             let mut m = Merged {
-                name: safe_name(&garment.name),
-                garment: id,
+                name: safe_name(&project.cloth_name(cloth)),
+                cloth,
                 positions: Vec::new(),
                 atlas: Vec::new(),
                 print: Vec::new(),
@@ -860,7 +855,7 @@ fn sample(t: &Texture, uv: Vec2) -> [u8; 4] {
     out
 }
 
-/// One garment's LODs, materials and maps.
+/// One cloth's LODs, materials and maps.
 fn add_garment(
     scene: &mut GameScene,
     g: &Merged,
@@ -868,11 +863,11 @@ fn add_garment(
     s: &Settings,
     lod_triangles: &mut [usize],
 ) {
-    let Some(garment) = d.project.garments().get(&g.garment) else {
+    let Some(cloth) = d.project.cloth(g.cloth) else {
         return;
     };
-    let print = d.prints.get(&g.garment);
-    let look = garment.fabric.look();
+    let print = d.prints.get(&g.cloth);
+    let look = cloth.fabric.look();
     let full = Surface::of(
         g,
         (0..g.positions.len() as u32).collect(),
@@ -926,7 +921,7 @@ fn add_garment(
         });
         scene.materials.push(GameMaterial {
             name: s.preset.material_name(&g.name, lod),
-            rgb: print.map_or(garment.rgb(), |p| p.mean_rgb),
+            rgb: print.map_or(cloth.rgb(), |p| p.mean_rgb),
             sheen: look.sheen,
             sheen_roughness: look.sheen_roughness,
             sheen_lift: look.sheen_lift,

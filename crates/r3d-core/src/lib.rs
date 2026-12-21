@@ -9,6 +9,7 @@
 //! from what a command actually did. See `docs/architecture.md` §3–4.
 
 pub mod body;
+pub mod cloth;
 pub mod constraints;
 pub mod detail;
 pub mod edit;
@@ -36,6 +37,7 @@ pub mod trim;
 pub mod underwear;
 
 pub use body::{Measure, MeasureGroup, MeasureValue, Measures};
+pub use cloth::{Cloth, ClothRef, Contrast};
 pub use detail::{
     Detail, Elastic, Interfacing, InterfacingArea, InterfacingFabric, InterfacingWeight,
     QuiltPattern, Quilting, Thread, Topstitch,
@@ -45,8 +47,8 @@ pub use face::Face;
 pub use hair::{Hair, HairColour, HairGroup, Hairstyle};
 pub use id::DetailId;
 pub use id::{
-    AnyId, ButtonId, ConstraintId, EdgeId, GarmentId, GuideId, InternalLineId, NotchId, PanelId,
-    PinId, PointId, SeamId, ZipperId,
+    AnyId, ButtonId, ClothId, ConstraintId, EdgeId, GarmentId, GuideId, InternalLineId, NotchId,
+    PanelId, PinId, PointId, SeamId, ZipperId,
 };
 pub use imported::{AvatarMesh, BodyPoint, UpAxis};
 pub use measured::{

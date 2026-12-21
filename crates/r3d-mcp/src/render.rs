@@ -7,7 +7,7 @@ use glam::Vec3;
 use r3d_commands::drape;
 use r3d_commands::fit::FitMap;
 use r3d_commands::prints::{PrintImage, Prints, aspect_of, piece_uvs};
-use r3d_commands::reliefs::{self, GarmentRelief, Reliefs};
+use r3d_commands::reliefs::{self, ClothRelief, Reliefs};
 use r3d_commands::techpack::{ExportTechPack, Image};
 use r3d_commands::{CommandError, Progress, Status, Workspace};
 use r3d_core::Fabric;
@@ -348,12 +348,12 @@ struct DressedPiece {
     mesh: Mesh,
     fabric: Fabric,
     color: Option<String>,
-    /// Its garment's print, if it has one (the mesh then has texture
+    /// Its cloth's print, if it has one (the mesh then has texture
     /// coordinates on it).
     print: Option<Arc<PrintImage>>,
-    /// Its garment's relief, unless smooth (the mesh then has texture
+    /// Its cloth's relief, unless smooth (the mesh then has texture
     /// coordinates on it).
-    relief: Option<GarmentRelief>,
+    relief: Option<ClothRelief>,
 }
 
 impl DressedPiece {
@@ -446,7 +446,7 @@ impl Dressed {
             .pieces
             .iter()
             .filter_map(|p| {
-                let garment = project.garment_of(p.panel);
+                let cloth = project.cloth_of(p.panel);
                 let mut m = mesh(
                     at.positions.get(p.particles.clone())?.to_vec(),
                     p.indices.clone(),
@@ -459,15 +459,15 @@ impl Dressed {
                         .collect();
                 }
                 let print = project
-                    .panel(p.panel)
-                    .and_then(|panel| prints.get(&panel.garment))
+                    .cloth_ref(p.panel)
+                    .and_then(|at| prints.get(&at))
                     .cloned();
                 if print.is_some() {
                     m.uvs = piece_uvs(project, &latest.drape, p, aspect_of(project, &prints, p));
                 }
                 let relief = project
-                    .panel(p.panel)
-                    .and_then(|panel| reliefs.get(&panel.garment))
+                    .cloth_ref(p.panel)
+                    .and_then(|at| reliefs.get(&at))
                     .cloned();
                 if relief.is_some() {
                     let aspect = reliefs::aspect_of(project, &reliefs, p);
@@ -475,8 +475,8 @@ impl Dressed {
                 }
                 Some(DressedPiece {
                     mesh: m,
-                    fabric: garment.map(|g| g.fabric).unwrap_or_default(),
-                    color: garment.and_then(|g| g.color.clone()),
+                    fabric: cloth.map(|c| c.fabric).unwrap_or_default(),
+                    color: cloth.and_then(|c| c.color.clone()),
                     print,
                     relief,
                 })
@@ -759,8 +759,8 @@ pub fn render(
             let prints = Prints::default()
                 .all(project, Some(ws.dir()))
                 .into_iter()
-                .map(|(garment, p)| r3d_render::board::BoardPrint {
-                    garment,
+                .map(|(cloth, p)| r3d_render::board::BoardPrint {
+                    cloth,
                     key: p.key,
                     texture: p.texture.clone(),
                     aspect: p.aspect,

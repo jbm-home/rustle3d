@@ -2245,6 +2245,10 @@ class LIt extends L {
       'garment_add': 'Aggiungi capo',
       'garment_rename': 'Rinomina capo',
       'garment_remove': 'Rimuovi capo',
+      'garment_add_cloth': 'Aggiungi tessuto',
+      'garment_rename_cloth': 'Rinomina tessuto',
+      'garment_remove_cloth': 'Rimuovi tessuto',
+      'panel_set_cloth': 'Cambia tessuto dei pezzi',
       'garment_set_layer': 'Cambia strato',
       'panel_set_garment': 'Sposta nel capo',
       'grading_set_sizes': 'Imposta taglie',
@@ -4914,6 +4918,41 @@ class LIt extends L {
   String fabricOfGarment(String garment) {
     return 'Tessuto di tutto il capo: $garment';
   }
+
+  @override
+  String get clothMain => 'Tessuto principale';
+
+  @override
+  String get clothAsGarment => 'Come il capo';
+
+  @override
+  String get clothNew => 'Nuovo tessuto';
+
+  @override
+  String clothName(int n) {
+    return 'Contrasto $n';
+  }
+
+  @override
+  String get clothRemove =>
+      'Rimuovi questo tessuto: i suoi pezzi tornano a quello principale';
+
+  @override
+  String clothPieces(int n, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n pezzi: $names',
+      one: '1 pezzo: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get piecesTab => 'Pezzi';
+
+  @override
+  String get tpTotal => 'Totale';
 
   @override
   String piecesPicked(int count) {

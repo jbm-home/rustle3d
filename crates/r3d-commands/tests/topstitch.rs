@@ -51,7 +51,7 @@ fn topstitches_are_checked_and_listed() {
     assert_eq!(t["thread"], json!("normal"));
     assert_eq!(t["own_color"], json!(false));
     // The default thread: the garment's colour, darker.
-    let garment = s.project().garments().values().next().unwrap().rgb();
+    let garment = s.project().garments().values().next().unwrap().cloth.rgb();
     let shade = u32::from_str_radix(&t["color"].as_str().unwrap()[1..], 16).unwrap();
     assert!(shade & 0xFF <= garment & 0xFF && shade != garment);
     run(

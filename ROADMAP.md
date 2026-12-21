@@ -87,7 +87,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M74 | Trial: contacts that cannot cross, by Divide and Truncate (stopped 2026-12-18 at its first measure: at most 8 % of the crossings on the CPU and 17 % on the GPU are born after the sewing, physics.md) | After the sewing, no cloth goes through itself on the circle skirt, the hoodie and the ball gown, within a frame time fixed before starting |
 | M76 | Cloth that folds and moves like cloth (physics.md, "Buckling", "Air") | Robe Asym without a knot at rest, after a pull and after a walk; a bare silk curtain hangs in folds; a sheet let go swings under 25° past the vertical; tight leggings stay where they are put on; no exception per fabric or garment |
 | M77 | A drape that blows up stops | A pin placed far from the cloth no longer throws it 2 m up: the drape stops at its last sound state and says which piece gave way |
-| M78 | Colour in the app, fabric and colour per piece, spec 65 (2026-12-21: step 1 of 5 done, the colour control; next: `Cloth` in the document) | A shirt gets its colour from the garment's card, and its collar and cuffs another fabric |
+| M78 | Colour in the app, fabric and colour per piece, done 2026-12-21, spec 65 (a garment's main cloth and named contrast ones) | A shirt gets its colour from the garment's card, and its collar and cuffs another fabric |
 | M79 | Several layers sewn on one edge | A neckline sewn with its facing and its lining in the same seam, draped closed |
 | M80 | Grade rule tables (`.rul`) with DXF-AAMA | A graded shirt goes out as a DXF and its `.rul` and comes back with the same sizes |
 | M81 | An image placed on a piece | A logo is put on a T-shirt's chest, moved and scaled on the board, and shows in 3D, in photos and in the exports |
@@ -100,7 +100,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M88 | Necklines in the templates | A T-shirt or a dress is made with a round, V, square or sweetheart neckline, at the depth given |
 | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos |
 
-Next (maintainer, 2026-12-21): M78, under way (spec 65). After it, to decide: the 2026-12-15 test report's small fixes, M68 (the
+Next (maintainer, 2026-12-21): M78 done (spec 65). To decide: the 2026-12-15 test report's small fixes, M68 (the
 skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), M52 and
 the rest of M77 to M89, planned below.
 

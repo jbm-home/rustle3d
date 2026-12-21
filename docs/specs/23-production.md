@@ -44,6 +44,10 @@ it to the cutting room.
   left out), its cut area (with its seam allowance), its perimeter and
   the mass of the cut piece (cut area × weight); for each garment the
   totals. Areas in mm², masses in grams.
+- **Contrast fabrics** (spec 65): each cloth of a garment has its fabric
+  details, its figures (`contrasts` in the indicators) and its marker
+  (`cloth` in the marker; without it, the pieces cut in the main one).
+  The tech pack lists each cloth, and the garment's total cost.
 - **Marker** (`marker.compute`): the pieces of one garment in one or
   several sizes laid out on a strip of fabric of a given width:
   - Every piece of the garment, once per size, by its cutting line (the

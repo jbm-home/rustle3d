@@ -51,7 +51,8 @@ Every successful change is saved to the project folder. \
 The user may edit the project while a long tool runs: its result then has `project_changed`, and shows the project as it was when the tool started. \
 export_pdf / export_svg write 1:1 patterns under exports/ (paths stay inside the project); \
 export_gltf / export_usd / export_obj / export_stl / export_fbx (needs Blender installed) write the draped garment (after simulate) for 3D tools (with the body if `avatar` is true); export_usd with `motion` writes it moving, its cloth simulated; export_game writes it ready for Godot, Unity or Unreal (LODs, baked normal maps, skinned to the avatar's skeleton with its motions). \
-To dress the avatar: avatar_set, panel_place each panel around the body, seam_add, garment_set_fabric, \
+To dress the avatar: avatar_set, panel_place each panel around the body, seam_add, garment_set_fabric \
+(garment_add_cloth cuts some pieces, a collar and cuffs, in a contrast fabric), \
 then simulate (headless drape, cached; with `motion` the avatar walks, turns or raises its arms, with `motion_file` it plays a BVH \
 motion capture in the project folder, and the \
 cloth follows) and render_3d to see the result; render_board shows the pattern; \

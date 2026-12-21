@@ -134,7 +134,16 @@ impl CommandSpec for PatternAdd {
                 }
                 None => tx.new_garment_id(),
             };
-            let clip = copy(&src, &pieces)?;
+            // Its contrast cloths come with the clip, under new IDs.
+            let bare = Garment {
+                layer,
+                source: None,
+                contrasts: Default::default(),
+                ..g.clone()
+            };
+            tx.put_garment(id, bare);
+            let mut clip = copy(&src, &pieces)?;
+            clip.cloths.clone_from(&g.contrasts);
             let pasted = paste(
                 tx,
                 &clip,
@@ -157,14 +166,11 @@ impl CommandSpec for PatternAdd {
                     .collect(),
                 ..s
             });
-            tx.put_garment(
-                id,
-                Garment {
-                    layer,
-                    source,
-                    ..g.clone()
-                },
-            );
+            if source.is_some()
+                && let Some(g) = tx.project().garments().get(&id).cloned()
+            {
+                tx.put_garment(id, Garment { source, ..g });
+            }
             layer += 1;
             garments.push(id.into());
             created.extend(pasted.created);

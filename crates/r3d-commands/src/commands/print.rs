@@ -4,36 +4,14 @@
 use glam::DVec2;
 use r3d_core::print::{MAX_REPEAT_MM, MIN_REPEAT_MM, PrintPlacement, image_path_ok};
 use r3d_core::relief::{self, Relief, ReliefSource};
-use r3d_core::{Garment, GarmentId, PanelId, Print, PrintSource, Transaction};
+use r3d_core::{Cloth, ClothId, GarmentId, PanelId, Print, PrintSource, Transaction};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::Vec2;
+use super::cloth::{change_cloth, cloth_key};
 use crate::error::{CommandError, Invalid, finite};
 use crate::spec::{CommandOutput, CommandSpec, Described};
-
-/// The garment `id`, or the project's when none is given.
-fn garment(
-    tx: &Transaction<'_>,
-    id: Option<GarmentId>,
-) -> Result<(GarmentId, Garment), CommandError> {
-    let id = match id {
-        Some(id) => id,
-        None => tx
-            .project()
-            .default_garment()
-            .ok_or_else(|| CommandError::Internal {
-                detail: "project has no garment".into(),
-            })?,
-    };
-    let g = tx
-        .project()
-        .garments()
-        .get(&id)
-        .cloned()
-        .ok_or_else(|| CommandError::not_found(id))?;
-    Ok((id, g))
-}
 
 /// An angle in (−180, 180].
 fn normalized_deg(a: f64) -> f64 {
@@ -48,6 +26,10 @@ pub struct GarmentSetPrint {
     /// Defaults to the project's garment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
+    /// One of its contrast cloths (garment.add_cloth); omitted: its main
+    /// cloth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloth: Option<ClothId>,
     /// `{"builtin": "stripes" | "gingham" | "dots" | "twill"}`, or
     /// `{"image": "textures/name.png"}`: a PNG or JPEG file in the project
     /// folder (relative, forward slashes).
@@ -98,27 +80,21 @@ impl CommandSpec for GarmentSetPrint {
         {
             return Err(CommandError::invalid("print", Invalid::Format));
         }
-        let (id, g) = garment(tx, self.garment)?;
-        tx.put_garment(
-            id,
-            Garment {
+        change_cloth(tx, self.garment, self.cloth, |c| {
+            Ok(Cloth {
                 print: Some(Print {
                     source: self.print.clone(),
                     width_mm,
                     height_mm,
                     angle_deg: normalized_deg(self.angle_deg),
                 }),
-                ..g
-            },
-        );
-        Ok(CommandOutput::default())
+                ..c
+            })
+        })
     }
 
     fn merge_key(&self) -> Option<String> {
-        Some(format!(
-            "garment.set_print:{}",
-            self.garment.map(|g| g.to_string()).unwrap_or_default()
-        ))
+        Some(cloth_key("garment.set_print", self.garment, self.cloth))
     }
 }
 
@@ -129,6 +105,10 @@ pub struct GarmentRemovePrint {
     /// Defaults to the project's garment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
+    /// One of its contrast cloths (garment.add_cloth); omitted: its main
+    /// cloth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloth: Option<ClothId>,
 }
 
 impl Described for GarmentRemovePrint {
@@ -137,11 +117,9 @@ impl Described for GarmentRemovePrint {
 
 impl CommandSpec for GarmentRemovePrint {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
-        let (id, g) = garment(tx, self.garment)?;
-        if g.print.is_some() {
-            tx.put_garment(id, Garment { print: None, ..g });
-        }
-        Ok(CommandOutput::default())
+        change_cloth(tx, self.garment, self.cloth, |c| {
+            Ok(Cloth { print: None, ..c })
+        })
     }
 }
 
@@ -152,6 +130,10 @@ pub struct GarmentSetRelief {
     /// Defaults to the project's garment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
+    /// One of its contrast cloths (garment.add_cloth); omitted: its main
+    /// cloth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloth: Option<ClothId>,
     /// `{"weave": "plain" | "twill" | "satin" | "knit" | "corduroy"}`, or
     /// `{"images": {"normal": "textures/n.png", "roughness": "textures/r.png"}}` (at
     /// least one): PNG or JPEG files in the project folder, the normal
@@ -216,27 +198,21 @@ impl CommandSpec for GarmentSetRelief {
                 return Err(CommandError::invalid("relief", Invalid::Format));
             }
         }
-        let (id, g) = garment(tx, self.garment)?;
-        tx.put_garment(
-            id,
-            Garment {
+        change_cloth(tx, self.garment, self.cloth, |c| {
+            Ok(Cloth {
                 relief: Some(Relief {
                     source: self.relief.clone(),
                     width_mm,
                     height_mm,
                     strength: self.strength,
                 }),
-                ..g
-            },
-        );
-        Ok(CommandOutput::default())
+                ..c
+            })
+        })
     }
 
     fn merge_key(&self) -> Option<String> {
-        Some(format!(
-            "garment.set_relief:{}",
-            self.garment.map(|g| g.to_string()).unwrap_or_default()
-        ))
+        Some(cloth_key("garment.set_relief", self.garment, self.cloth))
     }
 }
 
@@ -247,6 +223,10 @@ pub struct GarmentRemoveRelief {
     /// Defaults to the project's garment.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
+    /// One of its contrast cloths (garment.add_cloth); omitted: its main
+    /// cloth.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloth: Option<ClothId>,
 }
 
 impl Described for GarmentRemoveRelief {
@@ -255,11 +235,9 @@ impl Described for GarmentRemoveRelief {
 
 impl CommandSpec for GarmentRemoveRelief {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
-        let (id, g) = garment(tx, self.garment)?;
-        if g.relief.is_some() {
-            tx.put_garment(id, Garment { relief: None, ..g });
-        }
-        Ok(CommandOutput::default())
+        change_cloth(tx, self.garment, self.cloth, |c| {
+            Ok(Cloth { relief: None, ..c })
+        })
     }
 }
 

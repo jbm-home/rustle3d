@@ -2,7 +2,7 @@
 //! parameters, and the garment draping with them.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 
-use r3d_commands::drape::{fabric_preset, garment_fabric};
+use r3d_commands::drape::{cloth_fabric, fabric_preset};
 use r3d_commands::fabric_fit::{cantilever_drop, fit};
 use r3d_commands::{Session, Step};
 use r3d_core::{Cantilever, Fabric, FabricMeasurements, Load, StripTest};
@@ -150,8 +150,8 @@ fn a_weighed_square_sets_the_weight_and_measurements_drape() {
     )
     .unwrap();
     let g = garment(&s);
-    assert_eq!(g.fabric_details.weight_gsm, Some(400.0));
-    let params = garment_fabric(&g);
+    assert_eq!(g.cloth.fabric_details.weight_gsm, Some(400.0));
+    let params = cloth_fabric(&g.cloth);
     assert!((params.density - 0.4).abs() < 1e-6);
     // Not measured: the preset's.
     let cotton = fabric_preset(Fabric::Cotton).params();
@@ -159,8 +159,8 @@ fn a_weighed_square_sets_the_weight_and_measurements_drape() {
     // No readings: back to the preset, the weight kept.
     measure(&mut s, json!({})).unwrap();
     let g = garment(&s);
-    assert!(g.measured.is_none());
-    assert_eq!(g.fabric_details.weight_gsm, Some(400.0));
+    assert!(g.cloth.measured.is_none());
+    assert_eq!(g.cloth.fabric_details.weight_gsm, Some(400.0));
 }
 
 #[test]
@@ -192,7 +192,7 @@ fn wrong_readings_are_refused() {
         let err = measure(&mut s, bad.clone()).unwrap_err();
         assert!(err.contains(code), "{bad}: {err}");
     }
-    assert!(garment(&s).measured.is_none());
+    assert!(garment(&s).cloth.measured.is_none());
 }
 
 #[test]

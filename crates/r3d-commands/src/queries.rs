@@ -2,8 +2,8 @@
 
 use r3d_core::measure::EdgeGeometry;
 use r3d_core::{
-    AnyId, DisplayUnit, EdgeId, GarmentId, InternalLineId, NotchId, PanelId, PathSegment, PointId,
-    Project,
+    AnyId, ClothId, DisplayUnit, EdgeId, GarmentId, InternalLineId, NotchId, PanelId, PathSegment,
+    PointId, Project,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -38,6 +38,9 @@ pub struct PanelSummary {
     pub id: PanelId,
     pub name: String,
     pub garment: GarmentId,
+    /// The contrast cloth it is cut in; absent: its garment's main one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cloth: Option<ClothId>,
     pub point_count: usize,
     pub area_mm2: f64,
     pub perimeter_mm: f64,
@@ -55,6 +58,7 @@ fn summarize(p: &Project, id: PanelId) -> Result<PanelSummary, CommandError> {
         id,
         name: panel.name.clone(),
         garment: panel.garment,
+        cloth: panel.cloth,
         point_count: panel.contour.len(),
         area_mm2: r3(p.panel_area(id).unwrap_or_default()),
         perimeter_mm: r3(p.panel_perimeter(id).unwrap_or_default()),
@@ -96,6 +100,21 @@ struct SummaryOut {
     panels: Vec<PanelSummary>,
 }
 
+/// A cloth as project.summary lists it.
+fn cloth_out(c: &r3d_core::Cloth) -> serde_json::Map<String, Value> {
+    [
+        ("fabric", serde_json::json!(c.fabric)),
+        ("color", serde_json::json!(c.color)),
+        ("print", serde_json::json!(c.print)),
+        ("relief", serde_json::json!(c.shown_relief())),
+        ("own_relief", serde_json::json!(c.relief.is_some())),
+        ("measured", serde_json::json!(c.measured)),
+    ]
+    .into_iter()
+    .map(|(k, v)| (k.to_owned(), v))
+    .collect()
+}
+
 impl QuerySpec for ProjectSummary {
     fn run(&self, p: &Project) -> Result<Value, CommandError> {
         let panels = p
@@ -112,13 +131,31 @@ impl QuerySpec for ProjectSummary {
                 .into_iter()
                 .filter_map(|id| Some((id, p.garments().get(&id)?)))
                 .map(|(id, g)| {
-                    serde_json::json!({
-                        "id": id, "name": g.name, "fabric": g.fabric, "color": g.color,
-                        "layer": g.layer, "notes": g.notes, "print": g.print,
-                        "relief": g.shown_relief(), "own_relief": g.relief.is_some(),
-                        "source": g.source.as_ref().map(|s| &s.file),
-                        "draped": g.draped, "measured": g.measured,
-                    })
+                    // The main cloth's own fields, then the contrast ones.
+                    let mut out = cloth_out(&g.cloth);
+                    out.extend([
+                        ("id".into(), serde_json::json!(id)),
+                        ("name".into(), serde_json::json!(g.name)),
+                        ("layer".into(), serde_json::json!(g.layer)),
+                        ("notes".into(), serde_json::json!(g.notes)),
+                        (
+                            "source".into(),
+                            serde_json::json!(g.source.as_ref().map(|s| &s.file)),
+                        ),
+                        ("draped".into(), serde_json::json!(g.draped)),
+                    ]);
+                    let contrasts: Vec<Value> = g
+                        .contrasts
+                        .iter()
+                        .map(|(id, c)| {
+                            let mut out = cloth_out(&c.cloth);
+                            out.insert("id".into(), serde_json::json!(id));
+                            out.insert("name".into(), serde_json::json!(c.name));
+                            Value::Object(out)
+                        })
+                        .collect();
+                    out.insert("contrasts".into(), Value::Array(contrasts));
+                    Value::Object(out)
                 })
                 .collect(),
             grading: p.grading().map_or(Value::Null, |g| {

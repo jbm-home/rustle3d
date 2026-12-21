@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use r3d_core::project_dir::{self, PROJECT_FILE};
-use r3d_core::{Fabric, GarmentId, Project};
+use r3d_core::{ClothId, Fabric, GarmentId, Project};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use zip::write::SimpleFileOptions;
@@ -61,16 +61,30 @@ pub struct Manifest {
     /// `#RRGGBB`.
     pub color: String,
     pub print: bool,
+    /// The cloths it takes besides that one (spec 65).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub contrasts: Vec<ManifestCloth>,
     /// The size chart of the range; `None` without a range.
     pub chart: Option<SizeChart>,
     /// The range's size names, smallest first; empty without a range.
     pub sizes: Vec<String>,
     /// The size it is drawn in; `None` without a range.
     pub base_size: Option<String>,
-    /// Fabric to buy for one garment; `None` when the pieces do not fit
-    /// the fabric's width.
+    /// Main fabric to buy for one garment; `None` when no piece is cut in
+    /// it, or when they do not fit its width.
     pub yardage: Option<Yardage>,
     pub pieces: usize,
+}
+
+/// A contrast cloth of the pattern.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ManifestCloth {
+    pub name: String,
+    pub fabric: Fabric,
+    /// `#RRGGBB`.
+    pub color: String,
+    pub print: bool,
+    pub yardage: Option<Yardage>,
 }
 
 /// Metres of fabric to buy for one garment, by size.
@@ -102,22 +116,33 @@ impl Manifest {
                     .constraints()
                     .values()
                     .any(|c| c.formula().is_some()),
-            fabric: garment.map(|g| g.fabric).unwrap_or_default(),
-            color: format!("#{:06X}", garment.map_or(0, |g| g.rgb())),
-            print: garment.is_some_and(|g| g.print.is_some()),
+            fabric: garment.map(|g| g.cloth.fabric).unwrap_or_default(),
+            color: format!("#{:06X}", garment.map_or(0, |g| g.cloth.rgb())),
+            print: garment.is_some_and(|g| g.cloth.print.is_some()),
+            contrasts: garment
+                .into_iter()
+                .flat_map(|g| &g.contrasts)
+                .map(|(id, c)| ManifestCloth {
+                    name: c.name.clone(),
+                    fabric: c.cloth.fabric,
+                    color: format!("#{:06X}", c.cloth.rgb()),
+                    print: c.cloth.print.is_some(),
+                    yardage: yardage(project, &sizes, Some(*id)),
+                })
+                .collect(),
             chart: grading
                 .and(project.avatar())
                 .map(|a| SizeChart::of(&a.body)),
             base_size: grading.and_then(|g| g.sizes.get(g.base).map(|s| s.name.clone())),
-            yardage: yardage(project, &sizes),
+            yardage: yardage(project, &sizes, None),
             sizes,
             pieces: project.panels().len(),
         }
     }
 }
 
-/// Each size's marker (spec 23), or the pattern as drawn without a range.
-fn yardage(project: &Project, sizes: &[String]) -> Option<Yardage> {
+/// Each size's marker of a cloth (spec 23), or the pattern as drawn without a range.
+fn yardage(project: &Project, sizes: &[String], cloth: Option<ClothId>) -> Option<Yardage> {
     let runs: Vec<(String, Option<Vec<String>>)> = if sizes.is_empty() {
         vec![(BASE.into(), None)]
     } else {
@@ -130,6 +155,7 @@ fn yardage(project: &Project, sizes: &[String]) -> Option<Yardage> {
     let mut by_size = BTreeMap::new();
     for (name, sizes) in runs {
         let spec = MarkerSpec {
+            cloth,
             sizes,
             ..MarkerSpec::default()
         };
@@ -151,8 +177,7 @@ fn invalid(detail: impl Into<String>) -> WorkspaceError {
 pub fn write(dir: &Path, kind: PatternKind, out: &Path) -> Result<(), WorkspaceError> {
     let project = project_dir::load(dir)?.project;
     let manifest = Manifest::of(&project, kind);
-    let rgb = project.garments().values().next().map_or(0, |g| g.rgb());
-    let preview = r3d_io::preview::pieces_png(&project, rgb)?;
+    let preview = r3d_io::preview::pieces_png(&project)?;
     let json = serde_json::to_vec_pretty(&manifest).map_err(|e| WorkspaceError::Write {
         path: out.display().to_string(),
         detail: e.to_string(),

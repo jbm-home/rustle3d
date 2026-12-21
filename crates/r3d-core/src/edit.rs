@@ -11,8 +11,8 @@ use std::mem;
 use crate::detail::Detail;
 use crate::id::DetailId;
 use crate::id::{
-    ButtonId, ConstraintId, EdgeId, GarmentId, GuideId, InternalLineId, NotchId, PanelId, PinId,
-    PointId, SeamId, ZipperId,
+    ButtonId, ClothId, ConstraintId, EdgeId, GarmentId, GuideId, InternalLineId, NotchId, PanelId,
+    PinId, PointId, SeamId, ZipperId,
 };
 use crate::model::{
     Avatar, Constraint, DisplayUnit, Edge, Garment, Grading, Guide, IdMap, InternalLine, Notch,
@@ -331,6 +331,11 @@ impl<'a> Transaction<'a> {
     /// Current state of the project, including changes made so far.
     pub fn project(&self) -> &Project {
         self.project
+    }
+
+    /// Allocate a fresh contrast cloth ID (kept inside its garment).
+    pub fn new_cloth_id(&mut self) -> ClothId {
+        ClothId::from_raw(self.alloc())
     }
 
     fn alloc(&mut self) -> u64 {

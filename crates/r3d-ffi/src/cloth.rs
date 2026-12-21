@@ -241,14 +241,14 @@ impl ClothView {
 }
 
 /// One piece of the cloth as the views draw it: its panel, its mesh (with
-/// texture coordinates when its garment has a print or a relief), that
+/// texture coordinates when its cloth has a print or a relief), that
 /// print and relief.
 #[derive(Debug)]
 pub(crate) struct ClothPiece {
     pub panel: PanelId,
     pub mesh: r3d_render::Mesh,
     pub print: Option<std::sync::Arc<r3d_commands::prints::PrintImage>>,
-    pub relief: Option<r3d_commands::reliefs::GarmentRelief>,
+    pub relief: Option<r3d_commands::reliefs::ClothRelief>,
 }
 
 impl ClothPiece {
@@ -265,10 +265,10 @@ impl ClothPiece {
 
     /// Its fabric's look in the 3D view, without its print.
     fn fabric(&self, project: &r3d_core::Project) -> r3d_render::Material {
-        let garment = project.garment_of(self.panel);
+        let cloth = project.cloth_of(self.panel);
         r3d_render::Material::fabric(
-            garment.map(|g| g.fabric).unwrap_or_default(),
-            garment.and_then(|g| g.color.as_deref()),
+            cloth.map(|c| c.fabric).unwrap_or_default(),
+            cloth.and_then(|c| c.color.as_deref()),
         )
     }
 
@@ -326,18 +326,18 @@ impl ClothPiece {
 
     /// Its fabric's surface in photos, coloured as the print on average.
     pub(crate) fn surface(&self, project: &r3d_core::Project) -> r3d_render::photo::Surface {
-        let garment = project.garment_of(self.panel);
+        let cloth = project.cloth_of(self.panel);
         let mean = self.print.as_ref().map(|p| format!("#{:06X}", p.mean_rgb));
         r3d_render::photo::Surface::fabric(
-            garment.map(|g| g.fabric).unwrap_or_default(),
-            mean.as_deref().or(garment.and_then(|g| g.color.as_deref())),
+            cloth.map(|c| c.fabric).unwrap_or_default(),
+            mean.as_deref().or(cloth.and_then(|c| c.color.as_deref())),
         )
     }
 }
 
 /// `relief` as the renderers take it.
 pub(crate) fn relief_map(
-    relief: Option<&r3d_commands::reliefs::GarmentRelief>,
+    relief: Option<&r3d_commands::reliefs::ClothRelief>,
 ) -> Option<r3d_render::ReliefMap<'_>> {
     relief.map(|r| r3d_render::ReliefMap {
         key: r.image.key,
@@ -357,17 +357,17 @@ pub(crate) struct MarksFor {
     pub marks: std::sync::Arc<r3d_commands::drape::ClothMarks>,
 }
 
-/// The garments' prints as the board fills pieces with them.
+/// The cloths' prints as the board fills pieces with them.
 pub(crate) fn board_prints(
     prints: &std::collections::HashMap<
-        r3d_core::GarmentId,
+        r3d_core::ClothRef,
         std::sync::Arc<r3d_commands::prints::PrintImage>,
     >,
 ) -> Vec<r3d_render::board::BoardPrint> {
     prints
         .iter()
-        .map(|(garment, p)| r3d_render::board::BoardPrint {
-            garment: *garment,
+        .map(|(cloth, p)| r3d_render::board::BoardPrint {
+            cloth: *cloth,
             key: p.key,
             texture: p.texture.clone(),
             aspect: p.aspect,

@@ -2246,6 +2246,10 @@ class LEs extends L {
       'garment_add': 'Añadir prenda',
       'garment_rename': 'Renombrar prenda',
       'garment_remove': 'Quitar prenda',
+      'garment_add_cloth': 'Añadir tejido',
+      'garment_rename_cloth': 'Cambiar nombre del tejido',
+      'garment_remove_cloth': 'Quitar tejido',
+      'panel_set_cloth': 'Cambiar tejido de las piezas',
       'garment_set_layer': 'Cambiar capa',
       'panel_set_garment': 'Mover a prenda',
       'grading_set_sizes': 'Definir tallas',
@@ -4919,6 +4923,41 @@ class LEs extends L {
   String fabricOfGarment(String garment) {
     return 'Tela de toda la prenda: $garment';
   }
+
+  @override
+  String get clothMain => 'Tejido principal';
+
+  @override
+  String get clothAsGarment => 'Como la prenda';
+
+  @override
+  String get clothNew => 'Nuevo tejido';
+
+  @override
+  String clothName(int n) {
+    return 'Contraste $n';
+  }
+
+  @override
+  String get clothRemove =>
+      'Quitar este tejido: sus piezas vuelven al principal';
+
+  @override
+  String clothPieces(int n, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n piezas: $names',
+      one: '1 pieza: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get piecesTab => 'Piezas';
+
+  @override
+  String get tpTotal => 'Total';
 
   @override
   String piecesPicked(int count) {

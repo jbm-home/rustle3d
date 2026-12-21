@@ -14,6 +14,7 @@ macro_rules! put_if_changed {
 mod arrange;
 mod avatar;
 mod clip;
+mod cloth;
 mod constraint;
 mod cut;
 mod detail;
@@ -53,6 +54,7 @@ mod trim;
 pub use arrange::*;
 pub use avatar::*;
 pub use clip::*;
+pub use cloth::*;
 pub use constraint::*;
 pub use cut::*;
 pub use detail::*;
@@ -107,6 +109,19 @@ pub(crate) fn get_panel(p: &Project, id: PanelId) -> Result<Panel, CommandError>
     p.panel(id)
         .cloned()
         .ok_or_else(|| CommandError::not_found(id))
+}
+
+/// A panel, the one it mirrors and every linked copy of it.
+pub(crate) fn mirror_family(p: &Project, id: PanelId) -> Vec<PanelId> {
+    let root = p
+        .panel(id)
+        .and_then(|panel| panel.mirror_of.as_ref())
+        .map_or(id, |m| m.source);
+    p.panels()
+        .iter()
+        .filter(|(id, pn)| **id == root || pn.mirror_of.as_ref().is_some_and(|m| m.source == root))
+        .map(|(id, _)| *id)
+        .collect()
 }
 
 /// A panel whose geometry may be edited directly: not a linked mirror copy.

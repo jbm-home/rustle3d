@@ -139,30 +139,7 @@ impl Project {
             return Err(E::NoGarment);
         }
         for (id, g) in &self.garments {
-            let hex_ok = g.color.as_ref().is_none_or(|c| {
-                c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|h| h.is_ascii_hexdigit())
-            });
-            let print_ok = g.print.as_ref().is_none_or(|p| {
-                let repeat = |v: f64| {
-                    (crate::print::MIN_REPEAT_MM..=crate::print::MAX_REPEAT_MM).contains(&v)
-                };
-                repeat(p.width_mm)
-                    && p.height_mm.is_none_or(repeat)
-                    && p.angle_deg.is_finite()
-                    && match &p.source {
-                        crate::print::PrintSource::Builtin(_) => true,
-                        crate::print::PrintSource::Image(path) => crate::print::image_path_ok(path),
-                    }
-            });
-            let relief_ok = g
-                .relief
-                .as_ref()
-                .is_none_or(crate::relief::Relief::is_valid);
-            let measured_ok = g
-                .measured
-                .as_ref()
-                .is_none_or(crate::measured::MeasuredFabric::is_valid);
-            if !hex_ok || !print_ok || !relief_ok || !measured_ok {
+            if !g.cloths().all(|(_, c)| c.is_valid()) {
                 return Err(E::BadValue {
                     entity: (*id).into(),
                 });
@@ -233,6 +210,12 @@ impl Project {
             }
         }
         for (id, panel) in &self.panels {
+            let garment = self.garments.get(&panel.garment);
+            if garment.is_some_and(|g| g.cloth(panel.cloth).is_none()) {
+                return Err(E::BadValue {
+                    entity: (*id).into(),
+                });
+            }
             if let Some(p) = &panel.placement
                 && ![p.angle_deg, p.top_cm, p.offset_mm]
                     .iter()
@@ -286,7 +269,13 @@ impl Project {
             .chain(self.guides.keys().map(|k| (AnyId::from(*k), k.raw())))
             .chain(self.buttons.keys().map(|k| (AnyId::from(*k), k.raw())))
             .chain(self.zippers.keys().map(|k| (AnyId::from(*k), k.raw())))
-            .chain(self.details.keys().map(|k| (AnyId::from(*k), k.raw())));
+            .chain(self.details.keys().map(|k| (AnyId::from(*k), k.raw())))
+            .chain(
+                self.garments
+                    .values()
+                    .flat_map(|g| g.contrasts.keys())
+                    .map(|k| (AnyId::from(*k), k.raw())),
+            );
         for (entity, raw) in ids {
             if raw >= self.next_id {
                 return Err(E::IdCounter { entity });

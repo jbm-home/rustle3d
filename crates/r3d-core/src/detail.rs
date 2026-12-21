@@ -6,6 +6,7 @@ use glam::DVec2;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::cloth::Cloth;
 use crate::id::{EdgeId, InternalLineId, PanelId};
 use crate::model::{Project, SeamSide};
 
@@ -525,12 +526,10 @@ impl Project {
 
     /// A quilting's thread colour (`0xRRGGBB`).
     pub fn quilting_rgb(&self, q: &Quilting) -> u32 {
-        q.color.as_deref().and_then(parse_hex).unwrap_or_else(|| {
-            let garment = self
-                .panel(q.panel)
-                .and_then(|p| self.garments().get(&p.garment));
-            darker(garment.map_or(0x808080, |g| g.rgb()))
-        })
+        q.color
+            .as_deref()
+            .and_then(parse_hex)
+            .unwrap_or_else(|| darker(self.cloth_of(q.panel).map_or(0x808080, Cloth::rgb)))
     }
 
     /// A quilting's stitched lines on the pattern (mm), inside its area
@@ -636,14 +635,11 @@ impl Project {
             .collect()
     }
     /// A topstitch's thread colour (`0xRRGGBB`): its own, or a darker
-    /// shade of its garment's.
+    /// shade of its piece's cloth.
     pub fn thread_rgb(&self, t: &Topstitch) -> u32 {
         t.color.as_deref().and_then(parse_hex).unwrap_or_else(|| {
-            let garment = self
-                .side_panel(&t.side)
-                .and_then(|p| self.panel(p))
-                .and_then(|p| self.garments().get(&p.garment));
-            darker(garment.map_or(0x808080, |g| g.rgb()))
+            let cloth = self.side_panel(&t.side).and_then(|p| self.cloth_of(p));
+            darker(cloth.map_or(0x808080, Cloth::rgb))
         })
     }
 

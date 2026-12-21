@@ -20,7 +20,7 @@ use crate::model::Project;
 /// Identifies a Rustle3D project file.
 pub const FORMAT: &str = "rustle3d.project";
 /// Version written by this build.
-pub const SCHEMA_VERSION: u32 = 40;
+pub const SCHEMA_VERSION: u32 = 41;
 
 type Migration = fn(Value) -> Result<Value, FileError>;
 
@@ -65,6 +65,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v37_to_v38,
     migrate_v38_to_v39,
     migrate_v39_to_v40,
+    migrate_v40_to_v41,
 ];
 
 fn object<'a>(
@@ -74,6 +75,31 @@ fn object<'a>(
     value.as_object_mut().ok_or_else(|| FileError::Json {
         detail: format!("{what} is not an object"),
     })
+}
+
+/// v41 gives a garment a main cloth (`cloth`), which takes its fabric,
+/// colour, details, print, relief and measures, and contrast cloths
+/// (`contrasts`, absent: none) that its pieces may name (`cloth`).
+fn migrate_v40_to_v41(mut project: Value) -> Result<Value, FileError> {
+    let root = object(&mut project, "project")?;
+    if let Some(garments) = root.get_mut("garments") {
+        for garment in object(garments, "garments")?.values_mut() {
+            let garment = object(garment, "garment")?;
+            let cloth = [
+                "fabric",
+                "color",
+                "fabric_details",
+                "print",
+                "relief",
+                "measured",
+            ]
+            .into_iter()
+            .filter_map(|key| Some((key.to_owned(), garment.remove(key)?)))
+            .collect();
+            garment.insert("cloth".into(), Value::Object(cloth));
+        }
+    }
+    Ok(project)
 }
 
 /// v40 adds twelve fabrics (`satin`, `taffeta`, `brocade`, `linen`,

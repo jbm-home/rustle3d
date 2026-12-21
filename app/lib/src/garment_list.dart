@@ -3,7 +3,7 @@
 
 part of 'shell.dart';
 
-/// A garment's colour: its own, else its fabric's.
+/// A cloth's colour: its own, else its fabric's.
 Color _garmentColour(Map<String, dynamic> garment) {
   final own = garment['color'] as String?;
   final rgb = own == null ? null : int.tryParse(own.substring(1), radix: 16);
@@ -528,7 +528,6 @@ class _GarmentListState extends State<_GarmentList> {
   }
 
   Widget _garmentLine(BuildContext context, int layer) {
-    final p = Tokens.of(context);
     final l = context.l;
     final garment = widget.garments[layer];
     final id = garment['id'] as String;
@@ -561,16 +560,13 @@ class _GarmentListState extends State<_GarmentList> {
           tip: open ? l.garmentFold : l.garmentUnfold,
           onTap: () => _toggle(id),
         ),
-        Container(
-          width: 18,
-          height: 18,
-          margin: const EdgeInsets.only(right: Space.s),
-          decoration: BoxDecoration(
-            color: _garmentColour(garment),
-            borderRadius: BorderRadius.circular(5),
-            border: Border.all(color: p.textMuted.withValues(alpha: 0.35)),
+        // One square per fabric, up to three.
+        for (final c in [garment, ..._contrasts(garment)].take(3))
+          Padding(
+            padding: const EdgeInsets.only(right: 3),
+            child: _ClothSquare(c),
           ),
-        ),
+        const SizedBox(width: Space.s - 3),
       ],
       trailing: [
         if (!draped)

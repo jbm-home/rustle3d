@@ -5,7 +5,7 @@
 use std::borrow::Cow;
 use std::f64::consts::PI;
 
-use r3d_core::{GarmentId, PanelId, Project};
+use r3d_core::{ClothId, ClothRef, GarmentId, PanelId, Project};
 use r3d_geom::nest::{self, NestError, Orientation};
 use r3d_geom::{DVec2, polygon};
 use r3d_io::marker::{Sheet, SheetPiece, marker_drawing};
@@ -113,13 +113,15 @@ pub struct ProductionIndicators {
 }
 
 impl Described for ProductionIndicators {
-    const SUMMARY: &'static str = "Production indicators, per garment (next to the body first): the weight in use (g/m²) and the fabric details as set (weight_gsm, width_mm, price_per_m), each piece's area (sewing line, holes left out, mm²), cut area (with its seam allowance), perimeter (mm) and mass (cut area × weight, g), and the garment's totals. In one size of the range with `size`.";
+    const SUMMARY: &'static str = "Production indicators, per garment (next to the body first): the weight in use (g/m²) and the fabric details as set (weight_gsm, width_mm, price_per_m), each piece's area (sewing line, holes left out, mm²), cut area (with its seam allowance), perimeter (mm) and mass (cut area × weight, g), and the garment's totals; each contrast cloth's figures under `contrasts`. In one size of the range with `size`.";
 }
 
 #[derive(Serialize)]
 struct PieceFigures {
     panel: PanelId,
     name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cloth: Option<ClothId>,
     area_mm2: f64,
     cut_area_mm2: f64,
     perimeter_mm: f64,
@@ -134,16 +136,17 @@ impl QuerySpec for ProductionIndicators {
             .into_iter()
             .filter_map(|gid| Some((gid, p.garments().get(&gid)?)))
             .map(|(gid, g)| {
-                let gsm = g.weight_gsm();
                 let pieces: Vec<PieceFigures> = p
                     .panels()
                     .iter()
                     .filter(|(_, panel)| panel.garment == gid)
                     .filter_map(|(id, panel)| {
                         let cut = Cut::of(&p, *id)?;
+                        let gsm = g.cloth(panel.cloth)?.weight_gsm();
                         Some(PieceFigures {
                             panel: *id,
                             name: panel.name.clone(),
+                            cloth: panel.cloth,
                             area_mm2: r3(cut.area()),
                             cut_area_mm2: r3(cut.cut_area()),
                             perimeter_mm: r3(p.panel_perimeter(*id).unwrap_or_default()),
@@ -153,18 +156,43 @@ impl QuerySpec for ProductionIndicators {
                     .collect();
                 let area: f64 = pieces.iter().map(|f| f.area_mm2).sum();
                 let cut_area: f64 = pieces.iter().map(|f| f.cut_area_mm2).sum();
+                // What each cloth weighs, the main one first.
+                let mut mass = 0.0;
+                let mut contrasts = Vec::new();
+                for (id, c) in g.cloths() {
+                    let own = || pieces.iter().filter(|f| f.cloth == id);
+                    let gsm = c.weight_gsm();
+                    let cut_area: f64 = own().map(|f| f.cut_area_mm2).sum();
+                    let weighs = mass_g(cut_area, gsm);
+                    mass += weighs;
+                    let Some(id) = id else { continue };
+                    contrasts.push(json!({
+                        "id": id,
+                        "name": g.contrasts.get(&id).map(|c| &c.name),
+                        "fabric": c.fabric,
+                        "weight_gsm": gsm,
+                        "fabric_details": c.fabric_details,
+                        "totals": {
+                            "pieces": own().count(),
+                            "area_mm2": r3(own().map(|f| f.area_mm2).sum()),
+                            "cut_area_mm2": r3(cut_area),
+                            "mass_g": r2(weighs),
+                        },
+                    }));
+                }
                 json!({
                     "id": gid,
                     "name": g.name,
-                    "fabric": g.fabric,
-                    "weight_gsm": gsm,
-                    "fabric_details": g.fabric_details,
+                    "fabric": g.cloth.fabric,
+                    "weight_gsm": g.cloth.weight_gsm(),
+                    "fabric_details": g.cloth.fabric_details,
+                    "contrasts": contrasts,
                     "pieces": pieces,
                     "totals": {
                         "pieces": pieces.len(),
                         "area_mm2": r3(area),
                         "cut_area_mm2": r3(cut_area),
-                        "mass_g": r2(mass_g(cut_area, gsm)),
+                        "mass_g": r2(mass),
                     },
                 })
             })
@@ -202,16 +230,21 @@ pub struct MarkerSpec {
     /// garment (required when there are several).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub garment: Option<GarmentId>,
+    /// One of the garment's contrast cloths: the pieces cut in it;
+    /// omitted: those cut in its main cloth. Each cloth has its marker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloth: Option<ClothId>,
     /// Sizes of the range to cut, by name (each piece once per size);
     /// omitted: the pattern as drawn (the base size).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sizes: Option<Vec<String>>,
-    /// Usable fabric width (mm, 300–3000); omitted: the garment's fabric
+    /// Usable fabric width (mm, 300–3000); omitted: the cloth's own
     /// width, else 1500.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub width_mm: Option<f64>,
     /// Pieces cut another number of times than once, turned over in
-    /// pairs, or with a free grain.
+    /// pairs, or with a free grain (those cut in another cloth of the
+    /// garment have no effect).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub quantities: Vec<PieceQuantity>,
     /// Raster cell of the nesting (mm, 2–20, default 5): smaller is
@@ -249,8 +282,9 @@ pub struct MarkedPiece {
 /// A computed marker.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Marker {
-    pub garment: GarmentId,
-    pub garment_name: String,
+    pub cloth: ClothRef,
+    /// The garment's name, with the cloth's for a contrast one.
+    pub cloth_name: String,
     /// The sizes laid out (empty without a range).
     pub sizes: Vec<String>,
     pub width_mm: f64,
@@ -293,7 +327,8 @@ impl Marker {
             })
             .collect();
         json!({
-            "garment": self.garment,
+            "garment": self.cloth.garment,
+            "cloth": self.cloth.cloth,
             "sizes": self.sizes,
             "width_mm": r3(self.width_mm),
             "length_mm": r3(self.length_mm),
@@ -311,7 +346,7 @@ impl Marker {
         let mut caption = vec![format!(
             "{} - {}{}",
             project_name,
-            self.garment_name,
+            self.cloth_name,
             if self.sizes.is_empty() {
                 String::new()
             } else {
@@ -355,28 +390,40 @@ impl Marker {
     }
 }
 
-/// The garment a marker is for.
-fn marker_garment(project: &Project, id: Option<GarmentId>) -> Result<GarmentId, CommandError> {
-    match id {
+/// The cloth a marker is for.
+fn marker_cloth(project: &Project, spec: &MarkerSpec) -> Result<ClothRef, CommandError> {
+    if let Some(id) = spec.cloth {
+        return project
+            .cloths()
+            .into_iter()
+            .find(|at| at.cloth == Some(id) && spec.garment.is_none_or(|g| g == at.garment))
+            .ok_or_else(|| CommandError::not_found(id));
+    }
+    let garment = match spec.garment {
         Some(id) if project.garments().contains_key(&id) => Ok(id),
         Some(id) => Err(CommandError::not_found(id)),
         None => match project.garments().keys().collect::<Vec<_>>().as_slice() {
             [only] => Ok(**only),
             _ => Err(CommandError::invalid("garment", Invalid::Empty)),
         },
-    }
+    }?;
+    Ok(ClothRef {
+        garment,
+        cloth: None,
+    })
 }
 
-/// Lay the garment's pieces out on the fabric (spec 23).
+/// Lay a garment's pieces cut in one cloth out on it (spec 23).
 pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandError> {
-    let gid = marker_garment(project, spec.garment)?;
-    let garment = project
-        .garments()
-        .get(&gid)
-        .ok_or_else(|| CommandError::not_found(gid))?;
+    let at = marker_cloth(project, spec)?;
+    let gid = at.garment;
+    let details = project
+        .cloth(at)
+        .ok_or_else(|| CommandError::not_found(gid))?
+        .fabric_details;
     let width = spec
         .width_mm
-        .or(garment.fabric_details.width_mm)
+        .or(details.width_mm)
         .unwrap_or(DEFAULT_WIDTH_MM);
     finite("width_mm", &[width])?;
     if !(300.0..=3000.0).contains(&width) {
@@ -440,7 +487,8 @@ pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandEr
             Some((k, _)) => Cow::Owned(project.at_size(*k)),
             None => Cow::Borrowed(project),
         };
-        for (id, panel) in sized.panels().iter().filter(|(_, p)| p.garment == gid) {
+        let cut_in_it = |id: &PanelId| project.cloth_ref(*id) == Some(at);
+        for (id, panel) in sized.panels().iter().filter(|(id, _)| cut_in_it(id)) {
             let q = spec.quantities.iter().find(|q| q.panel == *id);
             let count = q.map_or(1, |q| q.count);
             let (pairs, free) = q.map_or((false, false), |q| (q.pairs, q.free_grain));
@@ -529,10 +577,10 @@ pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandEr
     // Rounded up to the centimetre, past rounding noise: a length of
     // 3000.0000004 mm is 3.00 m, not 3.01.
     let yardage_m = (length / 10.0 - YARDAGE_NOISE_CM).ceil() / 100.0;
-    let price = garment.fabric_details.price_per_m;
+    let price = details.price_per_m;
     Ok(Marker {
-        garment: gid,
-        garment_name: garment.name.clone(),
+        cloth: at,
+        cloth_name: project.cloth_name(at),
         sizes: sizes.into_iter().flatten().map(|(_, n)| n).collect(),
         width_mm: width,
         length_mm: length,
@@ -562,7 +610,7 @@ pub struct MarkerCompute {
 }
 
 impl Described for MarkerCompute {
-    const SUMMARY: &'static str = "Lay the pieces of a garment, in one or several sizes, out on a strip of fabric (a marker; raster bottom-left-fill, deterministic): each piece by its cutting line, its grainline along the fabric's length (0° or 180°; every 45° with free_grain), once per size unless `quantities` says otherwise. Returns the length (mm), efficiency (% of the fabric used), yardage (m), cost (from the garment's price per metre) and where each piece lies. Fails with marker_too_narrow when a piece is wider than the fabric.";
+    const SUMMARY: &'static str = "Lay the pieces of a garment cut in one cloth (its main one, or the contrast cloth `cloth`), in one or several sizes, out on a strip of fabric (a marker; raster bottom-left-fill, deterministic): each piece by its cutting line, its grainline along the fabric's length (0° or 180°; every 45° with free_grain), once per size unless `quantities` says otherwise. Returns the length (mm), efficiency (% of the fabric used), yardage (m), cost (from the garment's price per metre) and where each piece lies. Fails with marker_too_narrow when a piece is wider than the fabric.";
 }
 
 impl QuerySpec for MarkerCompute {

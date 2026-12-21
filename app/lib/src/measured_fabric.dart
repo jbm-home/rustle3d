@@ -124,7 +124,8 @@ class _MeasureFabricDialogState extends State<_MeasureFabricDialog> {
   /// `stretch_bias.loads.1.length_mm`.
   final _fields = <String, TextEditingController>{};
 
-  String get _id => widget.garment['id'] as String;
+  /// The cloth measured.
+  String get _id => (widget.garment['cloth'] ?? widget.garment['id']) as String;
 
   Map<String, dynamic> get _measured =>
       ((widget.garment['measured'] as Map?)?['measurements'] as Map?)
@@ -382,7 +383,7 @@ class _MeasureFabricDialogState extends State<_MeasureFabricDialog> {
               _tried.remove(_id);
               Navigator.pop(context, {
                 'type': 'garment.measure_fabric',
-                'garment': _id,
+                ..._on(widget.garment),
               });
             },
             child: Text(l.measureForget),
@@ -401,7 +402,7 @@ class _MeasureFabricDialogState extends State<_MeasureFabricDialog> {
                   );
                   Navigator.pop(context, {
                     'type': 'garment.measure_fabric',
-                    'garment': _id,
+                    ..._on(widget.garment),
                     'measurements': measurements,
                   });
                 }

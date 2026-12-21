@@ -10,9 +10,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use r3d_core::file::SCHEMA_VERSION;
 use r3d_core::{
-    AnyId, Button, Constraint, Detail, Edge, EdgeCurve, EdgeId, GarmentId, Guide, GuideId,
-    InternalLine, InternalLineId, Notch, NotchId, Panel, PanelId, PathSegment, Pin, Placement,
-    Point, PointId, Project, Remap, Seam, Symmetry, Transaction, Zipper,
+    AnyId, Button, ClothId, Constraint, Contrast, Detail, Edge, EdgeCurve, EdgeId, GarmentId,
+    Guide, GuideId, InternalLine, InternalLineId, Notch, NotchId, Panel, PanelId, PathSegment, Pin,
+    Placement, Point, PointId, Project, Remap, Seam, Symmetry, Transaction, Zipper,
 };
 use r3d_geom::DVec2;
 use schemars::JsonSchema;
@@ -41,6 +41,8 @@ pub(crate) struct Clip {
     /// rules paste only into the same layout.
     sizes: Option<(usize, usize)>,
     panels: BTreeMap<PanelId, Panel>,
+    /// The contrast cloths the pieces bring.
+    pub cloths: BTreeMap<ClothId, Contrast>,
     points: BTreeMap<PointId, Point>,
     edges: BTreeMap<EdgeId, Edge>,
     notches: BTreeMap<NotchId, Notch>,
@@ -92,6 +94,7 @@ pub(crate) fn copy(p: &Project, panels: &[PanelId]) -> Result<Clip, CommandError
         version: SCHEMA_VERSION,
         sizes: p.grading().map(|g| (g.sizes.len(), g.base)),
         panels: BTreeMap::new(),
+        cloths: BTreeMap::new(),
         points: BTreeMap::new(),
         edges: BTreeMap::new(),
         notches: BTreeMap::new(),
@@ -107,6 +110,12 @@ pub(crate) fn copy(p: &Project, panels: &[PanelId]) -> Result<Clip, CommandError
     for id in panels {
         let panel = p.panel(*id).ok_or_else(|| CommandError::not_found(*id))?;
         clip.panels.insert(*id, panel.clone());
+        if let Some(cloth) = panel.cloth
+            && let Some(g) = p.garments().get(&panel.garment)
+            && let Some(contrast) = g.contrasts.get(&cloth)
+        {
+            clip.cloths.insert(cloth, contrast.clone());
+        }
     }
     let ours = |panel: &PanelId| clip.panels.contains_key(panel);
     let points = owned(p.points(), |pt| ours(&pt.panel));
@@ -319,6 +328,44 @@ pub(crate) fn default_offset(p: &Project, clip: &Clip) -> DVec2 {
     }
 }
 
+/// The garment's cloths that stand for the clip's contrast cloths: the
+/// same one (its colour may have changed since the copy) or one just like
+/// it, else a new one.
+fn bring_cloths(
+    tx: &mut Transaction<'_>,
+    clip: &Clip,
+    garment: GarmentId,
+) -> Result<BTreeMap<ClothId, ClothId>, CommandError> {
+    let mut g = tx
+        .project()
+        .garments()
+        .get(&garment)
+        .cloned()
+        .ok_or_else(|| CommandError::not_found(garment))?;
+    let mut found = BTreeMap::new();
+    let mut added = false;
+    for (id, contrast) in &clip.cloths {
+        let same = g
+            .contrasts
+            .get(id)
+            .filter(|c| c.name == contrast.name)
+            .map(|_| *id);
+        let alike = || g.contrasts.iter().find(|(_, c)| *c == contrast);
+        let there = same.or_else(|| alike().map(|(id, _)| *id));
+        let to = there.unwrap_or_else(|| {
+            let new = tx.new_cloth_id();
+            g.contrasts.insert(new, contrast.clone());
+            added = true;
+            new
+        });
+        found.insert(*id, to);
+    }
+    if added {
+        tx.put_garment(garment, g);
+    }
+    Ok(found)
+}
+
 /// How a clip is pasted.
 pub(crate) struct Paste {
     /// How far the pieces move on the board (mm).
@@ -406,6 +453,7 @@ pub(crate) fn paste(
         notches: Fresh::of(clip.notches.keys().copied(), || tx.new_notch_id()),
         guides: Fresh::of(clip.guides.keys().copied(), || tx.new_guide_id()),
     };
+    let cloths = bring_cloths(tx, clip, how.garment)?;
     let panel = |id| ids.panel(id).ok_or_else(|| missing("a piece"));
     let point = |id| ids.point(id).ok_or_else(|| missing("a point"));
     let edge = |id| ids.edge(id).ok_or_else(|| missing("an edge"));
@@ -470,6 +518,10 @@ pub(crate) fn paste(
             Panel {
                 name: pn.name.clone(),
                 garment: how.garment,
+                cloth: pn
+                    .cloth
+                    .map(|c| cloths.get(&c).copied().ok_or_else(|| missing("a piece")))
+                    .transpose()?,
                 contour,
                 mirror_of,
                 placement,

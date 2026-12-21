@@ -1654,7 +1654,12 @@ fn draft_in(
     if fresh {
         // The project's garment becomes this one.
         let garment = d.tx.project().default_garment();
-        GarmentSetFabric { garment, fabric }.apply(d.tx)?;
+        GarmentSetFabric {
+            garment,
+            cloth: None,
+            fabric,
+        }
+        .apply(d.tx)?;
         if let Some(garment) = garment {
             GarmentRename {
                 garment,

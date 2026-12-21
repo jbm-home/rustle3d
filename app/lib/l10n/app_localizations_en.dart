@@ -2235,6 +2235,10 @@ class LEn extends L {
       'garment_add': 'Add garment',
       'garment_rename': 'Rename garment',
       'garment_remove': 'Remove garment',
+      'garment_add_cloth': 'Add fabric',
+      'garment_rename_cloth': 'Rename fabric',
+      'garment_remove_cloth': 'Remove fabric',
+      'panel_set_cloth': 'Change fabric of pieces',
       'garment_set_layer': 'Change layer',
       'panel_set_garment': 'Move to garment',
       'grading_set_sizes': 'Set sizes',
@@ -4899,6 +4903,41 @@ class LEn extends L {
   String fabricOfGarment(String garment) {
     return 'Fabric of the whole garment: $garment';
   }
+
+  @override
+  String get clothMain => 'Main fabric';
+
+  @override
+  String get clothAsGarment => 'As the garment';
+
+  @override
+  String get clothNew => 'New fabric';
+
+  @override
+  String clothName(int n) {
+    return 'Contrast $n';
+  }
+
+  @override
+  String get clothRemove =>
+      'Remove this fabric: its pieces go back to the main one';
+
+  @override
+  String clothPieces(int n, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n pieces: $names',
+      one: '1 piece: $names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get piecesTab => 'Pieces';
+
+  @override
+  String get tpTotal => 'Total';
 
   @override
   String piecesPicked(int count) {

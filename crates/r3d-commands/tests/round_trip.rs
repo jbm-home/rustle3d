@@ -161,6 +161,14 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "garment.set_relief",
         "relief": {"images": {"normal": "textures/n.png"}}, "width_mm": 300}));
     h.round_trip(json!({"type": "garment.remove_relief"}));
+    let cloth = h.round_trip(json!({"type": "garment.add_cloth", "name": "Collar",
+        "fabric": "denim", "color": "#223355", "panels": [panel]}));
+    let cloth = cloth.created[0].to_string();
+    h.round_trip(json!({"type": "garment.rename_cloth", "cloth": cloth, "name": "Cuffs"}));
+    h.round_trip(json!({"type": "garment.set_color", "cloth": cloth, "color": "#FFFFFF"}));
+    h.round_trip(json!({"type": "panel.set_cloth", "panels": [panel]}));
+    h.round_trip(json!({"type": "panel.set_cloth", "panels": [panel], "cloth": cloth}));
+    h.round_trip(json!({"type": "garment.remove_cloth", "cloth": cloth}));
     h.round_trip(json!({"type": "photo.set_scene", "scene": {
         "light": {"kind": "environment", "name": "pav"}, "turn_deg": 30, "brightness": 1.2,
         "camera": {"target_mm": [0, 900, 0], "yaw_deg": 20, "pitch_deg": 5,

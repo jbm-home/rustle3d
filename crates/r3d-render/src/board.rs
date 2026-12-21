@@ -42,16 +42,16 @@ pub struct BoardPanel {
     /// The panel's outline in the other sizes of the project's range (the
     /// graded nest), and whether each is the size shown in 3D.
     pub sizes: Vec<(Vec<DVec2>, bool)>,
-    /// Its garment's print (index into [`BoardScene::prints`]) and where
+    /// Its cloth's print (index into [`BoardScene::prints`]) and where
     /// each fill point falls on it.
     pub print: Option<(usize, Vec<[f32; 2]>)>,
 }
 
-/// A garment's print for the board: its pixels, a key that changes with
+/// A cloth's print for the board: its pixels, a key that changes with
 /// them, and the image's height over width.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BoardPrint {
-    pub garment: r3d_core::GarmentId,
+    pub cloth: r3d_core::ClothRef,
     pub key: u64,
     pub texture: std::sync::Arc<r3d_core::Texture>,
     pub aspect: f64,
@@ -73,7 +73,7 @@ pub struct BoardScene {
     pub guides: Vec<[DVec2; 2]>,
     /// Symmetric pieces' axes, between the drawn half's two ends.
     pub axes: Vec<[DVec2; 2]>,
-    /// The garments' prints the pieces are filled with.
+    /// The cloths' prints the pieces are filled with.
     pub prints: Vec<BoardPrint>,
     pub buttons: Vec<BoardButton>,
     pub zippers: Vec<BoardZipper>,
@@ -345,14 +345,14 @@ impl BoardScene {
     }
 
     /// The same scene with `edges` highlighted.
-    /// Fill each piece with its garment's print, if `prints` has it
+    /// Fill each piece with its cloth's print, if `prints` has it
     /// (spec 25): along its grainline, at the print's real size.
     pub fn with_prints(mut self, project: &Project, prints: Vec<BoardPrint>) -> Self {
         for panel in &mut self.panels {
-            let Some(garment) = project.panel(panel.id).map(|p| p.garment) else {
+            let Some(cloth) = project.cloth_ref(panel.id) else {
                 continue;
             };
-            let Some(at) = prints.iter().position(|p| p.garment == garment) else {
+            let Some(at) = prints.iter().position(|p| p.cloth == cloth) else {
                 continue;
             };
             let Some(frame) = prints

@@ -47,6 +47,7 @@ part 'sketch.dart';
 part 'action_bar.dart';
 part 'measured_fabric.dart';
 part 'colour_picker.dart';
+part 'cloth_settings.dart';
 part 'garment_list.dart';
 part 'right_panel.dart';
 part 'settings_tabs.dart';

@@ -2412,15 +2412,15 @@ fn lay_flat(l: &Laid) -> Vec<Vec3> {
         .collect()
 }
 
-/// What a garment's cloth is in the drape: its fabric's preset with the
-/// garment's own weight, and what was measured on a sample (spec 49).
-pub fn garment_fabric(garment: &r3d_core::Garment) -> FabricParams {
-    let mut params = fabric_preset(garment.fabric).params();
-    if let Some(w) = garment.fabric_details.weight_gsm {
+/// What a cloth is in the drape: its fabric's preset with its own weight,
+/// and what was measured on a sample (spec 49).
+pub fn cloth_fabric(cloth: &r3d_core::Cloth) -> FabricParams {
+    let mut params = fabric_preset(cloth.fabric).params();
+    if let Some(w) = cloth.fabric_details.weight_gsm {
         // g/m² to kg/m².
         params.density = (w / 1000.0) as f32;
     }
-    match &garment.measured {
+    match &cloth.measured {
         Some(m) => crate::fabric_fit::apply(&m.fit, params),
         None => params,
     }
@@ -2832,18 +2832,18 @@ pub fn build(
         .map_or(1.0, |a| (a.body.height_cm / FINE_BELOW_CM).clamp(0.3, 1.0));
     let spacing = (spacing_mm * small).max(2.0);
     let samples = sample_tracks(project, spacing);
-    // One fabric per garment, and the garments simulated (those with a
+    // One fabric per cloth, and the garments simulated (those with a
     // placed panel) in their layers.
-    let garments = project.garments_by_layer();
-    let fabrics = garments
+    let cloths = project.cloths();
+    let fabrics = cloths
         .iter()
-        .map(|id| {
+        .map(|at| {
             project
-                .garments()
-                .get(id)
-                .map_or_else(|| fabric_preset(Fabric::default()).params(), garment_fabric)
+                .cloth(*at)
+                .map_or_else(|| fabric_preset(Fabric::default()).params(), cloth_fabric)
         })
         .collect();
+    let garments = project.garments_by_layer();
     let worn: Vec<GarmentId> = garments
         .iter()
         .copied()
@@ -3343,7 +3343,7 @@ pub fn build(
         flutes.extend(folds);
     }
 
-    // Fabrics of the cloth under details, after the garments' own.
+    // Fabrics of the cloth under details, after the cloths' own.
     let mut composite: BTreeMap<(u16, Covers), u16> = BTreeMap::new();
     let mut puff: Vec<f32> = Vec::new();
     for (l, start) in laid.iter().zip(starts) {
@@ -3398,9 +3398,14 @@ pub fn build(
             .position(|g| *g == panel.garment)
             .and_then(|k| u16::try_from(k).ok())
             .unwrap_or(0);
+        let cloth = project
+            .cloth_ref(l.panel)
+            .and_then(|at| cloths.iter().position(|c| *c == at))
+            .and_then(|k| u16::try_from(k).ok())
+            .unwrap_or(0);
         let covers = PieceCovers::of(project, l.panel);
         // The stitched lines fold with the shell and lining alone.
-        if let Some(base) = scene.fabrics.get(usize::from(garment)).copied() {
+        if let Some(base) = scene.fabrics.get(usize::from(cloth)).copied() {
             for line in &l.quilted {
                 for w in line.windows(2) {
                     if let [a, b] = w {
@@ -3415,17 +3420,17 @@ pub fn build(
             let corners = t.map(|i| mesh.vertices.get(i as usize).copied().unwrap_or_default());
             let cover = covers.covers(corners);
             let fabric = if cover == Covers::default() {
-                garment
+                cloth
             } else {
-                // A fabric of its own per garment and covers.
-                match composite.get(&(garment, cover)) {
+                // A fabric of its own per cloth and covers.
+                match composite.get(&(cloth, cover)) {
                     Some(k) => *k,
                     None => {
-                        let base = scene.fabrics.get(usize::from(garment)).copied();
-                        let k = u16::try_from(scene.fabrics.len()).unwrap_or(garment);
+                        let base = scene.fabrics.get(usize::from(cloth)).copied();
+                        let k = u16::try_from(scene.fabrics.len()).unwrap_or(cloth);
                         if let Some(base) = base {
                             scene.fabrics.push(cover.fabric(base));
-                            composite.insert((garment, cover), k);
+                            composite.insert((cloth, cover), k);
                         }
                         k
                     }
@@ -4424,7 +4429,7 @@ pub(crate) fn avatar_rgb(project: &Project) -> u32 {
 
 /// The garment draped at `positions` (one per particle of `drape`), as
 /// meshes to export: one per piece, named after it, with texture
-/// coordinates on its garment's print and relief (`looks`, see
+/// coordinates on its cloth's print and relief (`looks`, see
 /// [`crate::prints::Prints`] and [`crate::reliefs::Reliefs`]); the avatar
 /// too when `avatar` (its surface and triangles) is given.
 pub fn scene3d(
@@ -4439,22 +4444,23 @@ pub fn scene3d(
         bytes: f.bytes.clone(),
         mime: f.mime,
     };
-    // One material per garment, named after it.
-    let garments = project.garments_by_layer();
-    let mut materials: Vec<Material3d> = garments
+    // One material per cloth, named after it.
+    let cloths = project.cloths();
+    let mut materials: Vec<Material3d> = cloths
         .iter()
-        .filter_map(|id| {
+        .filter_map(|at| {
             Some((
-                project.garments().get(id)?,
-                looks.prints.get(id),
-                looks.reliefs.get(id),
+                *at,
+                project.cloth(*at)?,
+                looks.prints.get(at),
+                looks.reliefs.get(at),
             ))
         })
-        .map(|(g, print, relief)| {
-            let look = g.fabric.look();
+        .map(|(at, cloth, print, relief)| {
+            let look = cloth.fabric.look();
             Material3d {
-                name: g.name.clone(),
-                rgb: print.map_or(g.rgb(), |p| p.mean_rgb),
+                name: project.cloth_name(at),
+                rgb: print.map_or(cloth.rgb(), |p| p.mean_rgb),
                 sheen: look.sheen,
                 sheen_roughness: look.sheen_roughness,
                 sheen_lift: look.sheen_lift,
@@ -4492,8 +4498,8 @@ pub fn scene3d(
                     crate::prints::aspect_of(project, &looks.prints, piece),
                 ),
                 relief_uvs: match project
-                    .panel(piece.panel)
-                    .filter(|p| looks.reliefs.contains_key(&p.garment))
+                    .cloth_ref(piece.panel)
+                    .filter(|at| looks.reliefs.contains_key(at))
                 {
                     Some(_) => crate::reliefs::piece_uvs(
                         project,
@@ -4505,8 +4511,8 @@ pub fn scene3d(
                 },
                 indices: piece.indices.clone(),
                 material: project
-                    .panel(piece.panel)
-                    .and_then(|p| garments.iter().position(|g| *g == p.garment))
+                    .cloth_ref(piece.panel)
+                    .and_then(|at| cloths.iter().position(|c| *c == at))
                     .unwrap_or(0),
             })
         })

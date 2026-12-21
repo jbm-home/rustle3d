@@ -40,16 +40,21 @@ impl Localizable for PreviewError {
 
 /// A PNG of `project`'s pieces in the size they are drawn in, on white,
 /// [`PREVIEW_PX`] square: laid out in rows, tallest first, to fill the
-/// square whatever their places on the board; each filled with `rgb` (sRGB
-/// `0xRRGGBB`) lightened, its cutting line dark, its sewing line dashed,
+/// square whatever their places on the board; each filled with its
+/// cloth's colour lightened, its cutting line dark, its sewing line dashed,
 /// its internal lines, notches and grainline.
-pub fn pieces_png(project: &Project, rgb: u32) -> Result<Vec<u8>, PreviewError> {
-    let pieces: Vec<Drawing> = project
+pub fn pieces_png(project: &Project) -> Result<Vec<u8>, PreviewError> {
+    let (pieces, colours): (Vec<Drawing>, Vec<u32>) = project
         .panels()
         .keys()
-        .map(|id| pieces_drawing(project, &[], Some(&[*id])))
-        .filter(|d| d.lines.iter().any(|l| l.closed && l.stroke == Stroke::Cut))
-        .collect();
+        .map(|id| {
+            (
+                pieces_drawing(project, &[], Some(&[*id])),
+                project.cloth_of(*id).map_or(0, |c| c.rgb()),
+            )
+        })
+        .filter(|(d, _)| d.lines.iter().any(|l| l.closed && l.stroke == Stroke::Cut))
+        .unzip();
     let (places, extent) = shelves(&pieces);
     if pieces.is_empty() || extent.min_element() <= 0.0 {
         return Err(PreviewError::NoPieces);
@@ -62,8 +67,8 @@ pub fn pieces_png(project: &Project, rgb: u32) -> Result<Vec<u8>, PreviewError> 
         detail: "no memory for the picture".into(),
     })?;
     pixmap.fill(Color::WHITE);
-    let fill = paint(tint(rgb));
-    for (d, place) in pieces.iter().zip(&places) {
+    for ((d, rgb), place) in pieces.iter().zip(&colours).zip(&places) {
+        let fill = paint(tint(*rgb));
         // Board millimetres (y up) to pixels (y down), at its place.
         let to_px = |p: DVec2| {
             (
@@ -209,7 +214,7 @@ mod tests {
     #[test]
     fn a_project_without_pieces_has_no_picture() {
         assert!(matches!(
-            pieces_png(&Project::new("Empty"), 0x336699),
+            pieces_png(&Project::new("Empty")),
             Err(PreviewError::NoPieces)
         ));
     }

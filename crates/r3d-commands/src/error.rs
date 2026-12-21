@@ -30,6 +30,8 @@ pub enum Invalid {
     OffsetTooFar,
     #[error("is not a linked mirror copy")]
     NotLinked,
+    #[error("must be of the garment that has the cloth")]
+    OtherGarment,
     #[error("must be on the same panel")]
     OtherPanel,
     #[error("must be between {0} and {1}")]
@@ -131,6 +133,7 @@ impl Invalid {
             Invalid::ZeroVector => "invalid.zero_vector",
             Invalid::OutsideEdge(_) => "invalid.outside_edge",
             Invalid::EdgeTooShort { .. } => "invalid.edge_too_short",
+            Invalid::OtherGarment => "invalid.other_garment",
             Invalid::OffsetTooFar => "invalid.offset_too_far",
             Invalid::NotLinked => "invalid.not_linked",
             Invalid::OtherPanel => "invalid.other_panel",

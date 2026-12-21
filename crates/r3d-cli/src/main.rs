@@ -517,6 +517,10 @@ enum Cmd {
         /// The garment (default: the project's only one).
         #[arg(long)]
         garment: Option<String>,
+        /// One of the garment's contrast cloths, `cloth:5` (default: its
+        /// main cloth).
+        #[arg(long)]
+        cloth: Option<String>,
         /// Write the marker as svg or pdf.
         #[arg(long, value_enum)]
         format: Option<MarkerFormatArg>,
@@ -821,6 +825,7 @@ struct MarkerArgs {
     sizes: Option<String>,
     width_cm: Option<f64>,
     garment: Option<String>,
+    cloth: Option<String>,
     format: Option<MarkerFormatArg>,
     paper: PaperArg,
     out: Option<String>,
@@ -837,6 +842,9 @@ fn cmd_marker(project: &Path, a: MarkerArgs) -> Result<(), Failure> {
     }
     if let Some(g) = a.garment {
         spec["garment"] = json!(g);
+    }
+    if let Some(c) = a.cloth {
+        spec["cloth"] = json!(c);
     }
     let step = match a.format {
         None => json!({ "type": "marker.compute", "marker": spec }),
@@ -1301,6 +1309,7 @@ fn main() -> ExitCode {
             sizes,
             width_cm,
             garment,
+            cloth,
             format,
             paper,
             out,
@@ -1310,6 +1319,7 @@ fn main() -> ExitCode {
                 sizes,
                 width_cm,
                 garment,
+                cloth,
                 format,
                 paper,
                 out,

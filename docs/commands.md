@@ -4930,6 +4930,11 @@ Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer
 ```json
 {
   "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
     "Fabric": {
       "description": "The built-in fabrics (physical and visual presets).",
       "oneOf": [
@@ -5025,6 +5030,17 @@ Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer
   "additionalProperties": false,
   "description": "Choose the garment's fabric.",
   "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of its contrast cloths (garment.add_cloth); omitted: its main\ncloth."
+    },
     "fabric": {
       "$ref": "#/$defs/Fabric",
       "description": "`cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`,\n`organza` (both seen through), `satin`, `taffeta`,\n`brocade`, `linen`, `viscose`, `gabardine`, `sweatshirting`,\n`stretch_knit`, `chiffon` (seen through), `crepe`, `corduroy` or\n`velvet`."
@@ -5060,6 +5076,11 @@ Set the garment's fabric as bought: its weight (g/m², also the cloth's mass in 
 ```json
 {
   "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
     "GarmentId": {
       "description": "Identifier of a garment, e.g. `garment:1`.",
       "pattern": "^garment:[1-9][0-9]*$",
@@ -5070,6 +5091,17 @@ Set the garment's fabric as bought: its weight (g/m², also the cloth's mass in 
   "additionalProperties": false,
   "description": "Set the garment's fabric as bought: weight, width, price.",
   "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of its contrast cloths (garment.add_cloth); omitted: its main\ncloth."
+    },
     "garment": {
       "anyOf": [
         {
@@ -5140,6 +5172,11 @@ Make the garment's fabric drape like a sample measured at home (spec 49). Readin
         "drop_mm"
       ],
       "type": "object"
+    },
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
     },
     "FabricMeasurements": {
       "additionalProperties": false,
@@ -5293,6 +5330,17 @@ Make the garment's fabric drape like a sample measured at home (spec 49). Readin
   "additionalProperties": false,
   "description": "Give the garment's fabric what was measured on a sample (spec 49).",
   "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of its contrast cloths (garment.add_cloth); omitted: its main\ncloth."
+    },
     "garment": {
       "anyOf": [
         {
@@ -5396,6 +5444,11 @@ Put a print on the garment's fabric: a built-in one (stripes, gingham, dots, twi
         }
       ]
     },
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
     "GarmentId": {
       "description": "Identifier of a garment, e.g. `garment:1`.",
       "pattern": "^garment:[1-9][0-9]*$",
@@ -5442,6 +5495,17 @@ Put a print on the garment's fabric: a built-in one (stripes, gingham, dots, twi
       "description": "The print turned from the grainline (degrees, counter-clockwise);\n0: the image's top along the grain.",
       "format": "double",
       "type": "number"
+    },
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of its contrast cloths (garment.add_cloth); omitted: its main\ncloth."
     },
     "garment": {
       "anyOf": [
@@ -5494,6 +5558,11 @@ Take the print off the garment: back to its plain colour. The image file, if any
 ```json
 {
   "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
     "GarmentId": {
       "description": "Identifier of a garment, e.g. `garment:1`.",
       "pattern": "^garment:[1-9][0-9]*$",
@@ -5504,6 +5573,17 @@ Take the print off the garment: back to its plain colour. The image file, if any
   "additionalProperties": false,
   "description": "Take the print off the garment's fabric.",
   "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of its contrast cloths (garment.add_cloth); omitted: its main\ncloth."
+    },
     "garment": {
       "anyOf": [
         {
@@ -5532,6 +5612,11 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
 ```json
 {
   "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
     "GarmentId": {
       "description": "Identifier of a garment, e.g. `garment:1`.",
       "pattern": "^garment:[1-9][0-9]*$",
@@ -5624,6 +5709,17 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
   "additionalProperties": false,
   "description": "Give the garment's fabric a relief of its own (spec 40).",
   "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of its contrast cloths (garment.add_cloth); omitted: its main\ncloth."
+    },
     "garment": {
       "anyOf": [
         {
@@ -5681,6 +5777,11 @@ Take the garment's own relief off: it shows its fabric's usual weave again (cott
 ```json
 {
   "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
     "GarmentId": {
       "description": "Identifier of a garment, e.g. `garment:1`.",
       "pattern": "^garment:[1-9][0-9]*$",
@@ -5691,6 +5792,17 @@ Take the garment's own relief off: it shows its fabric's usual weave again (cott
   "additionalProperties": false,
   "description": "Back to the fabric's own relief.",
   "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of its contrast cloths (garment.add_cloth); omitted: its main\ncloth."
+    },
     "garment": {
       "anyOf": [
         {
@@ -5991,6 +6103,11 @@ Set the garment's colour as #RRGGBB, or clear it to use the fabric's usual colou
 ```json
 {
   "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
     "GarmentId": {
       "description": "Identifier of a garment, e.g. `garment:1`.",
       "pattern": "^garment:[1-9][0-9]*$",
@@ -6001,6 +6118,17 @@ Set the garment's colour as #RRGGBB, or clear it to use the fabric's usual colou
   "additionalProperties": false,
   "description": "Choose the garment's colour.",
   "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of its contrast cloths (garment.add_cloth); omitted: its main\ncloth."
+    },
     "color": {
       "description": "`#RRGGBB`, or omitted to use the fabric's usual colour.",
       "type": [
@@ -6146,6 +6274,289 @@ Add a garment to the project, in its own fabric and colour, worn over the others
     "name"
   ],
   "title": "GarmentAdd",
+  "type": "object"
+}
+```
+
+</details>
+
+### `garment.add_cloth`
+
+Add a contrast cloth to a garment, and cut `panels` in it (a white collar and cuffs on a blue shirt). The pieces cut in it share it: changing its fabric or colour, with the garment.* commands and `cloth`, changes them all. Returns the cloth's id.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "Fabric": {
+      "description": "The built-in fabrics (physical and visual presets).",
+      "oneOf": [
+        {
+          "enum": [
+            "cotton",
+            "denim",
+            "jersey",
+            "silk",
+            "wool"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "tulle",
+          "description": "A light, stiff net seen through.",
+          "type": "string"
+        },
+        {
+          "const": "organza",
+          "description": "A thin, crisp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "satin",
+          "description": "A smooth, shiny weave with body, heavier than silk.",
+          "type": "string"
+        },
+        {
+          "const": "taffeta",
+          "description": "A crisp, papery plain weave that stands in folds.",
+          "type": "string"
+        },
+        {
+          "const": "brocade",
+          "description": "A thick, heavy, stiff figured weave (its figure: a print).",
+          "type": "string"
+        },
+        {
+          "const": "linen",
+          "description": "A dry, crisp plain weave for summer.",
+          "type": "string"
+        },
+        {
+          "const": "viscose",
+          "description": "A limp, flowing plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "gabardine",
+          "description": "A dense cotton twill (chinos, trench coats).",
+          "type": "string"
+        },
+        {
+          "const": "sweatshirting",
+          "description": "A thick knit brushed inside (sweatshirts, joggers).",
+          "type": "string"
+        },
+        {
+          "const": "stretch_knit",
+          "description": "A knit with elastane, close to the body (leggings, sportswear).",
+          "type": "string"
+        },
+        {
+          "const": "chiffon",
+          "description": "A thin, limp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "crepe",
+          "description": "A matte, heavy, flowing weave with a pebbled face.",
+          "type": "string"
+        },
+        {
+          "const": "corduroy",
+          "description": "A cotton with ribs of pile along the grain.",
+          "type": "string"
+        },
+        {
+          "const": "velvet",
+          "description": "A short, dense pile: dark face on, light at the edges of folds.",
+          "type": "string"
+        }
+      ]
+    },
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Add a contrast cloth to a garment.",
+  "properties": {
+    "color": {
+      "description": "`#RRGGBB`; omitted: the fabric's usual colour, or the main cloth's\nwhen it is copied.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "fabric": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Fabric"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Another fabric (see garment.set_fabric), plain; omitted: a copy of\nthe garment's main cloth, its print and measures included."
+    },
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Defaults to the garment of `panels`, else the project's."
+    },
+    "name": {
+      "description": "Defaults to `Contrast 1`, `Contrast 2`…",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "panels": {
+      "description": "The garment's pieces to cut in it.",
+      "items": {
+        "$ref": "#/$defs/PanelId"
+      },
+      "type": "array"
+    }
+  },
+  "title": "GarmentAddCloth",
+  "type": "object"
+}
+```
+
+</details>
+
+### `garment.rename_cloth`
+
+Rename a contrast cloth of a garment.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Rename a contrast cloth.",
+  "properties": {
+    "cloth": {
+      "$ref": "#/$defs/ClothId"
+    },
+    "name": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "cloth",
+    "name"
+  ],
+  "title": "GarmentRenameCloth",
+  "type": "object"
+}
+```
+
+</details>
+
+### `garment.remove_cloth`
+
+Remove a contrast cloth from its garment: the pieces cut in it go back to the garment's main cloth.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Remove a contrast cloth.",
+  "properties": {
+    "cloth": {
+      "$ref": "#/$defs/ClothId"
+    }
+  },
+  "required": [
+    "cloth"
+  ],
+  "title": "GarmentRemoveCloth",
+  "type": "object"
+}
+```
+
+</details>
+
+### `panel.set_cloth`
+
+Cut pieces in one of their garment's contrast cloths (made by garment.add_cloth), or back in its main cloth. Their linked mirror copies (and the pieces they mirror) follow.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Choose which of its garment's cloths pieces are cut in.",
+  "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of the garment's contrast cloths; omitted: its main cloth."
+    },
+    "panels": {
+      "description": "Pieces of one garment.",
+      "items": {
+        "$ref": "#/$defs/PanelId"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "panels"
+  ],
+  "title": "PanelSetCloth",
   "type": "object"
 }
 ```
@@ -6309,7 +6720,7 @@ Take a garment out of the drape (`draped: false`) or put it back (`true`). Out o
 
 ### `panel.set_garment`
 
-Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it. The piece then drapes in that garment's fabric, colour and layer.
+Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it. The piece is then cut in that garment's main cloth, and worn in its layer.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -9183,7 +9594,7 @@ List the named variables, each with its formula and its value in the size drawn 
 
 ### `production.indicators`
 
-Production indicators, per garment (next to the body first): the weight in use (g/m²) and the fabric details as set (weight_gsm, width_mm, price_per_m), each piece's area (sewing line, holes left out, mm²), cut area (with its seam allowance), perimeter (mm) and mass (cut area × weight, g), and the garment's totals. In one size of the range with `size`.
+Production indicators, per garment (next to the body first): the weight in use (g/m²) and the fabric details as set (weight_gsm, width_mm, price_per_m), each piece's area (sewing line, holes left out, mm²), cut area (with its seam allowance), perimeter (mm) and mass (cut area × weight, g), and the garment's totals; each contrast cloth's figures under `contrasts`. In one size of the range with `size`.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -9210,13 +9621,18 @@ Production indicators, per garment (next to the body first): the weight in use (
 
 ### `marker.compute`
 
-Lay the pieces of a garment, in one or several sizes, out on a strip of fabric (a marker; raster bottom-left-fill, deterministic): each piece by its cutting line, its grainline along the fabric's length (0° or 180°; every 45° with free_grain), once per size unless `quantities` says otherwise. Returns the length (mm), efficiency (% of the fabric used), yardage (m), cost (from the garment's price per metre) and where each piece lies. Fails with marker_too_narrow when a piece is wider than the fabric.
+Lay the pieces of a garment cut in one cloth (its main one, or the contrast cloth `cloth`), in one or several sizes, out on a strip of fabric (a marker; raster bottom-left-fill, deterministic): each piece by its cutting line, its grainline along the fabric's length (0° or 180°; every 45° with free_grain), once per size unless `quantities` says otherwise. Returns the length (mm), efficiency (% of the fabric used), yardage (m), cost (from the garment's price per metre) and where each piece lies. Fails with marker_too_narrow when a piece is wider than the fabric.
 
 <details><summary>Parameters (JSON schema)</summary>
 
 ```json
 {
   "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
     "GarmentId": {
       "description": "Identifier of a garment, e.g. `garment:1`.",
       "pattern": "^garment:[1-9][0-9]*$",
@@ -9226,6 +9642,17 @@ Lay the pieces of a garment, in one or several sizes, out on a strip of fabric (
       "additionalProperties": false,
       "description": "What to lay out, and on what.",
       "properties": {
+        "cloth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClothId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One of the garment's contrast cloths: the pieces cut in it;\nomitted: those cut in its main cloth. Each cloth has its marker."
+        },
         "garment": {
           "anyOf": [
             {
@@ -9238,7 +9665,7 @@ Lay the pieces of a garment, in one or several sizes, out on a strip of fabric (
           "description": "The garment whose pieces are laid out; omitted: the project's only\ngarment (required when there are several)."
         },
         "quantities": {
-          "description": "Pieces cut another number of times than once, turned over in\npairs, or with a free grain.",
+          "description": "Pieces cut another number of times than once, turned over in\npairs, or with a free grain (those cut in another cloth of the\ngarment have no effect).",
           "items": {
             "$ref": "#/$defs/PieceQuantity"
           },
@@ -9263,7 +9690,7 @@ Lay the pieces of a garment, in one or several sizes, out on a strip of fabric (
           ]
         },
         "width_mm": {
-          "description": "Usable fabric width (mm, 300–3000); omitted: the garment's fabric\nwidth, else 1500.",
+          "description": "Usable fabric width (mm, 300–3000); omitted: the cloth's own\nwidth, else 1500.",
           "format": "double",
           "type": [
             "number",
@@ -10137,6 +10564,11 @@ Lay out a marker (as marker.compute) and write it at 1:1 as SVG or PDF: the fabr
 ```json
 {
   "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
     "GarmentId": {
       "description": "Identifier of a garment, e.g. `garment:1`.",
       "pattern": "^garment:[1-9][0-9]*$",
@@ -10154,6 +10586,17 @@ Lay out a marker (as marker.compute) and write it at 1:1 as SVG or PDF: the fabr
       "additionalProperties": false,
       "description": "What to lay out, and on what.",
       "properties": {
+        "cloth": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClothId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One of the garment's contrast cloths: the pieces cut in it;\nomitted: those cut in its main cloth. Each cloth has its marker."
+        },
         "garment": {
           "anyOf": [
             {
@@ -10166,7 +10609,7 @@ Lay out a marker (as marker.compute) and write it at 1:1 as SVG or PDF: the fabr
           "description": "The garment whose pieces are laid out; omitted: the project's only\ngarment (required when there are several)."
         },
         "quantities": {
-          "description": "Pieces cut another number of times than once, turned over in\npairs, or with a free grain.",
+          "description": "Pieces cut another number of times than once, turned over in\npairs, or with a free grain (those cut in another cloth of the\ngarment have no effect).",
           "items": {
             "$ref": "#/$defs/PieceQuantity"
           },
@@ -10191,7 +10634,7 @@ Lay out a marker (as marker.compute) and write it at 1:1 as SVG or PDF: the fabr
           ]
         },
         "width_mm": {
-          "description": "Usable fabric width (mm, 300–3000); omitted: the garment's fabric\nwidth, else 1500.",
+          "description": "Usable fabric width (mm, 300–3000); omitted: the cloth's own\nwidth, else 1500.",
           "format": "double",
           "type": [
             "number",
@@ -10299,7 +10742,7 @@ Lay out a marker (as marker.compute) and write it at 1:1 as SVG or PDF: the fabr
 
 ### `export.techpack`
 
-Write the project's tech pack as a PDF (landscape A4 or Letter): pictures of the garment, colourways (each garment's colour and fabric), the bill of materials (each garment's fabric with weight, width and price, the fabric one garment takes from its marker in the sample size, and by size when graded; trims), the measurements (size chart, every piece's length along the grain, width, sewing line, areas, allowance and mass, and by size), the pattern to scale, and the sewing notes (every seam with its sides' lengths, ease, gathering; the garments' notes). Returns the path and the fabric per garment.
+Write the project's tech pack as a PDF (landscape A4 or Letter): pictures of the garment, colourways (each cloth's colour and fabric), the bill of materials (each garment's main and contrast cloths with weight, width and price, how much one garment takes of each from its marker in the sample size, and by size when graded; trims), the measurements (size chart, every piece's length along the grain, width, sewing line, areas, allowance and mass, and by size), the pattern to scale, and the sewing notes (every seam with its sides' lengths, ease, gathering; the garments' notes). Returns the path and the fabric per garment.
 
 <details><summary>Parameters (JSON schema)</summary>
 

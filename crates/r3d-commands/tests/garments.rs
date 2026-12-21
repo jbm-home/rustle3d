@@ -44,8 +44,8 @@ fn a_second_template_is_a_garment_of_its_own_worn_over_the_first() {
     // templates'.
     assert_eq!(p.name(), "Untitled");
     let (trousers, shirt) = (garment(&s, "Trousers"), garment(&s, "Shirt"));
-    assert_eq!(p.garments()[&trousers].fabric, Fabric::Denim);
-    assert_eq!(p.garments()[&shirt].fabric, Fabric::Cotton);
+    assert_eq!(p.garments()[&trousers].cloth.fabric, Fabric::Denim);
+    assert_eq!(p.garments()[&shirt].cloth.fabric, Fabric::Cotton);
     assert_eq!(p.garments_by_layer(), vec![trousers, shirt]);
     let in_shirt = p.panels().values().filter(|pn| pn.garment == shirt).count();
     // Two fronts, a yoke and a back, two sleeves, two cuffs, a collar.

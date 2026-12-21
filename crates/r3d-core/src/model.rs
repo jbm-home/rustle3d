@@ -11,14 +11,14 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::body::{Measure, Measures};
+use crate::cloth::{Cloth, Contrast};
 use crate::detail::Detail;
 use crate::id::DetailId;
 use crate::id::{
-    ButtonId, ConstraintId, EdgeId, GarmentId, GuideId, InternalLineId, NotchId, PanelId, PinId,
-    PointId, SeamId, ZipperId,
+    ButtonId, ClothId, ConstraintId, EdgeId, GarmentId, GuideId, InternalLineId, NotchId, PanelId,
+    PinId, PointId, SeamId, ZipperId,
 };
-use crate::print::{Print, PrintPlacement, UvFrame};
-use crate::relief::Relief;
+use crate::print::{PrintPlacement, UvFrame};
 use crate::trim::{Button, Zipper};
 
 /// Ordered entity map.
@@ -508,16 +508,17 @@ impl Avatar {
     }
 }
 
-/// A group of panels worn together, in one fabric and colour. A project
-/// holds one or more, worn in layers.
+/// A group of panels worn together. A project holds one or more, worn in
+/// layers.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Garment {
     pub name: String,
-    /// What the garment is made of.
-    pub fabric: Fabric,
-    /// Display colour as `#RRGGBB`; `None` uses the fabric's usual colour.
-    pub color: Option<String>,
+    /// What its pieces are cut in, but those that name a contrast cloth.
+    pub cloth: Cloth,
+    /// The other cloths its pieces may be cut in (spec 65).
+    #[serde(default, skip_serializing_if = "IdMap::is_empty")]
+    pub contrasts: IdMap<ClothId, Contrast>,
     /// Where it is worn among the garments: 0 next to the body, higher
     /// over it (a shirt tucked into trousers is below them). Garments
     /// with the same layer are ordered by id.
@@ -526,19 +527,10 @@ pub struct Garment {
     /// other sizes; `None` for a garment drawn by hand.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template: Option<TemplateRef>,
-    /// The fabric as bought: weight, width, price (production, M30).
-    #[serde(default, skip_serializing_if = "FabricDetails::is_empty")]
-    pub fabric_details: FabricDetails,
     /// Sewing and production notes, free text, printed in the tech pack
     /// (M30).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub notes: String,
-    /// The print on the fabric (M21); none: the plain colour.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub print: Option<Print>,
-    /// The fabric's relief (M43); none: the fabric's own weave.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub relief: Option<Relief>,
     /// The Seamly2D/Valentina pattern it was imported from, so it can be
     /// drafted again for other bodies and sizes (spec 28); `None` for a
     /// garment drawn here or from another format.
@@ -549,9 +541,6 @@ pub struct Garment {
     /// the avatar (spec 17).
     #[serde(default = "draped", skip_serializing_if = "is_draped")]
     pub draped: bool,
-    /// The fabric as measured on a sample (spec 49); none: its preset.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub measured: Option<crate::measured::MeasuredFabric>,
 }
 
 /// A garment is draped unless taken out (serde default).
@@ -827,42 +816,37 @@ impl Fabric {
 }
 
 impl Garment {
-    /// The weight of the garment's fabric (g/m²): its own, or the
-    /// fabric's usual one.
-    pub fn weight_gsm(&self) -> f64 {
-        self.fabric_details
-            .weight_gsm
-            .unwrap_or(self.fabric.weight_gsm())
+    /// A garment without pieces, worn at `layer`.
+    pub fn new(name: impl Into<String>, cloth: Cloth, layer: u32) -> Self {
+        Garment {
+            name: name.into(),
+            cloth,
+            contrasts: IdMap::new(),
+            layer,
+            template: None,
+            notes: String::new(),
+            source: None,
+            draped: true,
+        }
     }
 
-    /// The image files the garment uses (its print's, its relief's),
-    /// relative to the project folder.
+    /// The cloth `id` names (none: the main one), if the garment has it.
+    pub fn cloth(&self, id: Option<ClothId>) -> Option<&Cloth> {
+        match id {
+            None => Some(&self.cloth),
+            Some(id) => self.contrasts.get(&id).map(|c| &c.cloth),
+        }
+    }
+
+    /// Every cloth, the main one first.
+    pub fn cloths(&self) -> impl Iterator<Item = (Option<ClothId>, &Cloth)> {
+        std::iter::once((None, &self.cloth))
+            .chain(self.contrasts.iter().map(|(id, c)| (Some(*id), &c.cloth)))
+    }
+
+    /// The image files its cloths use, relative to the project folder.
     pub fn image_files(&self) -> Vec<&String> {
-        let print = match self.print.as_ref().map(|p| &p.source) {
-            Some(crate::print::PrintSource::Image(file)) => Some(file),
-            _ => None,
-        };
-        let relief = self.relief.iter().flat_map(|r| match &r.source {
-            crate::relief::ReliefSource::Images(images) => images.paths().collect(),
-            crate::relief::ReliefSource::Weave(_) => Vec::new(),
-        });
-        print.into_iter().chain(relief).collect()
-    }
-
-    /// The relief the garment shows: its own, or its fabric's.
-    pub fn shown_relief(&self) -> Relief {
-        self.relief.clone().unwrap_or_else(|| self.fabric.relief())
-    }
-
-    /// The garment's colour (sRGB, `0xRRGGBB`): its own if it has a valid
-    /// one, otherwise its fabric's.
-    pub fn rgb(&self) -> u32 {
-        self.color
-            .as_deref()
-            .and_then(|c| c.strip_prefix('#'))
-            .filter(|d| d.len() == 6)
-            .and_then(|d| u32::from_str_radix(d, 16).ok())
-            .unwrap_or(self.fabric.look().rgb)
+        self.cloths().flat_map(|(_, c)| c.image_files()).collect()
     }
 }
 
@@ -1036,6 +1020,9 @@ impl Seam {
 pub struct Panel {
     pub name: String,
     pub garment: GarmentId,
+    /// The contrast cloth of its garment it is cut in; none: the main one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cloth: Option<ClothId>,
     /// Closed loop: `edges[i].end == edges[i + 1].start`, last joins first.
     /// Counter-clockwise when created by commands.
     pub contour: Vec<EdgeId>,
@@ -1057,7 +1044,7 @@ pub struct Panel {
     /// each walked clockwise.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub holes: Vec<Vec<EdgeId>>,
-    /// How the piece shifts and turns its garment's print (M21).
+    /// How the piece shifts and turns its cloth's print (M21).
     #[serde(default, skip_serializing_if = "PrintPlacement::is_default")]
     pub print: PrintPlacement,
     /// Which piece of its garment's template this one is: its rank in
@@ -1214,20 +1201,7 @@ impl Project {
         let mut garments = IdMap::new();
         garments.insert(
             garment,
-            Garment {
-                name: DEFAULT_GARMENT_NAME.to_owned(),
-                fabric: Fabric::default(),
-                color: None,
-                layer: 0,
-                template: None,
-                fabric_details: FabricDetails::default(),
-                notes: String::new(),
-                print: None,
-                relief: None,
-                source: None,
-                draped: true,
-                measured: None,
-            },
+            Garment::new(DEFAULT_GARMENT_NAME, Cloth::default(), 0),
         );
         Self {
             name: name.into(),
@@ -1444,13 +1418,13 @@ impl Project {
     }
 
     /// The map from `panel`'s pattern (mm) to its print's texture
-    /// coordinates: its garment's print turned to the piece's grainline,
+    /// coordinates: its cloth's print turned to the piece's grainline,
     /// shifted and turned by the piece (spec 25). `aspect` is the print
     /// image's height over its width (for a print without a height).
     /// Without a print, one unit per metre along the grain.
     pub fn print_frame(&self, panel: PanelId, aspect: f64) -> Option<UvFrame> {
         let p = self.panel(panel)?;
-        let print = self.garments.get(&p.garment).and_then(|g| g.print.as_ref());
+        let print = self.cloth_of(panel).and_then(|c| c.print.as_ref());
         let (repeat, angle) = match print {
             Some(print) => (print.repeat_mm(aspect), print.angle_deg),
             None => (DVec2::splat(crate::print::PLAIN_REPEAT_MM), 0.0),
@@ -1463,12 +1437,12 @@ impl Project {
     }
 
     /// The map from `panel`'s pattern (mm) to its relief's texture
-    /// coordinates: the garment's relief along the piece's grainline, in
+    /// coordinates: its cloth's relief along the piece's grainline, in
     /// repeats (spec 40). `aspect` is the normal map's height over its
     /// width (for images without a height).
     pub fn relief_frame(&self, panel: PanelId, aspect: f64) -> Option<UvFrame> {
         let p = self.panel(panel)?;
-        let relief = self.garments.get(&p.garment)?.shown_relief();
+        let relief = self.cloth_of(panel)?.shown_relief();
         Some(UvFrame::new(
             p.grain_angle_deg,
             DVec2::ZERO,
