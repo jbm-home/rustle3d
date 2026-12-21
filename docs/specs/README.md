@@ -75,3 +75,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 63 | [The right panel](63-right-panel.md) | M84 |
 | 64 | [Small drafting tools](64-small-drafting-tools.md) | M82 |
 | 65 | [Colour in the app, contrast fabrics](65-colour-and-contrast-fabrics.md) | M78 |
+| 66 | [An image placed on a piece](66-image-on-a-piece.md) | M81 |

@@ -6,8 +6,8 @@
 use glam::Vec3;
 use r3d_commands::drape;
 use r3d_commands::fit::FitMap;
-use r3d_commands::prints::{PrintImage, Prints, aspect_of, piece_uvs};
-use r3d_commands::reliefs::{self, ClothRelief, Reliefs};
+use r3d_commands::prints::{Looks, PrintImage, aspect_of, piece_uvs};
+use r3d_commands::reliefs::{self, ClothRelief};
 use r3d_commands::techpack::{ExportTechPack, Image};
 use r3d_commands::{CommandError, Progress, Status, Workspace};
 use r3d_core::Fabric;
@@ -19,8 +19,8 @@ use r3d_render::photo::{
     self, Cloth, Lighting, PhotoRenderer, PhotoScene, Quality, Settings, Surface,
 };
 use r3d_render::{
-    BoardRenderer, BoardScene, Draw, Gpu, Material, Mesh, OrbitCamera, Printed, ReliefMap, Target,
-    Theme, ViewRenderer3d,
+    BoardRenderer, BoardScene, Draw, Gpu, Material, Mesh, OrbitCamera, Overlay, Printed, ReliefMap,
+    Target, Theme, ViewRenderer3d,
 };
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -354,6 +354,20 @@ struct DressedPiece {
     /// Its cloth's relief, unless smooth (the mesh then has texture
     /// coordinates on it).
     relief: Option<ClothRelief>,
+    /// The images on it.
+    overlays: Vec<Overlay>,
+}
+
+/// The images on a piece as the renderers lay them over its mesh.
+pub fn overlays(images: Vec<r3d_commands::prints::MeshImage>) -> Vec<Overlay> {
+    images
+        .into_iter()
+        .map(|i| Overlay {
+            key: i.image.key,
+            texture: i.image.texture.clone(),
+            map: i.map,
+        })
+        .collect()
 }
 
 impl DressedPiece {
@@ -438,8 +452,7 @@ impl Dressed {
             .as_deref()
             .zip(latest.form.as_ref().map(|f| &f.triangles[..]));
         let values = fit_map.map(|m| (m, m.values(&latest.drape, positions, body)));
-        let prints = Prints::default().all(project, Some(ws.dir()));
-        let reliefs = Reliefs::default().all(project, Some(ws.dir()));
+        let looks = Looks::read(project, Some(ws.dir()));
         let at = drape::ClothAt::new(&latest.drape, positions);
         let pieces: Vec<DressedPiece> = latest
             .drape
@@ -460,17 +473,19 @@ impl Dressed {
                 }
                 let print = project
                     .cloth_ref(p.panel)
-                    .and_then(|at| prints.get(&at))
+                    .and_then(|at| looks.prints.get(&at))
                     .cloned();
-                if print.is_some() {
-                    m.uvs = piece_uvs(project, &latest.drape, p, aspect_of(project, &prints, p));
+                let aspect = aspect_of(project, &looks.prints, p);
+                let overlays = overlays(looks.images_on(project, p.panel, aspect));
+                if print.is_some() || !overlays.is_empty() {
+                    m.uvs = piece_uvs(project, &latest.drape, p, aspect);
                 }
                 let relief = project
                     .cloth_ref(p.panel)
-                    .and_then(|at| reliefs.get(&at))
+                    .and_then(|at| looks.reliefs.get(&at))
                     .cloned();
                 if relief.is_some() {
-                    let aspect = reliefs::aspect_of(project, &reliefs, p);
+                    let aspect = reliefs::aspect_of(project, &looks.reliefs, p);
                     m.relief_uvs = reliefs::piece_uvs(project, &latest.drape, p, aspect);
                 }
                 Some(DressedPiece {
@@ -479,6 +494,7 @@ impl Dressed {
                     color: cloth.and_then(|c| c.color.clone()),
                     print,
                     relief,
+                    overlays,
                 })
             })
             .collect();
@@ -574,6 +590,7 @@ fn garment_png(
                 .as_ref()
                 .map(|(key, texture)| Printed { key: *key, texture }),
             relief: None,
+            overlays: &[],
         }
     }));
     draws.extend(dressed.pieces.iter().map(|p| {
@@ -583,8 +600,9 @@ fn garment_png(
                 material: p.material(),
                 print: p.printed(),
                 relief: p.relief_map(),
+                overlays: &p.overlays,
             },
-            // A fit map: its colours, no sheen, print nor relief over them.
+            // A fit map: its colours, nothing over them.
             false => Draw {
                 mesh: &p.mesh,
                 material: Material {
@@ -593,6 +611,7 @@ fn garment_png(
                 },
                 print: None,
                 relief: None,
+                overlays: &[],
             },
         }
     }));
@@ -601,12 +620,14 @@ fn garment_png(
         material: Material::matte(theme.panel_line, theme.panel_line, 0.0),
         print: None,
         relief: None,
+        overlays: &[],
     }));
     draws.extend(dressed.trims.iter().map(|(mesh, material)| Draw {
         mesh,
         material: *material,
         print: None,
         relief: None,
+        overlays: &[],
     }));
     let mut renderer = ViewRenderer3d::new(gpu, PNG_FORMAT);
     let mut pixels = render_pixels(gpu, width, height, |view| {
@@ -756,11 +777,12 @@ pub fn render(
     match view {
         View::Board => {
             let project = ws.session().project();
-            let prints = Prints::default()
-                .all(project, Some(ws.dir()))
-                .into_iter()
+            let looks = Looks::read(project, Some(ws.dir()));
+            let prints = looks
+                .prints
+                .iter()
                 .map(|(cloth, p)| r3d_render::board::BoardPrint {
-                    cloth,
+                    cloth: *cloth,
                     key: p.key,
                     texture: p.texture.clone(),
                     aspect: p.aspect,
@@ -768,7 +790,11 @@ pub fn render(
                 .collect();
             let scene = BoardScene::from_project(project, &[])
                 .with_sizes(project)
-                .with_prints(project, prints);
+                .with_prints(project, prints)
+                .with_images(project, |id| {
+                    let i = looks.images.get(&id)?;
+                    Some((i.key, i.texture.clone(), i.aspect))
+                });
             let board_view = BoardView::fit(scene.bounds(), width, height);
             let mut renderer = BoardRenderer::new(gpu, PNG_FORMAT);
             let png = render_png(gpu, width, height, |view| {
@@ -806,6 +832,7 @@ pub fn render(
                     surface: p.surface(),
                     print: p.printed(),
                     relief: p.relief_map(),
+                    overlays: &p.overlays,
                 })
                 .collect();
             let extras: Vec<(&Mesh, Surface)> = dressed

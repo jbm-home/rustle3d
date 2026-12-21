@@ -206,7 +206,7 @@ pub struct PanelCopy {
 }
 
 impl Described for PanelCopy {
-    const SUMMARY: &'static str = "Copy pieces into a clip (JSON) for panel.paste, in this project or another one: the pieces with their points, curves, notches, internal lines, pins, grade rules, construction details (elastics, topstitching, interfacing, quilting), buttons and zippers, the seams between them, their constraints with the construction lines these use, and the mirror links among them. Seams, trims and links to pieces left out are not copied.";
+    const SUMMARY: &'static str = "Copy pieces into a clip (JSON) for panel.paste, in this project or another one: the pieces with their points, curves, notches, internal lines, pins, grade rules, construction details (elastics, topstitching, interfacing, quilting, placed images), buttons and zippers, the seams between them, their constraints with the construction lines these use, and the mirror links among them. Seams, trims and links to pieces left out are not copied.";
 }
 
 impl QuerySpec for PanelCopy {
@@ -636,12 +636,13 @@ pub(crate) fn paste(
     }
     for detail in &clip.details {
         let id = tx.new_detail_id();
-        tx.put_detail(
-            id,
-            detail
-                .remapped(&ids)
-                .ok_or_else(|| missing("a construction detail"))?,
-        );
+        let mut detail = detail
+            .remapped(&ids)
+            .ok_or_else(|| missing("a construction detail"))?;
+        if let r3d_core::Detail::Image(image) = &mut detail {
+            image.at += d;
+        }
+        tx.put_detail(id, detail);
     }
     for button in &clip.buttons {
         let b = button.remapped(&ids).ok_or_else(|| missing("a button"))?;

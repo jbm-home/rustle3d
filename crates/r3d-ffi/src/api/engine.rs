@@ -15,7 +15,7 @@ use r3d_avatar::motion::Motion;
 use r3d_commands::actions::AvatarMotion;
 use r3d_commands::drape::{self, Animation, ClothAt, ClothMarks, Drape, Form};
 use r3d_commands::fit::{self, FitMap, Probe};
-use r3d_commands::prints::{Looks, Prints, aspect_of, piece_uvs};
+use r3d_commands::prints::{Looks, PrintImage, Prints, aspect_of, piece_uvs};
 use r3d_commands::production;
 use r3d_commands::recording::{Take, record};
 use r3d_commands::reliefs::{self, Reliefs};
@@ -137,6 +137,8 @@ pub(crate) fn err(e: impl Localizable) -> ApiError {
     e.message().into()
 }
 
+/// Largest side of a placed image's thumbnail (pixels).
+const THUMBNAIL_SIDE: u32 = 96;
 /// Largest side of a print's preview in the inspector (pixels).
 const PREVIEW_SIDE: u32 = 256;
 
@@ -225,6 +227,8 @@ fn piece_meshes(
             let cut_in = project.cloth_ref(piece.panel);
             let print = cut_in.and_then(|at| looks.prints.get(&at)).cloned();
             let relief = cut_in.and_then(|at| looks.reliefs.get(&at)).cloned();
+            let aspect = aspect_of(project, &looks.prints, piece);
+            let overlays = r3d_mcp::render::overlays(looks.images_on(project, piece.panel, aspect));
             let mesh = Mesh {
                 positions: cloth.positions.get(piece.particles.clone())?.to_vec(),
                 normals: cloth.normals.get(piece.particles.clone())?.to_vec(),
@@ -233,14 +237,10 @@ fn piece_meshes(
                     .and_then(|c| c.get(piece.particles.clone()))
                     .map(<[_]>::to_vec)
                     .unwrap_or_default(),
-                uvs: match print {
-                    Some(_) => piece_uvs(
-                        project,
-                        drape,
-                        piece,
-                        aspect_of(project, &looks.prints, piece),
-                    ),
-                    None => Vec::new(),
+                uvs: if print.is_some() || !overlays.is_empty() {
+                    piece_uvs(project, drape, piece, aspect)
+                } else {
+                    Vec::new()
                 },
                 relief_uvs: match relief {
                     Some(_) => reliefs::piece_uvs(
@@ -257,6 +257,7 @@ fn piece_meshes(
                 mesh,
                 print,
                 relief,
+                overlays,
             })
         })
         .collect()
@@ -784,6 +785,8 @@ pub struct Engine {
     hidden: Mutex<BTreeSet<GarmentId>>,
     /// The body the loaded simulation drapes on.
     draped_on: Mutex<Option<FormKey>>,
+    /// `drape::fingerprint` of the document the loaded drape is of.
+    draped_from: Mutex<Option<u64>>,
     /// How the avatar moves while the garment drapes, if it does.
     animation: Mutex<Option<Animation>>,
     /// Simulate on the CPU only: asked for (`R3D_SOLVER=cpu`), or the
@@ -943,6 +946,7 @@ impl Engine {
             marks: Mutex::new(None),
             hidden: Mutex::new(BTreeSet::new()),
             draped_on: Mutex::new(None),
+            draped_from: Mutex::new(None),
             animation: Mutex::new(None),
             show_sizes: AtomicBool::new(true),
             cpu_only: AtomicBool::new(
@@ -1118,6 +1122,7 @@ impl Engine {
         self.agent_drape.leave();
         let project = self.workspace()?.session().project().clone();
         let key = FormKey::of(&project);
+        let from = drape::fingerprint(&project).map_err(err)?;
         let form = self.form_now(key.clone())?;
         self.report("drape.prepare");
         let mut drape = drape::prepare(&project, form.as_deref()).map_err(err)?;
@@ -1160,6 +1165,7 @@ impl Engine {
         *cloth = Some(drape);
         *self.marks.lock().map_err(|_| poisoned())? = None;
         *draped_on = key;
+        *self.draped_from.lock().map_err(|_| poisoned())? = Some(from);
         Ok(())
     }
 
@@ -1208,7 +1214,12 @@ impl Engine {
         };
         let loaded = self.cloth.lock().map_err(|_| poisoned())?.is_some();
         if due && loaded {
-            self.rebuild(true)?;
+            let now = drape::fingerprint(self.workspace()?.session().project()).map_err(err)?;
+            // An edit the drape does not depend on (an image moved on a
+            // piece) leaves it running.
+            if *self.draped_from.lock().map_err(|_| poisoned())? != Some(now) {
+                self.rebuild(true)?;
+            }
         }
         Ok(())
     }
@@ -1267,6 +1278,7 @@ impl Engine {
         let mut cloth = self.cloth.lock().map_err(|_| poisoned())?;
         thread.show_other(drape.scene.particles.iter().map(|p| p.position).collect());
         *self.draped_on.lock().map_err(|_| poisoned())? = key;
+        *self.draped_from.lock().map_err(|_| poisoned())? = Some(fingerprint);
         *self.animation.lock().map_err(|_| poisoned())? = animation;
         *cloth = Some(*drape);
         *self.marks.lock().map_err(|_| poisoned())? = None;
@@ -1861,7 +1873,7 @@ impl Engine {
                     _ => start,
                 };
                 let animation = self.animation.lock().map_err(|_| poisoned())?.clone();
-                let prints = self.looks_of(project, ws.dir())?.prints;
+                let looks = self.looks_of(project, ws.dir())?;
                 let motions = captured_motions(&ws);
                 let dressed = Dressed {
                     project,
@@ -1870,7 +1882,7 @@ impl Engine {
                     form: form.as_deref(),
                     animation: animation.as_ref(),
                     time,
-                    prints: &prints,
+                    looks: &looks,
                     motions: &motions,
                 };
                 let (scene, report) = game_scene(&dressed, &request).map_err(err)?;
@@ -1964,8 +1976,12 @@ impl Engine {
             let gpu = crate::surface::ui_gpu().map_err(|e| ApiError::new("gpu", e.to_string()))?;
             let views = crate::techpack::views(&gpu, &dressed, &request)
                 .map_err(|e| ApiError::new("gpu", e))?;
+            let looks = {
+                let ws = self.workspace()?;
+                self.looks_of(&project, ws.dir())?
+            };
             let (bytes, _) =
-                techpack(&project, &request.labels, request.paper, views).map_err(err)?;
+                techpack(&project, &looks, &request.labels, request.paper, views).map_err(err)?;
             std::fs::write(&path, bytes).map_err(|e| {
                 ApiError::from(
                     Message::new("write_failed", format!("cannot write {path}: {e}"))
@@ -2297,6 +2313,23 @@ impl Engine {
         ws.adopt_texture(Path::new(&path)).map_err(err)
     }
 
+    /// How high the image `path` of the project is for a width of 1; 1
+    /// when it cannot be read.
+    #[frb(sync)]
+    pub fn image_aspect(&self, path: String) -> Result<f64, ApiError> {
+        Ok(self.placed_image(&path)?.map_or(1.0, |i| i.aspect))
+    }
+
+    /// The image `path` of the project, small, as PNG with its transparent
+    /// parts. Empty when it cannot be read.
+    #[frb(sync)]
+    pub fn image_thumbnail(&self, path: String) -> Result<Vec<u8>, ApiError> {
+        Ok(self
+            .placed_image(&path)?
+            .map(|i| r3d_io::texture::encode_png(&(*i.texture).clone().fitted(THUMBNAIL_SIDE)))
+            .unwrap_or_default())
+    }
+
     /// The environments a photo can be lit by (spec 35): the built-in
     /// ones by name, then the project's `.hdr` files by path.
     #[frb(sync)]
@@ -2550,7 +2583,11 @@ impl Engine {
                 let scene = self
                     .board_scene(project, &selected)
                     .with_selected_edges(&edges)
-                    .with_prints(project, prints);
+                    .with_prints(project, prints)
+                    .with_images(project, |id| {
+                        let i = looks.images.get(&id)?;
+                        Some((i.key, i.texture.clone(), i.aspect))
+                    });
                 let board_view = v
                     .framing
                     .shown(Instant::now())
@@ -2664,6 +2701,8 @@ impl Engine {
             .map(|(id, r)| (*id, r.image.key))
             .collect();
         reliefs.sort_unstable();
+        let mut images: Vec<_> = looks.images.iter().map(|(id, i)| (*id, i.key)).collect();
+        images.sort_unstable();
         Ok(Some(FrameKey {
             revision: ws.session().revision(),
             size: (v.width, v.height),
@@ -2672,6 +2711,7 @@ impl Engine {
             edges,
             prints,
             reliefs,
+            images,
             shown,
         }))
     }
@@ -2744,15 +2784,20 @@ impl Engine {
         Ok(Some(mesh))
     }
 
-    /// The garments' prints and reliefs (images read from `dir`, the
-    /// project folder).
+    /// The image file `path` of the project, as placed on a piece.
+    fn placed_image(&self, path: &str) -> Result<Option<Arc<PrintImage>>, ApiError> {
+        let ws = self.workspace()?;
+        let mut prints = self.prints.lock().map_err(|_| poisoned())?;
+        Ok(prints.placed(Some(ws.dir()), path))
+    }
+
+    /// The garments' prints and reliefs, and the images on their pieces
+    /// (read from `dir`, the project folder).
     fn looks_of(&self, project: &r3d_core::Project, dir: &Path) -> Result<Looks, ApiError> {
+        let mut prints = self.prints.lock().map_err(|_| poisoned())?;
         Ok(Looks {
-            prints: self
-                .prints
-                .lock()
-                .map_err(|_| poisoned())?
-                .all(project, Some(dir)),
+            prints: prints.all(project, Some(dir)),
+            images: prints.all_placed(project, Some(dir)),
             reliefs: self
                 .reliefs
                 .lock()
@@ -3033,6 +3078,7 @@ impl Engine {
                     .as_ref()
                     .map(|(key, texture)| Printed { key: *key, texture }),
                 relief: None,
+                overlays: &[],
             }
         }));
         draws.extend(pieces.iter().map(|piece| {
@@ -3045,18 +3091,21 @@ impl Engine {
             material: ink(theme.panel_line),
             print: None,
             relief: None,
+            overlays: &[],
         }));
         draws.extend(edge_line.iter().chain(&tape).map(|mesh| Draw {
             mesh,
             material: ink(theme.selection),
             print: None,
             relief: None,
+            overlays: &[],
         }));
         draws.extend(trims.iter().map(|(mesh, material)| Draw {
             mesh,
             material: *material,
             print: None,
             relief: None,
+            overlays: &[],
         }));
         g.garment.render(&g.gpu, target, &g.camera, &draws, &theme);
         Ok(())
@@ -3323,6 +3372,7 @@ impl Engine {
                         surface,
                         print: p.print,
                         relief: p.relief,
+                        overlays: p.overlays,
                     }
                 })
                 .collect(),

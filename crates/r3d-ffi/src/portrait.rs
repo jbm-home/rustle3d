@@ -157,6 +157,7 @@ fn heads(
                         .as_ref()
                         .map(|(key, texture)| Printed { key: *key, texture }),
                     relief: None,
+                    overlays: &[],
                 })
                 .collect();
             render_png(gpu, size, size, |view| {

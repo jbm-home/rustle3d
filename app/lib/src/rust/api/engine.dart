@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `cloth_ref`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_moving`, `export_to`, `extend_stroke`, `fall_back_if_failed`, `field_of_view`, `follow_agent_drape`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `hidden_particles`, `import_from`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `motion_named`, `moving_avatar`, `new`, `new`, `offset_along`, `own_drape`, `parse_track`, `pick_cloth`, `piece_meshes`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `show_agent_drape`, `shown_in_3d`, `sim`, `solver`, `standing`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `wire_name`, `workspace`, `write_failed`, `write_usd`
+// These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `cloth_ref`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_moving`, `export_to`, `extend_stroke`, `fall_back_if_failed`, `field_of_view`, `follow_agent_drape`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `hidden_particles`, `import_from`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `motion_named`, `moving_avatar`, `new`, `new`, `offset_along`, `own_drape`, `parse_track`, `pick_cloth`, `piece_meshes`, `placed_image`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `show_agent_drape`, `shown_in_3d`, `sim`, `solver`, `standing`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `wire_name`, `workspace`, `write_failed`, `write_usd`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Graphics`, `View`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
@@ -263,6 +263,14 @@ abstract class Engine implements RustOpaqueInterface {
   /// its body, skin and hair colour, `size` pixels square (32 to 512),
   /// for the Body panel; empty without an avatar.
   Future<List<HairPreview>> hairPreviews({required int size});
+
+  /// How high the image `path` of the project is for a width of 1; 1
+  /// when it cannot be read.
+  double imageAspect({required String path});
+
+  /// The image `path` of the project, small, as PNG with its transparent
+  /// parts. Empty when it cannot be read.
+  Uint8List imageThumbnail({required String path});
 
   /// Drape on a body the user chose (anywhere; OBJ, glTF, GLB, PLY or STL): copied
   /// into the project's `avatars/` folder, read, its units, up axis and

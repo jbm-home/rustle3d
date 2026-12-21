@@ -32,6 +32,9 @@ class _RightPanel extends StatelessWidget {
     required this.constraintGroups,
     required this.onArc,
     required this.panel,
+    required this.images,
+    required this.image,
+    required this.onImage,
     required this.summary,
     required this.edge,
     required this.seams,
@@ -98,6 +101,11 @@ class _RightPanel extends StatelessWidget {
   /// Make an edge an arc (asks how much it bulges): edge id, length (mm).
   final void Function(String edge, double lengthMm) onArc;
   final Map<String, dynamic>? panel;
+
+  /// The images on the selected piece, and the one picked.
+  final List<_ImageBox> images;
+  final String? image;
+  final ValueChanged<String?> onImage;
   final Map<String, dynamic> summary;
   final String? edge;
   final List<dynamic> seams;
@@ -250,6 +258,9 @@ class _RightPanel extends StatelessWidget {
         panels: _panels(),
         runLive: runLive,
         panel: panel!,
+        images: images,
+        image: image,
+        onImage: onImage,
         query: query,
         figures: _figures,
         garment: garments
@@ -707,6 +718,9 @@ class _PieceSettings extends StatelessWidget {
     required this.panels,
     required this.runLive,
     required this.panel,
+    required this.images,
+    required this.image,
+    required this.onImage,
     required this.query,
     required this.figures,
     required this.garment,
@@ -725,6 +739,11 @@ class _PieceSettings extends StatelessWidget {
 
   final Engine engine;
   final Map<String, dynamic> panel;
+
+  /// The images on it, and the one picked.
+  final List<_ImageBox> images;
+  final String? image;
+  final ValueChanged<String?> onImage;
 
   /// All the project's pieces (`panel.list`).
   final List<Map<String, dynamic>> panels;
@@ -953,6 +972,16 @@ class _PieceSettings extends StatelessWidget {
                 const SizedBox(height: Space.l),
                 _PiecePrint(panel: panel, run: run),
               ],
+              const SizedBox(height: Space.l),
+              _PieceImages(
+                engine: engine,
+                panel: panel,
+                images: images,
+                picked: image,
+                onPick: onImage,
+                run: run,
+                query: query,
+              ),
             ],
           ),
         if (hasTrims || hasDetails)

@@ -56,6 +56,7 @@ impl Detail {
                     *line = m.line(*line)?;
                 }
             }
+            Detail::Image(i) => i.panel = m.panel(i.panel)?,
         }
         Some(d)
     }

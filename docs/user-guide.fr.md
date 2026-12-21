@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: a40506e87d8d3708
+source-sha256: 6c7fe12367e8240f
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -910,6 +910,21 @@ L’imprimé s’affiche dans la vue 3D, sur les pièces du patron, sur les
 photos et dans les exports 3D. Avec une pièce sélectionnée, **Imprimé sur cette pièce**, sous son **Tissu**, le décale en largeur ou en hauteur et le tourne sur cette
 pièce seulement : pour centrer un motif sur un devant, ou raccorder des
 rayures de part et d’autre d’une couture.
+
+**Images**, en bas de l’onglet **Tissu** d’une pièce, pose un logo ou un
+motif sur cette pièce seulement, par-dessus sa couleur et son imprimé :
+**Ajouter une image** prend un fichier PNG ou JPEG (copié dans le dossier
+`textures` du projet), et les parties transparentes d’un PNG laissent voir
+le tissu. Choisissez l’image dans la liste pour régler sa largeur et sa
+hauteur (elles gardent ses proportions), sa rotation, et la distance de son
+milieu au milieu de la pièce. Ou travaillez sur le patron avec
+**Sélection** : la pièce sélectionnée, cliquez sur l’image, faites-la
+glisser pour la déplacer, tirez un coin pour changer sa taille, ou la
+poignée ronde pour la tourner (avec ⇧, par pas de 15°). `Suppr` la retire,
+`Échap` la quitte. Une image a sa propre taille : elle la garde quand la
+pièce est agrandie ou gradée. Elle se voit sur l’endroit du vêtement dans
+la vue 3D et sur les photos, dans les exports 3D (là, des deux côtés), et
+le dossier technique dit où elle va. La déplacer ne change pas le drapé.
 
 Sous l’imprimé, **Relief** est le grain des fils : la lumière accroche
 leurs reliefs quand vous zoomez sur le vêtement en 3D et sur les photos.

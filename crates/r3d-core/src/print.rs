@@ -161,6 +161,20 @@ impl UvFrame {
         let q = p - self.origin;
         DVec2::new(q.dot(self.u), q.dot(self.v))
     }
+
+    /// The map from `other`'s texture coordinates to this frame's: each
+    /// of ours is a row's `x·u + y·v + z`. `None` when `other` is flat.
+    pub fn after(&self, other: &UvFrame) -> Option<[[f64; 3]; 2]> {
+        let det = other.u.perp_dot(other.v);
+        if det == 0.0 || !det.is_finite() {
+            return None;
+        }
+        // The board vectors along one unit of `other`'s u and v.
+        let along_u = DVec2::new(other.v.y, -other.v.x) / det;
+        let along_v = DVec2::new(-other.u.y, other.u.x) / det;
+        let shift = other.origin - self.origin;
+        Some([self.u, self.v].map(|a| [a.dot(along_u), a.dot(along_v), a.dot(shift)]))
+    }
 }
 
 /// An image in sRGB, 8 bits per channel, rows from the top.
@@ -168,7 +182,7 @@ impl UvFrame {
 pub struct Texture {
     pub width: u32,
     pub height: u32,
-    /// `width × height × 4` bytes (alpha is kept but not used).
+    /// `width × height × 4` bytes (a print's alpha is not used).
     pub rgba: Vec<u8>,
 }
 
@@ -195,6 +209,34 @@ impl Texture {
             Some(p) => [p[0], p[1], p[2], p[3]],
             None => [0, 0, 0, 255],
         }
+    }
+
+    /// The colour at `uv` (0 to 1 across and down the image), bilinear
+    /// between its pixels: `repeated` over the plane, or its edge pixels
+    /// carried on.
+    pub fn sampled(&self, uv: DVec2, repeated: bool) -> [u8; 4] {
+        let size = DVec2::new(f64::from(self.width.max(1)), f64::from(self.height.max(1)));
+        let uv = if repeated {
+            uv - uv.floor()
+        } else {
+            uv.clamp(DVec2::ZERO, DVec2::ONE)
+        };
+        let p = uv * size - 0.5;
+        let (corner, f) = (p.floor(), p - p.floor());
+        let at = |dx: i64, dy: i64| {
+            let (mut x, mut y) = (corner.x as i64 + dx, corner.y as i64 + dy);
+            if !repeated {
+                x = x.clamp(0, i64::from(self.width.max(1)) - 1);
+                y = y.clamp(0, i64::from(self.height.max(1)) - 1);
+            }
+            self.pixel(x, y).map(f64::from)
+        };
+        let (a, b, c, d) = (at(0, 0), at(1, 0), at(0, 1), at(1, 1));
+        std::array::from_fn(|k| {
+            let top = a[k] + (b[k] - a[k]) * f.x;
+            let bottom = c[k] + (d[k] - c[k]) * f.x;
+            (top + (bottom - top) * f.y).round().clamp(0.0, 255.0) as u8
+        })
     }
 
     /// The average colour (sRGB `0xRRGGBB`), averaged in linear light.
@@ -299,7 +341,7 @@ pub const GROUND_RGB: u32 = 0xF3F0E8;
 /// Side of a built-in print's tile (pixels): one repeat.
 pub const BUILTIN_SIZE: u32 = 240;
 
-fn to_linear(c: u8) -> f32 {
+pub(crate) fn to_linear(c: u8) -> f32 {
     let c = f32::from(c) / 255.0;
     if c <= 0.04045 {
         c / 12.92
@@ -308,7 +350,7 @@ fn to_linear(c: u8) -> f32 {
     }
 }
 
-fn to_srgb(c: f32) -> u8 {
+pub(crate) fn to_srgb(c: f32) -> u8 {
     let c = c.clamp(0.0, 1.0);
     let s = if c <= 0.003_130_8 {
         c * 12.92
@@ -446,6 +488,27 @@ mod tests {
         let f = UvFrame::new(0.0, DVec2::new(5.0, 0.0), DVec2::splat(10.0));
         let uv = f.uv(DVec2::new(15.0, 0.0));
         assert!(uv.x.abs() < 1e-9 && (uv.y + 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn one_frame_after_another_gives_the_same_place() {
+        let print = UvFrame::new(75.0, DVec2::new(12.0, -7.0), DVec2::new(20.0, 35.0));
+        let image = UvFrame::new(120.0, DVec2::new(90.0, 40.0), DVec2::new(80.0, 50.0));
+        let map = image.after(&print).unwrap_or_default();
+        for p in [
+            DVec2::ZERO,
+            DVec2::new(100.0, 30.0),
+            DVec2::new(-40.0, 260.0),
+        ] {
+            let q = print.uv(p);
+            let got = map.map(|r| r[0] * q.x + r[1] * q.y + r[2]);
+            assert!(DVec2::from_array(got).distance(image.uv(p)) < 1e-9);
+        }
+        let flat = UvFrame {
+            v: print.u,
+            ..print
+        };
+        assert!(image.after(&flat).is_none());
     }
 
     #[test]

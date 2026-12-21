@@ -30,7 +30,7 @@ pub use board::{BoardRenderer, BoardScene};
 pub use camera::OrbitCamera;
 pub use gpu::{Gpu, RenderError};
 pub use mesh::Mesh;
-pub use print::{Printed, ReliefMap};
+pub use print::{Overlay, Printed, ReliefMap};
 pub use theme::Theme;
 pub use view3d::{Draw, Material, ViewRenderer3d};
 

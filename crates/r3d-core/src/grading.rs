@@ -224,6 +224,11 @@ impl Project {
             b.at += field(b.panel).at(b.at);
             b.hole.at += field(b.hole.panel).at(b.hole.at);
         }
+        for d in out.details.values_mut() {
+            if let crate::Detail::Image(i) = d {
+                i.at += field(i.panel).at(i.at);
+            }
+        }
         if let Some(avatar) = &mut out.avatar
             && let Some(body) = self.size_body(i)
         {

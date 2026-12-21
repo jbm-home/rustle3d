@@ -3312,6 +3312,33 @@ class LZh extends L {
   String get piecePrintTurn => '旋转';
 
   @override
+  String get pieceImages => '图片';
+
+  @override
+  String get pieceImagesHint => '仅用于此衣片的徽标或图案。PNG 的透明部分会露出面料。';
+
+  @override
+  String get imageAdd => '添加图片…';
+
+  @override
+  String get imageRemove => '移除此图片';
+
+  @override
+  String get imageWidth => '宽度';
+
+  @override
+  String get imageHeight => '高度';
+
+  @override
+  String get imageAcross => '中心横向位置';
+
+  @override
+  String get imageUp => '中心纵向位置';
+
+  @override
+  String get imageMissing => '无法读取图片：不显示。';
+
+  @override
   String get errTextureFormat => '此文件不是 PNG 或 JPEG 图片。';
 
   @override
@@ -4055,6 +4082,21 @@ class LZh extends L {
 
   @override
   String get tpSpacing => '间距（mm）';
+
+  @override
+  String get tpPlacedImages => '衣片上的图片';
+
+  @override
+  String get tpImage => '图片';
+
+  @override
+  String get tpImageSize => '尺寸（cm）';
+
+  @override
+  String get tpFromLeft => '中心距左侧（cm）';
+
+  @override
+  String get tpFromTop => '中心距顶部（cm）';
 
   @override
   String get templateJeans => '牛仔裤';

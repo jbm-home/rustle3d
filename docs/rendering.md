@@ -32,6 +32,15 @@ What a level means (strain 0–20 %, gap 50–0 mm) is
 at the right edge (`fitmap::paint_legend`); the app draws its own legend
 with the same stops.
 
+**Images on a piece** (M81, spec 66): `Draw::overlays` and
+`Cloth::overlays` lay images over a surface, each with an affine map from
+the mesh's print coordinates to the image. The 3D view draws the surface
+again at its own depth (`@invariant` positions, `LessEqual`), blended,
+front faces only; photos mix them into the base colour at the hit, on the
+outside, and a sheer cloth lets no ray through them. Their transparent
+pixels take the colour of the nearest opaque ones, so that filtering
+leaves no dark fringe (`Texture::for_placing`).
+
 **Prints** (M21, spec 25): a garment's print is a texture over the
 cloth, at texture coordinates computed from the pattern
 (`r3d_core::UvFrame`: the piece's position in mm projected on the

@@ -883,7 +883,7 @@ impl QuerySpec for TrimList {
 pub struct DetailList {}
 
 impl Described for DetailList {
-    const SUMMARY: &'static str = "Every construction detail: elastics (their side, piece, ratio, width, the side's length and the relaxed length in each size of the range, or in the drawn size) topstitches (their side, piece, rows, distance, gap, stitch length, thread and its colour, the length of each row on the piece) interfacings (their piece, area, fabric, weight, and the area they cover in mm²) and quiltings (their piece and line, pattern, angle, spacing, padding, stitch, thread colour, the area quilted in mm² and the stitched lines' length); mm.";
+    const SUMMARY: &'static str = "Every construction detail: elastics (their side, piece, ratio, width, the side's length and the relaxed length in each size of the range, or in the drawn size) topstitches (their side, piece, rows, distance, gap, stitch length, thread and its colour, the length of each row on the piece) interfacings (their piece, area, fabric, weight, and the area they cover in mm²) quiltings (their piece and line, pattern, angle, spacing, padding, stitch, thread colour, the area quilted in mm² and the stitched lines' length) and the images placed on pieces, from the bottom one to the top one (their piece, file, middle on the board, width, height or null for the image's proportions, turn in degrees); mm.";
 }
 
 impl QuerySpec for DetailList {
@@ -982,11 +982,27 @@ impl QuerySpec for DetailList {
                 })
             })
             .collect();
+        let images: Vec<Value> = p
+            .placed_images()
+            .map(|(id, i)| {
+                serde_json::json!({
+                    "id": id,
+                    "panel": i.panel,
+                    "panel_name": p.panel(i.panel).map(|panel| panel.name.clone()),
+                    "file": i.file,
+                    "at": [r3(i.at.x), r3(i.at.y)],
+                    "width_mm": r3(i.width_mm),
+                    "height_mm": i.height_mm.map(r3),
+                    "angle_deg": r3(i.angle_deg),
+                })
+            })
+            .collect();
         Ok(serde_json::json!({
             "elastics": elastics,
             "topstitches": topstitches,
             "interfacings": interfacings,
             "quiltings": quiltings,
+            "images": images,
         }))
     }
 }

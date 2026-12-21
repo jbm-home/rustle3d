@@ -33,6 +33,7 @@ pub mod fabric_fit;
 pub mod fit;
 pub mod game;
 pub mod history;
+mod ink;
 pub mod library;
 pub mod online;
 pub mod pattern_file;

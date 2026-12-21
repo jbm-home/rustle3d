@@ -27,6 +27,7 @@ pub mod message;
 pub mod model;
 pub mod object;
 pub mod photo;
+pub mod placed;
 pub mod print;
 pub mod project_dir;
 pub mod relief;
@@ -63,6 +64,7 @@ pub use model::{
 };
 pub use object::ObjectSetup;
 pub use photo::{PhotoCamera, PhotoLight, PhotoSetup};
+pub use placed::PlacedImage;
 pub use print::{BuiltinPrint, Print, PrintPlacement, PrintSource, Texture, UvFrame};
 pub use relief::{Relief, ReliefImages, ReliefSource, Weave};
 pub use remap::Remap;

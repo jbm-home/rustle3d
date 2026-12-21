@@ -249,6 +249,12 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "quilting.set", "quilting": quilting,
         "pattern": "channels", "loft_mm": 12}));
     h.round_trip(json!({"type": "quilting.remove", "quilting": quilting}));
+    let image = h.round_trip(json!({"type": "image.add", "panel": poly_panel,
+        "file": "textures/logo.png"}));
+    let image = image.created[0].to_string();
+    h.round_trip(json!({"type": "image.set", "image": image, "width_mm": 60,
+        "height_mm": 30, "angle_deg": 20}));
+    h.round_trip(json!({"type": "image.remove", "image": image}));
     let shirring = h.round_trip(json!({"type": "elastic.shirr", "panel": poly_panel,
         "edge": poly.created[5].to_string(), "rows": 3}));
     // A shirring row's elastic, with its line.

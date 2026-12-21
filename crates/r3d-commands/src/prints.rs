@@ -1,7 +1,8 @@
 //! Garments' prints as pixels and texture coordinates (spec 25): the
 //! built-ins drawn in the cloth's colour, images read from the project
 //! folder, and where each cloth vertex falls on the print. Shared by the
-//! app, the headless renders and the 3D exports.
+//! app, the headless renders and the 3D exports. The images placed on a
+//! piece (spec 66) too, and where they fall on its vertices.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -9,7 +10,7 @@ use std::sync::Arc;
 
 use glam::DVec2;
 use r3d_core::print::{BuiltinPrint, builtin};
-use r3d_core::{ClothRef, PrintSource, Project, Texture};
+use r3d_core::{ClothRef, DetailId, PanelId, PrintSource, Project, Texture, UvFrame};
 
 use crate::drape::{Drape, Piece};
 
@@ -17,7 +18,7 @@ use crate::drape::{Drape, Piece};
 /// until they fit. The exports carry the original file.
 pub const MAX_DRAWN_SIDE: u32 = 2048;
 
-/// A cloth's print, ready to draw.
+/// A cloth's print, or an image placed on a piece, ready to draw.
 #[derive(Debug)]
 pub struct PrintImage {
     /// Changes whenever the pixels do (another print, colour or file).
@@ -39,8 +40,34 @@ pub struct PrintImage {
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum Key {
     Builtin(BuiltinPrint, u32),
-    /// The file, its length and when it was last changed.
-    Image(String, u64, Option<std::time::SystemTime>),
+    /// An image repeated over the cloth.
+    Image(File),
+    /// The same for an image placed on a piece: its transparent parts
+    /// count.
+    Placed(File),
+}
+
+/// An image file as it was read: its path in the project, its length and
+/// when it was last changed.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct File {
+    path: String,
+    len: u64,
+    modified: Option<std::time::SystemTime>,
+}
+
+impl File {
+    fn of(dir: Option<&Path>, path: &str) -> Option<Self> {
+        if !r3d_core::print::image_path_ok(path) {
+            return None;
+        }
+        let meta = std::fs::metadata(dir?.join(path)).ok()?;
+        Some(File {
+            path: path.to_owned(),
+            len: meta.len(),
+            modified: meta.modified().ok(),
+        })
+    }
 }
 
 /// Prints already drawn or read, so an app redrawing every frame does
@@ -73,14 +100,13 @@ impl Prints {
         let print = g.print.as_ref()?;
         let key = match &print.source {
             PrintSource::Builtin(b) => Key::Builtin(*b, g.rgb()),
-            PrintSource::Image(path) => {
-                if !r3d_core::print::image_path_ok(path) {
-                    return None;
-                }
-                let meta = std::fs::metadata(dir?.join(path)).ok()?;
-                Key::Image(path.clone(), meta.len(), meta.modified().ok())
-            }
+            PrintSource::Image(path) => Key::Image(File::of(dir, path)?),
         };
+        self.made(key, dir)
+    }
+
+    /// What `key` stands for, drawn or read now if it is new.
+    fn made(&mut self, key: Key, dir: Option<&Path>) -> Option<Arc<PrintImage>> {
         if let Some(found) = self.cache.get(&key) {
             return found.clone();
         }
@@ -96,11 +122,14 @@ impl Prints {
                     texture: Arc::new(texture),
                 })
             }
-            Key::Image(path, ..) => dir.and_then(|d| {
-                let bytes = std::fs::read(d.join(path)).ok()?;
+            Key::Image(file) | Key::Placed(file) => dir.and_then(|d| {
+                let bytes = std::fs::read(d.join(&file.path)).ok()?;
                 let texture = r3d_io::texture::decode(&bytes).ok()?;
                 let aspect = texture.aspect();
-                let texture = texture.fitted(MAX_DRAWN_SIDE);
+                let texture = match &key {
+                    Key::Placed(_) => texture.for_placing(MAX_DRAWN_SIDE),
+                    _ => texture.fitted(MAX_DRAWN_SIDE),
+                };
                 Some(PrintImage {
                     key: hash(&key),
                     mime: r3d_io::texture::mime(&bytes)?,
@@ -113,10 +142,12 @@ impl Prints {
         }
         .map(Arc::new);
         // Old versions of an edited file are dropped.
-        if let Key::Image(path, ..) = &key {
-            self.cache
-                .retain(|k, _| !matches!(k, Key::Image(p, ..) if p == path));
-        }
+        self.cache.retain(|k, _| match (k, &key) {
+            (Key::Image(old), Key::Image(new)) | (Key::Placed(old), Key::Placed(new)) => {
+                old.path != new.path
+            }
+            _ => true,
+        });
         self.cache.insert(key, made.clone());
         made
     }
@@ -133,6 +164,23 @@ impl Prints {
             .filter_map(|at| Some((at, self.of(project, dir, at)?)))
             .collect()
     }
+
+    /// The image file `path` of the project as it is placed on a piece.
+    pub fn placed(&mut self, dir: Option<&Path>, path: &str) -> Option<Arc<PrintImage>> {
+        self.made(Key::Placed(File::of(dir, path)?), dir)
+    }
+
+    /// Every image placed on a piece that can be read.
+    pub fn all_placed(
+        &mut self,
+        project: &Project,
+        dir: Option<&Path>,
+    ) -> HashMap<DetailId, Arc<PrintImage>> {
+        project
+            .placed_images()
+            .filter_map(|(id, i)| Some((id, self.placed(dir, &i.file)?)))
+            .collect()
+    }
 }
 
 /// Texture coordinates of `piece`'s particles on its cloth's print
@@ -140,9 +188,14 @@ impl Prints {
 /// print. `aspect` is the print image's height over width (1 when
 /// unknown).
 pub fn piece_uvs(project: &Project, drape: &Drape, piece: &Piece, aspect: f64) -> Vec<[f32; 2]> {
-    let Some(frame) = project.print_frame(piece.panel, aspect) else {
-        return Vec::new();
-    };
+    project
+        .print_frame(piece.panel, aspect)
+        .map(|frame| uvs_in(drape, piece, &frame))
+        .unwrap_or_default()
+}
+
+/// Where `piece`'s particles are in `frame`.
+pub(crate) fn uvs_in(drape: &Drape, piece: &Piece, frame: &UvFrame) -> Vec<[f32; 2]> {
     drape
         .scene
         .particles
@@ -170,20 +223,52 @@ pub fn aspect_of(
         .map_or(1.0, |p| p.aspect)
 }
 
-/// Every cloth's print and relief: what the 3D views and exports draw
-/// cloth with.
+/// Every cloth's print and relief, and the images on the pieces: what the
+/// 3D views and exports draw cloth with.
 #[derive(Debug, Default, Clone)]
 pub struct Looks {
     pub prints: HashMap<ClothRef, Arc<PrintImage>>,
     pub reliefs: HashMap<ClothRef, crate::reliefs::ClothRelief>,
+    pub images: HashMap<DetailId, Arc<PrintImage>>,
+}
+
+/// An image on a piece's mesh: each of its coordinates (0 to 1 across,
+/// then down) is a row's `x·u + y·v + z` of the mesh's own.
+#[derive(Debug, Clone)]
+pub struct MeshImage {
+    pub image: Arc<PrintImage>,
+    pub map: [[f32; 3]; 2],
 }
 
 impl Looks {
     /// Read afresh (no cache) for `project`, its images from `dir`.
     pub fn read(project: &Project, dir: Option<&Path>) -> Self {
+        let mut prints = Prints::default();
         Self {
-            prints: Prints::default().all(project, dir),
+            prints: prints.all(project, dir),
             reliefs: crate::reliefs::Reliefs::default().all(project, dir),
+            images: prints.all_placed(project, dir),
         }
+    }
+
+    /// The images on `panel`, from the bottom one to the top one, over
+    /// the texture coordinates [`piece_uvs`] gives its vertices for a
+    /// print of `aspect`.
+    pub fn images_on(&self, project: &Project, panel: PanelId, aspect: f64) -> Vec<MeshImage> {
+        let Some(mesh) = project.print_frame(panel, aspect) else {
+            return Vec::new();
+        };
+        project
+            .placed_images()
+            .filter(|(_, i)| i.panel == panel)
+            .filter_map(|(id, i)| {
+                let image = self.images.get(&id)?;
+                let map = i.frame(image.aspect).after(&mesh)?;
+                Some(MeshImage {
+                    image: image.clone(),
+                    map: map.map(|row| row.map(|x| x as f32)),
+                })
+            })
+            .collect()
     }
 }

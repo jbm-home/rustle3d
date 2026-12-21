@@ -1,7 +1,10 @@
 //! Holes in pieces and booleans between pieces (spec 21).
 
 use r3d_core::measure::FLATTEN_TOLERANCE_MM;
-use r3d_core::{AnyId, Edge, EdgeCurve, EdgeId, Panel, PanelId, PathSegment, Point, Transaction};
+use r3d_core::{
+    AnyId, Detail, Edge, EdgeCurve, EdgeId, Panel, PanelId, PathSegment, PlacedImage, Point,
+    Transaction,
+};
 use r3d_geom::boolean::{Op, Region, boolean};
 use r3d_geom::fit::{Fitted, fit_polyline};
 use r3d_geom::{CubicBez, DVec2, polygon};
@@ -389,6 +392,12 @@ impl CommandSpec for PanelBoolean {
         };
         reshape(tx, self.panel, outline, &holes)?;
         if !self.keep {
+            if self.op == BooleanOp::Union {
+                for (id, image) in super::image::images_of(tx.project(), self.with) {
+                    let panel = self.panel;
+                    tx.put_detail(id, Detail::Image(PlacedImage { panel, ..image }));
+                }
+            }
             super::PanelDelete {
                 panel: self.with,
                 confirm: true,

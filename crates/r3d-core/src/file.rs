@@ -20,7 +20,7 @@ use crate::model::Project;
 /// Identifies a Rustle3D project file.
 pub const FORMAT: &str = "rustle3d.project";
 /// Version written by this build.
-pub const SCHEMA_VERSION: u32 = 41;
+pub const SCHEMA_VERSION: u32 = 42;
 
 type Migration = fn(Value) -> Result<Value, FileError>;
 
@@ -66,6 +66,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v38_to_v39,
     migrate_v39_to_v40,
     migrate_v40_to_v41,
+    migrate_v41_to_v42,
 ];
 
 fn object<'a>(
@@ -75,6 +76,12 @@ fn object<'a>(
     value.as_object_mut().ok_or_else(|| FileError::Json {
         detail: format!("{what} is not an object"),
     })
+}
+
+/// v42 adds images placed on a piece (details of kind `image`).
+/// Nothing to convert.
+fn migrate_v41_to_v42(project: Value) -> Result<Value, FileError> {
+    Ok(project)
 }
 
 /// v41 gives a garment a main cloth (`cloth`), which takes its fabric,

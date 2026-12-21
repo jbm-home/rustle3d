@@ -5953,6 +5953,60 @@ abstract class L {
   /// **'Turn'**
   String get piecePrintTurn;
 
+  /// No description provided for @pieceImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get pieceImages;
+
+  /// No description provided for @pieceImagesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A logo or a motif on this piece only. A PNG\'s transparent parts show the cloth.'**
+  String get pieceImagesHint;
+
+  /// No description provided for @imageAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an image…'**
+  String get imageAdd;
+
+  /// No description provided for @imageRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this image'**
+  String get imageRemove;
+
+  /// No description provided for @imageWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get imageWidth;
+
+  /// No description provided for @imageHeight.
+  ///
+  /// In en, this message translates to:
+  /// **'Height'**
+  String get imageHeight;
+
+  /// No description provided for @imageAcross.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle, across'**
+  String get imageAcross;
+
+  /// No description provided for @imageUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle, up'**
+  String get imageUp;
+
+  /// No description provided for @imageMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The image cannot be read: it is not shown.'**
+  String get imageMissing;
+
   /// No description provided for @errTextureFormat.
   ///
   /// In en, this message translates to:
@@ -7278,6 +7332,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Spacing (mm)'**
   String get tpSpacing;
+
+  /// No description provided for @tpPlacedImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Images on the pieces'**
+  String get tpPlacedImages;
+
+  /// No description provided for @tpImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get tpImage;
+
+  /// No description provided for @tpImageSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size (cm)'**
+  String get tpImageSize;
+
+  /// No description provided for @tpFromLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle from the left (cm)'**
+  String get tpFromLeft;
+
+  /// No description provided for @tpFromTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle from the top (cm)'**
+  String get tpFromTop;
 
   /// No description provided for @templateJeans.
   ///

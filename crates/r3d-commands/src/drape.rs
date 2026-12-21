@@ -4222,11 +4222,11 @@ const CACHE_MAGIC: &[u8; 8] = b"R3DDRP03";
 const CAPTURED_TAG: u32 = Motion::BUILT_IN.len() as u32 + 1;
 
 /// Fingerprint of everything a drape depends on: the document (schema
-/// JSON), the mesh spacing and the solver's substeps. FNV-1a, stable
+/// JSON) but its placed images, the mesh spacing and the solver's substeps. FNV-1a, stable
 /// across runs and platforms.
 pub fn fingerprint(project: &Project) -> Result<u64, CommandError> {
-    let json =
-        r3d_core::file::to_json(project).map_err(|e| CommandError::internal(e.to_string()))?;
+    let json = r3d_core::file::to_json(&project.draped_as())
+        .map_err(|e| CommandError::internal(e.to_string()))?;
     let tail = [
         DEFAULT_SPACING_MM.to_le_bytes(),
         u64::from(SUBSTEPS).to_le_bytes(),
@@ -4430,8 +4430,9 @@ pub(crate) fn avatar_rgb(project: &Project) -> u32 {
 /// The garment draped at `positions` (one per particle of `drape`), as
 /// meshes to export: one per piece, named after it, with texture
 /// coordinates on its cloth's print and relief (`looks`, see
-/// [`crate::prints::Prints`] and [`crate::reliefs::Reliefs`]); the avatar
-/// too when `avatar` (its surface and triangles) is given.
+/// [`crate::prints::Prints`] and [`crate::reliefs::Reliefs`]); a piece
+/// with images on it has a material and a texture of its own, where they
+/// are painted; the avatar too when `avatar` (its surface and triangles) is given.
 pub fn scene3d(
     project: &Project,
     drape: &Drape,
@@ -4480,6 +4481,33 @@ pub fn scene3d(
             }
         })
         .collect();
+    let material_of = |panel: PanelId| {
+        project
+            .cloth_ref(panel)
+            .and_then(|at| cloths.iter().position(|c| *c == at))
+            .unwrap_or(0)
+    };
+    // Its cloth's material, with its own texture.
+    let painted = crate::ink::painted(project, looks);
+    let mut own = std::collections::HashMap::new();
+    for piece in &drape.pieces {
+        let (Some(p), Some(name), Some(cloth)) = (
+            painted.get(&piece.panel),
+            project.panel(piece.panel).map(|p| &p.name),
+            materials.get(material_of(piece.panel)).cloned(),
+        ) else {
+            continue;
+        };
+        own.insert(piece.panel, materials.len());
+        materials.push(Material3d {
+            name: format!("{} {name}", cloth.name),
+            texture: Some(Image3d {
+                bytes: r3d_io::texture::encode_png(&p.texture),
+                mime: "image/png",
+            }),
+            ..cloth
+        });
+    }
     let puffed = drape.puffed(positions);
     let pieces = drape
         .pieces
@@ -4491,12 +4519,15 @@ pub fn scene3d(
                     .panel(piece.panel)
                     .map_or_else(|| piece.panel.to_string(), |p| p.name.clone()),
                 positions: at.iter().map(|p| p.to_array()).collect(),
-                uvs: crate::prints::piece_uvs(
-                    project,
-                    drape,
-                    piece,
-                    crate::prints::aspect_of(project, &looks.prints, piece),
-                ),
+                uvs: match painted.get(&piece.panel) {
+                    Some(p) => crate::prints::uvs_in(drape, piece, &p.frame),
+                    None => crate::prints::piece_uvs(
+                        project,
+                        drape,
+                        piece,
+                        crate::prints::aspect_of(project, &looks.prints, piece),
+                    ),
+                },
                 relief_uvs: match project
                     .cloth_ref(piece.panel)
                     .filter(|at| looks.reliefs.contains_key(at))
@@ -4510,10 +4541,10 @@ pub fn scene3d(
                     None => Vec::new(),
                 },
                 indices: piece.indices.clone(),
-                material: project
-                    .cloth_ref(piece.panel)
-                    .and_then(|at| cloths.iter().position(|c| *c == at))
-                    .unwrap_or(0),
+                material: own
+                    .get(&piece.panel)
+                    .copied()
+                    .unwrap_or_else(|| material_of(piece.panel)),
             })
         })
         .collect();

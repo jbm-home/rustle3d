@@ -3489,6 +3489,34 @@ class LEn extends L {
   String get piecePrintTurn => 'Turn';
 
   @override
+  String get pieceImages => 'Images';
+
+  @override
+  String get pieceImagesHint =>
+      'A logo or a motif on this piece only. A PNG\'s transparent parts show the cloth.';
+
+  @override
+  String get imageAdd => 'Add an image…';
+
+  @override
+  String get imageRemove => 'Remove this image';
+
+  @override
+  String get imageWidth => 'Width';
+
+  @override
+  String get imageHeight => 'Height';
+
+  @override
+  String get imageAcross => 'Middle, across';
+
+  @override
+  String get imageUp => 'Middle, up';
+
+  @override
+  String get imageMissing => 'The image cannot be read: it is not shown.';
+
+  @override
   String get errTextureFormat => 'This file is not a PNG or JPEG image.';
 
   @override
@@ -4267,6 +4295,21 @@ class LEn extends L {
 
   @override
   String get tpSpacing => 'Spacing (mm)';
+
+  @override
+  String get tpPlacedImages => 'Images on the pieces';
+
+  @override
+  String get tpImage => 'Image';
+
+  @override
+  String get tpImageSize => 'Size (cm)';
+
+  @override
+  String get tpFromLeft => 'Middle from the left (cm)';
+
+  @override
+  String get tpFromTop => 'Middle from the top (cm)';
 
   @override
   String get templateJeans => 'Jeans';

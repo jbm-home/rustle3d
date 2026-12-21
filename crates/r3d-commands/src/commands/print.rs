@@ -14,7 +14,7 @@ use crate::error::{CommandError, Invalid, finite};
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
 /// An angle in (−180, 180].
-fn normalized_deg(a: f64) -> f64 {
+pub(crate) fn normalized_deg(a: f64) -> f64 {
     let a = a.rem_euclid(360.0);
     if a > 180.0 { a - 360.0 } else { a }
 }

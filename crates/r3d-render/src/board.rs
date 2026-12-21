@@ -8,7 +8,7 @@ use r3d_geom::{Aabb, DVec2, polygon};
 use wgpu::util::DeviceExt;
 
 use crate::gpu::Gpu;
-use crate::print::PrintCache;
+use crate::print::{Kind, PrintCache};
 use crate::targets::Attachments;
 use crate::theme::{PIECE_COLORS, Rgba, SEAM_COLORS, Theme, WARNING};
 use crate::{MSAA_SAMPLES, Target};
@@ -45,6 +45,17 @@ pub struct BoardPanel {
     /// Its cloth's print (index into [`BoardScene::prints`]) and where
     /// each fill point falls on it.
     pub print: Option<(usize, Vec<[f32; 2]>)>,
+    /// The images on it, from the bottom one to the top one.
+    pub images: Vec<BoardImage>,
+}
+
+/// An image placed on a piece: its pixels, a key that changes with them,
+/// and where each fill point of the piece falls on it (0 to 1 inside).
+#[derive(Debug, Clone, PartialEq)]
+pub struct BoardImage {
+    pub key: u64,
+    pub texture: std::sync::Arc<r3d_core::Texture>,
+    pub uvs: Vec<[f32; 2]>,
 }
 
 /// A cloth's print for the board: its pixels, a key that changes with
@@ -177,6 +188,7 @@ impl BoardScene {
                     notches,
                     sizes: Vec::new(),
                     print: None,
+                    images: Vec::new(),
                 })
             })
             .collect();
@@ -344,7 +356,6 @@ impl BoardScene {
         self
     }
 
-    /// The same scene with `edges` highlighted.
     /// Fill each piece with its cloth's print, if `prints` has it
     /// (spec 25): along its grainline, at the print's real size.
     pub fn with_prints(mut self, project: &Project, prints: Vec<BoardPrint>) -> Self {
@@ -375,6 +386,32 @@ impl BoardScene {
         self
     }
 
+    /// Lay the images placed on the pieces over them (spec 66); `of`
+    /// gives each one's key, pixels and proportions, if it can be read.
+    pub fn with_images(
+        mut self,
+        project: &Project,
+        of: impl Fn(r3d_core::DetailId) -> Option<(u64, std::sync::Arc<r3d_core::Texture>, f64)>,
+    ) -> Self {
+        for (id, image) in project.placed_images() {
+            let Some(panel) = self.panels.iter_mut().find(|p| p.id == image.panel) else {
+                continue;
+            };
+            let Some((key, texture, aspect)) = of(id) else {
+                continue;
+            };
+            let frame = image.frame(aspect);
+            let uvs = panel.fill.iter().map(|p| frame.uv(*p).as_vec2().into());
+            panel.images.push(BoardImage {
+                key,
+                texture,
+                uvs: uvs.collect(),
+            });
+        }
+        self
+    }
+
+    /// The same scene with `edges` highlighted.
     pub fn with_selected_edges(mut self, edges: &[EdgeId]) -> Self {
         self.selected_edges = edges.to_vec();
         self
@@ -584,6 +621,9 @@ pub struct BoardRenderer {
     pipeline: wgpu::RenderPipeline,
     /// Printed fills, drawn between the grid and the rest.
     printed: wgpu::RenderPipeline,
+    /// The images over the fills.
+    laid: wgpu::RenderPipeline,
+    images: PrintCache,
     prints: PrintCache,
     uniforms: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
@@ -634,7 +674,8 @@ impl BoardRenderer {
             bind_group_layouts: &[Some(&layout)],
             immediate_size: 0,
         });
-        let prints = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT, false);
+        let prints = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT, Kind::Print);
+        let images = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT, Kind::Overlay);
         let printed_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("board prints"),
             bind_group_layouts: &[Some(&layout), Some(prints.layout())],
@@ -682,23 +723,33 @@ impl BoardRenderer {
                 attributes: &wgpu::vertex_attr_array![0 => Float32x2, 1 => Float32x4],
             },
         );
+        let print_vertices = wgpu::VertexBufferLayout {
+            array_stride: std::mem::size_of::<PrintVertex>() as u64,
+            step_mode: wgpu::VertexStepMode::Vertex,
+            attributes: &wgpu::vertex_attr_array![
+                0 => Float32x2, 1 => Float32x4, 2 => Float32x2
+            ],
+        };
         let printed = make(
             "board prints",
             &printed_layout,
             "vs_print",
             "fs_print",
-            wgpu::VertexBufferLayout {
-                array_stride: std::mem::size_of::<PrintVertex>() as u64,
-                step_mode: wgpu::VertexStepMode::Vertex,
-                attributes: &wgpu::vertex_attr_array![
-                    0 => Float32x2, 1 => Float32x4, 2 => Float32x2
-                ],
-            },
+            print_vertices.clone(),
+        );
+        let laid = make(
+            "board images",
+            &printed_layout,
+            "vs_print",
+            "fs_image",
+            print_vertices,
         );
         Self {
             format,
             pipeline,
             printed,
+            laid,
+            images,
             prints,
             uniforms,
             bind_group,
@@ -762,14 +813,34 @@ impl BoardRenderer {
                 guide,
             );
         }
-        // The grid and guides lie under the printed fills, the rest over.
-        let under = batch.vertices.len();
-        // Printed fills, by print: (key, first vertex, count).
+        // The fills: plain ones over the grid and the guides, then printed
+        // ones, then the images on the pieces; every line goes over them.
         let mut printed: Vec<PrintVertex> = Vec::new();
+        // By print, then by image: (key, first vertex, count).
         let mut runs: Vec<(u64, u32, u32)> = Vec::new();
-
+        let mut laid: Vec<(u64, u32, u32)> = Vec::new();
         for panel in &scene.panels {
             let selected = scene.selected.contains(&panel.id);
+            let tint = if selected {
+                let [r, g, b, _] = theme.selection;
+                [r, g, b, 0.25]
+            } else {
+                [0.0; 4]
+            };
+            let mut textured = |uvs: &[[f32; 2]]| {
+                let first = printed.len() as u32;
+                for i in panel.triangles.iter().flatten() {
+                    if let (Some(p), Some(uv)) = (panel.fill.get(*i as usize), uvs.get(*i as usize))
+                    {
+                        printed.push(PrintVertex {
+                            pos: [p.x as f32, p.y as f32],
+                            tint,
+                            uv: *uv,
+                        });
+                    }
+                }
+                (first, printed.len() as u32 - first)
+            };
             let base = theme.pieces[panel.color % PIECE_COLORS];
             let fill = if selected {
                 mix(base, theme.selection, 0.18)
@@ -784,27 +855,8 @@ impl BoardRenderer {
             match print {
                 Some((print, uvs)) => {
                     self.prints.prepare(gpu, print.key, &print.texture);
-                    let first = printed.len() as u32;
-                    let tint = if selected {
-                        let [r, g, b, _] = theme.selection;
-                        [r, g, b, 0.25]
-                    } else {
-                        [0.0; 4]
-                    };
-                    for t in &panel.triangles {
-                        for i in t {
-                            if let (Some(p), Some(uv)) =
-                                (panel.fill.get(*i as usize), uvs.get(*i as usize))
-                            {
-                                printed.push(PrintVertex {
-                                    pos: [p.x as f32, p.y as f32],
-                                    tint,
-                                    uv: *uv,
-                                });
-                            }
-                        }
-                    }
-                    runs.push((print.key, first, printed.len() as u32 - first));
+                    let (first, count) = textured(uvs);
+                    runs.push((print.key, first, count));
                 }
                 None => {
                     for t in &panel.triangles {
@@ -814,6 +866,15 @@ impl BoardRenderer {
                     }
                 }
             }
+            for image in &panel.images {
+                self.images.prepare(gpu, image.key, &image.texture);
+                let (first, count) = textured(&image.uvs);
+                laid.push((image.key, first, count));
+            }
+        }
+        let under = batch.vertices.len();
+        for panel in &scene.panels {
+            let selected = scene.selected.contains(&panel.id);
             let mut faint = theme.panel_line;
             faint[3] *= 0.45;
             for line in &panel.internal_lines {
@@ -1049,6 +1110,11 @@ impl BoardRenderer {
                     pass.set_bind_group(1, self.prints.get(Some(*key)), &[]);
                     pass.draw(*first..first + count, 0..1);
                 }
+                pass.set_pipeline(&self.laid);
+                for (key, first, count) in &laid {
+                    pass.set_bind_group(1, self.images.get(Some(*key)), &[]);
+                    pass.draw(*first..first + count, 0..1);
+                }
             }
             if let Some(vb) = &vertex_buffer {
                 pass.set_pipeline(&self.pipeline);
@@ -1059,6 +1125,8 @@ impl BoardRenderer {
         gpu.queue.submit([encoder.finish()]);
         let used: Vec<u64> = runs.iter().map(|r| r.0).collect();
         self.prints.retain(&used);
+        let used: Vec<u64> = laid.iter().map(|r| r.0).collect();
+        self.images.retain(&used);
     }
 }
 

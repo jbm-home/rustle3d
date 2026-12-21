@@ -90,7 +90,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M78 | Colour in the app, fabric and colour per piece, done 2026-12-21, spec 65 (a garment's main cloth and named contrast ones) | A shirt gets its colour from the garment's card, and its collar and cuffs another fabric |
 | M79 | Several layers sewn on one edge | A neckline sewn with its facing and its lining in the same seam, draped closed |
 | M80 | Grade rule tables (`.rul`) with DXF-AAMA | A graded shirt goes out as a DXF and its `.rul` and comes back with the same sizes |
-| M81 | An image placed on a piece | A logo is put on a T-shirt's chest, moved and scaled on the board, and shows in 3D, in photos and in the exports |
+| M81 | An image placed on a piece, spec 66 (2026-12-21: done, to be tried in the app by the maintainer) | A logo is put on a T-shirt's chest, moved and scaled on the board, and shows in 3D, in photos and in the exports |
 | M82 | Small drafting tools, spec 64 (2026-12-21: done, to be tried in the app by the maintainer) | Cut without sewing, duplicate, a row of pleats, an offset line, a plain grey 3D view |
 | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a skirt panel is slashed and spread into a flare |
 | M84 | The right panel, redesigned, spec 63 (2026-12-21: done and tuned after the maintainer's first try; lighting up the picked garment in 3D left for later) | In an outfit of five garments, the list stays in view while a piece is set; any option is reached without scrolling past the other garments |
@@ -100,7 +100,8 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M88 | Necklines in the templates | A T-shirt or a dress is made with a round, V, square or sweetheart neckline, at the depth given |
 | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos |
 
-Next (maintainer, 2026-12-21): M78 done (spec 65). To decide: the 2026-12-15 test report's small fixes, M68 (the
+Next (maintainer, 2026-12-21): M88, then M79, then M87; M78 (spec 65)
+and M81 (spec 66) done. To decide: the 2026-12-15 test report's small fixes, M68 (the
 skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), M52 and
 the rest of M77 to M89, planned below.
 
@@ -737,7 +738,9 @@ garment-making knowledge and open standards:
   `free_to_join` refuses a stretch already sewn. To settle in the spec:
   the order of the layers, contacts between them near the seam, the
   welding of closed seams (spec 53), and how the board shows and picks
-  one seam among several.
+  one seam among several. Settled (maintainer, 2026-12-21): the user says
+  which layer is over or under. A trial drape (neckline, facing and
+  lining, on the CPU and the GPU) comes before any interface.
 - **M80 — Grade rule tables**: the ASTM rule table (`.rul`) written next
   to the DXF-AAMA and read back with it ("not yet" in spec 18).
 - **M81 — An image placed on a piece** (a logo, a motif): its place,
@@ -763,7 +766,12 @@ All to be done too (maintainer, 2026-12-21), from the wishes of the
   along their length, so that it holds by itself.
 - **M86 — Volume under a skirt**: petticoat, crinoline, hoops.
 - **M87 — Flounces, straps, bias bindings**: made from an edge, sewn and
-  placed; tiered skirts.
+  placed; tiered skirts. Settled (maintainer, 2026-12-21): a bias binding
+  is a finish of the edge, not a piece. It follows a contour over several
+  pieces, in its own cloth (M78), shows in 3D, photos and exports, may be
+  a little shorter than the edge, and its strip (length, unfolded width,
+  cut at 45°) is in the tech pack and the marker. What leaves the edge
+  (ties, a strap going on) needs a real piece.
 - **M88 — Necklines in the templates**: shape and depth as parameters.
 - **M89 — Lace**: a cut-out motif, not the even openness of the sheer
   fabrics.

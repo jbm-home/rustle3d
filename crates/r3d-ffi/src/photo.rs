@@ -93,12 +93,14 @@ struct Shared {
     wanted: Mutex<Option<Look>>,
 }
 
-/// One piece of cloth in a photo: its mesh, surface, print and relief.
+/// One piece of cloth in a photo: its mesh, surface, print and relief,
+/// and the images on it.
 pub(crate) struct PhotoCloth {
     pub mesh: Mesh,
     pub surface: Surface,
     pub print: Option<std::sync::Arc<r3d_commands::prints::PrintImage>>,
     pub relief: Option<r3d_commands::reliefs::ClothRelief>,
+    pub overlays: Vec<r3d_render::Overlay>,
 }
 
 /// What a photo shows, gathered on the caller's thread.
@@ -127,6 +129,7 @@ impl Subject {
                     texture: &p.texture,
                 }),
                 relief: crate::cloth::relief_map(c.relief.as_ref()),
+                overlays: &c.overlays,
             })
             .collect();
         let extras: Vec<(&Mesh, Surface)> = self.trims.iter().map(|(m, s)| (m, *s)).collect();

@@ -33,6 +33,7 @@ struct Surface {
     sheen: vec4<f32>,  // sheen colour, sheen roughness
     spec: vec4<f32>,   // roughness, specular strength, print (image index + 1; 0: none), 1: cut out
     relief: vec4<f32>, // relief (image index + 1; 0: none), strength, roughness factor, openness
+    overlays: vec4<u32>, // the first of the images over it, how many
 };
 
 struct Light {
@@ -52,7 +53,10 @@ struct Params {
     bounces: u32,
     light_count: u32,
     clamp_value: f32,
-    pad: vec2<u32>,
+    // Where the overlays are in `sheen_table`: 8 words each, the rows of
+    // the map from the print's coordinates, then the image (index + 1).
+    overlays_at: u32,
+    pad: u32,
     lights: array<Light, 4>,
     // The environment (spec 35): texels' offset in `sheen_table`, width,
     // height, tables' offset; grid columns and rows, 1 when there is
@@ -73,7 +77,8 @@ struct Params {
 @group(0) @binding(3) var<storage, read> surfaces: array<Surface>;
 // The sheen's albedo table (SHEEN_SIZE² floats, as bits), then the prints:
 // their count, each one's offset, width and height, then RGBA8 texels;
-// then the environment's RGBE texels and its sampling tables (floats).
+// then the environment's RGBE texels and its sampling tables (floats);
+// then the overlays.
 @group(0) @binding(4) var<storage, read> sheen_table: array<u32>;
 @group(0) @binding(5) var<storage, read_write> color_sum: array<vec4<f32>>;
 @group(0) @binding(6) var<storage, read_write> albedo_sum: array<vec4<f32>>;
@@ -148,10 +153,16 @@ fn cut_out(tri: Triangle, u: f32, v: f32) -> bool {
 // from a start of its own per pixel and triangle: the cloth and what is
 // behind it take their even shares of the samples, and what shows through
 // is not grainy.
-fn passes_between(tri: Triangle, k: u32, d: vec3<f32>) -> bool {
-    let openness = surfaces[u32(tri.p0.w)].relief.w;
-    if openness <= 0.0 {
+fn passes_between(tri: Triangle, k: u32, d: vec3<f32>, u: f32, v: f32) -> bool {
+    let s = surfaces[u32(tri.p0.w)];
+    if s.relief.w <= 0.0 {
         return false;
+    }
+    var openness = s.relief.w;
+    if s.overlays.y > 0u {
+        // An image over the threads fills the gaps.
+        let uv = tri.uv0.xy * (1.0 - u - v) + tri.uv1.xy * u + tri.uv2.xy * v;
+        openness *= 1.0 - overlaid(s, uv).a;
     }
     let n = normalize(cross(tri.p1.xyz - tri.p0.xyz, tri.p2.xyz - tri.p0.xyz));
     let c = dot(n, d);
@@ -207,7 +218,7 @@ fn intersect(o: vec3<f32>, d: vec3<f32>, t_max: f32, any_hit: bool) -> Hit {
                     continue;
                 }
                 let t = dot(e2, qv) * inv;
-                if t > 0.0 && t < hit.t && !cut_out(tri, u, v) && !passes_between(tri, k, d) {
+                if t > 0.0 && t < hit.t && !cut_out(tri, u, v) && !passes_between(tri, k, d, u, v) {
                     hit.t = t;
                     hit.tri = k;
                     hit.u = u;
@@ -659,6 +670,53 @@ fn raw_texel(base: u32, w: u32, h: u32, x: i32, y: i32) -> vec4<f32> {
     return unpack4x8unorm(sheen_table[base + yi * w + xi]);
 }
 
+// The colour (linear) and the opacity of image `index` (from 1) at `uv`
+// (0 to 1): bilinear, its edge texels carried on.
+fn image_color(index: u32, uv: vec2<f32>) -> vec4<f32> {
+    let head = SHEEN_SIZE * SHEEN_SIZE;
+    let k = head + 1u + 3u * (index - 1u);
+    let base = head + sheen_table[k];
+    let w = max(sheen_table[k + 1u], 1u);
+    let h = max(sheen_table[k + 2u], 1u);
+    let p = uv * vec2<f32>(f32(w), f32(h)) - 0.5;
+    let f = fract(p);
+    let last = vec2<i32>(i32(w), i32(h)) - 1;
+    let a = clamp(vec2<i32>(floor(p)), vec2<i32>(0), last);
+    let b = clamp(vec2<i32>(floor(p)) + 1, vec2<i32>(0), last);
+    let top = mix(linear_texel(base, w, h, a.x, a.y), linear_texel(base, w, h, b.x, a.y), f.x);
+    let bottom = mix(linear_texel(base, w, h, a.x, b.y), linear_texel(base, w, h, b.x, b.y), f.x);
+    return mix(top, bottom, f.y);
+}
+
+fn linear_texel(base: u32, w: u32, h: u32, x: i32, y: i32) -> vec4<f32> {
+    let t = raw_texel(base, w, h, x, y);
+    return vec4<f32>(srgb_to_linear(t.rgb), t.a);
+}
+
+// What the overlays of `s` show at `uv` (on its print), the last on top:
+// their colour times how much they hide, and that share.
+fn overlaid(s: Surface, uv: vec2<f32>) -> vec4<f32> {
+    var out = vec4<f32>(0.0);
+    for (var i = 0u; i < s.overlays.y; i++) {
+        let k = params.overlays_at + 8u * (s.overlays.x + i);
+        let at = vec3<f32>(uv, 1.0);
+        let q = vec2<f32>(
+            dot(vec3<f32>(overlay_word(k), overlay_word(k + 1u), overlay_word(k + 2u)), at),
+            dot(vec3<f32>(overlay_word(k + 3u), overlay_word(k + 4u), overlay_word(k + 5u)), at),
+        );
+        if any(q < vec2<f32>(0.0)) || any(q > vec2<f32>(1.0)) {
+            continue;
+        }
+        let c = image_color(sheen_table[k + 6u], q);
+        out = vec4<f32>(c.rgb * c.a, c.a) + out * (1.0 - c.a);
+    }
+    return out;
+}
+
+fn overlay_word(k: u32) -> f32 {
+    return bitcast<f32>(sheen_table[k]);
+}
+
 // Relief `index` (from 1) at `uv` (in repeats): the normal map's vector
 // (decoded) and the roughness share in w; bilinear, repeating.
 fn relief_at(index: u32, uv: vec2<f32>) -> vec4<f32> {
@@ -854,6 +912,11 @@ fn trace(@builtin(global_invocation_id) id: vec3<u32>) {
         let print = u32(s.spec.z);
         if print > 0u {
             s.base = vec4<f32>(print_color(print, uv.xy), s.base.a);
+        }
+        // Images are on the outside.
+        if side > 0.0 && s.overlays.y > 0u {
+            let o = overlaid(s, uv.xy);
+            s.base = vec4<f32>(s.base.rgb * (1.0 - o.a) + o.rgb, s.base.a);
         }
         // The normal the light sees, bent by the relief; the denoiser is
         // guided by it too, so it does not blur the threads away (from

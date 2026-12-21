@@ -202,6 +202,7 @@ impl Project {
                 crate::detail::Detail::Quilting(q) => {
                     q.valid() && self.quilting_outline(q).is_some()
                 }
+                crate::detail::Detail::Image(i) => i.valid() && self.panels.contains_key(&i.panel),
             };
             if !ok {
                 return Err(E::BadValue {

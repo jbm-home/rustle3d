@@ -3504,6 +3504,34 @@ class LEs extends L {
   String get piecePrintTurn => 'Girar';
 
   @override
+  String get pieceImages => 'Imágenes';
+
+  @override
+  String get pieceImagesHint =>
+      'Un logotipo o un motivo solo en esta pieza. Las partes transparentes de un PNG dejan ver la tela.';
+
+  @override
+  String get imageAdd => 'Añadir una imagen…';
+
+  @override
+  String get imageRemove => 'Quitar esta imagen';
+
+  @override
+  String get imageWidth => 'Ancho';
+
+  @override
+  String get imageHeight => 'Alto';
+
+  @override
+  String get imageAcross => 'Centro, a lo ancho';
+
+  @override
+  String get imageUp => 'Centro, a lo alto';
+
+  @override
+  String get imageMissing => 'No se puede leer la imagen: no se muestra.';
+
+  @override
   String get errTextureFormat => 'Este archivo no es una imagen PNG o JPEG.';
 
   @override
@@ -4286,6 +4314,21 @@ class LEs extends L {
 
   @override
   String get tpSpacing => 'Separación (mm)';
+
+  @override
+  String get tpPlacedImages => 'Imágenes en las piezas';
+
+  @override
+  String get tpImage => 'Imagen';
+
+  @override
+  String get tpImageSize => 'Tamaño (cm)';
+
+  @override
+  String get tpFromLeft => 'Centro desde la izquierda (cm)';
+
+  @override
+  String get tpFromTop => 'Centro desde arriba (cm)';
 
   @override
   String get templateJeans => 'Vaqueros';

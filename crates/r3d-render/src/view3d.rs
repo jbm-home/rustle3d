@@ -6,7 +6,7 @@ use glam::{Mat3, Mat4, Vec2, Vec3};
 use crate::camera::OrbitCamera;
 use crate::gpu::Gpu;
 use crate::mesh::Mesh;
-use crate::print::{PrintCache, Printed, ReliefMap};
+use crate::print::{Kind, Overlay, PrintCache, Printed, ReliefMap};
 use crate::targets::{Attachments, DEPTH_FORMAT};
 use r3d_core::{Fabric, Skin};
 
@@ -82,6 +82,9 @@ pub struct Material {
     /// How much a sheer cloth hides what is behind it, seen face on
     /// (1: opaque; less: drawn over the opaque surfaces, blended).
     pub opacity: f32,
+    /// What the images over it are multiplied by: white, or a
+    /// highlight's tint.
+    pub tint: Rgba,
 }
 
 impl Material {
@@ -107,6 +110,7 @@ impl Material {
                 Shading::Cloth
             },
             opacity: 1.0 - look.openness,
+            tint: [1.0; 4],
         }
     }
 
@@ -123,6 +127,7 @@ impl Material {
             specular: 0.0,
             shading: Shading::Cloth,
             opacity: 1.0,
+            tint: [1.0; 4],
         }
     }
 
@@ -145,6 +150,7 @@ impl Material {
         Self {
             base: mix(self.base),
             sheen: mix(self.sheen),
+            tint: mix(self.tint),
             ..self
         }
     }
@@ -164,15 +170,21 @@ impl Material {
     }
 }
 
-/// One mesh to draw with its material, and its print and relief if it
-/// has them (the mesh then carries their texture coordinates).
+/// One mesh to draw with its material, its print and relief if it has
+/// them, and the images laid over it, from the bottom one to the top one
+/// (the mesh then carries their texture coordinates).
 #[derive(Debug, Clone, Copy)]
 pub struct Draw<'a> {
     pub mesh: &'a Mesh,
     pub material: Material,
     pub print: Option<Printed<'a>>,
     pub relief: Option<ReliefMap<'a>>,
+    pub overlays: &'a [Overlay],
 }
+
+/// Part of a draw: its indices, its mesh's first vertex in the packed
+/// buffer, and its place among the draws.
+type Run = (std::ops::Range<u32>, i32, usize);
 
 /// A triangle of sheer cloth, to sort by distance.
 struct SheerTriangle {
@@ -219,11 +231,29 @@ struct MaterialUniform {
     /// Roughness (times the relief's), specular strength, relief
     /// strength, 1 with a relief.
     surface: [f32; 4],
+    /// An overlay's map ([`Overlay::map`]), a row each; the first one's
+    /// last number is 1 with an overlay.
+    overlay: [[f32; 4]; 2],
 }
 
-/// Materials live in one buffer, one 256-byte slot per draw (dynamic
-/// offsets must be aligned to this).
+/// Materials live in one buffer, one 256-byte slot per draw, then one
+/// per overlay (dynamic offsets must be aligned to this).
 const MATERIAL_STRIDE: u64 = 256;
+
+/// The material of `overlay` on a surface of `material` (`under` in the
+/// shader): the same but for its colours, the image's. Opaque: it hides
+/// what is behind a sheer cloth.
+fn over(under: MaterialUniform, material: Material, overlay: &Overlay) -> MaterialUniform {
+    let [u, v] = overlay.map;
+    let [sheen, painted, _, shading] = under.params;
+    let [r, g, b, _] = material.tint;
+    MaterialUniform {
+        base: [r, g, b, 1.0],
+        params: [sheen, painted, 1.0, shading],
+        overlay: [[u[0], u[1], u[2], 1.0], [v[0], v[1], v[2], 0.0]],
+        ..under
+    }
+}
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -320,6 +350,9 @@ pub struct ViewRenderer3d {
     hair: wgpu::RenderPipeline,
     /// The same for sheer cloth: blended, its depth not kept.
     sheer: wgpu::RenderPipeline,
+    /// The same for an image over a surface just drawn: blended, at the
+    /// surface's own depth.
+    overlay: wgpu::RenderPipeline,
     /// Depths seen from the key light.
     shadow: wgpu::RenderPipeline,
     shadow_map: wgpu::TextureView,
@@ -330,6 +363,7 @@ pub struct ViewRenderer3d {
     material_layout: wgpu::BindGroupLayout,
     prints: PrintCache,
     reliefs: PrintCache,
+    overlays: PrintCache,
     /// Material buffer and its bind group, grown to the number of draws.
     materials: Option<(Growable, wgpu::BindGroup)>,
     vertices: Option<Growable>,
@@ -481,8 +515,9 @@ impl ViewRenderer3d {
             bind_group_layouts: &[Some(&layout)],
             immediate_size: 0,
         });
-        let prints = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT, false);
-        let reliefs = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT, true);
+        let prints = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT, Kind::Print);
+        let reliefs = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT, Kind::Relief);
+        let overlays = PrintCache::new(gpu, wgpu::ShaderStages::FRAGMENT, Kind::Overlay);
         let surface_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("3d surface"),
             bind_group_layouts: &[
@@ -617,8 +652,18 @@ impl ViewRenderer3d {
                 &surface_layout,
                 "vs_surface",
                 "fs_surface",
-                &[Some(vertex_layout)],
+                &[Some(vertex_layout.clone())],
                 depth(false, wgpu::CompareFunction::Less),
+                Some(wgpu::BlendState::ALPHA_BLENDING),
+                false,
+            ),
+            overlay: pipeline(
+                "surface overlay",
+                &surface_layout,
+                "vs_surface",
+                "fs_surface",
+                &[Some(vertex_layout)],
+                depth(false, wgpu::CompareFunction::LessEqual),
                 Some(wgpu::BlendState::ALPHA_BLENDING),
                 false,
             ),
@@ -630,6 +675,7 @@ impl ViewRenderer3d {
             material_layout,
             prints,
             reliefs,
+            overlays,
             materials: None,
             vertices: None,
             indices: None,
@@ -641,6 +687,8 @@ impl ViewRenderer3d {
     /// Sheer cloth goes last, its triangles sorted from the farthest to
     /// the nearest across all the draws, so each layer tints those behind
     /// it (a fit map is drawn opaque: its colours are read on a scale).
+    /// A surface's overlays are drawn right after it, seen from outside
+    /// only.
     pub fn render(
         &mut self,
         gpu: &Gpu,
@@ -658,14 +706,17 @@ impl ViewRenderer3d {
         // Pack every mesh into one vertex and one index buffer.
         let mut vertices: Vec<Vertex> = Vec::new();
         let mut indices: Vec<u32> = Vec::new();
-        // What to draw, in order: indices, the mesh's first vertex, its
-        // draw; hair from `hair_from` on, sheer cloth from `sheer_from` on.
-        let mut runs: Vec<(std::ops::Range<u32>, i32, usize)> = Vec::with_capacity(draws.len());
-        let mut hair: Vec<(std::ops::Range<u32>, i32, usize)> = Vec::new();
+        // What to draw, in order: hair from `hair_from` on, sheer cloth
+        // from `sheer_from` on.
+        let mut runs: Vec<Run> = Vec::with_capacity(draws.len());
+        let mut hair: Vec<Run> = Vec::new();
         let mut sheer: Vec<SheerTriangle> = Vec::new();
         // Whether a surface shows the key light's shadows.
         let mut shadowed = false;
-        let mut material_bytes = vec![0u8; draws.len() * MATERIAL_STRIDE as usize];
+        let mut uniforms = Vec::with_capacity(draws.len());
+        // Each overlay's material and image; the range of each draw's.
+        let mut laid: Vec<(MaterialUniform, u64)> = Vec::new();
+        let mut laid_on = Vec::with_capacity(draws.len());
         let mut prints = Vec::with_capacity(draws.len());
         let mut reliefs = Vec::with_capacity(draws.len());
         for (i, d) in draws.iter().enumerate() {
@@ -743,10 +794,30 @@ impl ViewRenderer3d {
                     relief.map_or(0.0, |r| r.strength),
                     if relief.is_some() { 1.0 } else { 0.0 },
                 ],
+                overlay: [[0.0; 4]; 2],
             };
-            let at = i * MATERIAL_STRIDE as usize;
-            material_bytes[at..at + std::mem::size_of::<MaterialUniform>()]
-                .copy_from_slice(bytemuck::bytes_of(&uniform));
+            uniforms.push(uniform);
+            let first = laid.len();
+            if !painted && d.mesh.uvs.len() == d.mesh.positions.len() {
+                for o in d.overlays {
+                    self.overlays.prepare(gpu, o.key, &o.texture);
+                    laid.push((over(uniform, d.material, o), o.key));
+                }
+            }
+            laid_on.push(first..laid.len());
+        }
+        uniforms.extend(laid.iter().map(|(u, _)| *u));
+        let mut material_bytes = vec![0u8; uniforms.len() * MATERIAL_STRIDE as usize];
+        for (slot, u) in material_bytes
+            .as_chunks_mut::<{ MATERIAL_STRIDE as usize }>()
+            .0
+            .iter_mut()
+            .zip(&uniforms)
+        {
+            let bytes = bytemuck::bytes_of(u);
+            if let Some(start) = slot.get_mut(..bytes.len()) {
+                start.copy_from_slice(bytes);
+            }
         }
         let hair_from = runs.len();
         runs.append(&mut hair);
@@ -884,7 +955,24 @@ impl ViewRenderer3d {
                     pass.set_bind_group(2, self.prints.get(print), &[]);
                     let relief = reliefs.get(n).copied().flatten();
                     pass.set_bind_group(3, self.reliefs.get(relief), &[]);
-                    pass.draw_indexed(range, base_vertex, 0..1);
+                    pass.draw_indexed(range.clone(), base_vertex, 0..1);
+                    let over = laid_on.get(n).cloned().unwrap_or_default();
+                    if over.is_empty() {
+                        continue;
+                    }
+                    pass.set_pipeline(&self.overlay);
+                    for o in over {
+                        let slot = (draws.len() + o) as u64 * MATERIAL_STRIDE;
+                        pass.set_bind_group(1, materials, &[slot as u32]);
+                        let key = laid.get(o).map(|(_, key)| *key);
+                        pass.set_bind_group(2, self.overlays.get(key), &[]);
+                        pass.draw_indexed(range.clone(), base_vertex, 0..1);
+                    }
+                    pass.set_pipeline(match k {
+                        k if k >= sheer_from => &self.sheer,
+                        k if k >= hair_from => &self.hair,
+                        _ => &self.surface,
+                    });
                 }
             }
         }
@@ -893,6 +981,8 @@ impl ViewRenderer3d {
         self.prints.retain(&used);
         let used: Vec<u64> = reliefs.into_iter().flatten().collect();
         self.reliefs.retain(&used);
+        let used: Vec<u64> = laid.into_iter().map(|(_, key)| key).collect();
+        self.overlays.retain(&used);
     }
 
     fn write_materials(&mut self, gpu: &Gpu, bytes: &[u8]) {

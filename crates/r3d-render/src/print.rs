@@ -29,13 +29,41 @@ pub struct ReliefMap<'a> {
     pub roughness: f32,
 }
 
-/// The repeating, trilinear sampler prints are read with.
-pub(crate) fn sampler(gpu: &Gpu) -> wgpu::Sampler {
+/// An image laid over a surface (spec 66): its pixels, a key that
+/// changes whenever they do, and where it lies. Each of its coordinates
+/// (0 to 1 across, then down) is a row's `x·u + y·v + z` of the mesh's
+/// texture coordinates on its print. The surface shows beyond, and where
+/// the image is transparent.
+#[derive(Debug, Clone)]
+pub struct Overlay {
+    pub key: u64,
+    pub texture: std::sync::Arc<Texture>,
+    pub map: [[f32; 3]; 2],
+}
+
+/// What a [`PrintCache`] holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    /// Colours repeated over the surface.
+    Print,
+    /// Data repeated over the surface.
+    Relief,
+    /// An image drawn once ([`Overlay`]): its edge pixels carry on.
+    Overlay,
+}
+
+/// The trilinear sampler prints are read with, repeating or not.
+fn sampler(gpu: &Gpu, repeated: bool) -> wgpu::Sampler {
+    let mode = if repeated {
+        wgpu::AddressMode::Repeat
+    } else {
+        wgpu::AddressMode::ClampToEdge
+    };
     gpu.device.create_sampler(&wgpu::SamplerDescriptor {
         label: Some("print"),
-        address_mode_u: wgpu::AddressMode::Repeat,
-        address_mode_v: wgpu::AddressMode::Repeat,
-        address_mode_w: wgpu::AddressMode::Repeat,
+        address_mode_u: mode,
+        address_mode_v: mode,
+        address_mode_w: mode,
         mag_filter: wgpu::FilterMode::Linear,
         min_filter: wgpu::FilterMode::Linear,
         mipmap_filter: wgpu::MipmapFilterMode::Linear,
@@ -116,8 +144,8 @@ pub(crate) struct PrintCache {
 }
 
 impl PrintCache {
-    /// A cache of prints, or of reliefs when `raw`.
-    pub(crate) fn new(gpu: &Gpu, visibility: wgpu::ShaderStages, raw: bool) -> Self {
+    pub(crate) fn new(gpu: &Gpu, visibility: wgpu::ShaderStages, kind: Kind) -> Self {
+        let raw = kind == Kind::Relief;
         let layout = gpu
             .device
             .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
@@ -141,7 +169,7 @@ impl PrintCache {
                     },
                 ],
             });
-        let sampler = sampler(gpu);
+        let sampler = sampler(gpu, kind != Kind::Overlay);
         let plain = if raw {
             r3d_core::relief::flat()
         } else {

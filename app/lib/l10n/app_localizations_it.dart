@@ -3498,6 +3498,34 @@ class LIt extends L {
   String get piecePrintTurn => 'Rotazione';
 
   @override
+  String get pieceImages => 'Immagini';
+
+  @override
+  String get pieceImagesHint =>
+      'Un logo o un motivo solo su questo pezzo. Le parti trasparenti di un PNG lasciano vedere il tessuto.';
+
+  @override
+  String get imageAdd => 'Aggiungi un’immagine…';
+
+  @override
+  String get imageRemove => 'Rimuovi questa immagine';
+
+  @override
+  String get imageWidth => 'Larghezza';
+
+  @override
+  String get imageHeight => 'Altezza';
+
+  @override
+  String get imageAcross => 'Centro, in larghezza';
+
+  @override
+  String get imageUp => 'Centro, in altezza';
+
+  @override
+  String get imageMissing => 'L’immagine non è leggibile: non viene mostrata.';
+
+  @override
   String get errTextureFormat => 'Questo file non è un’immagine PNG o JPEG.';
 
   @override
@@ -4279,6 +4307,21 @@ class LIt extends L {
 
   @override
   String get tpSpacing => 'Distanza (mm)';
+
+  @override
+  String get tpPlacedImages => 'Immagini sui pezzi';
+
+  @override
+  String get tpImage => 'Immagine';
+
+  @override
+  String get tpImageSize => 'Dimensioni (cm)';
+
+  @override
+  String get tpFromLeft => 'Centro da sinistra (cm)';
+
+  @override
+  String get tpFromTop => 'Centro dall’alto (cm)';
 
   @override
   String get templateJeans => 'Jeans';

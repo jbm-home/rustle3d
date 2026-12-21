@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::cloth::Cloth;
 use crate::id::{EdgeId, InternalLineId, PanelId};
 use crate::model::{Project, SeamSide};
+use crate::placed::PlacedImage;
 
 /// The smallest and largest elastic ratios (relaxed length over the
 /// side's length).
@@ -44,6 +45,8 @@ pub enum Detail {
     Interfacing(Interfacing),
     /// Quilting over a padding on part of a piece.
     Quilting(Quilting),
+    /// An image on the piece (spec 66); the cloth stays the same.
+    Image(PlacedImage),
 }
 
 /// Quilting: the closest and widest spacing of its lines (mm).
@@ -469,6 +472,7 @@ impl Detail {
             Detail::Topstitch(t) => p.side_panel(&t.side),
             Detail::Interfacing(i) => Some(i.panel),
             Detail::Quilting(q) => Some(q.panel),
+            Detail::Image(i) => Some(i.panel),
         }
     }
 }

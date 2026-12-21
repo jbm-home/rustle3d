@@ -133,6 +133,7 @@ fn view3d_renders_the_avatar_and_the_cloth() {
                 material: Material::avatar(&theme, r3d_core::Skin::Mannequin),
                 print: None,
                 relief: None,
+                overlays: &[],
             },
             Draw {
                 mesh: &skirt,
@@ -142,6 +143,7 @@ fn view3d_renders_the_avatar_and_the_cloth() {
                     texture: &gingham,
                 }),
                 relief: None,
+                overlays: &[],
             },
         ];
         let png = render_png(&gpu, w, h, |view_tex| {
@@ -282,6 +284,7 @@ fn view3d_sees_through_sheer_cloth_whatever_the_order() {
         material,
         print: None,
         relief: None,
+        overlays: &[],
     };
     let red = Material::fabric(Fabric::Cotton, Some("#C02020"));
     let mut shoot = |draws: &[Draw<'_>]| {
@@ -346,6 +349,7 @@ fn view3d_velvet_is_dark_face_on_and_light_at_a_slant() {
             material: Material::fabric(fabric, Some("#803060")),
             print: None,
             relief: None,
+            overlays: &[],
         }];
         let png = render_png(&gpu, w, h, |view| {
             let target = Target {
@@ -392,6 +396,7 @@ fn view3d_shows_the_weave_close_up_and_the_satin_shines() {
                 material: Material::avatar(&theme, r3d_core::Skin::Mannequin),
                 print: None,
                 relief: None,
+                overlays: &[],
             },
             Draw {
                 mesh: &skirt,
@@ -406,6 +411,7 @@ fn view3d_shows_the_weave_close_up_and_the_satin_shines() {
                     strength: 1.0,
                     roughness: fabric.look().roughness,
                 }),
+                overlays: &[],
             },
         ];
         let png = render_png(&gpu, w, h, |view| {
@@ -488,6 +494,7 @@ fn view3d_casts_shadows_on_skin_and_leaves_cloth_as_it_was() {
             material,
             print: None,
             relief: None,
+            overlays: &[],
         }];
         if screened {
             draws.push(Draw {
@@ -495,6 +502,7 @@ fn view3d_casts_shadows_on_skin_and_leaves_cloth_as_it_was() {
                 material: cotton,
                 print: None,
                 relief: None,
+                overlays: &[],
             });
         }
         let png = render_png(&gpu, w, h, |view| {
@@ -547,6 +555,7 @@ fn view3d_cuts_hair_out_and_keeps_the_picture_opaque() {
             texture: &strands,
         }),
         relief: None,
+        overlays: &[],
     }];
     let camera = OrbitCamera {
         target: centre,
@@ -572,4 +581,124 @@ fn view3d_cuts_hair_out_and_keeps_the_picture_opaque() {
         strand > 10 && gap > 100 && between > 0,
         "{strand} {between} {gap}"
     );
+}
+
+/// Red on its upper half, transparent below.
+fn half_red() -> std::sync::Arc<r3d_core::Texture> {
+    let rgba = (0..64 * 64)
+        .flat_map(|i| [230, 10, 10, if i < 32 * 64 { 255 } else { 0 }])
+        .collect();
+    std::sync::Arc::new(r3d_core::Texture {
+        width: 64,
+        height: 64,
+        rgba,
+    })
+}
+
+/// The colour `x` across and `y` down a `w` px square picture (0 to 1).
+fn colour_at(png: &[u8], x: f64, y: f64) -> [u8; 3] {
+    let (w, px) = rgba(png);
+    let at = |v: f64| (v * f64::from(w)) as usize;
+    let i = (at(y) * w as usize + at(x)) * 4;
+    [px[i], px[i + 1], px[i + 2]]
+}
+
+fn is_red(c: [u8; 3]) -> bool {
+    c[0] > 150 && c[1] < 90 && c[2] < 90
+}
+
+#[test]
+fn view3d_lays_an_image_over_the_outside_only() {
+    let Some(gpu) = gpu() else { return };
+    let theme = Theme::LIGHT;
+    let (w, h) = (300, 300);
+    let mut renderer = ViewRenderer3d::new(&gpu, PNG_FORMAT);
+    let centre = glam::Vec3::new(0.0, 0.8, 0.0);
+    let mut cloth = square(centre, 0.4);
+    // Texture coordinates across and down the square, twice repeated.
+    cloth.uvs = cloth
+        .positions
+        .iter()
+        .map(|p| [(p.x + 0.4) / 0.4, (1.2 - p.y) / 0.4])
+        .collect();
+    // The image on the middle half of it.
+    let overlays = [r3d_render::Overlay {
+        key: 3,
+        texture: half_red(),
+        map: [[1.0, 0.0, -0.5], [0.0, 1.0, -0.5]],
+    }];
+    let mut shoot = |fabric, yaw: f32, name: &str| {
+        let draws = [Draw {
+            mesh: &cloth,
+            material: Material::fabric(fabric, Some("#3050C0")),
+            print: None,
+            relief: None,
+            overlays: &overlays,
+        }];
+        let camera = OrbitCamera {
+            target: centre,
+            ..OrbitCamera::facing(yaw)
+        };
+        let png = render_png(&gpu, w, h, |view| {
+            let target = Target {
+                view,
+                width: w,
+                height: h,
+            };
+            renderer.render(&gpu, target, &camera, &draws, &theme);
+        })
+        .unwrap();
+        keep(name, &png);
+        png
+    };
+    let front = shoot(Fabric::Cotton, 0.0, "overlay-front.png");
+    // Above the middle: the image; under it, its transparent half.
+    assert!(is_red(colour_at(&front, 0.5, 0.45)));
+    let under = colour_at(&front, 0.5, 0.55);
+    assert!(under[2] > under[0], "{under:?}");
+    let back = shoot(Fabric::Cotton, std::f32::consts::PI, "overlay-back.png");
+    assert!(!is_red(colour_at(&back, 0.5, 0.45)));
+    let sheer = shoot(Fabric::Tulle, 0.0, "overlay-sheer.png");
+    assert!(is_red(colour_at(&sheer, 0.5, 0.45)));
+}
+
+#[test]
+fn the_board_shows_an_image_on_its_piece_only() {
+    let Some(gpu) = gpu() else { return };
+    let mut session = Session::new(Project::new("t"));
+    let mut run = |step| {
+        let step = r3d_commands::Step::from_value(step).unwrap();
+        session.run_step(&step).unwrap()
+    };
+    let piece = run(
+        serde_json::json!({"type": "panel.create_rect", "origin": [0, 0], "width": 200, "height": 200}),
+    );
+    // Its right half beyond the piece.
+    run(
+        serde_json::json!({"type": "image.add", "panel": piece["created"][0],
+        "file": "textures/a.png", "at": [200, 100], "width_mm": 100}),
+    );
+    let project = session.project();
+    let scene =
+        BoardScene::from_project(project, &[]).with_images(project, |_| Some((1, half_red(), 1.0)));
+    let view = r3d_render::board::BoardView {
+        center: r3d_geom::DVec2::new(100.0, 100.0),
+        mm_per_px: 1.0,
+    };
+    let mut renderer = BoardRenderer::new(&gpu, PNG_FORMAT);
+    let png = render_png(&gpu, 400, 400, |v| {
+        let target = Target {
+            view: v,
+            width: 400,
+            height: 400,
+        };
+        renderer.render(&gpu, target, &scene, &view, &Theme::LIGHT);
+    })
+    .unwrap();
+    keep("overlay-board.png", &png);
+    let at = |x: f64, y: f64| colour_at(&png, (x + 100.0) / 400.0, (300.0 - y) / 400.0);
+    assert!(is_red(at(175.0, 125.0)));
+    assert!(!is_red(at(175.0, 75.0)));
+    assert!(!is_red(at(225.0, 125.0)));
+    assert!(!is_red(at(125.0, 125.0)));
 }

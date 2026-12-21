@@ -188,8 +188,8 @@ pub fn bake_normals(
 }
 
 /// The image of `mesh`'s colours: at each texel inside it, `colour` of
-/// the point's other coordinates `attribute` (one per vertex, e.g. a
-/// print's repeating coordinates), `size` × `size` RGBA, padded as in
+/// its triangle and of the point's other coordinates `attribute` (one
+/// per vertex, e.g. where it is on the pattern), `size` × `size` RGBA, padded as in
 /// [`bake_normals`] and `fill` beyond.
 pub fn bake_colour(
     uvs: &[Vec2],
@@ -198,7 +198,7 @@ pub fn bake_colour(
     size: u32,
     padding: u32,
     fill: [u8; 4],
-    colour: impl Fn(Vec2) -> [u8; 4],
+    colour: impl Fn([u32; 3], Vec2) -> [u8; 4],
 ) -> Vec<u8> {
     let texels = (size as usize) * (size as usize);
     let mut rgba = vec![0u8; texels * 4];
@@ -209,7 +209,7 @@ pub fn bake_colour(
         };
         let at = a[0] * w.x + a[1] * w.y + a[2] * w.z;
         if let Some(px) = rgba.get_mut(i * 4..i * 4 + 4) {
-            px.copy_from_slice(&colour(at));
+            px.copy_from_slice(&colour(t, at));
         }
         if let Some(c) = covered.get_mut(i) {
             *c = true;
@@ -380,7 +380,7 @@ mod tests {
             Vec2::new(0.0, 0.5),
         ];
         let attr = vec![Vec2::ZERO, Vec2::new(1.0, 0.0), Vec2::ZERO];
-        let img = bake_colour(&uv, &[[0, 2, 1]], &attr, 16, 1, [0, 0, 0, 255], |a| {
+        let img = bake_colour(&uv, &[[0, 2, 1]], &attr, 16, 1, [0, 0, 0, 255], |_, a| {
             [(a.x * 255.0) as u8, 0, 0, 255]
         });
         let px = |x: usize, y: usize| &img[(y * 16 + x) * 4..(y * 16 + x) * 4 + 4];

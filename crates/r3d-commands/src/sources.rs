@@ -333,6 +333,10 @@ pub(crate) fn move_piece(
         }
         tx.put_button(id, b);
     }
+    for (id, mut image) in crate::commands::images_of(tx.project(), panel) {
+        image.at = moved(&moves, image.at);
+        tx.put_detail(id, r3d_core::Detail::Image(image));
+    }
     true
 }
 

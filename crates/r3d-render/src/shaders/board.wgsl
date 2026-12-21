@@ -60,3 +60,13 @@ fn fs_print(i: PrintOut) -> @location(0) vec4<f32> {
     let c = textureSample(print_texture, print_sampler, i.uv).rgb;
     return vec4<f32>(mix(c, i.tint.rgb, i.tint.a), 0.6);
 }
+
+// An image on a piece (spec 66): nothing beyond its edge, softened over a
+// pixel, nor where it is transparent.
+@fragment
+fn fs_image(i: PrintOut) -> @location(0) vec4<f32> {
+    let c = textureSample(print_texture, print_sampler, i.uv);
+    let inside = min(i.uv, 1.0 - i.uv) / max(fwidth(i.uv), vec2<f32>(1e-6));
+    let edge = clamp(min(inside.x, inside.y) + 0.5, 0.0, 1.0);
+    return vec4<f32>(mix(c.rgb, i.tint.rgb, i.tint.a), c.a * edge);
+}

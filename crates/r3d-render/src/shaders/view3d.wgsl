@@ -34,9 +34,15 @@ struct Material {
     // x: roughness (times the relief map's alpha); y: specular strength;
     // z: relief strength; w: 1 to draw the relief
     surface: vec4<f32>,
+    // An image over a surface already drawn: its coordinates (0 to 1)
+    // are x·u + y·v + z of the print's, from the first then the second;
+    // overlay_u.w: 1 to draw it
+    overlay_u: vec4<f32>,
+    overlay_v: vec4<f32>,
 };
 @group(1) @binding(0) var<uniform> m: Material;
-// The surface's print (white without one), repeating, mip-mapped.
+// The surface's print (white without one), repeating, mip-mapped; or the
+// image over it, whose edge carries on.
 @group(2) @binding(0) var print_texture: texture_2d<f32>;
 @group(2) @binding(1) var print_sampler: sampler;
 // The surface's relief (flat without one): the normal in RGB (glTF's
@@ -118,7 +124,8 @@ struct SurfaceIn {
 };
 
 struct SurfaceOut {
-    @builtin(position) clip: vec4<f32>,
+    // The same for an overlay as for its surface.
+    @builtin(position) @invariant clip: vec4<f32>,
     @location(0) world: vec3<f32>,
     @location(1) normal: vec3<f32>,
     @location(2) color: vec4<f32>,
@@ -281,7 +288,14 @@ fn pile_sheen(n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, roughness: f32) -> f32 {
 @fragment
 fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
     // Sampled before any branch (derivatives need uniform control flow).
-    let print = textureSample(print_texture, print_sampler, i.uv);
+    let over = m.overlay_u.w > 0.5;
+    let on_image = vec2<f32>(
+        dot(m.overlay_u.xyz, vec3<f32>(i.uv, 1.0)),
+        dot(m.overlay_v.xyz, vec3<f32>(i.uv, 1.0)),
+    );
+    let print = textureSample(print_texture, print_sampler, select(i.uv, on_image, over));
+    // How far inside the image, in pixels of the view.
+    let inside = min(on_image, 1.0 - on_image) / max(fwidth(on_image), vec2<f32>(1e-6));
     let printed = print.rgb;
     let relief = textureSample(relief_texture, relief_sampler, i.relief_uv);
     let dp1 = dpdx(i.world);
@@ -297,6 +311,13 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
     // fall under the cut: the alpha grows with the mip level (Golus,
     // "Anti-aliased Alpha Test: The Esoteric Alpha To Coverage", 2017).
     var coverage = 1.0;
+    if over {
+        // The outside only, softened over a pixel at the image's edge.
+        coverage = print.a * clamp(min(inside.x, inside.y) + 0.5, 0.0, 1.0);
+        if !front || coverage <= 0.0 {
+            discard;
+        }
+    }
     if model == HAIR {
         let size = vec2<f32>(textureDimensions(print_texture));
         let footprint = max(dot(duv_x * size, duv_x * size), dot(duv_y * size, duv_y * size));
@@ -398,5 +419,5 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
         // The inside of a garment is darker, unless light comes through.
         c = c * mix(0.55, 1.0, openness);
     }
-    return vec4<f32>(srgb(filmic(c)), 1.0 - through);
+    return vec4<f32>(srgb(filmic(c)), (1.0 - through) * coverage);
 }

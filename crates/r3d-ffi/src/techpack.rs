@@ -53,6 +53,7 @@ pub(crate) fn views(
                 .as_ref()
                 .map(|(key, texture)| r3d_render::print::Printed { key: *key, texture }),
             relief: None,
+            overlays: &[],
         })
         .collect();
     draws.extend(dressed.cloth.iter().map(|(piece, material)| Draw {
@@ -60,18 +61,21 @@ pub(crate) fn views(
         material: *material,
         print: piece.printed(),
         relief: piece.relief_map(),
+        overlays: &piece.overlays,
     }));
     draws.extend(dressed.lines.iter().map(|mesh| Draw {
         mesh,
         material: Material::matte(theme.panel_line, theme.panel_line, 0.0),
         print: None,
         relief: None,
+        overlays: &[],
     }));
     draws.extend(dressed.trims.iter().map(|(mesh, material)| Draw {
         mesh,
         material: *material,
         print: None,
         relief: None,
+        overlays: &[],
     }));
     let mut renderer = ViewRenderer3d::new(gpu, PNG_FORMAT);
     let (width, height) = VIEW;

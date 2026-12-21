@@ -3513,6 +3513,34 @@ class LFr extends L {
   String get piecePrintTurn => 'Rotation';
 
   @override
+  String get pieceImages => 'Images';
+
+  @override
+  String get pieceImagesHint =>
+      'Un logo ou un motif sur cette pièce seulement. Les parties transparentes d’un PNG laissent voir le tissu.';
+
+  @override
+  String get imageAdd => 'Ajouter une image…';
+
+  @override
+  String get imageRemove => 'Retirer cette image';
+
+  @override
+  String get imageWidth => 'Largeur';
+
+  @override
+  String get imageHeight => 'Hauteur';
+
+  @override
+  String get imageAcross => 'Milieu, en largeur';
+
+  @override
+  String get imageUp => 'Milieu, en hauteur';
+
+  @override
+  String get imageMissing => 'L’image est illisible : elle n’est pas affichée.';
+
+  @override
   String get errTextureFormat => 'Ce fichier n’est pas une image PNG ou JPEG.';
 
   @override
@@ -4293,6 +4321,21 @@ class LFr extends L {
 
   @override
   String get tpSpacing => 'Écart (mm)';
+
+  @override
+  String get tpPlacedImages => 'Images sur les pièces';
+
+  @override
+  String get tpImage => 'Image';
+
+  @override
+  String get tpImageSize => 'Taille (cm)';
+
+  @override
+  String get tpFromLeft => 'Milieu depuis la gauche (cm)';
+
+  @override
+  String get tpFromTop => 'Milieu depuis le haut (cm)';
 
   @override
   String get templateJeans => 'Jean';

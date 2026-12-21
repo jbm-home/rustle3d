@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 
 use crate::actions::{ActionSpec, export_stem};
 use crate::error::{CommandError, Invalid};
+use crate::prints::Looks;
 use crate::production::{self, Cut, MarkerSpec, mass_g};
 use crate::spec::Described;
 use crate::workspace::{Workspace, WorkspaceError};
@@ -68,6 +69,11 @@ pub const LABELS: &[(&str, &str)] = &[
     ("diamonds", "diamonds"),
     ("angle", "Angle (°)"),
     ("spacing", "Spacing (mm)"),
+    ("placed_images", "Images on the pieces"),
+    ("image", "Image"),
+    ("image_size", "Size (cm)"),
+    ("from_left", "Middle from the left (cm)"),
+    ("from_top", "Middle from the top (cm)"),
     ("interfacing_fabric", "Kind"),
     ("interfacing_weight", "Weight"),
     ("interfacing_area", "Area (m²)"),
@@ -209,6 +215,7 @@ struct Consumption {
 /// Builds the content.
 struct Writer<'a> {
     project: &'a Project,
+    looks: &'a Looks,
     labels: &'a BTreeMap<String, String>,
 }
 
@@ -503,8 +510,8 @@ impl Writer<'_> {
         }
     }
 
-    /// The construction details to sew: topstitching and elastics, each a
-    /// table when there are any.
+    /// The construction details to sew: topstitching, quilting, elastics
+    /// and the images on the pieces, each a table when there are any.
     fn details(&self) -> Vec<Block> {
         let p = self.project;
         let piece = |s: &r3d_core::SeamSide| {
@@ -610,6 +617,37 @@ impl Writer<'_> {
                     Column::number(self.t("relaxed"), 1.1),
                 ],
                 rows: elastics,
+            });
+        }
+        let images: Vec<Vec<String>> = p
+            .placed_images()
+            .filter_map(|(id, i)| {
+                let bounds = p.panel_bounding_box(i.panel)?;
+                // An image that cannot be read keeps the size it was given.
+                let aspect = self.looks.images.get(&id).map_or(1.0, |image| image.aspect);
+                let size = i.size_mm(aspect) / 10.0;
+                Some(vec![
+                    self.piece_name(p, i.panel),
+                    i.file.rsplit('/').next().unwrap_or_default().to_owned(),
+                    format!("{} × {}", self.num(size.x, 1), self.num(size.y, 1)),
+                    self.num((i.at.x - bounds.min.x) / 10.0, 1),
+                    self.num((bounds.max.y - i.at.y) / 10.0, 1),
+                    self.num(i.angle_deg, 0),
+                ])
+            })
+            .collect();
+        if !images.is_empty() {
+            blocks.push(Block::Subheading(self.t("placed_images")));
+            blocks.push(Block::Table {
+                columns: vec![
+                    Column::text(self.t("piece"), 2.0),
+                    Column::text(self.t("image"), 2.0),
+                    Column::number(self.t("image_size"), 1.3),
+                    Column::number(self.t("from_left"), 1.4),
+                    Column::number(self.t("from_top"), 1.4),
+                    Column::number(self.t("angle"), 0.9),
+                ],
+                rows: images,
             });
         }
         blocks
@@ -1056,6 +1094,7 @@ impl Writer<'_> {
 /// the garment) first, and what each garment takes of its fabric.
 pub fn techpack(
     project: &Project,
+    looks: &Looks,
     labels: &BTreeMap<String, String>,
     paper: TechPackPaper,
     images: Vec<Image>,
@@ -1063,7 +1102,11 @@ pub fn techpack(
     if project.panels().is_empty() {
         return Err(CommandError::invalid("panels", Invalid::Empty));
     }
-    let w = Writer { project, labels };
+    let w = Writer {
+        project,
+        looks,
+        labels,
+    };
     let consumption: Vec<Consumption> = w
         .cloths()
         .into_iter()
@@ -1121,8 +1164,9 @@ impl ExportTechPack {
             pictures.push(Image::from_png(&bytes, caption)?);
         }
         let count = pictures.len();
-        let (bytes, mut out) =
-            techpack(ws.session().project(), &self.labels, self.paper, pictures)?;
+        let project = ws.session().project();
+        let looks = Looks::read(project, Some(ws.dir()));
+        let (bytes, mut out) = techpack(project, &looks, &self.labels, self.paper, pictures)?;
         let path = self
             .path
             .clone()
@@ -1174,6 +1218,7 @@ mod tests {
         let labels = BTreeMap::new();
         let w = Writer {
             project: s.project(),
+            looks: &Looks::default(),
             labels: &labels,
         };
         // Both 10 mm wide: 24.1 cm rounded up to 25, and 20.
@@ -1185,5 +1230,31 @@ mod tests {
         assert!(w.elastics_by_size(&[]).is_empty());
         // Both listed to sew, each its own row.
         assert_eq!(w.details().len(), 2);
+    }
+
+    #[test]
+    fn images_on_the_pieces_are_listed_with_their_place() {
+        #![allow(clippy::unwrap_used)]
+        let mut s = crate::Session::new(Project::new("t"));
+        let mut run = |v: Value| s.run_step(&crate::Step::from_value(v).unwrap()).unwrap();
+        let r = run(
+            json!({"type": "panel.create_rect", "name": "Front", "origin": [50, 20], "width": 400, "height": 300}),
+        );
+        run(
+            json!({"type": "image.add", "panel": r["created"][0], "file": "textures/logo.png",
+            "at": [150, 240], "width_mm": 80, "height_mm": 45, "angle_deg": 10}),
+        );
+        let labels = BTreeMap::new();
+        let w = Writer {
+            project: s.project(),
+            looks: &Looks::default(),
+            labels: &labels,
+        };
+        let blocks = w.details();
+        let Some(Block::Table { rows, .. }) = blocks.last() else {
+            panic!("no table");
+        };
+        let row = ["Front", "logo.png", "8.0 × 4.5", "10.0", "8.0", "10"];
+        assert_eq!(rows[..], [row.map(str::to_owned).to_vec()]);
     }
 }

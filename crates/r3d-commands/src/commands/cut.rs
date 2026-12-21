@@ -337,6 +337,7 @@ impl CommandSpec for PanelCut {
                 },
             );
         }
+        super::image::share_images(tx, (panel_id, &kept_outline), (new_panel, &new_outline));
         // 7. Move the new piece a little away from the other.
         if let (Some(k), Some(n)) = (
             polygon::bounding_box(&kept_outline),

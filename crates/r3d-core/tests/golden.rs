@@ -596,6 +596,19 @@ fn sample() -> Project {
             shirring: true,
         }),
     );
+    // An image placed on the piece (v42).
+    let logo = tx.new_detail_id();
+    tx.put_detail(
+        logo,
+        Detail::Image(r3d_core::PlacedImage {
+            panel,
+            file: "textures/logo.png".into(),
+            at: DVec2::new(200.0, 420.0),
+            width_mm: 80.0,
+            height_mm: Some(45.0),
+            angle_deg: -15.0,
+        }),
+    );
     tx.commit();
     p
 }

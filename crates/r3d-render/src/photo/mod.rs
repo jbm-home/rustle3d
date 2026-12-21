@@ -48,7 +48,7 @@ use crate::camera::OrbitCamera;
 use crate::gpu::{Gpu, RenderError};
 use crate::mesh::Mesh;
 use crate::offscreen;
-use crate::print::{Printed, ReliefMap};
+use crate::print::{Overlay, Printed, ReliefMap};
 use r3d_core::Fabric;
 
 pub use environment::Environment;
@@ -294,13 +294,16 @@ const CLOTH_LEVEL: u32 = 3;
 const BODY_LEVEL: u32 = 2;
 
 /// One piece of cloth in a photo: its mesh (with texture coordinates
-/// when it has a print or a relief), its surface, its print and relief.
+/// when it has a print, a relief or overlays), its surface, its print and
+/// relief, and the images laid over it, from the bottom one to the top
+/// one.
 #[derive(Clone, Copy, Debug)]
 pub struct Cloth<'a> {
     pub mesh: &'a Mesh,
     pub surface: Surface,
     pub print: Option<Printed<'a>>,
     pub relief: Option<ReliefMap<'a>>,
+    pub overlays: &'a [Overlay],
 }
 
 /// A surface's relief in the scene: its map (index into the images) and
@@ -311,6 +314,15 @@ struct SurfaceRelief {
     image: usize,
     strength: f32,
     roughness: f32,
+}
+
+/// An image over a surface: which one (index into the images) and where
+/// it lies ([`Overlay::map`]).
+#[derive(Clone, Copy, Debug)]
+struct SurfaceOverlay {
+    surface: u32,
+    image: usize,
+    map: [[f32; 3]; 2],
 }
 
 /// What a photo shows: surfaces as triangles, before the studio is added.
@@ -324,6 +336,8 @@ pub struct PhotoScene {
     /// the pixels of the prints and reliefs.
     print_of: Vec<(u32, usize)>,
     relief_of: Vec<SurfaceRelief>,
+    /// Surface by surface.
+    overlays: Vec<SurfaceOverlay>,
     images: Vec<(u64, r3d_core::Texture)>,
     /// The light around, instead of the studio.
     environment: Option<Environment>,
@@ -353,6 +367,7 @@ impl PhotoScene {
             surfaces: vec![Surface::backdrop(Vec3::ONE)],
             print_of: Vec::new(),
             relief_of: Vec::new(),
+            overlays: Vec::new(),
             images: Vec::new(),
             environment: None,
         };
@@ -395,6 +410,16 @@ impl PhotoScene {
                     strength: r.strength,
                     roughness: r.roughness,
                 });
+            }
+            if c.mesh.uvs.len() == c.mesh.positions.len() {
+                for o in c.overlays {
+                    let image = scene.image(o.key, &o.texture);
+                    scene.overlays.push(SurfaceOverlay {
+                        surface: scene.surfaces.len() as u32,
+                        image,
+                        map: o.map,
+                    });
+                }
             }
             scene.add(c.mesh, c.surface, CLOTH_LEVEL);
         }
@@ -500,6 +525,8 @@ struct GpuSurface {
     /// Relief (image index + 1; 0: none), its strength, what multiplies
     /// its map's roughness; openness.
     relief: [f32; 4],
+    /// Its first overlay and how many it has.
+    overlays: [u32; 4],
 }
 
 impl From<&Surface> for GpuSurface {
@@ -516,6 +543,7 @@ impl From<&Surface> for GpuSurface {
                 if s.cutout { 1.0 } else { 0.0 },
             ],
             relief: [0.0, 0.0, 0.0, s.openness.clamp(0.0, 1.0)],
+            overlays: [0; 4],
         }
     }
 }
@@ -545,7 +573,10 @@ struct TraceParams {
     bounces: u32,
     light_count: u32,
     clamp: f32,
-    _pad: [u32; 2],
+    /// Where the overlays are in the shared buffer: 8 words each, the two
+    /// rows of the map, the image (index + 1), one spare.
+    overlays_at: u32,
+    _pad: u32,
     lights: [GpuLight; MAX_LIGHTS],
     /// The environment: texels' offset in the shared buffer, width,
     /// height, tables' offset.
@@ -902,6 +933,13 @@ impl PhotoRenderer {
                 s.relief = [(r.image + 1) as f32, r.strength, r.roughness, s.relief[3]];
             }
         }
+        for (i, o) in scene.overlays.iter().enumerate() {
+            if let Some(s) = gpu_surfaces.get_mut(o.surface as usize) {
+                let [first, count, ..] = s.overlays;
+                let first = if count == 0 { i as u32 } else { first };
+                s.overlays = [first, count + 1, 0, 0];
+            }
+        }
 
         let mut params = TraceParams {
             inv_view_proj: [[0.0; 4]; 4],
@@ -913,7 +951,8 @@ impl PhotoRenderer {
             bounces: settings.bounces,
             light_count: 0,
             clamp: CLAMP,
-            _pad: [0; 2],
+            overlays_at: 0,
+            _pad: 0,
             lights: [GpuLight::default(); MAX_LIGHTS],
             env_at: [0; 4],
             env_grid: [0; 4],
@@ -949,6 +988,11 @@ impl PhotoRenderer {
             lut.extend(env.rgbe());
             lut.extend(tables.iter().map(|v| v.to_bits()));
             params.env_grid = [nu, nv, 1, 0];
+        }
+        params.overlays_at = lut.len() as u32;
+        for o in &scene.overlays {
+            lut.extend(o.map.iter().flatten().map(|v| v.to_bits()));
+            lut.extend([o.image as u32 + 1, 0]);
         }
         let lut = storage(gpu, "sheen and images", bytemuck::cast_slice(&lut), none);
         let filter_buffer = gpu.device.create_buffer(&wgpu::BufferDescriptor {

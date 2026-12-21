@@ -138,6 +138,7 @@ fn skirt_scene_in(
                 strength: 1.0,
                 roughness: fabric.look().roughness,
             }),
+            overlays: &[],
         })
         .collect();
     PhotoScene::new(
@@ -527,4 +528,72 @@ fn a_photo_sees_through_tulle() {
         closed + 10.0 < organza && organza + 10.0 < tulle,
         "{closed} {organza} {tulle}"
     );
+}
+
+#[test]
+fn a_photo_shows_an_image_on_the_outside_only() {
+    let Some(gpu) = gpu() else { return };
+    // A sheet of tulle around x and y, facing +z, and an image over its
+    // middle half: red above, transparent below.
+    let mut sheet = Mesh {
+        positions: vec![
+            [-0.5, 0.3, 0.0].into(),
+            [0.5, 0.3, 0.0].into(),
+            [0.5, 1.3, 0.0].into(),
+            [-0.5, 1.3, 0.0].into(),
+        ],
+        indices: vec![0, 1, 2, 0, 2, 3],
+        uvs: vec![[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]],
+        ..Default::default()
+    };
+    sheet.recompute_normals();
+    let rgba = [[220u8, 10, 10, 255], [220, 10, 10, 0]]
+        .into_iter()
+        .flat_map(|c| c.repeat(8 * 4))
+        .collect();
+    let overlays = [r3d_render::Overlay {
+        key: 1,
+        texture: std::sync::Arc::new(Texture {
+            width: 8,
+            height: 8,
+            rgba,
+        }),
+        map: [[2.0, 0.0, -0.5], [0.0, 2.0, -0.5]],
+    }];
+    let settings = Settings::new(Quality::Quick, Lighting::Studio);
+    let shoot = |fabric, yaw: f32, name: &str| {
+        let scene = PhotoScene::new(
+            &[Cloth {
+                mesh: &sheet,
+                surface: Surface::fabric(fabric, Some("#E8E8E8")),
+                print: None,
+                relief: None,
+                overlays: &overlays,
+            }],
+            &[],
+            &[],
+        );
+        let camera = OrbitCamera {
+            target: [0.0, 0.8, 0.0].into(),
+            ..OrbitCamera::facing(yaw)
+        };
+        let png = photo::render_png(&gpu, &scene, &camera, settings, 200, 200).unwrap();
+        keep(name, &png);
+        let (w, _, px) = pixels(&png);
+        // How red it is in the middle, above and under the image's half.
+        [0.45, 0.55].map(|y| {
+            let i = ((y * 200.0) as usize * w as usize + 100) * 4;
+            f64::from(px[i]) / f64::from(px[i + 1]).max(1.0)
+        })
+    };
+    let [above, below] = shoot(Fabric::Cotton, 0.0, "photo-overlay.png");
+    assert!(above > 2.0 && below < 1.3, "{above} {below}");
+    let [above, _] = shoot(
+        Fabric::Cotton,
+        std::f32::consts::PI,
+        "photo-overlay-back.png",
+    );
+    assert!(above < 1.4, "{above}");
+    let [above, _] = shoot(Fabric::Tulle, 0.0, "photo-overlay-sheer.png");
+    assert!(above > 2.0, "{above}");
 }

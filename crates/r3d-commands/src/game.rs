@@ -15,14 +15,13 @@
 //! are kept (linear blend skinning, Magnenat-Thalmann et al. 1988).
 
 use std::collections::HashMap;
-use std::sync::Arc;
 
 use glam::{Mat3, Mat4, Quat, Vec2, Vec3};
 use r3d_avatar::look::Follows;
 use r3d_avatar::motion::{EASE_IN_S, Motion};
 use r3d_avatar::pack::Influences;
 use r3d_avatar::skeleton::Skeleton;
-use r3d_core::{ClothRef, Project, Texture};
+use r3d_core::{ClothRef, PanelId, Project, Texture};
 use r3d_geom::Rigid;
 use r3d_geom::bake::{Sheet, bake_colour, bake_normals, tangents};
 use r3d_geom::decimate::decimate;
@@ -35,7 +34,8 @@ use serde_json::{Value, json};
 use crate::actions::{ActionSpec, export_stem};
 use crate::drape::{Animation, Drape, Form, Latest};
 use crate::error::{CommandError, Invalid};
-use crate::prints::PrintImage;
+use crate::ink::Ink;
+use crate::prints::Looks;
 use crate::skinning::{Nearest, corners, transfer};
 use crate::spec::Described;
 use crate::workspace::{Workspace, WorkspaceError};
@@ -258,7 +258,8 @@ pub struct Dressed<'a> {
     /// The avatar's motion and the simulated time of `positions`.
     pub animation: Option<&'a Animation>,
     pub time: f32,
-    pub prints: &'a HashMap<ClothRef, Arc<PrintImage>>,
+    /// The cloths' prints and the images on the pieces.
+    pub looks: &'a Looks,
     /// Captured motions exported as animations besides the built-in
     /// ones.
     pub motions: &'a [Motion],
@@ -272,8 +273,12 @@ struct Merged {
     positions: Vec<Vec3>,
     /// Atlas coordinates.
     atlas: Vec<Vec2>,
-    /// Coordinates on the print (repeats), when it has one.
-    print: Vec<Vec2>,
+    /// Side of the atlas at the pattern's scale (mm).
+    side_mm: f64,
+    /// Where each vertex is on the pattern (mm).
+    flat: Vec<Vec2>,
+    /// Each piece and its first vertex, in order.
+    pieces: Vec<(u32, PanelId)>,
     triangles: Vec<[u32; 3]>,
     /// Four bones and weights per vertex, when skinned.
     skin: Vec<Influences>,
@@ -428,13 +433,14 @@ fn merge(d: &Dressed<'_>) -> Vec<Merged> {
             if pieces.is_empty() {
                 return None;
             }
-            let print = d.prints.get(&cloth);
             let mut m = Merged {
                 name: safe_name(&project.cloth_name(cloth)),
                 cloth,
                 positions: Vec::new(),
                 atlas: Vec::new(),
-                print: Vec::new(),
+                side_mm: 0.0,
+                flat: Vec::new(),
+                pieces: Vec::new(),
                 triangles: Vec::new(),
                 skin: Vec::new(),
             };
@@ -452,15 +458,8 @@ fn merge(d: &Dressed<'_>) -> Vec<Merged> {
                     m.positions.len() - at.len(),
                     rest.iter().map(|p| p.rest).collect(),
                 ));
-                if print.is_some() {
-                    let aspect = print.map_or(1.0, |p| p.aspect);
-                    let uvs = crate::prints::piece_uvs(project, d.drape, piece, aspect);
-                    if uvs.len() == at.len() {
-                        m.print.extend(uvs.iter().map(|uv| Vec2::from(*uv)));
-                    } else {
-                        m.print.extend(std::iter::repeat_n(Vec2::ZERO, at.len()));
-                    }
-                }
+                m.flat.extend(rest.iter().map(|p| p.rest * 1000.0));
+                m.pieces.push((base, piece.panel));
                 m.triangles.extend(
                     piece
                         .indices
@@ -471,7 +470,9 @@ fn merge(d: &Dressed<'_>) -> Vec<Merged> {
                         .map(|t| t.map(|i| i + base)),
                 );
             }
-            m.atlas = pack(&flats, m.positions.len());
+            let side;
+            (m.atlas, side) = pack(&flats, m.positions.len());
+            m.side_mm = f64::from(side) * 1000.0;
             Some(m)
         })
         .collect()
@@ -500,8 +501,9 @@ fn safe_name(name: &str) -> String {
 /// Lay the pieces' flat shapes (pattern, m; each from vertex `start`)
 /// side by side in the unit square at one scale, upright, `v` down: rows
 /// of pieces, tallest first, a gap between them, the row width that
-/// fills the square best. Atlas coordinates of `n` vertices.
-fn pack(flats: &[(usize, Vec<Vec2>)], n: usize) -> Vec<Vec2> {
+/// fills the square best. Atlas coordinates of `n` vertices, and the
+/// square's side (m).
+fn pack(flats: &[(usize, Vec<Vec2>)], n: usize) -> (Vec<Vec2>, f32) {
     let boxes: Vec<(Vec2, Vec2)> = flats
         .iter()
         .map(|(_, pts)| {
@@ -562,7 +564,7 @@ fn pack(flats: &[(usize, Vec<Vec2>)], n: usize) -> Vec<Vec2> {
             }
         }
     }
-    out
+    (out, side)
 }
 
 /// The blended bone motion of a vertex with `skin`, as a matrix and a
@@ -823,38 +825,6 @@ fn png(size: u32, rgba: Vec<u8>) -> Image3d {
     }
 }
 
-/// The print's colour at `uv` (repeats, `v` down the image), bilinear,
-/// repeating.
-fn sample(t: &Texture, uv: Vec2) -> [u8; 4] {
-    let (w, h) = (t.width.max(1) as f32, t.height.max(1) as f32);
-    let x = uv.x.rem_euclid(1.0) * w - 0.5;
-    let y = uv.y.rem_euclid(1.0) * h - 0.5;
-    let (x0, y0) = (x.floor(), y.floor());
-    let (fx, fy) = (x - x0, y - y0);
-    let px = |xi: f32, yi: f32| -> [f32; 4] {
-        let xi = (xi as i64).rem_euclid(i64::from(t.width.max(1))) as usize;
-        let yi = (yi as i64).rem_euclid(i64::from(t.height.max(1))) as usize;
-        let i = (yi * t.width as usize + xi) * 4;
-        match t.rgba.get(i..i + 4) {
-            Some(c) => [c[0], c[1], c[2], 255].map(f32::from),
-            None => [0.0, 0.0, 0.0, 255.0],
-        }
-    };
-    let (a, b, c, d) = (
-        px(x0, y0),
-        px(x0 + 1.0, y0),
-        px(x0, y0 + 1.0),
-        px(x0 + 1.0, y0 + 1.0),
-    );
-    let mut out = [0u8; 4];
-    for (k, o) in out.iter_mut().enumerate() {
-        let top = a[k] + (b[k] - a[k]) * fx;
-        let bottom = c[k] + (d[k] - c[k]) * fx;
-        *o = (top + (bottom - top) * fy).round().clamp(0.0, 255.0) as u8;
-    }
-    out
-}
-
 /// One cloth's LODs, materials and maps.
 fn add_garment(
     scene: &mut GameScene,
@@ -866,27 +836,43 @@ fn add_garment(
     let Some(cloth) = d.project.cloth(g.cloth) else {
         return;
     };
-    let print = d.prints.get(&g.cloth);
+    let print = d.looks.prints.get(&g.cloth);
+    let placed = d.project.placed_images().any(|(id, i)| {
+        d.looks.images.contains_key(&id) && g.pieces.iter().any(|(_, p)| *p == i.panel)
+    });
     let look = cloth.fabric.look();
     let full = Surface::of(
         g,
         (0..g.positions.len() as u32).collect(),
         g.triangles.clone(),
     );
-    let base_colour = print.map(|p| {
+    let base_colour = (print.is_some() || placed).then(|| {
         let size = if s.normal_map > 0 {
             s.normal_map
         } else {
             COLOUR_SIZE
         };
+        let density = f64::from(size) / g.side_mm.max(1.0);
+        let inks: Vec<(u32, Ink)> = g
+            .pieces
+            .iter()
+            .map(|(first, p)| (*first, Ink::of(d.project, *p, d.looks, density)))
+            .collect();
         let rgba = bake_colour(
             &g.atlas,
             &g.triangles,
-            &g.print,
+            &g.flat,
             size,
             PADDING,
             [0, 0, 0, 255],
-            |uv| sample(&p.texture, uv),
+            |t, mm| {
+                // The piece whose vertices the triangle's are.
+                let after = inks.partition_point(|(first, _)| *first <= t[0]);
+                after
+                    .checked_sub(1)
+                    .and_then(|k| inks.get(k))
+                    .map_or([0, 0, 0, 255], |(_, ink)| ink.at(mm.as_dvec2()))
+            },
         );
         scene.images.push(GameImage {
             name: s.preset.colour_name(&g.name),
@@ -1181,7 +1167,7 @@ impl ActionSpec for ExportGame {
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let project = ws.session().project();
         let latest = Latest::load(ws.dir(), project)?;
-        let prints = crate::prints::Prints::default().all(project, Some(ws.dir()));
+        let looks = Looks::read(project, Some(ws.dir()));
         let motions = captured_motions(ws);
         let dressed = Dressed {
             project,
@@ -1190,7 +1176,7 @@ impl ActionSpec for ExportGame {
             form: latest.form.as_ref(),
             animation: latest.animation.as_ref(),
             time: latest.time,
-            prints: &prints,
+            looks: &looks,
             motions: &motions,
         };
         let (scene, report) = game_scene(&dressed, self)?;
@@ -1257,7 +1243,7 @@ mod tests {
         };
         // Two pieces drawn on top of each other on the board.
         let flats = vec![(0, square(0.0, 0.5)), (4, square(0.1, 0.3))];
-        let uv = pack(&flats, 8);
+        let (uv, _) = pack(&flats, 8);
         assert!(
             uv.iter()
                 .all(|p| p.x >= 0.0 && p.y >= 0.0 && p.x <= 1.0 && p.y <= 1.0)

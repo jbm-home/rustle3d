@@ -54,6 +54,7 @@ pub(crate) fn fabrics(gpu: &Gpu, size: u32) -> Result<Vec<(Fabric, Vec<u8>)>, St
                     strength: relief.strength as f32,
                     roughness: fabric.look().roughness,
                 }),
+                overlays: &[],
             }];
             if fabric.look().openness > 0.0 {
                 draws.push(Draw {
@@ -61,6 +62,7 @@ pub(crate) fn fabrics(gpu: &Gpu, size: u32) -> Result<Vec<(Fabric, Vec<u8>)>, St
                     material: Material::matte([0.2, 0.2, 0.24, 1.0], [0.0; 4], 0.0),
                     print: None,
                     relief: None,
+                    overlays: &[],
                 });
             }
             let png = render_png(gpu, size, size, |view| {

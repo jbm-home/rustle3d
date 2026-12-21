@@ -181,6 +181,7 @@ mod tests {
             mesh: r3d_render::Mesh::default(),
             print: None,
             relief: None,
+            overlays: Vec::new(),
         });
         for piece in pieces {
             let fabric = piece.drawn(project, ClothView::Fabric, None).material;
@@ -241,14 +242,15 @@ impl ClothView {
 }
 
 /// One piece of the cloth as the views draw it: its panel, its mesh (with
-/// texture coordinates when its cloth has a print or a relief), that
-/// print and relief.
+/// texture coordinates when its cloth has a print or a relief, or it has
+/// images), that print and relief, and the images on it.
 #[derive(Debug)]
 pub(crate) struct ClothPiece {
     pub panel: PanelId,
     pub mesh: r3d_render::Mesh,
     pub print: Option<std::sync::Arc<r3d_commands::prints::PrintImage>>,
     pub relief: Option<r3d_commands::reliefs::ClothRelief>,
+    pub overlays: Vec<r3d_render::Overlay>,
 }
 
 impl ClothPiece {
@@ -289,7 +291,7 @@ impl ClothPiece {
         view: ClothView,
         tint: Option<[f32; 4]>,
     ) -> r3d_render::Draw<'_> {
-        let (material, print, relief) = match view {
+        let (material, print, relief, overlays) = match view {
             ClothView::Fabric => {
                 let material = self.material(project);
                 (
@@ -299,14 +301,16 @@ impl ClothPiece {
                     },
                     self.printed(),
                     self.relief_map(),
+                    &self.overlays[..],
                 )
             }
             ClothView::Grey => (
                 r3d_render::Material::matte(PLAIN_GREY, PLAIN_GREY, 0.0),
                 None,
                 None,
+                &[][..],
             ),
-            // Its colours, no sheen, print nor relief over them.
+            // Its colours, no sheen and nothing over them.
             ClothView::Fit(_) => (
                 r3d_render::Material {
                     sheen_amount: 0.0,
@@ -314,6 +318,7 @@ impl ClothPiece {
                 },
                 None,
                 None,
+                &[][..],
             ),
         };
         r3d_render::Draw {
@@ -321,6 +326,7 @@ impl ClothPiece {
             material,
             print,
             relief,
+            overlays,
         }
     }
 

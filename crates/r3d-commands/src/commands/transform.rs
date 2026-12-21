@@ -364,6 +364,16 @@ pub(crate) fn map_panel(
         }
         tx.put_button(i, b);
     }
+    // An image keeps its size: only its place and its turn follow.
+    for (i, image) in super::image::images_of(tx.project(), id) {
+        let turn = by(DVec2::X).to_angle().to_degrees();
+        let moved = r3d_core::PlacedImage {
+            at: at(image.at),
+            angle_deg: super::print::normalized_deg(image.angle_deg + turn),
+            ..image
+        };
+        tx.put_detail(i, r3d_core::Detail::Image(moved));
+    }
     let mut after = before.clone();
     after.grain_angle_deg = turned(before.grain_angle_deg);
     after.print.offset_mm = by(before.print.offset_mm);

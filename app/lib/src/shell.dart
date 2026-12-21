@@ -49,6 +49,7 @@ part 'measured_fabric.dart';
 part 'colour_picker.dart';
 part 'cloth_settings.dart';
 part 'garment_list.dart';
+part 'placed_images.dart';
 part 'right_panel.dart';
 part 'settings_tabs.dart';
 
@@ -685,6 +686,7 @@ class _ShellState extends State<Shell> {
           ? _run({'type': 'panel.get', 'panel': _selection.first})
                 as Map<String, dynamic>?
           : null;
+      _readImages();
       _pins = (_run({'type': 'pin.list'}) as List<dynamic>?) ?? const [];
       _seams = (_run({'type': 'seam.list'}) as List<dynamic>?) ?? const [];
       final edge = _guard<String?>(widget.engine.selectedEdge);
@@ -720,6 +722,42 @@ class _ShellState extends State<Shell> {
       ];
       _historyAt = (history?['at'] as int?) ?? 0;
     });
+  }
+
+  void _readImages() {
+    final piece = _panel?['id'];
+    final all = piece == null
+        ? const []
+        : (_run({'type': 'detail.list'})?['images'] as List?) ?? const [];
+    _images = [
+      for (final i in all.cast<Map<String, dynamic>>())
+        if (i['panel'] == piece)
+          _ImageBox(
+            i,
+            _guard(
+                  () => widget.engine.imageAspect(path: i['file'] as String),
+                ) ??
+                1,
+          ),
+    ];
+    if (_pickedImage == null) _image = null;
+  }
+
+  _ImageBox? get _pickedImage =>
+      _images.where((i) => i.id == _image).firstOrNull;
+
+  /// Pick an image of the selected piece (null: none), and nothing else
+  /// of the piece; its settings show.
+  void _pickImage(String? image) {
+    if (image != null) {
+      final piece = _panel?['id'] as String?;
+      if (piece != null) {
+        _guard(() => widget.engine.select(panels: [piece]));
+      }
+      _tabs = {..._tabs, 'piece': 'fabric'};
+    }
+    _image = image;
+    _refresh();
   }
 
   /// Take the engine's selection; a piece just selected, on the board, in
@@ -1108,6 +1146,12 @@ class _ShellState extends State<Shell> {
 
   /// The selected piece being turned or scaled by its frame's handles.
   _FrameDrag? _frameDrag;
+
+  /// The images on the selected piece, from the bottom one to the top one;
+  /// the one picked, and being dragged.
+  List<_ImageBox> _images = const [];
+  String? _image;
+  _ImageDrag? _imageDrag;
 
   /// The points placed so far with Line and Curve (a closed piece, both
   /// tools adding to it) or Cut (an open line), in mm.
@@ -1908,6 +1952,7 @@ class _ShellState extends State<Shell> {
         panel == null ||
         panel['mirror_of'] != null ||
         _pickedEdge != null ||
+        _image != null ||
         _points.isNotEmpty) {
       return null;
     }
@@ -2020,6 +2065,77 @@ class _ShellState extends State<Shell> {
     _frameDrag = null;
     // The whole drag is one undo step.
     _guard(widget.engine.release);
+  }
+
+  /// A press on the picked image's frame holds it; on another image of
+  /// the selected piece, away from its corners and edges, picks that one
+  /// too; elsewhere no image is picked any more.
+  bool _imagePress(Offset mm, double mmPerPx) {
+    final near = _pickPx * mmPerPx;
+    if (_pickedImage case final box?) {
+      if ((box.turnHandle(mmPerPx).$2 - mm).distance < near) {
+        _imageDrag = _ImageDrag(box, _ImageGrip.turn, mm, slack: 3 * mmPerPx);
+        return true;
+      }
+      for (final (i, corner) in box.corners.indexed) {
+        if ((corner - mm).distance < near) {
+          _imageDrag = _ImageDrag(
+            box,
+            _ImageGrip.corner,
+            mm,
+            corner: i,
+            slack: 3 * mmPerPx,
+          );
+          return true;
+        }
+      }
+      if (box.contains(mm)) {
+        _imageDrag = _ImageDrag(box, _ImageGrip.move, mm, slack: 3 * mmPerPx);
+        return true;
+      }
+    }
+    final hit = _images.reversed.where((i) => i.contains(mm)).firstOrNull;
+    final taken =
+        hit == null ||
+        _panel?['id'] !=
+            _guard(() => widget.engine.pickPieceAt(xMm: mm.dx, yMm: mm.dy)) ||
+        _guard<BoardPick?>(
+              () => widget.engine.cornerOrEdgeNear(
+                xMm: mm.dx,
+                yMm: mm.dy,
+                maxMm: near,
+              ),
+            ) !=
+            null;
+    if (taken) {
+      if (_image != null) setState(() => _image = null);
+      return false;
+    }
+    _pickImage(hit.id);
+    _imageDrag = _ImageDrag(hit, _ImageGrip.move, mm, slack: 3 * mmPerPx);
+    return true;
+  }
+
+  void _imageDragTo(Offset mm) {
+    final d = _imageDrag;
+    if (d == null) return;
+    if (!d.moved && (mm - d.grab).distance < d.slack) return;
+    d.moved = true;
+    final step = d.to(mm, steps: HardwareKeyboard.instance.isShiftPressed);
+    try {
+      widget.engine.runDragging(stepJson: jsonEncode(step));
+    } on ApiError {
+      // Off its piece, or too large: it waits for the pointer to be back.
+      return;
+    }
+    _refreshSoon();
+  }
+
+  void _imageRelease() {
+    final d = _imageDrag;
+    _imageDrag = null;
+    // The whole drag is one undo step.
+    if (d != null && d.moved) _guard(widget.engine.release);
   }
 
   /// A press on a curve handle holds it; elsewhere it does what the tool
@@ -2189,6 +2305,21 @@ class _ShellState extends State<Shell> {
       canvas.drawPath(Path()..addPolygon(screen, true), frame);
       final top = toScreen(Offset(turn.dx, corners[2].$1.dy));
       canvas.drawLine(top, toScreen(turn), frame);
+      for (final c in screen) {
+        canvas.drawRect(Rect.fromCenter(center: c, width: 9, height: 9), ring);
+        canvas.drawRect(Rect.fromCenter(center: c, width: 7, height: 7), dot);
+      }
+      point(toScreen(turn), 5);
+    }
+    if (_pickedImage case final box? when _tool == 'select') {
+      final frame = Paint()
+        ..color = p.accent
+        ..strokeWidth = 1
+        ..style = PaintingStyle.stroke;
+      final screen = box.corners.map(toScreen).toList();
+      canvas.drawPath(Path()..addPolygon(screen, true), frame);
+      final (top, turn) = box.turnHandle(pxPerMm > 0 ? 1 / pxPerMm : 1);
+      canvas.drawLine(toScreen(top), toScreen(turn), frame);
       for (final c in screen) {
         canvas.drawRect(Rect.fromCenter(center: c, width: 9, height: 9), ring);
         canvas.drawRect(Rect.fromCenter(center: c, width: 7, height: 7), dot);
@@ -3109,6 +3240,10 @@ class _ShellState extends State<Shell> {
       });
       return _refresh();
     }
+    if (_image case final image?) {
+      _run({'type': 'image.remove', 'image': image});
+      return _refresh();
+    }
     if (_tool == 'select' && _points.length == 1 && _edges.isEmpty) {
       _run({'type': 'point.remove', 'point': _points.first.id});
       return _refresh();
@@ -3201,6 +3336,7 @@ class _ShellState extends State<Shell> {
           _sewFirst = null;
           _sewChain.clear();
           _dimPicks.clear();
+          _image = null;
         }),
         const SingleActivator(LogicalKeyboardKey.backspace): _backspace,
         const SingleActivator(LogicalKeyboardKey.delete): _deleteSelected,
@@ -3367,16 +3503,20 @@ class _ShellState extends State<Shell> {
                                                 'select' => PatternPointer(
                                                   onPress: (mm, k) =>
                                                       _labelPress(mm) ||
+                                                      _imagePress(mm, k) ||
                                                       _framePress(mm, k) ||
                                                       _handlePress(mm, k),
                                                   onDrag: (mm) =>
                                                       _labelDrag != null
                                                       ? _labelDragTo(mm)
+                                                      : _imageDrag != null
+                                                      ? _imageDragTo(mm)
                                                       : _frameDrag != null
                                                       ? _frameDragTo(mm)
                                                       : _handleDrag(mm),
                                                   onRelease: () {
                                                     _labelRelease();
+                                                    _imageRelease();
                                                     _frameRelease();
                                                     _handleRelease();
                                                   },
@@ -3752,6 +3892,9 @@ class _ShellState extends State<Shell> {
                                 constraints: _constraints,
                                 constraintGroups: _constraintGroups,
                                 panel: _panel,
+                                images: _images,
+                                image: _image,
+                                onImage: _pickImage,
                                 summary: _summary,
                                 edge: _edge,
                                 seams: _seams,

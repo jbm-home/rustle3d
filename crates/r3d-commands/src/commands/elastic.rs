@@ -239,6 +239,7 @@ fn line_in_use(p: &Project, line: InternalLineId) -> bool {
                 matches!(i.area, InterfacingArea::Inside { line: l } if l == line)
             }
             Detail::Quilting(q) => q.line == Some(line),
+            Detail::Image(_) => false,
         })
 }
 
@@ -467,7 +468,7 @@ pub(crate) fn settle_shirring(tx: &mut Transaction<'_>) {
 /// left alone (rounding).
 const ROW_MOVED_MM: f64 = 1e-6;
 
-/// After a step: drop the details whose sides or areas are gone. The changes join
+/// After a step: drop the details whose sides, areas or pieces are gone. The changes join
 /// the step's undo step.
 pub(crate) fn settle_details(tx: &mut Transaction<'_>) {
     let p = tx.project();
@@ -480,6 +481,7 @@ pub(crate) fn settle_details(tx: &mut Transaction<'_>) {
             }
             Detail::Interfacing(i) => p.interfacing_outline(i).is_none(),
             Detail::Quilting(q) => p.quilting_outline(q).is_none(),
+            Detail::Image(i) => p.panel(i.panel).is_none(),
         })
         .map(|(id, _)| *id)
         .collect();

@@ -323,7 +323,7 @@ impl PatternLibrary {
 /// Write `garment` of `project` (whose folder is `project_dir`) as a
 /// library pattern folder `dest` named `name`, of kind `kind`: the garment
 /// alone, with the project's body, size range and variables, and the
-/// images its print and relief use.
+/// images its cloths and pieces use.
 pub fn write_pattern(
     dest: &Path,
     project_dir: &Path,
@@ -361,7 +361,11 @@ pub fn write_pattern(
         json!({"type": "project.rename", "name": name}),
     )?)?;
     project_dir::create(dest, s.project())?;
-    for file in g.image_files() {
+    let images = project
+        .placed_images()
+        .filter(|(_, i)| project.panel(i.panel).is_some_and(|p| p.garment == garment))
+        .map(|(_, i)| &i.file);
+    for file in g.image_files().into_iter().chain(images) {
         let from = project_dir.join(file);
         let to = dest.join(file);
         if let Some(parent) = to.parent() {
@@ -453,7 +457,7 @@ pub struct LibraryAdd {
 }
 
 impl Described for LibraryAdd {
-    const SUMMARY: &'static str = "Add a pattern of the user's library (see library.list) to the project as a new garment, worn over the others, drafted again for the avatar (pattern.add: pieces drafted from a template, a Seamly2D/Valentina pattern or formulas follow the body, the others come as drawn; graded in a size range). Its print image is copied into textures/. One undo step. Returns the garment, then the panels and seams.";
+    const SUMMARY: &'static str = "Add a pattern of the user's library (see library.list) to the project as a new garment, worn over the others, drafted again for the avatar (pattern.add: pieces drafted from a template, a Seamly2D/Valentina pattern or formulas follow the body, the others come as drawn; graded in a size range). Its images are copied into textures/. One undo step. Returns the garment, then the panels and seams.";
 }
 
 impl ActionSpec for LibraryAdd {
@@ -468,8 +472,25 @@ impl ActionSpec for LibraryAdd {
         let mut doc: Value = serde_json::from_str(&saved).map_err(|e| FileError::Json {
             detail: e.to_string(),
         })?;
-        // Print and relief images come into the project; the pattern names
-        // its copy.
+        // Its images come into the project; the pattern names their copies.
+        let bring = |image: &mut Value| -> Result<(), WorkspaceError> {
+            if let Some(from) = image.as_str().map(|file| dir.join(file))
+                && from.is_file()
+            {
+                *image = Value::String(ws.adopt(&from, "textures")?);
+            }
+            Ok(())
+        };
+        if let Some(details) = doc
+            .pointer_mut("/project/details")
+            .and_then(Value::as_object_mut)
+        {
+            for detail in details.values_mut().filter(|d| d["kind"] == "image") {
+                if let Some(file) = detail.get_mut("file") {
+                    bring(file)?;
+                }
+            }
+        }
         if let Some(garments) = doc
             .pointer_mut("/project/garments")
             .and_then(Value::as_object_mut)
@@ -480,15 +501,8 @@ impl ActionSpec for LibraryAdd {
                     "/relief/source/images/normal",
                     "/relief/source/images/roughness",
                 ] {
-                    let Some(image) = cloth.pointer_mut(at) else {
-                        continue;
-                    };
-                    let Some(file) = image.as_str().map(str::to_owned) else {
-                        continue;
-                    };
-                    let from = dir.join(&file);
-                    if from.is_file() {
-                        *image = Value::String(ws.adopt(&from, "textures")?);
+                    if let Some(image) = cloth.pointer_mut(at) {
+                        bring(image)?;
                     }
                 }
             }

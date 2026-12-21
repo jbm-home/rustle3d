@@ -4921,6 +4921,186 @@ Remove a quilting and its padding.
 
 </details>
 
+### `image.add`
+
+Place an image (a logo, a motif) on one piece, over its cloth's colour and print: a PNG or JPEG `file` in the project folder (`r3d texture` copies one in), its middle `at` a point of the board (default: the piece's middle), `width_mm` wide (default 100), as high as its proportions say unless `height_mm` is given, turned by `angle_deg`. A PNG's transparent parts show the cloth; what goes past the piece's edge is cut off. It shows on the outside in the 3D view and photos, on the board and in the 3D exports, and does not change how the cloth drapes. The last one added is on top. Returns the image (a detail).
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Place an image on a piece.",
+  "properties": {
+    "angle_deg": {
+      "default": 0.0,
+      "description": "Its turn (degrees, counter-clockwise); 0: upright on the board.",
+      "format": "double",
+      "type": "number"
+    },
+    "at": {
+      "description": "Where its middle goes (mm, on the board). Omitted: the middle of\nthe piece.",
+      "items": {
+        "format": "double",
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "file": {
+      "description": "A PNG or JPEG file in the project folder (relative, forward\nslashes), e.g. `textures/logo.png`.",
+      "type": "string"
+    },
+    "height_mm": {
+      "description": "Its height (1–5000 mm). Omitted: the image's proportions.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "panel": {
+      "$ref": "#/$defs/PanelId"
+    },
+    "width_mm": {
+      "description": "Its width (1–5000 mm). Omitted: 100.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "panel",
+    "file"
+  ],
+  "title": "ImageAdd",
+  "type": "object"
+}
+```
+
+</details>
+
+### `image.set`
+
+Change an image placed on a piece: its `file`, where its middle is (`at`), its `width_mm`, its `height_mm` (0: the image's proportions), its turn `angle_deg`; what is omitted stays. Refused when the image would no longer touch its piece.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "DetailId": {
+      "description": "Identifier of a detail, e.g. `detail:1`.",
+      "pattern": "^detail:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Move, resize or turn a placed image, or change its file.",
+  "properties": {
+    "angle_deg": {
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "at": {
+      "description": "Where its middle goes (mm, on the board).",
+      "items": {
+        "format": "double",
+        "type": "number"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "file": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "height_mm": {
+      "description": "0: the image's proportions.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "image": {
+      "$ref": "#/$defs/DetailId"
+    },
+    "width_mm": {
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "image"
+  ],
+  "title": "ImageSet",
+  "type": "object"
+}
+```
+
+</details>
+
+### `image.remove`
+
+Take an image off its piece. Its file stays in the project folder.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "DetailId": {
+      "description": "Identifier of a detail, e.g. `detail:1`.",
+      "pattern": "^detail:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Take an image off its piece.",
+  "properties": {
+    "image": {
+      "$ref": "#/$defs/DetailId"
+    }
+  },
+  "required": [
+    "image"
+  ],
+  "title": "ImageRemove",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `garment.set_fabric`
 
 Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer tulle and organza, satin (shiny, fluid), taffeta (crisp, stands in folds), brocade (thick, stiff), linen (dry, crisp), viscose (flowing), gabardine (dense twill: chinos, jackets), sweatshirting (thick knit: hoodies, joggers), stretch_knit (elastane: leggings, sportswear), chiffon (sheer, flowing), crepe (matte, flowing, heavier than viscose), corduroy or velvet. Sets how it drapes and how it looks.
@@ -9082,7 +9262,7 @@ Full geometry of a panel: its edges in contour order with point IDs, positions, 
 
 ### `panel.copy`
 
-Copy pieces into a clip (JSON) for panel.paste, in this project or another one: the pieces with their points, curves, notches, internal lines, pins, grade rules, construction details (elastics, topstitching, interfacing, quilting), buttons and zippers, the seams between them, their constraints with the construction lines these use, and the mirror links among them. Seams, trims and links to pieces left out are not copied.
+Copy pieces into a clip (JSON) for panel.paste, in this project or another one: the pieces with their points, curves, notches, internal lines, pins, grade rules, construction details (elastics, topstitching, interfacing, quilting, placed images), buttons and zippers, the seams between them, their constraints with the construction lines these use, and the mirror links among them. Seams, trims and links to pieces left out are not copied.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -9420,7 +9600,7 @@ Every trim: buttons (the piece and point they are sewn at, diameter, the buttonh
 
 ### `detail.list`
 
-Every construction detail: elastics (their side, piece, ratio, width, the side's length and the relaxed length in each size of the range, or in the drawn size) topstitches (their side, piece, rows, distance, gap, stitch length, thread and its colour, the length of each row on the piece) interfacings (their piece, area, fabric, weight, and the area they cover in mm²) and quiltings (their piece and line, pattern, angle, spacing, padding, stitch, thread colour, the area quilted in mm² and the stitched lines' length); mm.
+Every construction detail: elastics (their side, piece, ratio, width, the side's length and the relaxed length in each size of the range, or in the drawn size) topstitches (their side, piece, rows, distance, gap, stitch length, thread and its colour, the length of each row on the piece) interfacings (their piece, area, fabric, weight, and the area they cover in mm²) quiltings (their piece and line, pattern, angle, spacing, padding, stitch, thread colour, the area quilted in mm² and the stitched lines' length) and the images placed on pieces, from the bottom one to the top one (their piece, file, middle on the board, width, height or null for the image's proportions, turn in degrees); mm.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -11064,7 +11244,7 @@ The pattern library: `builtin`, the built-in patterns (each a template: its id, 
 
 ### `library.add`
 
-Add a pattern of the user's library (see library.list) to the project as a new garment, worn over the others, drafted again for the avatar (pattern.add: pieces drafted from a template, a Seamly2D/Valentina pattern or formulas follow the body, the others come as drawn; graded in a size range). Its print image is copied into textures/. One undo step. Returns the garment, then the panels and seams.
+Add a pattern of the user's library (see library.list) to the project as a new garment, worn over the others, drafted again for the avatar (pattern.add: pieces drafted from a template, a Seamly2D/Valentina pattern or formulas follow the body, the others come as drawn; graded in a size range). Its images are copied into textures/. One undo step. Returns the garment, then the panels and seams.
 
 <details><summary>Parameters (JSON schema)</summary>
 
