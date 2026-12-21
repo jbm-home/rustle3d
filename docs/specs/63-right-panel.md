@@ -5,12 +5,14 @@ sorted, its sections are unclear, one must scroll or fold every garment
 to reach an option, garments cannot be folded all at once; the list of
 garments and every available action stay; layout chosen among three
 proposals: the list fixed on top, the settings of what is picked under
-it); general conventions of desktop applications (a tree list, tabs, a
+it; then: the tabs approved, the body's settings moved here too, lighting
+up the picked garment left for later); general conventions of desktop applications (a tree list, tabs, a
 draggable divider, a row's menu); our own app and its code.
 
 ## Status (2026-12-21)
 
-Spec and mock-up written, to be approved by the maintainer. No code.
+Layout and tabs approved by the maintainer; the body's settings added at
+their request, their arrangement to be approved. No code.
 
 ## User story
 
@@ -26,7 +28,7 @@ Two parts, each scrolling on its own, with a divider to drag between:
 
 - **Garments**, on top: always there, whatever is picked.
 - **Settings**, under it: one set, of what is picked. Its first line says
-  of what: `Bodice › Back left`, `Bodice`, or `Project`.
+  of what: `Bodice › Back left`, `Bodice`, `Body`, or `Project`.
 
 The panel is 300 px wide (264 today) and its left edge drags from 264 to
 420. Width, divider and folded garments are kept for the next session.
@@ -56,6 +58,30 @@ panel still takes the whole place while it is open.
 - Clicking the picked line again, or an empty spot of the list, goes back
   to the project.
 
+## The body
+
+The body is the list's first line, above the garments: the list goes from
+the body out. It cannot be dragged, folded or deleted.
+
+- Its line: a swatch of its skin, **Body**, its nearest size (`40`), a red
+  dot when an imported body has something to check, **⋯**.
+- Clicking it shows its settings below, in tabs. They replace the Body
+  window (520 px and its 400 px side): the body changes in the 3D view
+  beside its settings, no longer behind a window.
+- **⋯**: Import body, Make it an object; for an imported body, Show
+  arrangement points and Use the built-in body.
+- The **Body** button leaves the top bar: one place for the body. The
+  Learn panel and the tour point to the line instead.
+- **Apply** stays for the size and the four main measurements: fitting
+  the body takes about two seconds and starts the drape again. It shows
+  at the foot of the tab once something is typed, with **Cancel**; what
+  is typed is kept while another line is looked at. Skin, face, hair and
+  underwear apply at once, and each of the other measurements when
+  entered, as today.
+- In a project without a body, the line reads **Object**: its settings
+  are the stuffing, its menu has Wear it on a body.
+- The body's motion stays with Simulate, over the 3D view.
+
 ## Settings
 
 Tabs, an icon with its name under it as in the action bar. The tab stays
@@ -67,6 +93,11 @@ shown.
 | Project | Sizes | Size range, size shown in 3D, sizes on the board |
 | | Variables | Variables and formulas |
 | | Drape | Arrange around the body, pins |
+| Body | Size | Presets (choose, save, delete), adult or child, kind, age, height, bust, waist, hips, cup, nearest size, cm or in |
+| | Measurements | The sixteen others, by group |
+| | Appearance | Skin, face, hair, underwear: four sections that fold |
+| | Check | An imported body only: what to look at, units, up axis, turn, arrangement points |
+| Object | Object | Stuffing |
 | Garment | Fabric | Fabric, Measure my fabric |
 | | Look | Print, relief (and the colour, M78) |
 | | Buying | Weight, width, price, totals, notes |
@@ -86,8 +117,8 @@ shown.
 - **Compact rows**: name on the left, value on the right, on one line;
   the slider shows under the row being changed. Help texts go to
   tooltips; the large icon and text of the empty panel go away.
-- Nothing available today is lost; the table above and the garment's
-  menu hold all of it.
+- Nothing available today is lost; the table above and the menus of the
+  garments and of the body hold all of it.
 
 ## Room for what comes
 
@@ -101,7 +132,9 @@ M83 (freeze): an icon on the piece's line and its menu.
    screen.
 2. The garments list, with folding, menu and both-way selection.
 3. The settings by tabs, compact rows, several pieces.
-4. Dragging lines, resizing, what is remembered.
+4. The body: its line, its tabs; the Body and Object windows and the top
+   bar's button go.
+5. Dragging lines, resizing, what is remembered.
 
 Each step leaves the app usable. No new command is expected, except if
 the settings of several pieces need more than a `batch`.
@@ -111,13 +144,15 @@ the settings of several pieces need more than a `batch`.
 - App integration tests: fold and unfold all; a piece picked on the board
   is shown in the list; the list stays when a piece is picked; layer
   changed by the menu and by dragging, then undone; the Delete key with a
-  garment picked deletes nothing; the existing panel tests, moved to the
+  garment or the body picked deletes nothing; a body size typed, another
+  line looked at, then applied; the pictures of faces and hairstyles three
+  to a row at 300 px; the existing panel tests, moved to the
   new places.
 - In five languages and both themes, at 264 px: no label cut off.
 - The user guide (English and French) says "in the panel on the right" in
   many places: each is read again.
 
-## Open questions
+## Later
 
-- Should a garment picked in the list be lit on the board and in 3D?
-  Useful, but it touches both renderers: proposed as a later step.
+- A garment picked in the list lit on the board and in 3D (maintainer,
+  2026-12-21: later). It touches both renderers.
