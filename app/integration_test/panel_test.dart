@@ -396,6 +396,65 @@ void main() {
     await until(() => !listEquals(shown(), grey));
   });
 
+  testWidgets('keys typed in a field stay in it', (tester) async {
+    final o = Outfit(tester);
+    await o.open();
+    final [_, cape] = [for (final g in o.garments) g['id'] as String];
+    final pieces = o.panels.length;
+
+    /// Backspace, Delete, a tool's letter and Undo, in [field]: they edit
+    /// its text, and leave the pattern alone.
+    Future<void> typeIn(Finder field) async {
+      await tester.ensureVisible(field);
+      await o.frames();
+      await tester.tap(field);
+      await o.frames();
+      await tester.enterText(field, '123');
+      final text = tester.widget<TextField>(field).controller!;
+      await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+      await o.frames();
+      expect(text.text, '12');
+      text.selection = const TextSelection.collapsed(offset: 0);
+      await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+      await o.frames();
+      expect(text.text, '2');
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.control);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.control);
+      await o.frames();
+      expect(o.panels.length, pieces);
+    }
+
+    Finder inside(Finder of) =>
+        find.descendant(of: of, matching: find.byType(TextField));
+
+    // The body's: a size, a measurement, a preset's name.
+    await o.tap('bodyLine');
+    await typeIn(find.byKey(const Key('body_height_cm')));
+    await tester.tap(find.byKey(const Key('bodyCancel')));
+    await o.frames();
+    final save = find.byIcon(Icons.bookmark_add_outlined);
+    await tester.ensureVisible(save);
+    await o.frames();
+    await tester.tap(save);
+    await o.frames();
+    await typeIn(find.byKey(const Key('presetName')));
+    await o.tap('tab_measures');
+    await typeIn(find.byKey(const Key('measure_neck')));
+
+    // A garment's, a piece's name: the piece selected stays.
+    await o.tap('garmentLine:$cape');
+    await o.tap('tab_buying');
+    await typeIn(find.byKey(const Key('garment-notes')));
+    await typeIn(inside(find.byKey(const Key('fabric-weight'))));
+    await o.tap('garmentFold:$cape');
+    await o.tap('pieceLine:${o.piecesOf(cape).single}');
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
+    await o.frames();
+    await typeIn(find.byKey(const Key('piece-name-field')));
+  });
+
   testWidgets('lines dragged: a layer, a piece moved', (tester) async {
     final o = Outfit(tester);
     await o.open();

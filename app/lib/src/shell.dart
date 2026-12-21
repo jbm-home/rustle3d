@@ -3076,7 +3076,7 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    return CallbackShortcuts(
+    return _ToolKeys(
       bindings: {
         // ⌘ on macOS, Ctrl elsewhere (where Ctrl+Y redoes too).
         SingleActivator(LogicalKeyboardKey.keyZ, meta: isMac, control: !isMac):
@@ -3760,6 +3760,42 @@ PopupMenuItem<T> _menuHeader<T>(BuildContext context, String title) =>
         ),
       ),
     );
+
+/// The window's shortcuts. None acts while a field is typed in: every key
+/// is the field's then (Backspace takes a letter back, not the piece
+/// selected).
+class _ToolKeys extends StatelessWidget {
+  const _ToolKeys({required this.bindings, required this.child});
+
+  final Map<ShortcutActivator, VoidCallback> bindings;
+  final Widget child;
+
+  static bool get _typing {
+    final at = FocusManager.instance.primaryFocus?.context;
+    return at != null &&
+        (at.widget is EditableText ||
+            at.findAncestorWidgetOfExactType<EditableText>() != null);
+  }
+
+  KeyEventResult _key(FocusNode _, KeyEvent event) {
+    if (_typing) return KeyEventResult.ignored;
+    for (final MapEntry(key: activator, value: act) in bindings.entries) {
+      if (activator.accepts(event, HardwareKeyboard.instance)) {
+        act();
+        return KeyEventResult.handled;
+      }
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onKeyEvent: _key,
+    child: child,
+  );
+}
 
 class _TopBar extends StatelessWidget {
   const _TopBar({

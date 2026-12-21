@@ -894,6 +894,7 @@ class BodySettings extends StatelessWidget {
       const SizedBox(height: Space.m),
       if (edit._naming)
         TextField(
+          key: const Key('presetName'),
           controller: edit._name,
           autofocus: true,
           onSubmitted: (_) => edit._savePreset(context),

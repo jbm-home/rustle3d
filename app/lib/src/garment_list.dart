@@ -1071,7 +1071,7 @@ class _NameFieldState extends State<_NameField> {
       _finish(null);
       return KeyEventResult.handled;
     }
-    return _NumberField._keepTyping(node, event);
+    return KeyEventResult.ignored;
   }
 
   @override

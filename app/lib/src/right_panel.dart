@@ -327,56 +327,51 @@ class _BodySettings extends StatelessWidget {
       label: label,
       rows: () => [BodySettings(edit: edit, state: revision, part: part)],
     );
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: _NumberField._keepTyping,
-      child: _Tabs(
-        header: _SettingsTitle(l.body),
-        current: tab,
-        onTab: onTab,
-        tabs: [
-          (
-            id: 'size',
-            icon: Icons.straighten_rounded,
-            label: l.tabSize,
-            rows: () => [
-              BodySettings(edit: edit, state: revision, part: BodyPart.size),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  key: const Key('bodyImport'),
-                  onPressed: onImport,
-                  icon: const Icon(Icons.file_open_outlined, size: 18),
-                  label: Text(l.bodyMenuImport),
-                ),
+    return _Tabs(
+      header: _SettingsTitle(l.body),
+      current: tab,
+      onTab: onTab,
+      tabs: [
+        (
+          id: 'size',
+          icon: Icons.straighten_rounded,
+          label: l.tabSize,
+          rows: () => [
+            BodySettings(edit: edit, state: revision, part: BodyPart.size),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                key: const Key('bodyImport'),
+                onPressed: onImport,
+                icon: const Icon(Icons.file_open_outlined, size: 18),
+                label: Text(l.bodyMenuImport),
               ),
+            ),
+          ],
+        ),
+        part(
+          'measures',
+          Icons.square_foot_rounded,
+          l.tabMeasures,
+          BodyPart.measures,
+        ),
+        part(
+          'look',
+          Icons.face_retouching_natural_rounded,
+          l.bodyAppearance,
+          BodyPart.look,
+        ),
+        if (check case final check?)
+          (
+            id: 'check',
+            icon: Icons.fact_check_outlined,
+            label: l.tabCheck,
+            rows: () => [
+              BodyCheck(engine: engine, check: check, onChanged: onChanged),
             ],
           ),
-          part(
-            'measures',
-            Icons.square_foot_rounded,
-            l.tabMeasures,
-            BodyPart.measures,
-          ),
-          part(
-            'look',
-            Icons.face_retouching_natural_rounded,
-            l.bodyAppearance,
-            BodyPart.look,
-          ),
-          if (check case final check?)
-            (
-              id: 'check',
-              icon: Icons.fact_check_outlined,
-              label: l.tabCheck,
-              rows: () => [
-                BodyCheck(engine: engine, check: check, onChanged: onChanged),
-              ],
-            ),
-        ],
-        footer: BodyApplyBar(edit: edit),
-      ),
+      ],
+      footer: BodyApplyBar(edit: edit),
     );
   }
 }
@@ -1268,56 +1263,33 @@ class _NumberField extends StatelessWidget {
   /// A formula may be typed instead of a number (`waist / 4 + 10 mm`).
   final bool formula;
 
-  /// Typed characters and Enter go to the field, not to the window's
-  /// one-key shortcuts (1–4 would turn the camera, R add a piece, Enter
-  /// finish a drawing instead of submitting the field).
-  static KeyEventResult _keepTyping(FocusNode _, KeyEvent event) {
-    final keys = HardwareKeyboard.instance;
-    final enter =
-        event.logicalKey == LogicalKeyboardKey.enter ||
-        event.logicalKey == LogicalKeyboardKey.numpadEnter;
-    return (enter || event.character != null) &&
-            !keys.isMetaPressed &&
-            !keys.isControlPressed
-        ? KeyEventResult.skipRemainingHandlers
-        : KeyEventResult.ignored;
-  }
-
   @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
-    return Focus(
-      canRequestFocus: false,
-      skipTraversal: true,
-      onKeyEvent: _keepTyping,
-      child: TextField(
-        controller: controller,
-        focusNode: focus,
-        enabled: enabled,
-        autofocus: autofocus,
-        textAlign: TextAlign.right,
-        style: ts(fontSize: 13, color: p.text, tabular: true),
-        keyboardType: formula
-            ? TextInputType.text
-            : TextInputType.numberWithOptions(decimal: true, signed: signed),
-        inputFormatters: [
-          if (!formula)
-            FilteringTextInputFormatter.allow(
-              RegExp(signed ? r'[-0-9.,]' : r'[0-9.,]'),
-            ),
-        ],
-        onSubmitted: (_) => onSubmitted?.call(),
-        decoration: InputDecoration(
-          isDense: true,
-          hintText: hint,
-          suffixText: unit,
-          suffixStyle: ts(fontSize: 12, color: p.textMuted),
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 7,
+    return TextField(
+      controller: controller,
+      focusNode: focus,
+      enabled: enabled,
+      autofocus: autofocus,
+      textAlign: TextAlign.right,
+      style: ts(fontSize: 13, color: p.text, tabular: true),
+      keyboardType: formula
+          ? TextInputType.text
+          : TextInputType.numberWithOptions(decimal: true, signed: signed),
+      inputFormatters: [
+        if (!formula)
+          FilteringTextInputFormatter.allow(
+            RegExp(signed ? r'[-0-9.,]' : r'[0-9.,]'),
           ),
-          border: const OutlineInputBorder(),
-        ),
+      ],
+      onSubmitted: (_) => onSubmitted?.call(),
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: hint,
+        suffixText: unit,
+        suffixStyle: ts(fontSize: 12, color: p.textMuted),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        border: const OutlineInputBorder(),
       ),
     );
   }
@@ -1565,24 +1537,19 @@ class _GarmentNotesState extends State<_GarmentNotes> {
       children: [
         _GroupTitle(l.garmentNotes),
         const SizedBox(height: Space.xs),
-        Focus(
-          canRequestFocus: false,
-          skipTraversal: true,
-          onKeyEvent: _NumberField._keepTyping,
-          child: TextField(
-            key: const Key('garment-notes'),
-            controller: _text,
-            focusNode: _focus,
-            minLines: 2,
-            maxLines: 6,
-            style: ts(fontSize: 13, color: p.text),
-            decoration: InputDecoration(
-              isDense: true,
-              hintText: l.garmentNotesHint,
-              hintStyle: ts(fontSize: 12, color: p.textMuted),
-              contentPadding: const EdgeInsets.all(8),
-              border: const OutlineInputBorder(),
-            ),
+        TextField(
+          key: const Key('garment-notes'),
+          controller: _text,
+          focusNode: _focus,
+          minLines: 2,
+          maxLines: 6,
+          style: ts(fontSize: 13, color: p.text),
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: l.garmentNotesHint,
+            hintStyle: ts(fontSize: 12, color: p.textMuted),
+            contentPadding: const EdgeInsets.all(8),
+            border: const OutlineInputBorder(),
           ),
         ),
       ],
