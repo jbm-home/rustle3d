@@ -380,6 +380,9 @@ class LIt extends L {
       'Spazio aggiunto al corpo; sotto 0, tagliato più piccolo del corpo per tendersi su di esso';
 
   @override
+  String get libraryAddPattern => 'Aggiungi al progetto';
+
+  @override
   String get neckline => 'Scollatura';
 
   @override

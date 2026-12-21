@@ -129,6 +129,38 @@ void main() {
       await tester.pump();
     }
     expect(garments().map((g) => g['name']), contains('Jeans'));
+    for (
+      var i = 0;
+      i < 300 && find.byType(ModalBarrier).evaluate().isNotEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
+
+    // A T-shirt asks for its neckline.
+    await tester.tap(find.byKey(const ValueKey('addGarment')));
+    await frames();
+    await tester.tap(open);
+    await frames();
+    final shirt = find.byKey(const ValueKey('libraryBuiltin:t_shirt'));
+    await tester.ensureVisible(shirt);
+    await frames(2);
+    await tester.tap(shirt);
+    await frames();
+    await tester.tap(find.byKey(const Key('neck_sweetheart')));
+    await frames(2);
+    await tester.tap(find.byKey(const Key('neckAdd')));
+    for (var i = 0; i < 200 && garments().length < 4; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
+    final saved = File('$dir/Skirt.r3d/project.json').readAsStringSync();
+    expect(saved, contains('"shape": "sweetheart"'));
   });
 
   testWidgets('the start screen opens the library to manage it', (

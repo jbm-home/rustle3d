@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design/tokens.dart';
 import 'i18n.dart';
+import 'neckline.dart';
 import 'region.dart' show sizeName;
 import 'rust/api/engine.dart';
 import 'rust/api/library.dart';
@@ -171,6 +172,24 @@ class _PatternLibraryState extends State<_PatternLibrary>
     return () async {
       Navigator.pop(context);
       await add(step);
+    };
+  }
+
+  /// What a click on a built-in pattern does: a T-shirt or a dress asks
+  /// for its neckline first.
+  VoidCallback? _builtinAdder(Map<String, dynamic> t, String title) {
+    final step = {'type': 'template.apply', 'template': t['template']};
+    final necklines = t['necklines'];
+    final add = _adder(step);
+    if (add == null || necklines == null) return add;
+    return () async {
+      final chosen = await askNeckline(
+        context,
+        title: title,
+        necklines: necklines,
+      );
+      if (chosen == null || !mounted) return;
+      _adder({...step, ...chosen})?.call();
     };
   }
 
@@ -343,10 +362,11 @@ class _PatternLibraryState extends State<_PatternLibrary>
 
   Widget _builtinTile(Map<String, dynamic> t) {
     final id = t['template'] as String;
+    final title = templateText(context.l, id).$1;
     final dark = Theme.of(context).brightness == Brightness.dark;
     return _tile(
       key: ValueKey('libraryBuiltin:$id'),
-      title: templateText(context.l, id).$1,
+      title: title,
       picture: _thumb(
         'template:$id:$dark',
         () => templateThumbnail(
@@ -356,7 +376,7 @@ class _PatternLibraryState extends State<_PatternLibrary>
           colors: _colors,
         ),
       ),
-      onAdd: _adder({'type': 'template.apply', 'template': id}),
+      onAdd: _builtinAdder(t, title),
     );
   }
 

@@ -108,6 +108,7 @@
   "sizeWidthHint": "Larghezza della borsa",
   "sizeEase": "Agio",
   "sizeEaseHint": "Spazio aggiunto al corpo; sotto 0, tagliato più piccolo del corpo per tendersi su di esso",
+  "libraryAddPattern": "Aggiungi al progetto",
   "neckline": "Scollatura",
   "neckRound": "Rotonda",
   "neckV": "A V",

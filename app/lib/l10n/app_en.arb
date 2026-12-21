@@ -208,6 +208,7 @@
   "sizeWidthHint": "Across the bag",
   "sizeEase": "Ease",
   "sizeEaseHint": "Room added to the body; below 0, cut smaller than the body to stretch over it",
+  "libraryAddPattern": "Add to the project",
   "neckline": "Neckline",
   "neckRound": "Round",
   "neckV": "V",

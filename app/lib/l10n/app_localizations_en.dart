@@ -379,6 +379,9 @@ class LEn extends L {
       'Room added to the body; below 0, cut smaller than the body to stretch over it';
 
   @override
+  String get libraryAddPattern => 'Add to the project';
+
+  @override
   String get neckline => 'Neckline';
 
   @override

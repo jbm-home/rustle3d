@@ -362,6 +362,9 @@ class LZh extends L {
   String get sizeEaseHint => '在人体尺寸上增加的余量；小于 0 时裁得比人体小，穿着时拉伸贴身';
 
   @override
+  String get libraryAddPattern => '添加到项目';
+
+  @override
   String get neckline => '领口';
 
   @override

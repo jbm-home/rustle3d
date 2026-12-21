@@ -108,6 +108,7 @@
   "sizeWidthHint": "包的横向宽度",
   "sizeEase": "松量",
   "sizeEaseHint": "在人体尺寸上增加的余量；小于 0 时裁得比人体小，穿着时拉伸贴身",
+  "libraryAddPattern": "添加到项目",
   "neckline": "领口",
   "neckRound": "圆领",
   "neckV": "V 领",

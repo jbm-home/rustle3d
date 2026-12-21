@@ -108,6 +108,7 @@
   "sizeWidthHint": "De lado a lado de la bolsa",
   "sizeEase": "Holgura",
   "sizeEaseHint": "Espacio añadido al cuerpo; por debajo de 0, cortado más pequeño que el cuerpo para estirarse sobre él",
+  "libraryAddPattern": "Añadir al proyecto",
   "neckline": "Escote",
   "neckRound": "Redondo",
   "neckV": "En V",

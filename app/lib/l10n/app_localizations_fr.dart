@@ -382,6 +382,9 @@ class LFr extends L {
       'Ampleur ajoutée au corps ; en dessous de 0, coupé plus petit que le corps pour s’étirer dessus';
 
   @override
+  String get libraryAddPattern => 'Ajouter au projet';
+
+  @override
   String get neckline => 'Encolure';
 
   @override

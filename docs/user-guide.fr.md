@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: bf2bd23e69e5f92e
+source-sha256: 8d760bdf38dda440
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -979,7 +979,9 @@ par type (hauts, bas, robes et jupes, accessoires, bébés et enfants),
 chacun avec une image de ses pièces, et **Mes patrons**, ceux que vous
 avez enregistrés. Cliquez sur l’un d’eux pour l’ajouter au projet : il
 arrive comme un nouveau vêtement, porté par-dessus les autres, tracé pour
-l’avatar (et gradué dans chaque taille d’une gamme de tailles).
+l’avatar (et gradué dans chaque taille d’une gamme de tailles). Un T-shirt
+ou une robe demande d’abord son **Encolure** et sa profondeur, comme dans
+un nouveau projet.
 
 **Bibliothèque** sur l’écran d’accueil, à côté de Nouveau, ouvre vos
 propres patrons sans projet : renommez-les, exportez-les, supprimez-les

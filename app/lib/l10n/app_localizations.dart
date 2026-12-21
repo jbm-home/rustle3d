@@ -751,6 +751,12 @@ abstract class L {
   /// **'Room added to the body; below 0, cut smaller than the body to stretch over it'**
   String get sizeEaseHint;
 
+  /// No description provided for @libraryAddPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the project'**
+  String get libraryAddPattern;
+
   /// No description provided for @neckline.
   ///
   /// In en, this message translates to:

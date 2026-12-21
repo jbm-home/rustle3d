@@ -54,14 +54,14 @@ other afterwards.
 
 In the window that starts a garment, for a T-shirt or a dress, under
 the sizes: **Neckline**, a choice of the four shapes, and its **Depth**,
-which takes the shape's usual one when the shape changes.
+which takes the shape's usual one when the shape changes. Adding a
+T-shirt or a dress from the library to an open project asks for them
+too, in a small window, ready for the usual round one.
 
 ## Not in this version
 
 - The other templates (a shirt's collar and a hoodie's hood are drafted
   on their neckline).
-- Choosing the neckline when adding a template from the library to an
-  open project (agents can: `template.apply`).
 - Changing the shape of a garment already started, other than by moving
   its points.
 - Facings and binding of the neckline (M79, M87); a strapless

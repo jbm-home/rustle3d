@@ -380,6 +380,9 @@ class LEs extends L {
       'Espacio añadido al cuerpo; por debajo de 0, cortado más pequeño que el cuerpo para estirarse sobre él';
 
   @override
+  String get libraryAddPattern => 'Añadir al proyecto';
+
+  @override
   String get neckline => 'Escote';
 
   @override

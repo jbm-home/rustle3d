@@ -16,6 +16,7 @@ import 'i18n.dart';
 import 'body_picker.dart';
 import 'busy.dart';
 import 'pattern_library.dart' show showPatternLibrary;
+import 'neckline.dart';
 import 'projects.dart';
 import 'region.dart';
 import 'rust/api/engine.dart';
@@ -89,15 +90,6 @@ const _startPreset = {
   'width_cm' => (l.sizeWidth, l.sizeWidthHint),
   'ease_cm' => (l.sizeEase, l.sizeEaseHint),
   _ => (key, ''),
-};
-
-/// A neckline's shape, in the UI language.
-String _neckShapeText(L l, String shape) => switch (shape) {
-  'round' => l.neckRound,
-  'v' => l.neckV,
-  'square' => l.neckSquare,
-  'sweetheart' => l.neckSweetheart,
-  _ => shape,
 };
 
 class StartScreen extends StatefulWidget {
@@ -1283,15 +1275,8 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
   /// show rounded.
   final _sizesExact = <String, double>{};
 
-  /// The necklines the template can have, each shape with its usual depth
-  /// (cm) for the body, the template's own first; empty when it has no
-  /// choice.
-  Map<String, double> _necklines = const {};
-  String? _neckShape;
-  final _neckDepth = TextEditingController();
-
-  /// Whether the depth was typed: until then it is the shape's usual one.
-  bool _neckTyped = false;
+  /// The neckline, for a template that has a choice.
+  final _neck = NecklineChoice();
   Region? _region;
 
   /// Whether the template's sizes are being worked out for the body (the
@@ -1314,7 +1299,7 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
     super.didChangeDependencies();
     final region = context.region;
     if (_region case final was?) {
-      convertCmFields([..._sizes.values, _neckDepth], was, region);
+      convertCmFields([..._sizes.values, _neck.depth], was, region);
     }
     _region = region;
   }
@@ -1326,7 +1311,7 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
     for (final c in _sizes.values) {
       c.dispose();
     }
-    _neckDepth.dispose();
+    _neck.dispose();
     super.dispose();
   }
 
@@ -1385,33 +1370,8 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
         ..addAll({
           for (final e in sizes.entries) e.key: (e.value as num).toDouble(),
         });
-      _necklines = {
-        for (final n in (entry['necklines'] as List? ?? const []))
-          n['shape'] as String: (n['depth_cm'] as num).toDouble(),
-      };
-      _neckShape ??= _necklines.keys.firstOrNull;
-      if (!_neckTyped) _showUsualDepth();
+      _neck.offer(entry['necklines'], region);
     });
-  }
-
-  void _showUsualDepth() {
-    final usual = _necklines[_neckShape];
-    if (usual == null) return;
-    _neckDepth.text = cmText(context.region, usual, digits: 1);
-  }
-
-  void _chooseNeck(String shape) => setState(() {
-    _neckShape = shape;
-    _neckTyped = false;
-    _showUsualDepth();
-  });
-
-  /// The neckline to ask for, null for the template's own as it is.
-  Map<String, Object?>? _neckline(double? depth) {
-    final shape = _neckShape;
-    if (shape == null) return null;
-    if (depth == null && shape == _necklines.keys.first) return null;
-    return {'shape': shape, 'depth_cm': ?depth};
   }
 
   void _chooseKind(bool object) {
@@ -1446,14 +1406,9 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
       }
       sizes[e.key] = v;
     }
-    final depth = _neckTyped ? cmOf(context.region, _neckDepth.text) : null;
-    if (_neckTyped && (depth == null || depth <= 0)) {
-      setState(
-        () => _error = context.l.sizeMustBePositive(
-          context.l.neckDepth,
-          context.region.cmUnit(context.l),
-        ),
-      );
+    final problem = _neck.problem(context);
+    if (problem != null) {
+      setState(() => _error = problem);
       return;
     }
     final name = _name.text.trim().isEmpty ? widget.title : _name.text.trim();
@@ -1464,7 +1419,7 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
         stuffing: _object ? _stuffing : null,
         template: widget.template,
         sizes: sizes,
-        neckline: _neckline(depth),
+        neckline: _neck.step(context.region),
         pieceNames: pieceNames(context.l),
         busy: (engine, job) => runBusy(
           context,
@@ -1630,48 +1585,12 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
                       ),
                   ],
                 ),
-                if (_necklines.isNotEmpty) ...[
+                if (_neck.usual.isNotEmpty) ...[
                   _section(l.neckline),
-                  Wrap(
-                    spacing: Space.s,
-                    runSpacing: Space.m,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      for (final shape in _necklines.keys)
-                        ChoiceChip(
-                          key: Key('neck_$shape'),
-                          label: Text(_neckShapeText(l, shape)),
-                          selected: _neckShape == shape,
-                          onSelected: (_) => _chooseNeck(shape),
-                        ),
-                      SizedBox(
-                        width: 130,
-                        child: Tooltip(
-                          message: l.neckDepthHint,
-                          child: TextField(
-                            key: const Key('neckDepth'),
-                            controller: _neckDepth,
-                            enabled: !_loading,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                RegExp(r'[0-9.,]'),
-                              ),
-                            ],
-                            onChanged: (_) => _neckTyped = true,
-                            onSubmitted: (_) => _create(),
-                            decoration: InputDecoration(
-                              labelText: l.neckDepth,
-                              suffixText: context.region.cmUnit(l),
-                              isDense: true,
-                              border: const OutlineInputBorder(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                  NecklineField(
+                    choice: _neck,
+                    enabled: !_loading,
+                    onSubmitted: _create,
                   ),
                 ],
               ],

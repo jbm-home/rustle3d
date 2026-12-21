@@ -911,7 +911,8 @@ the built-in patterns by kind (tops, bottoms, dresses and skirts,
 accessories, babies and children), each with a picture of its pieces, and **My patterns**,
 the ones you saved. Click one to add it to the project: it comes as a
 new garment, worn over the others, drafted for the avatar (and graded
-in every size of a size range).
+in every size of a size range). A T-shirt or a dress asks for its
+**Neckline** and its depth first, as in a new project.
 
 **Library** on the start screen, next to New, opens your own patterns
 without a project: rename, export, delete or import them there.

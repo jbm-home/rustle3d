@@ -108,6 +108,7 @@
   "sizeWidthHint": "Largeur du sac",
   "sizeEase": "Aisance",
   "sizeEaseHint": "Ampleur ajoutée au corps ; en dessous de 0, coupé plus petit que le corps pour s’étirer dessus",
+  "libraryAddPattern": "Ajouter au projet",
   "neckline": "Encolure",
   "neckRound": "Ronde",
   "neckV": "En V",
