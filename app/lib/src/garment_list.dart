@@ -486,15 +486,19 @@ class _GarmentListState extends State<_GarmentList> {
       menu: () => _bodyMenu(l),
       menuKey: const ValueKey('bodyMenu'),
       leading: [
-        const SizedBox(width: 27),
-        Icon(
-          body.object
-              ? Icons.view_in_ar_outlined
-              : Icons.person_outline_rounded,
-          size: 20,
-          color: p.textMuted,
-        ),
-        const SizedBox(width: Space.s - 1),
+        const SizedBox(width: 25),
+        if (body.object)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            child: Icon(
+              Icons.view_in_ar_outlined,
+              size: 18,
+              color: p.textMuted,
+            ),
+          )
+        else
+          _BodyPortrait(engine: widget.engine, look: body.avatar),
+        const SizedBox(width: Space.s - 3),
       ],
       trailing: [
         if (checkConcern(body.check) != null)
@@ -729,14 +733,6 @@ class _GarmentListState extends State<_GarmentList> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _body(context),
-                  // The body stands apart from what is worn on it.
-                  if (garments.isNotEmpty)
-                    Divider(
-                      color: p.border,
-                      height: 9,
-                      indent: Space.m,
-                      endIndent: Space.m,
-                    ),
                   for (final (i, g) in garments.indexed)
                     _dropOn(
                       i,
@@ -765,6 +761,91 @@ class _GarmentListState extends State<_GarmentList> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The body's head as it looks, its face, skin and hair, as small as a
+/// garment's swatch: drawn again, off the UI thread, when [look] changes.
+class _BodyPortrait extends StatefulWidget {
+  const _BodyPortrait({required this.engine, required this.look});
+
+  final Engine engine;
+
+  /// `project.summary`'s `avatar`.
+  final Map<String, dynamic>? look;
+
+  @override
+  State<_BodyPortrait> createState() => _BodyPortraitState();
+}
+
+class _BodyPortraitState extends State<_BodyPortrait> {
+  Uint8List? _picture;
+
+  /// The look drawn, or being drawn.
+  String? _drawn;
+  bool _drawing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _draw();
+  }
+
+  @override
+  void didUpdateWidget(_BodyPortrait old) {
+    super.didUpdateWidget(old);
+    _draw();
+  }
+
+  /// One picture at a time: a look changed meanwhile is drawn after it.
+  Future<void> _draw() async {
+    if (_drawing) return;
+    _drawing = true;
+    try {
+      while (mounted) {
+        final look = jsonEncode(widget.look);
+        if (look == _drawn) return;
+        _drawn = look;
+        final picture = await widget.engine.bodyPortrait(size: 96);
+        if (mounted) setState(() => _picture = picture);
+      }
+    } on ApiError {
+      // No picture (no graphics card): the icon stays.
+    } finally {
+      _drawing = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    final picture = _picture;
+    if (picture == null) {
+      return SizedBox.square(
+        dimension: 24,
+        child: Icon(Icons.person_outline_rounded, size: 20, color: p.textMuted),
+      );
+    }
+    return Container(
+      key: const ValueKey('bodyPortrait'),
+      width: 24,
+      height: 24,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: p.surfaceMuted,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: p.textMuted.withValues(alpha: 0.35)),
+      ),
+      child: Image.memory(
+        picture,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+        gaplessPlayback: true,
+      ),
     );
   }
 }

@@ -133,7 +133,7 @@ impl QuerySpec for ProjectSummary {
             avatar: p.avatar().map_or(Value::Null, |a| {
                 serde_json::json!({
                     "body": a.body, "skin": a.skin, "imported": a.mesh.is_some(),
-                    "underwear": a.underwear,
+                    "face": a.face, "hair": a.hair, "underwear": a.underwear,
                 })
             }),
             counts: Counts {

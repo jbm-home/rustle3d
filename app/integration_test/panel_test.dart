@@ -5,6 +5,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -368,6 +369,31 @@ void main() {
     expect(hidden(), [true, true]);
     await o.tap('hideAll');
     expect(hidden(), [false, false]);
+  });
+
+  testWidgets('the body\'s head on its line follows its look', (tester) async {
+    final o = Outfit(tester);
+    await o.open();
+    final picture = find.descendant(
+      of: find.byKey(const ValueKey('bodyPortrait')),
+      matching: find.byType(Image),
+    );
+    List<int>? shown() => picture.evaluate().isEmpty
+        ? null
+        : (tester.widget<Image>(picture).image as MemoryImage).bytes;
+    Future<void> until(bool Function() done) async {
+      for (var i = 0; i < 200 && !done(); i++) {
+        await o.frames(1);
+      }
+      expect(done(), isTrue);
+    }
+
+    await until(() => shown() != null);
+    final grey = shown();
+    await o.tap('bodyLine');
+    await o.tap('tab_look');
+    await tester.tap(find.byKey(const Key('skin_tan')));
+    await until(() => !listEquals(shown(), grey));
   });
 
   testWidgets('lines dragged: a layer, a piece moved', (tester) async {

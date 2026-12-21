@@ -1,6 +1,7 @@
 //! Pictures of the avatar's head in each hairstyle (spec 61) and with each
-//! face (spec 62), for the Body panel's appearance side: the project's own
-//! body, skin and hair colour, seen three-quarter from the front.
+//! face (spec 62), for the body's settings, and as it is, for its line in
+//! the right panel (spec 63): the project's own body, skin and hair
+//! colour, seen three-quarter from the front.
 
 use glam::Vec3;
 use r3d_core::{Face, Hair, Hairstyle};
@@ -36,6 +37,25 @@ const FACES: Frame = Frame {
     half_width: 0.07,
     yaw: 0.45,
 };
+
+/// The body's line in the right panel, a picture as small as an icon: the
+/// head and its hair fill it.
+const LINE: Frame = Frame {
+    below_top: 0.235,
+    above_top: 0.02,
+    half_width: 0.08,
+    yaw: 0.45,
+};
+
+/// A square PNG of `size` pixels of `body`'s head as it looks.
+pub(crate) fn head(
+    gpu: &Gpu,
+    body: &Mesh,
+    appearance: Appearance,
+    size: u32,
+) -> Result<Option<Vec<u8>>, String> {
+    Ok(heads(gpu, &[(body, appearance)], size, &LINE)?.pop())
+}
 
 /// One square PNG of `size` pixels per hairstyle, in [`Hairstyle::ALL`]'s
 /// order, of `body` dressed as `appearance` but for its hairstyle.

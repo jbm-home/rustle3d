@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 41718cf1ff54e1b2
+source-sha256: 6d55cb5221cbbb54
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -174,7 +174,8 @@ toutes les langues.
 
 ## Le panneau de droite
 En haut, **Éléments** liste le corps, puis chaque vêtement, une ligne
-chacun, du corps vers l’extérieur. Cliquez une ligne : ses réglages
+chacun, du corps vers l’extérieur ; la petite image sur la ligne du corps
+est sa tête, avec son visage, sa peau et ses cheveux. Cliquez une ligne : ses réglages
 s’affichent en dessous, sous **Paramètres**, en onglets ; cliquez-la de nouveau, ou un endroit
 vide de la liste, et les réglages du projet reviennent (**Tailles**,
 **Variables**, **Drapé**).

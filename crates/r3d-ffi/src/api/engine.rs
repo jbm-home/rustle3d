@@ -103,6 +103,17 @@ impl ApiError {
     }
 }
 
+/// The body as it stands, to draw it.
+fn standing(form: &Form) -> Mesh {
+    let mut body = Mesh {
+        positions: form.posed(None, 0.0),
+        indices: form.triangles.iter().flatten().copied().collect(),
+        ..Default::default()
+    };
+    body.recompute_normals();
+    body
+}
+
 /// How the commands spell a choice (`cotton`, `stretch_knit`…), from its
 /// JSON.
 fn wire_name(choice: serde_json::Result<serde_json::Value>) -> String {
@@ -2803,6 +2814,19 @@ impl Engine {
         Ok(())
     }
 
+    /// A PNG of the avatar's head as it looks, `size` pixels square (32 to
+    /// 512), for the body's line in the right panel; none without an avatar.
+    pub fn body_portrait(&self, size: u32) -> Result<Option<Vec<u8>>, ApiError> {
+        let project = self.workspace()?.session().project().clone();
+        let Some(form) = self.form_now(FormKey::of(&project))? else {
+            return Ok(None);
+        };
+        let body = standing(&form);
+        let gpu = crate::surface::ui_gpu().map_err(|e| ApiError::new("gpu", e.to_string()))?;
+        crate::portrait::head(&gpu, &body, Appearance::of(&project), size.clamp(32, 512))
+            .map_err(|e| ApiError::new("gpu", e))
+    }
+
     /// Pictures of the avatar's head in every hairstyle (spec 61), with
     /// its body, skin and hair colour, `size` pixels square (32 to 512),
     /// for the Body panel; empty without an avatar.
@@ -2812,12 +2836,7 @@ impl Engine {
         let Some(form) = self.form_now(FormKey::of(&project))? else {
             return Ok(Vec::new());
         };
-        let mut body = Mesh {
-            positions: form.posed(None, 0.0),
-            indices: form.triangles.iter().flatten().copied().collect(),
-            ..Default::default()
-        };
-        body.recompute_normals();
+        let body = standing(&form);
         let gpu = crate::surface::ui_gpu().map_err(|e| ApiError::new("gpu", e.to_string()))?;
         let pictures = crate::portrait::hairstyles(&gpu, &body, Appearance::of(&project), size)
             .map_err(|e| ApiError::new("gpu", e))?;
@@ -5327,6 +5346,31 @@ mod tests {
         }
         // The styles differ on the picture.
         assert_ne!(previews[0].png, previews[1].png);
+    }
+
+    /// The body's own head, another picture once its hair changed; none
+    /// without an avatar.
+    #[test]
+    fn body_portrait_follows_the_look() {
+        let tmp = tempfile::tempdir().unwrap();
+        let engine = Engine::open(tmp.path().join("P.r3d").to_string_lossy().into()).unwrap();
+        assert!(engine.body_portrait(64).unwrap().is_none());
+        for step in [
+            r#"{"type":"avatar.set","preset":"Women M","body":{"masculinity":0,"height_cm":168,"bust_cm":90,"waist_cm":73,"hips_cm":98}}"#,
+            r#"{"type":"avatar.set_skin","skin":"medium"}"#,
+        ] {
+            engine.run_long(step.into()).unwrap();
+        }
+        // Without a GPU (some CI machines) there is nothing to draw.
+        let Ok(bald) = engine.body_portrait(64) else {
+            return;
+        };
+        let bald = bald.unwrap();
+        assert_eq!(&bald[1..4], b"PNG");
+        engine
+            .run(r#"{"type":"avatar.set_hair","style":"braid","colour":"black"}"#.into())
+            .unwrap();
+        assert_ne!(engine.body_portrait(64).unwrap().unwrap(), bald);
     }
 
     /// One picture per face offered the body, each a PNG, the faces

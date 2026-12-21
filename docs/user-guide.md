@@ -185,7 +185,8 @@ piece named in Chinese shows in every language.
 
 ## The panel on the right
 On top, **Items** lists the body, then every garment, one line each,
-from the body out. Click a line, and its settings show below, under
+from the body out; the small picture on the body's line is its head, with
+its face, skin and hair. Click a line, and its settings show below, under
 **Settings**, in tabs;
 click it again, or an empty spot of the list, and the project's own
 settings come back (**Sizes**, **Variables**, **Drape**).

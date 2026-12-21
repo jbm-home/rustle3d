@@ -183,7 +183,7 @@ class _RightPanel extends StatelessWidget {
   }
 
   /// The list's header and three of its lines.
-  static const _listMin = 163.0;
+  static const _listMin = 154.0;
 
   /// What the divider leaves to the settings: their name, their tabs and a
   /// few rows.

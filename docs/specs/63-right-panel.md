@@ -69,8 +69,9 @@ panel still takes the whole place while it is open.
 The body is the list's first line, above the garments: the list goes from
 the body out. It cannot be dragged, folded or deleted.
 
-- A thin line sets it apart from the garments.
-- Its line: a person icon, **Body**, its nearest size (`40`), a red
+- Its line: a small picture of its head as it looks (face, skin, hair;
+  a person icon until it is drawn),
+  **Body**, its nearest size (`40`), a red
   dot when an imported body has something to check, **⋯**.
 - Clicking it shows its settings below, in tabs. They replace the Body
   window (520 px and its 400 px side): the body changes in the 3D view
