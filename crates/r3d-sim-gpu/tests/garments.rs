@@ -6,6 +6,8 @@
 
 #[path = "../../r3d-commands/tests/common/mod.rs"]
 mod common;
+#[path = "../../r3d-commands/tests/common/faced.rs"]
+mod faced;
 mod gpu;
 
 use glam::Vec3;
@@ -61,6 +63,37 @@ fn a_skirt_loose_at_the_waist_stays_on_the_hips_on_the_gpu() {
     let (_, high) = drape(&mut solver, &scene, 180);
     eprintln!("loose skirt on the GPU: top at {high:.3}, hips at {hips:.3}");
     assert!(high > hips + 0.08, "slid: top at {high}, hips at {hips}");
+}
+
+/// A facing drawn mirrored and elsewhere on the board, and a lining sewn
+/// to its other edge, drape inside the dress on the GPU as on the CPU
+/// (`r3d-commands` `tests/layers.rs`), from starts moved by 10 µm.
+#[test]
+fn a_facing_and_a_lining_drape_inside_the_dress_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    for lined in [false, true] {
+        let s = faced::faced_dress(faced::Drawn::Elsewhere, lined);
+        let form = Form::of_project(s.project()).unwrap().unwrap();
+        let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+        for start in 0..3 {
+            let mut scene = drape.scene.clone();
+            for (i, p) in scene.particles.iter_mut().enumerate() {
+                p.position.x += ((i * 7919 + start * 31) % 21) as f32 * 1e-6 - 1e-5;
+            }
+            let mut solver = GpuSolver::new(gpu, scene.clone()).unwrap();
+            for _ in 0..180 {
+                solver.step(1.0 / 60.0).unwrap();
+            }
+            let x = solver.positions();
+            let stats = solver.stats();
+            let (through, wrong) = (faced::crossings(&drape, x), faced::wrong_side(&drape, x));
+            eprintln!("lined {lined}, start {start}: {through} crossings, {wrong} wrong");
+            assert!(stats.max_seam_gap < 0.005, "seams open: {stats:?}");
+            assert!(through <= 5 && wrong == 0, "{through} crossings, {wrong}");
+        }
+    }
 }
 
 /// Lowest and highest point after `frames` frames, after the checks.

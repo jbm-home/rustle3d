@@ -231,6 +231,7 @@ command_registry! {
     "garment.rename_cloth" => GarmentRenameCloth,
     "garment.remove_cloth" => GarmentRemoveCloth,
     "panel.set_cloth" => PanelSetCloth,
+    "panel.set_layer" => PanelSetLayer,
     "garment.rename" => GarmentRename,
     "garment.remove" => GarmentRemove,
     "garment.set_layer" => GarmentSetLayer,

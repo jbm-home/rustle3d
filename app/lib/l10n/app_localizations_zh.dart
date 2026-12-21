@@ -394,6 +394,50 @@ class LZh extends L {
   String get errNoNeckline => '只有 T 恤和连衣裙可以选择领口。';
 
   @override
+  String get layerTitle => '层次';
+
+  @override
+  String layerHint(String piece) {
+    return '此衣片相对于与其缝合的$piece的位置。下层更贴近身体：贴边、里布。上层：饰带、镶边。无论画在哪里，它都会自动垂在这一侧。';
+  }
+
+  @override
+  String get layerUnder => '下层';
+
+  @override
+  String get layerMain => '同一层';
+
+  @override
+  String get layerOver => '上层';
+
+  @override
+  String barUnderHint(String piece, String other) {
+    return '将$piece放到$other下面，更贴近身体：贴边、里布。';
+  }
+
+  @override
+  String barOverHint(String piece, String other) {
+    return '将$piece放到$other上面：饰带、镶边。';
+  }
+
+  @override
+  String barLayerBackHint(String piece) {
+    return '将$piece放回与其他衣片相同的层次。';
+  }
+
+  @override
+  String get errOtherGarment => '这些衣片不属于同一件服装。';
+
+  @override
+  String get errOwnLayer => '衣片不能放在自己的下面或上面。';
+
+  @override
+  String get errTooManyLayers => '这里叠放的衣片太多。';
+
+  @override
+  String get errBetweenButtons => '此衣片会夹在纽扣和扣眼之间：扣合的前片在此处暂时不能加贴边。';
+
+  @override
   String get pieceFront => '前片';
 
   @override

@@ -2510,7 +2510,7 @@ Remove an internal line.
 
 ### `seam.add`
 
-Sew two sides together. A side is a whole `edge`, a run of consecutive outline `edges` of one piece (in order around it), or an internal `line`, each optionally only `from_mm`/`to_mm` along it (a seam between two notches, a pocket sewn on its placement line, the two halves of a pleat on one edge). Points are matched along the sides, start to start unless a side is reversed; leave b.reversed out to have it chosen (an edge and its linked mirror image meet mirrored point to mirrored point; other sides are walked both the same way on the pattern), and use seam.flip if the seam looks twisted. Stretches already sewn cannot be sewn again (invalid.overlaps). `ease_mm` is how much longer side a is meant to be. Returns the seam.
+Sew two sides together. A side is a whole `edge`, a run of consecutive outline `edges` of one piece (in order around it), or an internal `line`, each optionally only `from_mm`/`to_mm` along it (a seam between two notches, a pocket sewn on its placement line, the two halves of a pleat on one edge). Points are matched along the sides, start to start unless a side is reversed; leave b.reversed out to have it chosen (an edge and its linked mirror image meet mirrored point to mirrored point; other sides are walked both the same way on the pattern), and use seam.flip if the seam looks twisted. Stretches already sewn cannot be sewn again (invalid.overlaps). `ease_mm` is how much longer side a is meant to be. With `b_goes`, side b's piece also goes `under` side a's (a facing on a neckline, a lining) or `over` it, and starts on it when it drapes: draw it anywhere, no placement needed. Returns the seam.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -2521,6 +2521,21 @@ Sew two sides together. A side is a whole `edge`, a run of consecutive outline `
       "description": "Identifier of a edge, e.g. `edge:1`.",
       "pattern": "^edge:[1-9][0-9]*$",
       "type": "string"
+    },
+    "Goes": {
+      "description": "Which side of another piece a piece goes on.",
+      "oneOf": [
+        {
+          "const": "under",
+          "description": "Nearer the body: a facing, a lining.",
+          "type": "string"
+        },
+        {
+          "const": "over",
+          "description": "Farther out: a band, a trim.",
+          "type": "string"
+        }
+      ]
     },
     "InternalLineId": {
       "description": "Identifier of a line, e.g. `line:1`.",
@@ -2596,6 +2611,17 @@ Sew two sides together. A side is a whole `edge`, a run of consecutive outline `
     },
     "b": {
       "$ref": "#/$defs/SeamSideSpec"
+    },
+    "b_goes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Goes"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Side `b`'s piece goes under side `a`'s (a facing, a lining sewn to\nfinish an edge) or over it (a band), as panel.set_layer puts it.\nOmitted: it keeps its place."
     },
     "ease_mm": {
       "description": "How much longer side `a` is meant to be than `b` (mm, negative:\nshorter), eased in: not reported as a mismatch.",
@@ -6743,6 +6769,65 @@ Cut pieces in one of their garment's contrast cloths (made by garment.add_cloth)
 
 </details>
 
+### `panel.set_layer`
+
+Put pieces `under` another piece of their garment (a facing, a lining) or `over` it (a band, a trim); with neither, back with the main cloth. Sewn to that piece, they start on it when the garment drapes, wherever they are drawn (mirrored or not), and stay on their side of it; no panel.place is needed. Linked mirror copies follow. seam.add does the same in one step with `b_goes`. Garments worn over each other are ordered by garment.set_layer.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Put pieces under or over another piece of their garment.",
+  "properties": {
+    "over": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PanelId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Or the piece they go over."
+    },
+    "panels": {
+      "description": "Pieces of one garment (a facing's front and back).",
+      "items": {
+        "$ref": "#/$defs/PanelId"
+      },
+      "type": "array"
+    },
+    "under": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PanelId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The piece they go under, nearer the body."
+    }
+  },
+  "required": [
+    "panels"
+  ],
+  "title": "PanelSetLayer",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `garment.rename`
 
 Rename a garment.
@@ -6900,7 +6985,7 @@ Take a garment out of the drape (`draped: false`) or put it back (`true`). Out o
 
 ### `panel.set_garment`
 
-Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it. The piece is then cut in that garment's main cloth, and worn in its layer.
+Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it. The piece is then cut in that garment's main cloth, and worn in its layer, neither under nor over its other pieces.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -9254,7 +9339,7 @@ Project name, display unit, the garments (fabric, colour, notes, print, relief: 
 
 ### `panel.list`
 
-List panels with area, perimeter, bounding box and validity; `mirrored` on a mirror copy that follows its source.
+List panels with area, perimeter, bounding box and validity; `mirrored` on a mirror copy that follows its source; `under` and `over`: the pieces it is sewn to and lies under or over (panel.set_layer), `from_main`: where it lies from its garment's main cloth.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -9596,7 +9681,7 @@ Check the imported body before draping: `ready` (no error), triangle and vertex 
 
 ### `seam.list`
 
-Every seam: its two sides (an `edge`, or `edges` / a `line` with `from_mm` and `to_mm` for part of a path; with their panels, lengths in mm and direction), the length mismatch in mm beyond its ease, its ease, whether it is gathered and its gathering ratio (longer side / shorter side). Each side also gives its middle on the board (`mid`, mm) and the unit direction into its piece there (`inward`).
+Every seam: its two sides (an `edge`, or `edges` / a `line` with `from_mm` and `to_mm` for part of a path; with their panels, lengths in mm and direction), the length mismatch in mm beyond its ease, its ease, whether it is gathered and its gathering ratio (longer side / shorter side). Each side also gives its middle on the board (`mid`, mm) and the unit direction into its piece there (`inward`). `b_goes`: side b's piece lies `under` or `over` side a's; null when they lie together.
 
 <details><summary>Parameters (JSON schema)</summary>
 

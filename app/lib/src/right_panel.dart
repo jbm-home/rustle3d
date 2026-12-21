@@ -289,6 +289,7 @@ class _RightPanel extends StatelessWidget {
         pieces: selection,
         query: query,
         figures: _figures,
+        seams: seams,
         run: run,
       ),
     };
@@ -592,11 +593,13 @@ class _PiecesSettings extends StatelessWidget {
     required this.pieces,
     required this.query,
     required this.figures,
+    required this.seams,
     required this.run,
   });
 
   final Engine engine;
   final List<Map<String, dynamic>> garments;
+  final List<dynamic> seams;
 
   /// All the project's pieces (`panel.list`).
   final List<Map<String, dynamic>> panels;
@@ -677,6 +680,13 @@ class _PiecesSettings extends StatelessWidget {
               live: false,
               onChanged: (v) => set('panel.set_grain', 'angle_deg', v),
             ),
+            if (garment != null)
+              _PieceLayer(
+                pieces: panels,
+                panels: this.panels,
+                seams: seams,
+                run: run,
+              ),
             const SizedBox(height: Space.m),
             _GroupTitle(l.pieceFigures),
             _ValueRow(
@@ -891,6 +901,9 @@ class _PieceSettings extends StatelessWidget {
           'angle_deg': v.roundToDouble(),
         }),
       ),
+      // With an edge picked, the action bar says it of its seam.
+      if (edge == null)
+        _PieceLayer(pieces: [panel], panels: panels, seams: seams, run: run),
       if (!_linked) ...[
         const SizedBox(height: Space.m),
         _ConstraintsCard(

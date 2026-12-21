@@ -413,6 +413,52 @@ class LEn extends L {
       'Only a T-shirt or a dress lets you choose its neckline.';
 
   @override
+  String get layerTitle => 'Layer';
+
+  @override
+  String layerHint(String piece) {
+    return 'Where the piece lies from $piece, which it is sewn to. Under, nearer the body: a facing, a lining. Over: a band, a trim. It drapes on that side by itself, wherever you drew it.';
+  }
+
+  @override
+  String get layerUnder => 'Under';
+
+  @override
+  String get layerMain => 'Same level';
+
+  @override
+  String get layerOver => 'Over';
+
+  @override
+  String barUnderHint(String piece, String other) {
+    return 'Put $piece under $other, nearer the body: a facing, a lining.';
+  }
+
+  @override
+  String barOverHint(String piece, String other) {
+    return 'Put $piece over $other: a band, a trim.';
+  }
+
+  @override
+  String barLayerBackHint(String piece) {
+    return 'Put $piece back on the same level as the other pieces.';
+  }
+
+  @override
+  String get errOtherGarment => 'These pieces are not of one garment.';
+
+  @override
+  String get errOwnLayer => 'A piece cannot go under or over itself.';
+
+  @override
+  String get errTooManyLayers =>
+      'Too many pieces are under or over each other here.';
+
+  @override
+  String get errBetweenButtons =>
+      'This piece would lie between a button and its buttonhole: buttoned fronts cannot be faced there yet.';
+
+  @override
   String get pieceFront => 'Front';
 
   @override

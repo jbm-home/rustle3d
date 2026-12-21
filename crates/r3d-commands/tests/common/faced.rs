@@ -1,0 +1,350 @@
+//! A square-necked dress with its facing, and a lining sewn to the
+//! facing's other edge (docs/specs/68), for the CPU and the GPU.
+#![allow(dead_code, clippy::unwrap_used, clippy::indexing_slicing)]
+
+use std::collections::BTreeSet;
+
+use glam::{DVec2, Vec3};
+use r3d_commands::drape::Drape;
+use r3d_commands::{Session, Step};
+use r3d_core::{EdgeCurve, Project};
+use r3d_sim::untangle::crosses;
+use serde_json::{Value, json};
+
+use super::common::{Piece, piece, women_m};
+
+/// How far the facing goes from the neckline (mm).
+const FACING_MM: f64 = 60.0;
+
+pub fn run(s: &mut Session, v: Value) -> Value {
+    let step = Step::from_value(v.clone()).unwrap();
+    s.run_step(&step).unwrap_or_else(|e| panic!("{v}: {e}"))
+}
+
+/// How the pieces under the dress are drawn on the board.
+#[derive(Clone, Copy, Debug)]
+pub enum Drawn {
+    /// Over the dress's pieces.
+    InPlace,
+    /// Mirrored, turned and far from them.
+    Elsewhere,
+}
+
+impl Drawn {
+    fn at(self, p: DVec2) -> [f64; 2] {
+        match self {
+            Drawn::InPlace => p.to_array(),
+            Drawn::Elsewhere => (DVec2::from_angle(0.7).rotate(DVec2::new(-p.x, p.y))
+                + DVec2::new(3000.0, 500.0))
+            .to_array(),
+        }
+    }
+
+    /// An outline from its corners and curves (the one leaving each).
+    fn draw(self, s: &mut Session, name: &str, pts: &[(DVec2, Option<[DVec2; 2]>)]) -> Piece {
+        let segments: Vec<Value> = (0..pts.len())
+            .map(|k| {
+                let to = self.at(pts[(k + 1) % pts.len()].0);
+                match pts[k].1 {
+                    None => json!({"kind": "line", "to": to}),
+                    Some([a, b]) => {
+                        json!({"kind": "cubic", "c1": self.at(a), "c2": self.at(b), "to": to})
+                    }
+                }
+            })
+            .collect();
+        run(
+            s,
+            json!({"type": "panel.create_path", "name": name,
+                   "start": self.at(pts[0].0), "segments": segments}),
+        );
+        // Drawn mirrored, its outline is stored turned round: found again
+        // by its corners.
+        let drawn = piece(s, name);
+        let p = s.project();
+        let edges = (0..pts.len())
+            .map(|k| {
+                let (a, b) = (
+                    DVec2::from_array(self.at(pts[k].0)),
+                    DVec2::from_array(self.at(pts[(k + 1) % pts.len()].0)),
+                );
+                let ends = |e: &Value| {
+                    let e = p.edge(e.as_str().unwrap().parse().unwrap()).unwrap();
+                    [e.start, e.end].map(|id| p.point(id).unwrap().pos)
+                };
+                drawn
+                    .edges
+                    .iter()
+                    .find(|e| {
+                        let [c, d] = ends(e);
+                        (c.distance(a) < 1e-6 && d.distance(b) < 1e-6)
+                            || (c.distance(b) < 1e-6 && d.distance(a) < 1e-6)
+                    })
+                    .unwrap()
+                    .clone()
+            })
+            .collect();
+        Piece { edges, ..drawn }
+    }
+}
+
+/// Sew edge `b` to edge `a`, both drawn from the same corner to the same
+/// one.
+fn sew(s: &mut Session, a: &Value, b: &Value, drawn: Drawn, goes: Option<&str>) {
+    // A mirrored outline is stored running the other way.
+    let mut step = json!({"type": "seam.add", "a": {"edge": a},
+        "b": {"edge": b, "reversed": matches!(drawn, Drawn::Elsewhere)}});
+    if let Some(goes) = goes {
+        step["b_goes"] = json!(goes);
+    }
+    run(s, step);
+}
+
+/// The dress; its neckline faced, the facing never placed; `lined`: with a
+/// lining from the facing's other edge down.
+pub fn faced_dress(drawn: Drawn, lined: bool) -> Session {
+    let mut s = Session::new(Project::new("Faced"));
+    women_m(&mut s);
+    run(
+        &mut s,
+        json!({"type": "template.apply", "template": "dress",
+               "neckline": {"shape": "square", "depth_cm": 15}}),
+    );
+    let mut sides = Vec::new();
+    for name in ["Front", "Back"] {
+        let base = piece(&s, name);
+        let outline: Vec<(DVec2, Option<[DVec2; 2]>)> = {
+            let p = s.project();
+            base.edges
+                .iter()
+                .map(|e| {
+                    let e = p.edge(e.as_str().unwrap().parse().unwrap()).unwrap();
+                    let curve = match e.curve {
+                        EdgeCurve::Line => None,
+                        EdgeCurve::Cubic { c1, c2 } => Some([c1, c2]),
+                    };
+                    (p.point(e.start).unwrap().pos, curve)
+                })
+                .collect()
+        };
+        // Edges: 0 hem, 1–2 a side, 3 armhole, 4 shoulder, 5.. neckline,
+        // shoulder, armhole, side.
+        let m = outline.len() - 10;
+        let (tip_r, neck_r) = (outline[4].0, outline[5].0);
+        let (neck_l, tip_l) = (outline[6 + m].0, outline[7 + m].0);
+        let right = neck_r + (tip_r - neck_r).normalize() * FACING_MM;
+        let left = neck_l + (tip_l - neck_l).normalize() * FACING_MM;
+        let low = outline[5..=6 + m]
+            .iter()
+            .map(|p| p.0.y)
+            .fold(f64::MAX, f64::min)
+            - if name == "Back" { 20.0 } else { 0.0 }
+            - FACING_MM;
+        let mut pts = vec![(right, None)];
+        pts.extend_from_slice(&outline[5..6 + m]);
+        pts.push((neck_l, None));
+        let under = [
+            (left, None),
+            (DVec2::new(left.x, low), None),
+            (DVec2::new(right.x, low), None),
+        ];
+        pts.extend(under);
+        let facing = drawn.draw(&mut s, &format!("Facing {name}"), &pts);
+        for k in 0..=m {
+            sew(
+                &mut s,
+                &base.edges[5 + k],
+                &facing.edges[1 + k],
+                drawn,
+                Some("under"),
+            );
+        }
+        let lining = lined.then(|| {
+            let mut pts = outline[..5].to_vec();
+            pts[0].0.y += 30.0;
+            pts[1].0.y += 30.0;
+            pts.push((right, None));
+            pts.push((DVec2::new(right.x, low), None));
+            pts.push((DVec2::new(left.x, low), None));
+            pts.push((left, None));
+            pts.extend_from_slice(&outline[7 + m..]);
+            let lining = drawn.draw(&mut s, &format!("Lining {name}"), &pts);
+            // Along the facing's other edge, side by side with it: from
+            // `right` down, across and up to `left`.
+            let n = facing.edges.len();
+            for (k, l) in [(n - 1, 5), (n - 2, 6), (n - 3, 7)] {
+                run(
+                    &mut s,
+                    json!({"type": "seam.add", "a": {"edge": facing.edges[k]},
+                           "b": {"edge": lining.edges[l], "reversed": true}}),
+                );
+            }
+            lining
+        });
+        sides.push((m, facing, lining));
+    }
+    let [(m, f, lf), (_, b, lb)] = &sides[..] else {
+        panic!("two sides")
+    };
+    let across = |s: &mut Session, a: &Value, b: &Value| {
+        run(
+            s,
+            json!({"type": "seam.add", "a": {"edge": a}, "b": {"edge": b, "reversed": true}}),
+        );
+    };
+    across(&mut s, &f.edges[0], &b.edges[2]);
+    across(&mut s, &f.edges[2 + m], &b.edges[0]);
+    if let (Some(lf), Some(lb)) = (lf, lb) {
+        // Under the dress as the facing is, or under the facing.
+        let over = match drawn {
+            Drawn::InPlace => piece(&s, "Front").panel,
+            Drawn::Elsewhere => f.panel.clone(),
+        };
+        run(
+            &mut s,
+            json!({"type": "panel.set_layer", "panels": [lf.panel, lb.panel], "under": over}),
+        );
+        // Sides, then what is left of the shoulders.
+        for (x, y) in [(1, 11), (2, 10), (4, 8), (8, 4), (10, 2), (11, 1)] {
+            across(&mut s, &lf.edges[x], &lb.edges[y]);
+        }
+    }
+    s
+}
+
+/// The shirt template, a facing drawn on one of its fronts, the button's
+/// or (`hole`) the buttonhole's, and the step that sews it under.
+pub fn faced_shirt(hole: bool) -> (Session, Value) {
+    let mut s = Session::new(Project::new("Shirt"));
+    women_m(&mut s);
+    run(
+        &mut s,
+        json!({"type": "template.apply", "template": "shirt"}),
+    );
+    let front = {
+        let (l, r) = (piece(&s, "Front left"), piece(&s, "Front right"));
+        let b = s.project().buttons().values().find(|b| {
+            let on = b.panel.to_string();
+            b.panel != b.hole.panel && (l.panel == on.as_str() || r.panel == on.as_str())
+        });
+        let b = b.unwrap();
+        let id = if hole { b.hole.panel } else { b.panel }.to_string();
+        if l.panel == id.as_str() { l } else { r }
+    };
+    // Its longest upright edge near the middle: the front edge.
+    let p = s.project();
+    let (edge, a, b) = front
+        .edges
+        .iter()
+        .map(|e| {
+            let g = p.edge(e.as_str().unwrap().parse().unwrap()).unwrap();
+            let at = |id| p.point(id).unwrap().pos;
+            (e.clone(), at(g.start), at(g.end))
+        })
+        .filter(|(_, a, b)| (a.x - b.x).abs() < 1e-6)
+        .max_by(|x, y| x.1.distance(x.2).total_cmp(&y.1.distance(y.2)))
+        .unwrap();
+    let outline = p
+        .panel_outline(front.panel.as_str().unwrap().parse().unwrap())
+        .unwrap();
+    let mean = outline.iter().map(|q| q.x).sum::<f64>() / outline.len() as f64;
+    let (x, low) = (if mean > a.x { a.x } else { a.x - 50.0 }, a.y.min(b.y));
+    run(
+        &mut s,
+        json!({"type": "panel.create_rect", "name": "Facing", "origin": [x, low],
+               "width": 50, "height": a.distance(b)}),
+    );
+    let facing = piece(&s, "Facing");
+    let p = s.project();
+    let side = facing
+        .edges
+        .iter()
+        .find(|e| {
+            let g = p.edge(e.as_str().unwrap().parse().unwrap()).unwrap();
+            [g.start, g.end]
+                .iter()
+                .all(|id| (p.point(*id).unwrap().pos.x - a.x).abs() < 1e-6)
+        })
+        .unwrap();
+    let step = json!({"type": "seam.add", "a": {"edge": edge}, "b": {"edge": side},
+                      "b_goes": "under"});
+    (s, step)
+}
+
+/// The edges of the pieces under the dress through its cloth, and the
+/// other way round, but next to their seams, the cloth being at `x`.
+pub fn crossings(drape: &Drape, x: &[Vec3]) -> usize {
+    let mut tier = vec![0i8; x.len()];
+    for p in &drape.pieces {
+        for i in p.particles.clone() {
+            tier[i] = p.tier;
+        }
+    }
+    let near = |a: usize, b: usize| x[a].distance(x[b]) < 1e-3;
+    let tris: Vec<[usize; 3]> = drape
+        .scene
+        .triangles
+        .iter()
+        .map(|t| t.vertices.map(|v| v as usize))
+        .collect();
+    let edges: BTreeSet<[usize; 2]> = tris
+        .iter()
+        .flat_map(|t| [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]])
+        .map(|[a, b]| [a.min(b), a.max(b)])
+        .collect();
+    edges
+        .iter()
+        .map(|[p, q]| {
+            let (lo, hi) = (x[*p].min(x[*q]), x[*p].max(x[*q]));
+            tris.iter()
+                .filter(|t| tier[t[0]] != tier[*p])
+                .filter(|t| {
+                    let c = t.map(|i| x[i]);
+                    c[0].min(c[1]).min(c[2]).cmple(hi).all()
+                        && c[0].max(c[1]).max(c[2]).cmpge(lo).all()
+                        && !t.iter().any(|i| near(*i, *p) || near(*i, *q))
+                        && crosses(x[*p], x[*q], c)
+                })
+                .count()
+        })
+        .sum()
+}
+
+/// How many points of the pieces under or over the dress are on the wrong
+/// side of the piece they start on, the cloth being at `x`.
+pub fn wrong_side(drape: &Drape, x: &[Vec3]) -> usize {
+    let mut wrong = 0;
+    for p in drape.pieces.iter().filter(|p| p.tier != 0) {
+        let Some(host) = drape.seats.get(&p.panel).map(|s| s.host) else {
+            continue;
+        };
+        let on = drape.pieces.iter().find(|o| o.panel == host).unwrap();
+        let tris: Vec<[Vec3; 3]> = on
+            .indices
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .map(|t| t.map(|i| x[on.particles.start + i as usize]))
+            .collect();
+        for i in p.particles.clone() {
+            // The nearest triangle, by its centre.
+            let near = tris
+                .iter()
+                .min_by(|a, b| {
+                    let d = |t: &[Vec3; 3]| ((t[0] + t[1] + t[2]) / 3.0).distance_squared(x[i]);
+                    d(a).total_cmp(&d(b))
+                })
+                .unwrap();
+            let n = (near[1] - near[0])
+                .cross(near[2] - near[0])
+                .normalize_or_zero();
+            let c = (near[0] + near[1] + near[2]) / 3.0;
+            let d = (x[i] - c).dot(n) * -f32::from(p.tier.signum());
+            // Past a hem or beside a fold, a triangle's plane tells nothing.
+            if d > 0.004 && c.distance(x[i]) < 0.02 {
+                wrong += 1;
+            }
+        }
+    }
+    wrong
+}

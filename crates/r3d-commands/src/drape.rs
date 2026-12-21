@@ -15,7 +15,7 @@
 //! ([`Form::posed`]).
 
 use std::borrow::Cow;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::Range;
 use std::path::Path;
 use std::sync::Arc;
@@ -43,6 +43,10 @@ use r3d_sim::{
 };
 
 mod clearance;
+mod seat;
+
+pub use seat::Seat;
+pub(crate) use seat::seats;
 
 use crate::error::CommandError;
 use crate::progress::{Progress, Status};
@@ -85,7 +89,12 @@ pub struct Drape {
     /// (m): the padding's puff between stitched lines, drawn, not
     /// simulated (docs/physics.md, "Composite cloth").
     pub puff: Vec<f32>,
+    /// The pieces that start on another (spec 68).
+    pub seats: BTreeMap<PanelId, Seat>,
 }
+
+/// The [`Laid::layer`] of a piece that starts on another.
+const SEATED: usize = usize::MAX;
 
 impl Drape {
     /// `positions` with the quilted cloth puffed out along its normals;
@@ -142,6 +151,9 @@ impl Drape {
 #[derive(Debug, Clone)]
 pub struct Piece {
     pub panel: PanelId,
+    /// Its layer in the scene, under (negative) or over its garment's main
+    /// cloth ([`seat::layers`]).
+    pub tier: i8,
     pub particles: Range<usize>,
     /// Triangle corners, indices local to `particles`.
     pub indices: Vec<u32>,
@@ -1315,7 +1327,8 @@ fn span_at(polygon: &[DVec2], y: f64) -> f64 {
 struct Laid {
     panel: PanelId,
     /// Its garment's place among the garments simulated, next to the
-    /// body first.
+    /// body first (the pieces of one under or over its main cloth count
+    /// apart); [`SEATED`] when it starts on another piece.
     layer: usize,
     place: r3d_core::Placement,
     boundary: Vec<DVec2>,
@@ -2832,6 +2845,8 @@ pub fn build(
         .map_or(1.0, |a| (a.body.height_cm / FINE_BELOW_CM).clamp(0.3, 1.0));
     let spacing = (spacing_mm * small).max(2.0);
     let samples = sample_tracks(project, spacing);
+    // The pieces that start on others, not around the body.
+    let seats = seats(project);
     // One fabric per cloth, and the garments simulated (those with a
     // placed panel) in their layers.
     let cloths = project.cloths();
@@ -2844,14 +2859,31 @@ pub fn build(
         })
         .collect();
     let garments = project.garments_by_layer();
-    let worn: Vec<GarmentId> = garments
+    let layers = seat::layers(project, &seats);
+    let tier_of = |id: PanelId| layers.get(&id).copied().unwrap_or(0);
+    // Each garment's pieces placed, under or over its main cloth.
+    let tiers = |g: GarmentId, seated: bool| -> BTreeSet<i8> {
+        layers
+            .iter()
+            .filter(|(id, _)| {
+                (seated || !seats.contains_key(id))
+                    && project.panel(**id).is_some_and(|p| p.garment == g)
+            })
+            .map(|(_, tier)| *tier)
+            .collect()
+    };
+    let worn: Vec<(GarmentId, i8)> = garments
         .iter()
-        .copied()
-        .filter(|g| {
-            project
-                .panels()
-                .values()
-                .any(|p| p.garment == *g && p.placement.is_some())
+        .flat_map(|g| tiers(*g, false).into_iter().map(|t| (*g, t)))
+        .collect();
+    // What the contacts between garments tell apart: the garments, and in
+    // each the pieces under and over the others.
+    let numbers: Vec<(GarmentId, i8)> = garments
+        .iter()
+        .flat_map(|g| {
+            let mut tiers = tiers(*g, true);
+            tiers.insert(0);
+            tiers.into_iter().map(|t| (*g, t))
         })
         .collect();
 
@@ -3087,14 +3119,21 @@ pub fn build(
             }
         }
         let top = mesh.vertices.iter().fold(f64::MIN, |m, v| m.max(v.y));
-        let flare = if place.around == Around::Body {
+        let seated = seats.contains_key(panel_id);
+        let flare = if place.around == Around::Body && !seated {
             flare(&boundary, &starts, place.centre_x_mm)
         } else {
             None
         };
         laid.push(Laid {
             panel: *panel_id,
-            layer: worn.iter().position(|g| *g == panel.garment).unwrap_or(0),
+            layer: if seated {
+                SEATED
+            } else {
+                worn.iter()
+                    .position(|w| *w == (panel.garment, tier_of(*panel_id)))
+                    .unwrap_or(0)
+            },
             place,
             boundary,
             tracks,
@@ -3199,7 +3238,13 @@ pub fn build(
     };
     // Start positions, garment by garment, each a little farther out
     // than the ones under it.
-    let mut starts: Vec<Vec<Vec3>> = vec![Vec::new(); laid.len()];
+    let mut starts: Vec<Vec<Vec3>> = laid
+        .iter()
+        .map(|l| match l.layer {
+            SEATED => vec![Vec3::ZERO; l.mesh.vertices.len()],
+            _ => Vec::new(),
+        })
+        .collect();
     let height = form.map_or(DEFAULT_HEIGHT_M, |f| {
         f.positions.iter().map(|p| p.y).fold(0.0, f32::max)
     });
@@ -3376,6 +3421,7 @@ pub fn build(
         );
         pieces.push(Piece {
             panel: l.panel,
+            tier: tier_of(l.panel),
             particles: offset as usize..scene.particles.len(),
             indices: mesh.triangles.iter().flatten().copied().collect(),
             corners: panel
@@ -3393,9 +3439,9 @@ pub fn build(
         });
         let grain = (panel.grain_angle_deg as f32).to_radians();
         let warp = Vec2::new(grain.cos(), grain.sin());
-        let garment = garments
+        let garment = numbers
             .iter()
-            .position(|g| *g == panel.garment)
+            .position(|n| *n == (panel.garment, tier_of(l.panel)))
             .and_then(|k| u16::try_from(k).ok())
             .unwrap_or(0);
         let cloth = project
@@ -3404,6 +3450,9 @@ pub fn build(
             .and_then(|k| u16::try_from(k).ok())
             .unwrap_or(0);
         let covers = PieceCovers::of(project, l.panel);
+        // The contacts between layers need every triangle facing out of
+        // the garment, whichever side of the cloth is the right one.
+        let turned = seats.get(&l.panel).is_some_and(Seat::turned);
         // The stitched lines fold with the shell and lining alone.
         if let Some(base) = scene.fabrics.get(usize::from(cloth)).copied() {
             for line in &l.quilted {
@@ -3436,8 +3485,9 @@ pub fn build(
                     }
                 }
             };
+            let [a, b, c] = t.map(|i| offset + i);
             scene.triangles.push(Triangle {
-                vertices: t.map(|i| offset + i),
+                vertices: if turned { [a, c, b] } else { [a, b, c] },
                 fabric,
                 garment,
                 warp,
@@ -3534,6 +3584,8 @@ pub fn build(
         );
     }
 
+    seat_pieces(&seats, &pieces, &mut scene.particles, |_| true);
+
     scene.collider = form.map(|f| f.collider.clone());
     // Pins: the cloth around each pin starts at the pin's place, keeping
     // its local shape, and does not move.
@@ -3555,6 +3607,10 @@ pub fn build(
         }
         pins.push((*id, held));
     }
+    // Where the pins took their hosts.
+    if !pins.is_empty() {
+        seat_pieces(&seats, &pieces, &mut scene.particles, |_| true);
+    }
     let edges = edge_vertices
         .into_iter()
         .map(|(e, v)| (e, v.into_iter().map(|i| i as usize).collect()))
@@ -3567,9 +3623,38 @@ pub fn build(
         seams,
         elastics,
         puff,
+        seats,
     };
     drape.scene.stacks = stacks(&laps, &drape);
     Ok(drape)
+}
+
+/// Start the pieces of `seats` that are `chosen` on their hosts, where
+/// the `particles` of these are.
+fn seat_pieces(
+    seats: &BTreeMap<PanelId, Seat>,
+    pieces: &[Piece],
+    particles: &mut [Particle],
+    chosen: impl Fn(&Piece) -> bool,
+) {
+    let on: Vec<(&Seat, &Piece)> = pieces
+        .iter()
+        .filter(|p| chosen(p))
+        .filter_map(|p| Some((seats.get(&p.panel)?, p)))
+        .collect();
+    if on.is_empty() {
+        return;
+    }
+    let rest: Vec<Vec2> = particles.iter().map(|p| p.rest).collect();
+    let positions: Vec<Vec3> = particles.iter().map(|p| p.position).collect();
+    let locator = Locator::of(rest.clone(), pieces);
+    for (seat, piece) in on {
+        for (i, at) in seat::starts(seat, piece, &locator, &rest, &positions) {
+            if let Some(p) = particles.get_mut(i).filter(|p| !p.pinned) {
+                p.position = at;
+            }
+        }
+    }
 }
 
 /// How each buttonhole piece lies on the piece of its buttons, by
@@ -3588,7 +3673,7 @@ fn laps(project: &Project) -> BTreeMap<(PanelId, PanelId), Lap> {
     }
     bands
         .into_iter()
-        .filter_map(|(k, ends)| Some((k, Lap::fit(&ends)?)))
+        .filter_map(|(k, ends)| Some((k, Lap::fit(&ends, false, LAP_TOLERANCE_MM)?)))
         .collect()
 }
 
@@ -3629,10 +3714,14 @@ fn stacks(laps: &BTreeMap<(PanelId, PanelId), Lap>, drape: &Drape) -> Vec<Stack>
     out
 }
 
-/// Where a buttonhole piece lies on its button piece once buttoned: the
-/// rigid motion of the pattern taking the buttonholes onto their buttons
-/// (least squares, Kabsch), mm.
+/// Where a piece lies on another: the rigid motion of the pattern taking
+/// points of the one onto points of the other (a buttonhole piece's holes
+/// onto their buttons, a facing's edge onto the one it is sewn to), after
+/// mirroring it (x to −x) when it lies face to face (least squares,
+/// Kabsch), mm.
+#[derive(Debug, Clone)]
 struct Lap {
+    mirrored: bool,
     rotation: DVec2,
     from: DVec2,
     to: DVec2,
@@ -3644,9 +3733,10 @@ struct Lap {
 const LAP_TOLERANCE_MM: f64 = 2.0;
 
 impl Lap {
-    /// From (buttonhole, button) pairs; `None` for fewer than two buttons
-    /// or holes that a rigid motion does not take onto their buttons.
-    fn fit(ends: &[(DVec2, DVec2)]) -> Option<Self> {
+    /// From pairs of points of the two pieces; `None` for fewer than two,
+    /// or when the motion leaves one farther than `within` (mm) from its
+    /// own.
+    fn fit(ends: &[(DVec2, DVec2)], mirrored: bool, within: f64) -> Option<Self> {
         if ends.len() < 2 {
             return None;
         }
@@ -3655,24 +3745,35 @@ impl Lap {
         let to = ends.iter().map(|e| e.1).sum::<DVec2>() / n;
         let (mut c, mut s) = (0.0, 0.0);
         for (h, b) in ends {
-            let (h, b) = (*h - from, *b - to);
+            let (h, b) = (facing(*h - from, mirrored), *b - to);
             c += h.dot(b);
             s += h.perp_dot(b);
         }
         let rotation = DVec2::new(c, s).try_normalize()?;
-        let lap = Self { rotation, from, to };
+        let lap = Self {
+            mirrored,
+            rotation,
+            from,
+            to,
+        };
         ends.iter()
-            .all(|(h, b)| lap.apply(*h).distance(*b) <= LAP_TOLERANCE_MM)
+            .all(|(h, b)| lap.apply(*h).distance(*b) <= within)
             .then_some(lap)
     }
 
     fn apply(&self, p: DVec2) -> DVec2 {
-        self.to + self.rotation.rotate(p - self.from)
+        self.to + self.rotation.rotate(facing(p - self.from, self.mirrored))
     }
 
     fn undo(&self, p: DVec2) -> DVec2 {
-        self.from + DVec2::new(self.rotation.x, -self.rotation.y).rotate(p - self.to)
+        let back = DVec2::new(self.rotation.x, -self.rotation.y).rotate(p - self.to);
+        self.from + facing(back, self.mirrored)
     }
+}
+
+/// `p`, mirrored or not.
+fn facing(p: DVec2, mirrored: bool) -> DVec2 {
+    if mirrored { DVec2::new(-p.x, p.y) } else { p }
 }
 
 /// Around a buttoned button that is not stacked ([`laps`]: a cuff's lone
@@ -3757,9 +3858,13 @@ fn cell(p: Vec2) -> [i32; 2] {
 
 impl<'a> Locator<'a> {
     pub fn new(drape: &'a Drape) -> Self {
-        let rest: Vec<Vec2> = drape.scene.particles.iter().map(|p| p.rest).collect();
-        let pieces = drape
-            .pieces
+        let rest = drape.scene.particles.iter().map(|p| p.rest).collect();
+        Self::of(rest, &drape.pieces)
+    }
+
+    /// Of `pieces`, whose particles are at `rest` on the pattern (m).
+    fn of(rest: Vec<Vec2>, pieces: &'a [Piece]) -> Self {
+        let pieces = pieces
             .iter()
             .map(|piece| {
                 let corners: Vec<[usize; 3]> = piece
@@ -4071,6 +4176,16 @@ pub fn carry_over(old: &Drape, positions: &[Vec3], new: &mut Drape) {
             }
         }
     }
+    // A piece just sewn on, or put under or over another, goes to its
+    // place on the cloth as it hangs: left on the wrong side of it, it
+    // would stay there.
+    let host = |d: &Drape, id: PanelId| d.seats.get(&id).map(|s| s.host);
+    let new_place = |piece: &Piece| {
+        let before = old.pieces.iter().find(|o| o.panel == piece.panel);
+        before.is_none_or(|o| o.tier != piece.tier)
+            || host(old, piece.panel) != new.seats.get(&piece.panel).map(|s| s.host)
+    };
+    seat_pieces(&new.seats, &new.pieces, &mut new.scene.particles, new_place);
 }
 
 /// The displacement every corner of a piece shares from `old` to `new`
@@ -4709,16 +4824,16 @@ mod laps {
             .iter()
             .map(|b| (turn.rotate(*b - DVec2::new(800.0, 0.0)), *b))
             .collect();
-        let lap = Lap::fit(&ends).unwrap();
+        let lap = Lap::fit(&ends, false, LAP_TOLERANCE_MM).unwrap();
         for (h, b) in &ends {
             assert!(lap.apply(*h).distance(*b) < 1e-9);
             assert!(lap.undo(*b).distance(*h) < 1e-9);
         }
         let p = DVec2::new(3.0, 300.0);
         assert!(lap.undo(lap.apply(p)).distance(p) < 1e-9);
-        assert!(Lap::fit(&ends[..1]).is_none());
+        assert!(Lap::fit(&ends[..1], false, LAP_TOLERANCE_MM).is_none());
         let mut off = ends.clone();
         off.push((DVec2::new(30.0, 340.0), DVec2::new(810.0, 340.0)));
-        assert!(Lap::fit(&off).is_none());
+        assert!(Lap::fit(&off, false, LAP_TOLERANCE_MM).is_none());
     }
 }

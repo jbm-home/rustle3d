@@ -45,6 +45,7 @@ fn project(w: f64, h: f64, allowance: f64) -> Project {
             name: "Front & <back>".into(),
             garment,
             cloth: None,
+            tier: 0,
             contour,
             grain_angle_deg: 90.0,
             seam_allowance_mm: allowance,

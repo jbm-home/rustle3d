@@ -169,6 +169,13 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "panel.set_cloth", "panels": [panel]}));
     h.round_trip(json!({"type": "panel.set_cloth", "panels": [panel], "cloth": cloth}));
     h.round_trip(json!({"type": "garment.remove_cloth", "cloth": cloth}));
+    let facing = h.round_trip(json!({"type": "panel.create_rect", "name": "Facing",
+        "origin": [2000, 0], "width": 100, "height": 60}));
+    let facing = facing.created[0].to_string();
+    h.round_trip(json!({"type": "panel.set_layer", "panels": [facing], "under": panel}));
+    h.round_trip(json!({"type": "panel.set_layer", "panels": [facing], "over": panel}));
+    h.round_trip(json!({"type": "panel.set_layer", "panels": [facing]}));
+    h.round_trip(json!({"type": "panel.delete", "panel": facing, "confirm": true}));
     h.round_trip(json!({"type": "photo.set_scene", "scene": {
         "light": {"kind": "environment", "name": "pav"}, "turn_deg": 30, "brightness": 1.2,
         "camera": {"target_mm": [0, 900, 0], "yaw_deg": 20, "pitch_deg": 5,

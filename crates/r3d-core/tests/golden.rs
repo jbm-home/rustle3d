@@ -98,6 +98,7 @@ fn sample() -> Project {
             name: "Front".into(),
             garment,
             cloth: None,
+            tier: -1,
             contour: contour.clone(),
             grain_angle_deg: 90.0,
             seam_allowance_mm: 10.0,

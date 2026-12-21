@@ -219,6 +219,52 @@
   "errNeckDepth": "The neckline's depth must be between {min} and {max} {unit} on this body.",
   "@errNeckDepth": {"placeholders": {"min": {"type": "String"}, "max": {"type": "String"}, "unit": {"type": "String"}}},
   "errNoNeckline": "Only a T-shirt or a dress lets you choose its neckline.",
+  "layerTitle": "Layer",
+  "layerHint": "Where the piece lies from {piece}, which it is sewn to. Under, nearer the body: a facing, a lining. Over: a band, a trim. It drapes on that side by itself, wherever you drew it.",
+  "@layerHint": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "layerUnder": "Under",
+  "layerMain": "Same level",
+  "layerOver": "Over",
+  "barUnderHint": "Put {piece} under {other}, nearer the body: a facing, a lining.",
+  "@barUnderHint": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "barOverHint": "Put {piece} over {other}: a band, a trim.",
+  "@barOverHint": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "barLayerBackHint": "Put {piece} back on the same level as the other pieces.",
+  "@barLayerBackHint": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "errOtherGarment": "These pieces are not of one garment.",
+  "errOwnLayer": "A piece cannot go under or over itself.",
+  "errTooManyLayers": "Too many pieces are under or over each other here.",
+  "errBetweenButtons": "This piece would lie between a button and its buttonhole: buttoned fronts cannot be faced there yet.",
   "pieceFront": "Front",
   "pieceBack": "Back",
   "pieceBackLeft": "Back left",

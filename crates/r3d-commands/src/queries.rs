@@ -9,7 +9,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::commands::Vec2;
+use crate::commands::{Goes, Vec2};
 use crate::error::{CommandError, Invalid};
 use crate::spec::{Described, QuerySpec, to_value};
 
@@ -50,6 +50,40 @@ pub struct PanelSummary {
     /// It is a mirror copy that follows its source.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub mirrored: bool,
+    /// The pieces it is sewn to and lies under, or over (panel.set_layer).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub under: Vec<PanelId>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub over: Vec<PanelId>,
+    /// Where it lies from its garment's main cloth; absent: with it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from_main: Option<Goes>,
+}
+
+/// The pieces of its garment `id` is sewn to and lies `goes` of.
+fn sewn_beside(p: &Project, id: PanelId, goes: Goes) -> Vec<PanelId> {
+    let mut out: Vec<PanelId> = p
+        .seams()
+        .values()
+        .filter_map(|s| match (p.side_panel(&s.a)?, p.side_panel(&s.b)?) {
+            (a, b) if a == id => Some(b),
+            (a, b) if b == id => Some(a),
+            _ => None,
+        })
+        .filter(|other| goes_from(p, id, *other) == Some(goes))
+        .collect();
+    out.sort_unstable();
+    out.dedup();
+    out
+}
+
+/// Where piece `id` lies from `other`; none for pieces lying together or
+/// of two garments.
+fn goes_from(p: &Project, id: PanelId, other: PanelId) -> Option<Goes> {
+    let (piece, other) = (p.panel(id)?, p.panel(other)?);
+    (piece.garment == other.garment)
+        .then(|| Goes::between(piece, other))
+        .flatten()
 }
 
 fn summarize(p: &Project, id: PanelId) -> Result<PanelSummary, CommandError> {
@@ -68,6 +102,13 @@ fn summarize(p: &Project, id: PanelId) -> Result<PanelSummary, CommandError> {
         }),
         is_simple: p.panel_is_simple(id).unwrap_or(false),
         mirrored: panel.mirror_of.is_some(),
+        under: sewn_beside(p, id, Goes::Under),
+        over: sewn_beside(p, id, Goes::Over),
+        from_main: match panel.tier {
+            0 => None,
+            t if t < 0 => Some(Goes::Under),
+            _ => Some(Goes::Over),
+        },
     })
 }
 
@@ -190,7 +231,7 @@ impl QuerySpec for ProjectSummary {
 pub struct PanelList {}
 
 impl Described for PanelList {
-    const SUMMARY: &'static str = "List panels with area, perimeter, bounding box and validity; `mirrored` on a mirror copy that follows its source.";
+    const SUMMARY: &'static str = "List panels with area, perimeter, bounding box and validity; `mirrored` on a mirror copy that follows its source; `under` and `over`: the pieces it is sewn to and lies under or over (panel.set_layer), `from_main`: where it lies from its garment's main cloth.";
 }
 
 impl QuerySpec for PanelList {
@@ -721,7 +762,7 @@ impl QuerySpec for AvatarPresets {
 pub struct SeamList {}
 
 impl Described for SeamList {
-    const SUMMARY: &'static str = "Every seam: its two sides (an `edge`, or `edges` / a `line` with `from_mm` and `to_mm` for part of a path; with their panels, lengths in mm and direction), the length mismatch in mm beyond its ease, its ease, whether it is gathered and its gathering ratio (longer side / shorter side). Each side also gives its middle on the board (`mid`, mm) and the unit direction into its piece there (`inward`).";
+    const SUMMARY: &'static str = "Every seam: its two sides (an `edge`, or `edges` / a `line` with `from_mm` and `to_mm` for part of a path; with their panels, lengths in mm and direction), the length mismatch in mm beyond its ease, its ease, whether it is gathered and its gathering ratio (longer side / shorter side). Each side also gives its middle on the board (`mid`, mm) and the unit direction into its piece there (`inward`). `b_goes`: side b's piece lies `under` or `over` side a's; null when they lie together.";
 }
 
 impl QuerySpec for SeamList {
@@ -774,6 +815,10 @@ impl QuerySpec for SeamList {
             .iter()
             .map(|(id, s)| {
                 let (a, b) = (side(&s.a)?, side(&s.b)?);
+                let b_goes = p
+                    .side_panel(&s.b)
+                    .zip(p.side_panel(&s.a))
+                    .and_then(|(b, a)| goes_from(p, b, a));
                 let (la, lb) = (
                     a["length_mm"].as_f64().unwrap_or_default(),
                     b["length_mm"].as_f64().unwrap_or_default(),
@@ -789,6 +834,7 @@ impl QuerySpec for SeamList {
                     "ease_mm": s.ease_mm,
                     "gathered": s.gathered,
                     "gathering_ratio": r3(ratio),
+                    "b_goes": b_goes,
                 }))
             })
             .collect::<Result<Vec<_>, CommandError>>()?;

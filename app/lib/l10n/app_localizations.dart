@@ -811,6 +811,78 @@ abstract class L {
   /// **'Only a T-shirt or a dress lets you choose its neckline.'**
   String get errNoNeckline;
 
+  /// No description provided for @layerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Layer'**
+  String get layerTitle;
+
+  /// No description provided for @layerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the piece lies from {piece}, which it is sewn to. Under, nearer the body: a facing, a lining. Over: a band, a trim. It drapes on that side by itself, wherever you drew it.'**
+  String layerHint(String piece);
+
+  /// No description provided for @layerUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Under'**
+  String get layerUnder;
+
+  /// No description provided for @layerMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Same level'**
+  String get layerMain;
+
+  /// No description provided for @layerOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Over'**
+  String get layerOver;
+
+  /// No description provided for @barUnderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Put {piece} under {other}, nearer the body: a facing, a lining.'**
+  String barUnderHint(String piece, String other);
+
+  /// No description provided for @barOverHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Put {piece} over {other}: a band, a trim.'**
+  String barOverHint(String piece, String other);
+
+  /// No description provided for @barLayerBackHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Put {piece} back on the same level as the other pieces.'**
+  String barLayerBackHint(String piece);
+
+  /// No description provided for @errOtherGarment.
+  ///
+  /// In en, this message translates to:
+  /// **'These pieces are not of one garment.'**
+  String get errOtherGarment;
+
+  /// No description provided for @errOwnLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'A piece cannot go under or over itself.'**
+  String get errOwnLayer;
+
+  /// No description provided for @errTooManyLayers.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many pieces are under or over each other here.'**
+  String get errTooManyLayers;
+
+  /// No description provided for @errBetweenButtons.
+  ///
+  /// In en, this message translates to:
+  /// **'This piece would lie between a button and its buttonhole: buttoned fronts cannot be faced there yet.'**
+  String get errBetweenButtons;
+
   /// No description provided for @pieceFront.
   ///
   /// In en, this message translates to:

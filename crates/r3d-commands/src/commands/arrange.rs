@@ -5,6 +5,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::centre;
+use super::layer::sewn_to;
 use crate::error::{CommandError, positive};
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
@@ -47,6 +48,12 @@ fn off_body(p: &Project, panel: PanelId) -> bool {
         .is_some_and(|pl| pl.around != Around::Body)
 }
 
+/// Whether a panel lies under or over one it is sewn to: it goes where
+/// that one is, and takes no share of the turn.
+fn beside(p: &Project, panel: PanelId) -> bool {
+    p.panel(panel).is_some_and(|x| x.tier != 0) && sewn_to(p, panel).next().is_some()
+}
+
 /// The body panels in the order the seams join them: from a panel, the
 /// next one is sewn to its right side (larger x on the pattern).
 fn ring(p: &Project) -> Vec<PanelId> {
@@ -54,7 +61,7 @@ fn ring(p: &Project) -> Vec<PanelId> {
         .panels()
         .keys()
         .copied()
-        .filter(|id| !off_body(p, *id))
+        .filter(|id| !off_body(p, *id) && !beside(p, *id))
         .collect();
     let mut order = Vec::with_capacity(left.len());
     let mut current = left.first().copied();
@@ -123,6 +130,17 @@ impl CommandSpec for GarmentArrange {
             .zip(side_by_side(p, &order))
             .filter_map(|(id, angle)| Some((*id, p.panel(*id)?.clone(), angle)))
             .collect();
+        // Those beside others follow them (`settle_layers`).
+        let follow: Vec<_> = p
+            .panels()
+            .iter()
+            .filter(|(id, _)| !off_body(p, **id) && beside(p, **id))
+            .map(|(id, panel)| (*id, panel.clone()))
+            .collect();
+        for (id, mut panel) in follow {
+            panel.placement = None;
+            tx.put_panel(id, panel);
+        }
         for (id, mut panel, angle_deg) in panels {
             panel.placement = Some(Placement {
                 around: Around::Body,

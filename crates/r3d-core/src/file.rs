@@ -20,7 +20,7 @@ use crate::model::Project;
 /// Identifies a Rustle3D project file.
 pub const FORMAT: &str = "rustle3d.project";
 /// Version written by this build.
-pub const SCHEMA_VERSION: u32 = 43;
+pub const SCHEMA_VERSION: u32 = 44;
 
 type Migration = fn(Value) -> Result<Value, FileError>;
 
@@ -68,6 +68,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v40_to_v41,
     migrate_v41_to_v42,
     migrate_v42_to_v43,
+    migrate_v43_to_v44,
 ];
 
 fn object<'a>(
@@ -77,6 +78,12 @@ fn object<'a>(
     value.as_object_mut().ok_or_else(|| FileError::Json {
         detail: format!("{what} is not an object"),
     })
+}
+
+/// v44 lets a piece lie under or over its garment's main cloth (`tier`,
+/// absent: with it). Nothing to convert.
+fn migrate_v43_to_v44(project: Value) -> Result<Value, FileError> {
+    Ok(project)
 }
 
 /// v43 lets a garment remember the neckline its template was asked for

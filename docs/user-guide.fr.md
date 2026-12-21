@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 8d760bdf38dda440
+source-sha256: 75aae561f0256370
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -708,6 +708,21 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   côté le plus long est froncé régulièrement sur le plus court (une jupe sur
   une ceinture, une tête de manche). Le rapport est affiché (par exemple
   2 : 1).
+- **Dessous et dessus** : une parementure ou une doublure se trouve à
+  l’intérieur du vêtement, une bande ou un galon par-dessus. Cousez la
+  pièce comme d’habitude, puis cliquez le bord cousu et choisissez
+  **Dessous** ou **Dessus** dans la barre d’actions : c’est la place de la
+  plus petite pièce de la couture. Le bouton devient alors **Même niveau**, pour
+  remettre la pièce avec les autres. Le même choix se trouve dans le panneau de
+  droite, dans les réglages d’une pièce, et vaut pour plusieurs pièces à la
+  fois (le devant et le dos d’une parementure).
+
+  La pièce se drape alors de son côté toute seule : vous n’avez pas à la
+  placer autour du corps, et vous pouvez la dessiner n’importe où sur le
+  plan, en miroir ou non. Pour doubler une robe, cousez la doublure à
+  l’autre bord de la parementure et mettez-la dessous aussi. Une
+  parementure ne peut pas encore aller derrière les boutonnières d’un
+  devant boutonné, et un bord ne prend qu’une couture.
 
 ## Boutons et fermetures éclair
 - **Bouton** (dans le menu **Fournitures** de la barre d’outils) : cliquez

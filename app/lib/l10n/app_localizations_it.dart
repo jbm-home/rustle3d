@@ -414,6 +414,51 @@ class LIt extends L {
       'Solo la T-shirt e il vestito permettono di scegliere la scollatura.';
 
   @override
+  String get layerTitle => 'Strato';
+
+  @override
+  String layerHint(String piece) {
+    return 'Dove si trova il pezzo rispetto a $piece, a cui è cucito. Sotto, più vicino al corpo: una paramontura, una fodera. Sopra: una fascia, un bordo. Si dispone da solo da quel lato, ovunque sia disegnato.';
+  }
+
+  @override
+  String get layerUnder => 'Sotto';
+
+  @override
+  String get layerMain => 'Stesso livello';
+
+  @override
+  String get layerOver => 'Sopra';
+
+  @override
+  String barUnderHint(String piece, String other) {
+    return 'Metti $piece sotto $other, più vicino al corpo: una paramontura, una fodera.';
+  }
+
+  @override
+  String barOverHint(String piece, String other) {
+    return 'Metti $piece sopra $other: una fascia, un bordo.';
+  }
+
+  @override
+  String barLayerBackHint(String piece) {
+    return 'Riporta $piece allo stesso livello degli altri pezzi.';
+  }
+
+  @override
+  String get errOtherGarment => 'Questi pezzi non sono dello stesso capo.';
+
+  @override
+  String get errOwnLayer => 'Un pezzo non può andare sotto o sopra se stesso.';
+
+  @override
+  String get errTooManyLayers => 'Qui troppi pezzi sono uno sotto l’altro.';
+
+  @override
+  String get errBetweenButtons =>
+      'Questo pezzo finirebbe tra un bottone e la sua asola: i davanti abbottonati non possono ancora avere una paramontura lì.';
+
+  @override
   String get pieceFront => 'Davanti';
 
   @override

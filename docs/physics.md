@@ -1729,6 +1729,23 @@ starts:
 Trousers hold at the waist by friction alone (no ease there): the CPU and
 GPU contact solvers settle them about 3 cm apart, both at rest.
 
+### Pieces under and over others (M79)
+
+A facing or a lining is a layer of its garment (`Panel::tier`,
+docs/specs/68). In the scene each layer has its own `garment` number, so
+the contacts between garments (below) keep it on its side; no contact was
+added. Pieces lying side by side share a layer (`drape::seat::layers`).
+
+Such a piece starts on the main piece it is sewn to (`drape::seat`): the
+rigid motion that takes its sewn edges onto the other's, mirrored or not
+(least squares, as the buttoned bands' `Lap`), gives each of its points a
+place on that piece's triangles, and it starts there, 3 mm in or out per
+layer. Mirrored, its triangles are turned round in the scene, as the
+contacts need every triangle to face out of the garment. A piece that no
+motion fits within 5 mm (a gathered lining) starts along the seam, each
+point as far from it as on its own pattern; one that would stick out by
+more than 3 cm starts where it is placed, as a garment of its own would.
+
 ### Several garments (M19)
 
 Each garment has its fabric (one `FabricParams` per garment, triangles

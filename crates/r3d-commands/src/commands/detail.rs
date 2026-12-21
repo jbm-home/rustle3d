@@ -134,6 +134,7 @@ impl CommandSpec for DartAdd {
                 ..SeamSideSpec::default()
             },
             ease_mm: None,
+            b_goes: None,
         }
         .apply(tx)?;
         let mut created: Vec<AnyId> = vec![apex.into(), leg1.into(), leg2.into()];
@@ -293,6 +294,7 @@ impl PleatAdd {
                     ..SeamSideSpec::default()
                 },
                 ease_mm: None,
+                b_goes: None,
             }
             .apply(tx)?;
             seams.extend(out.created);
@@ -333,6 +335,7 @@ impl PleatAdd {
                     ..SeamSideSpec::default()
                 },
                 ease_mm: None,
+                b_goes: None,
             }
             .apply(tx)?;
             rest.push(la.into());

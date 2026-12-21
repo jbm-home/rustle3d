@@ -77,3 +77,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 65 | [Colour in the app, contrast fabrics](65-colour-and-contrast-fabrics.md) | M78 |
 | 66 | [An image placed on a piece](66-image-on-a-piece.md) | M81 |
 | 67 | [Necklines in the templates](67-necklines.md) | M88 |
+| 68 | [Pieces under and over others, several on one edge](68-layers-on-an-edge.md) | M79 |

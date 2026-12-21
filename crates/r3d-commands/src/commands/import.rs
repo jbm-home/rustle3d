@@ -267,6 +267,7 @@ impl CommandSpec for PatternImport {
                     a: side(a, false),
                     b: side(b, seam.reversed ^ flip_a ^ flip_b),
                     ease_mm: None,
+                    b_goes: None,
                 }
                 .apply(tx)?
                 .created,

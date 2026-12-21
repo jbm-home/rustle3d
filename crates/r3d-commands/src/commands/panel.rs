@@ -136,6 +136,7 @@ pub(crate) fn create_panel(
             name,
             garment,
             cloth: None,
+            tier: 0,
             contour: edge_ids.clone(),
             grain_angle_deg,
             seam_allowance_mm: DEFAULT_SEAM_ALLOWANCE_MM,

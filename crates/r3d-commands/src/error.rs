@@ -30,8 +30,14 @@ pub enum Invalid {
     OffsetTooFar,
     #[error("is not a linked mirror copy")]
     NotLinked,
-    #[error("must be of the garment that has the cloth")]
+    #[error("must be pieces of one garment")]
     OtherGarment,
+    #[error("cannot go under or over itself")]
+    OwnLayer,
+    #[error("would lie too many pieces away from the main cloth")]
+    TooManyLayers,
+    #[error("cannot lie between a button and its buttonhole")]
+    BetweenButtons,
     #[error("must be on the same panel")]
     OtherPanel,
     #[error("must be between {0} and {1}")]
@@ -136,6 +142,9 @@ impl Invalid {
             Invalid::OutsideEdge(_) => "invalid.outside_edge",
             Invalid::EdgeTooShort { .. } => "invalid.edge_too_short",
             Invalid::OtherGarment => "invalid.other_garment",
+            Invalid::OwnLayer => "invalid.own_layer",
+            Invalid::TooManyLayers => "invalid.too_many_layers",
+            Invalid::BetweenButtons => "invalid.between_buttons",
             Invalid::OffsetTooFar => "invalid.offset_too_far",
             Invalid::NotLinked => "invalid.not_linked",
             Invalid::OtherPanel => "invalid.other_panel",

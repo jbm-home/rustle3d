@@ -1050,6 +1050,11 @@ pub struct Panel {
     /// The contrast cloth of its garment it is cut in; none: the main one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cloth: Option<ClothId>,
+    /// Its place among its garment's layers (spec 68, schema v44): 0 with
+    /// the main cloth, below it nearer the body (a facing, a lining),
+    /// above it over the others.
+    #[serde(default, skip_serializing_if = "is_main_tier")]
+    pub tier: i8,
     /// Closed loop: `edges[i].end == edges[i + 1].start`, last joins first.
     /// Counter-clockwise when created by commands.
     pub contour: Vec<EdgeId>,
@@ -1081,6 +1086,13 @@ pub struct Panel {
     /// template pieces are matched in order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template_piece: Option<u32>,
+}
+
+/// How far under or over the main cloth a piece may be ([`Panel::tier`]).
+pub const MAX_TIER: i8 = 8;
+
+fn is_main_tier(tier: &i8) -> bool {
+    *tier == 0
 }
 
 /// A piece drawn as a half against an axis (a centre front on the fold).

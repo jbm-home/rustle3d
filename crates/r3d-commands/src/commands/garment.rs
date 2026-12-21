@@ -486,7 +486,7 @@ pub struct PanelSetGarment {
 }
 
 impl Described for PanelSetGarment {
-    const SUMMARY: &'static str = "Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it. The piece is then cut in that garment's main cloth, and worn in its layer.";
+    const SUMMARY: &'static str = "Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it. The piece is then cut in that garment's main cloth, and worn in its layer, neither under nor over its other pieces.";
 }
 
 impl CommandSpec for PanelSetGarment {
@@ -508,6 +508,7 @@ impl CommandSpec for PanelSetGarment {
                         garment: garment_id,
                         // The contrast cloths stay with their garment.
                         cloth: None,
+                        tier: 0,
                         ..pn
                     },
                 );

@@ -416,6 +416,53 @@ class LFr extends L {
       'Seuls le T-shirt et la robe laissent choisir leur encolure.';
 
   @override
+  String get layerTitle => 'Couche';
+
+  @override
+  String layerHint(String piece) {
+    return 'Où se trouve la pièce par rapport à $piece, à laquelle elle est cousue. Dessous, plus près du corps : une parementure, une doublure. Dessus : une bande, un galon. Elle se drape de ce côté toute seule, où que vous l’ayez dessinée.';
+  }
+
+  @override
+  String get layerUnder => 'Dessous';
+
+  @override
+  String get layerMain => 'Même niveau';
+
+  @override
+  String get layerOver => 'Dessus';
+
+  @override
+  String barUnderHint(String piece, String other) {
+    return 'Mettre $piece sous $other, plus près du corps : une parementure, une doublure.';
+  }
+
+  @override
+  String barOverHint(String piece, String other) {
+    return 'Mettre $piece sur $other : une bande, un galon.';
+  }
+
+  @override
+  String barLayerBackHint(String piece) {
+    return 'Remettre $piece au même niveau que les autres pièces.';
+  }
+
+  @override
+  String get errOtherGarment => 'Ces pièces ne sont pas du même vêtement.';
+
+  @override
+  String get errOwnLayer =>
+      'Une pièce ne peut pas aller sous ou sur elle-même.';
+
+  @override
+  String get errTooManyLayers =>
+      'Trop de pièces sont l’une sous l’autre à cet endroit.';
+
+  @override
+  String get errBetweenButtons =>
+      'Cette pièce se trouverait entre un bouton et sa boutonnière : des devants boutonnés ne peuvent pas encore avoir de parementure à cet endroit.';
+
+  @override
   String get pieceFront => 'Devant';
 
   @override

@@ -414,6 +414,53 @@ class LEs extends L {
       'Solo la camiseta y el vestido permiten elegir el escote.';
 
   @override
+  String get layerTitle => 'Capa';
+
+  @override
+  String layerHint(String piece) {
+    return 'Dónde está la pieza respecto a $piece, a la que está cosida. Debajo, más cerca del cuerpo: una vista, un forro. Encima: una banda, un galón. Se coloca sola en ese lado, la dibuje donde la dibuje.';
+  }
+
+  @override
+  String get layerUnder => 'Debajo';
+
+  @override
+  String get layerMain => 'Mismo nivel';
+
+  @override
+  String get layerOver => 'Encima';
+
+  @override
+  String barUnderHint(String piece, String other) {
+    return 'Poner $piece debajo de $other, más cerca del cuerpo: una vista, un forro.';
+  }
+
+  @override
+  String barOverHint(String piece, String other) {
+    return 'Poner $piece encima de $other: una banda, un galón.';
+  }
+
+  @override
+  String barLayerBackHint(String piece) {
+    return 'Devolver $piece al mismo nivel que las demás piezas.';
+  }
+
+  @override
+  String get errOtherGarment => 'Estas piezas no son de la misma prenda.';
+
+  @override
+  String get errOwnLayer =>
+      'Una pieza no puede ir debajo ni encima de sí misma.';
+
+  @override
+  String get errTooManyLayers =>
+      'Aquí hay demasiadas piezas una debajo de otra.';
+
+  @override
+  String get errBetweenButtons =>
+      'Esta pieza quedaría entre un botón y su ojal: los delanteros abotonados aún no pueden llevar vista ahí.';
+
+  @override
   String get pieceFront => 'Delantero';
 
   @override

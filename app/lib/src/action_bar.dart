@@ -567,6 +567,79 @@ extension _Bar on _ShellState {
     ];
   }
 
+  /// Under and over, for the smaller piece of the seam of `edge` (a facing,
+  /// a band), or the one off the main cloth already. The one in force offers
+  /// to put it back.
+  List<List<_BarAction>> _layerActions(
+    L l,
+    String edge,
+    _BarAction Function(String, IconData, String, String, VoidCallback) act,
+  ) {
+    final seam = _seams
+        .where(
+          (s) => [s['a'], s['b']].any(
+            (side) =>
+                side['edge'] == edge ||
+                (side['edges'] as List?)?.contains(edge) == true,
+          ),
+        )
+        .firstOrNull;
+    if (seam == null || seam['a']['panel'] == seam['b']['panel']) {
+      return const [];
+    }
+    num area(dynamic side) =>
+        _run({'type': 'panel.get', 'panel': side['panel']})?['area_mm2'] ?? 0;
+    final goes = seam['b_goes'] as String?;
+    final own = _panel?['from_main'] as String?;
+    final turned = goes == null
+        ? area(seam['a']) < area(seam['b'])
+        : seam['a']['panel'] == _panel?['id']
+        ? own != null && own != goes
+        : own == null;
+    final (piece, on) = turned
+        ? (seam['a'] as Map, seam['b'] as Map)
+        : (seam['b'] as Map, seam['a'] as Map);
+    final now = turned ? (goes == 'under' ? 'over' : 'under') : goes;
+    final (name, other) = (
+      '${piece['panel_name'] ?? piece['panel']}',
+      '${on['panel_name'] ?? on['panel']}',
+    );
+    return [
+      [
+        for (final (goes, icon, label, hint) in [
+          (
+            'under',
+            Icons.flip_to_back_rounded,
+            l.layerUnder,
+            l.barUnderHint(name, other),
+          ),
+          (
+            'over',
+            Icons.flip_to_front_rounded,
+            l.layerOver,
+            l.barOverHint(name, other),
+          ),
+        ])
+          act(
+            goes,
+            now == goes ? Icons.layers_rounded : icon,
+            now == goes ? l.layerMain : label,
+            now == goes ? l.barLayerBackHint(name) : hint,
+            () {
+              _run(
+                _setLayer(
+                  [piece['panel'] as String],
+                  now == goes ? null : goes,
+                  on['panel'] as String,
+                ),
+              );
+              _refresh();
+            },
+          ),
+      ],
+    ];
+  }
+
   /// The bar's buttons for what is picked.
   List<List<_BarAction>> _barActions(L l) {
     final pts = [for (final q in _points) q.id];
@@ -691,6 +764,7 @@ extension _Bar on _ShellState {
         ],
       ],
       (0, 1, 0, 0) => [
+        ..._layerActions(l, edges[0], act),
         [
           act(
             'length',

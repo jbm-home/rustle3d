@@ -792,6 +792,7 @@ impl Draft<'_, '_> {
                 ..SeamSideSpec::default()
             },
             ease_mm: None,
+            b_goes: None,
         }
         .apply(self.tx)?;
         self.created.extend(out.created);
@@ -804,6 +805,7 @@ impl Draft<'_, '_> {
             a,
             b,
             ease_mm: None,
+            b_goes: None,
         }
         .apply(self.tx)?;
         self.created.extend(out.created);

@@ -212,7 +212,10 @@ impl Project {
         }
         for (id, panel) in &self.panels {
             let garment = self.garments.get(&panel.garment);
-            if garment.is_some_and(|g| g.cloth(panel.cloth).is_none()) {
+            let tiers = -crate::model::MAX_TIER..=crate::model::MAX_TIER;
+            if garment.is_some_and(|g| g.cloth(panel.cloth).is_none())
+                || !tiers.contains(&panel.tier)
+            {
                 return Err(E::BadValue {
                     entity: (*id).into(),
                 });

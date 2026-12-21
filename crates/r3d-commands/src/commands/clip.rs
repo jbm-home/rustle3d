@@ -525,6 +525,12 @@ pub(crate) fn paste(
                 contour,
                 mirror_of,
                 placement,
+                // Under or over its own garment's pieces.
+                tier: if how.keep_places || pn.garment == how.garment {
+                    pn.tier
+                } else {
+                    0
+                },
                 symmetry,
                 holes,
                 // A garment's pieces stay its template's; a piece pasted

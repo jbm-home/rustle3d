@@ -45,6 +45,7 @@ part 'model_export.dart';
 part 'fit.dart';
 part 'sketch.dart';
 part 'action_bar.dart';
+part 'layer_settings.dart';
 part 'measured_fabric.dart';
 part 'colour_picker.dart';
 part 'cloth_settings.dart';

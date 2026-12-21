@@ -3,6 +3,7 @@ use r3d_core::{AnyId, EdgeId, InternalLineId, Project, Seam, SeamId, SeamSide, T
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use super::layer::{Goes, put_beside};
 use super::mirror::mirror_twin;
 use crate::error::{CommandError, Invalid, finite};
 use crate::spec::{CommandOutput, CommandSpec, Described};
@@ -133,10 +134,15 @@ pub struct SeamAdd {
     /// shorter), eased in: not reported as a mismatch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ease_mm: Option<f64>,
+    /// Side `b`'s piece goes under side `a`'s (a facing, a lining sewn to
+    /// finish an edge) or over it (a band), as panel.set_layer puts it.
+    /// Omitted: it keeps its place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub b_goes: Option<Goes>,
 }
 
 impl Described for SeamAdd {
-    const SUMMARY: &'static str = "Sew two sides together. A side is a whole `edge`, a run of consecutive outline `edges` of one piece (in order around it), or an internal `line`, each optionally only `from_mm`/`to_mm` along it (a seam between two notches, a pocket sewn on its placement line, the two halves of a pleat on one edge). Points are matched along the sides, start to start unless a side is reversed; leave b.reversed out to have it chosen (an edge and its linked mirror image meet mirrored point to mirrored point; other sides are walked both the same way on the pattern), and use seam.flip if the seam looks twisted. Stretches already sewn cannot be sewn again (invalid.overlaps). `ease_mm` is how much longer side a is meant to be. Returns the seam.";
+    const SUMMARY: &'static str = "Sew two sides together. A side is a whole `edge`, a run of consecutive outline `edges` of one piece (in order around it), or an internal `line`, each optionally only `from_mm`/`to_mm` along it (a seam between two notches, a pocket sewn on its placement line, the two halves of a pleat on one edge). Points are matched along the sides, start to start unless a side is reversed; leave b.reversed out to have it chosen (an edge and its linked mirror image meet mirrored point to mirrored point; other sides are walked both the same way on the pattern), and use seam.flip if the seam looks twisted. Stretches already sewn cannot be sewn again (invalid.overlaps). `ease_mm` is how much longer side a is meant to be. With `b_goes`, side b's piece also goes `under` side a's (a facing on a neckline, a lining) or `over` it, and starts on it when it drapes: draw it anywhere, no placement needed. Returns the seam.";
 }
 
 impl CommandSpec for SeamAdd {
@@ -158,6 +164,11 @@ impl CommandSpec for SeamAdd {
             .b
             .reversed
             .unwrap_or_else(|| default_reversed(p, &a, &b));
+        if let Some(goes) = self.b_goes
+            && let (Some(on), Some(piece)) = (p.side_panel(&a), p.side_panel(&b))
+        {
+            put_beside(tx, &[piece], goes, on)?;
+        }
         let id = tx.new_seam_id();
         tx.put_seam(
             id,

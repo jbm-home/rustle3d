@@ -141,6 +141,7 @@ impl Session {
                 ));
             }
         }
+        let was_between = crate::commands::between_buttons(&self.project);
         let mut tx = Transaction::begin(&mut self.project);
         let mut outputs = Vec::with_capacity(cmds.len());
         for (i, cmd) in cmds.iter().enumerate() {
@@ -156,6 +157,11 @@ impl Session {
         crate::commands::settle_details(&mut tx);
         crate::commands::sync_symmetry(&mut tx)?;
         crate::commands::sync_mirrors(&mut tx)?;
+        crate::commands::settle_layers(&mut tx);
+        // Whatever brought it there: a seam, a button, a piece reshaped.
+        if was_between.is_none() && crate::commands::between_buttons(tx.project()).is_some() {
+            return Err(CommandError::invalid("panel", Invalid::BetweenButtons));
+        }
         // Never commit a document that breaks an invariant: that would be a
         // bug in a command, and the transaction is rolled back on return.
         tx.project()

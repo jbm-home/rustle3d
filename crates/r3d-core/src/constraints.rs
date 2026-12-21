@@ -1086,6 +1086,7 @@ mod tests {
                 name: "Q".into(),
                 garment,
                 cloth: None,
+                tier: 0,
                 contour: edges.to_vec(),
                 grain_angle_deg: 90.0,
                 seam_allowance_mm: 10.0,
