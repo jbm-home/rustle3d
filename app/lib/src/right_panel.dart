@@ -220,6 +220,7 @@ class _RightPanel extends StatelessWidget {
         check: body.check,
         revision: revision,
         onChanged: onBodyChanged,
+        onImport: () => onBody('import'),
         tab: tabs[_bodyLine],
         onTab: (t) => onTab(_bodyLine, t),
       ),
@@ -299,6 +300,7 @@ class _BodySettings extends StatelessWidget {
     required this.check,
     required this.revision,
     required this.onChanged,
+    required this.onImport,
     required this.tab,
     required this.onTab,
   });
@@ -310,6 +312,9 @@ class _BodySettings extends StatelessWidget {
   final Map<String, dynamic>? check;
   final int revision;
   final VoidCallback onChanged;
+
+  /// Ask for a body's file.
+  final VoidCallback onImport;
   final String? tab;
   final ValueChanged<String> onTab;
 
@@ -331,7 +336,23 @@ class _BodySettings extends StatelessWidget {
         current: tab,
         onTab: onTab,
         tabs: [
-          part('size', Icons.straighten_rounded, l.tabSize, BodyPart.size),
+          (
+            id: 'size',
+            icon: Icons.straighten_rounded,
+            label: l.tabSize,
+            rows: () => [
+              BodySettings(edit: edit, state: revision, part: BodyPart.size),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const Key('bodyImport'),
+                  onPressed: onImport,
+                  icon: const Icon(Icons.file_open_outlined, size: 18),
+                  label: Text(l.bodyMenuImport),
+                ),
+              ),
+            ],
+          ),
           part(
             'measures',
             Icons.square_foot_rounded,

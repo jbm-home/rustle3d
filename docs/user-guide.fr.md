@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: f7cb119222509ec5
+source-sha256: 41718cf1ff54e1b2
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -308,7 +308,8 @@ mesure votre longueur de bras moins 2 cm (poignet compris), celle du
 T-shirt 40 % de celle-ci, et les deux encolures suivent votre tour de cou.
 
 ### Votre propre corps : un scan ou un personnage
-**Importer un corps…**, dans le menu de la ligne du corps (**⋯**), drape sur un corps à vous : le scan 3D d’un
+**Importer un corps…**, en bas de l’onglet **Taille** du corps et dans
+le menu de sa ligne (**⋯**), drape sur un corps à vous : le scan 3D d’un
 client, un personnage créé dans un autre logiciel. Choisissez un fichier
 OBJ, glTF, GLB, PLY ou STL (un glTF doit garder ses données dans un seul
 fichier : enregistrez-le en GLB s’il est accompagné d’un .bin ; PLY et STL

@@ -285,6 +285,7 @@ void main() {
 
     // The body's line, first in the list; Delete deletes nothing.
     await o.tap('bodyLine');
+    expect(find.byKey(const Key('bodyImport')), findsOneWidget);
     expect(field, findsOneWidget);
     expect(apply, findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.delete);

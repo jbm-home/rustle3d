@@ -302,7 +302,8 @@ sleeve is your arm length less 2 cm (cuff included), the T-shirt's 40 %
 of it, and both necklines follow your neck.
 
 ### Your own body: a scan or a character
-**Import body…**, in the menu of the body's line (**⋯**), drapes on a body of your own: a 3D scan of a
+**Import body…**, at the bottom of the body's **Size** tab and in the
+menu of its line (**⋯**), drapes on a body of your own: a 3D scan of a
 client, a character made in another program. Pick an OBJ, glTF, GLB, PLY
 or STL file (a glTF must keep its data in one file: save it as GLB if
 it comes with a .bin; PLY and STL are what most body scanners save). You must have the right to use it; it is copied
