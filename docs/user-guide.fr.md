@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: f508e6954c8cee0c
+source-sha256: 3f0e7018e70cf6ae
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -106,7 +106,7 @@ que le fichier est arrivé intact.
   changez, Rustle3D retient votre choix partout. Les équivalences entre
   systèmes sont approximatives, comme sur les tableaux de tailles des
   boutiques. Toutes les longueurs de l’application suivent le sélecteur :
-  les cotes du patron, l’inspecteur, les fenêtres de la barre d’actions,
+  les cotes du patron, le panneau de droite, les fenêtres de la barre d’actions,
   le mètre ruban, le placement (sa laize en pouces, le tissu à acheter en
   yards) et le projecteur (un carré de calibrage de 8 in). Une longueur
   affichée arrondie en pouces reste exacte tant que vous n’en saisissez
@@ -172,9 +172,34 @@ accepte la virgule comme le point. Le chinois s’affiche avec une police
 fournie avec l’application : une pièce nommée en chinois s’affiche dans
 toutes les langues.
 
+## Le panneau de droite
+En haut, **Vêtements** liste le corps, puis chaque vêtement, une ligne
+chacun, du corps vers l’extérieur. Cliquez une ligne : ses réglages
+s’affichent en dessous, en onglets ; cliquez-la de nouveau, ou un endroit
+vide de la liste, et les réglages du projet reviennent (**Tailles**,
+**Variables**, **Drapé**).
+- La flèche au début de la ligne d’un vêtement montre ses pièces ; **Tout
+  replier**, en haut, les replie ou les déplie toutes. Cliquez une pièce
+  pour la sélectionner, comme sur le patron (**⌘-clic** en ajoute une) ;
+  une pièce choisie sur le patron ou en 3D s’affiche aussi dans la liste.
+- L’œil masque un vêtement dans la vue 3D. **⋯** (ou un clic droit) liste
+  ce qu’on peut en faire : le renommer, le porter sous ou sur le suivant,
+  l’enregistrer dans la bibliothèque, le sortir du drapé, le supprimer.
+- **Glissez la ligne d’un vêtement** vers le haut ou le bas pour le porter
+  sous ou sur les autres ; **glissez la ligne d’une pièce** sur un autre
+  vêtement pour l’y déplacer.
+- Avec plusieurs pièces sélectionnées, une valeur changée dans le panneau
+  va à toutes, en une seule étape que vous pouvez annuler ; elle reste
+  vide là où elles diffèrent.
+- Glissez le bord gauche du panneau pour l’élargir, et la ligne entre la
+  liste et les réglages pour donner plus de place à l’une ou aux autres ;
+  un double clic les remet en place. L’application retient les deux, et les
+  vêtements laissés dépliés.
+
 ## Le corps
-**Corps › Paramètres du corps…** ouvre les réglages du corps, ses mesures
-d’abord : choisissez une taille (modèles femme ou homme, bébé, fille et
+Cliquez **Corps**, la première ligne du panneau de droite : ses réglages
+sont en trois onglets, **Taille**, **Mesures** et **Apparence**. Sous
+**Taille**, choisissez une taille (modèles femme ou homme, bébé, fille et
 garçon) ou saisissez la stature, le tour de poitrine, le tour de taille et
 le tour de hanches. Pour un corps de femme, **Bonnet** règle la taille de
 la poitrine, de AA à G (lettres européennes : le tour de poitrine dépasse
@@ -182,10 +207,10 @@ le tour sous-poitrine de 11 cm pour AA, puis de 2 cm de plus à chaque
 lettre : 13 pour A, 15 pour B, 17 pour C…) ; il affiche le bonnet du corps
 tant que vous n’en choisissez pas (un B pour les tailles du barème), et
 dessous l’écart entre tour de poitrine et tour sous-poitrine.
-**Appliquer** ajuste le corps et ferme le panneau. **Apparence**, sous le
-modèle, résume l’allure du corps (sa peau et sa coiffure) et ouvre un
-volet à droite du panneau, refermé par le même bouton ou sa croix. Là,
-**Peau** montre le corps en mannequin gris (par défaut) ou dans l’une de
+**Appliquer**, en bas du panneau, apparaît dès que vous saisissez
+quelque chose : il ajuste le corps, et **Annuler** oublie ce que vous avez
+saisi. Sous **Apparence**, chaque partie se déplie quand vous cliquez son
+nom. **Peau** montre le corps en mannequin gris (par défaut) ou dans l’une de
 cinq teintes de peau, de claire à foncée, avec une peau réaliste (lèvres,
 joues rosées), des yeux, des sourcils et des cils, et un léger sourire :
 cliquez sur une pastille et la vue 3D, les photos, le dossier technique et
@@ -225,7 +250,7 @@ en pouces. L’avatar prend vos mesures au centimètre près, jusqu’au 54 femm
 que demandé (un 56 femme d’environ 5 cm).
 
 ### Les enfants
-Choisissez **Enfant** en haut du panneau Corps et saisissez l’**Âge** de
+Choisissez **Enfant** sous **Taille**, dans les réglages du corps, et saisissez l’**Âge** de
 l’enfant en années (de 0 à 18), puis **Fille** ou **Garçon**. L’avatar
 prend les proportions d’un enfant de cet âge (une tête plus grosse, des
 jambes plus courtes), puis votre stature, votre tour de poitrine, de
@@ -253,7 +278,7 @@ taille et les mêmes hanches, et sa propre longueur. Chaque vêtement d’un
 ensemble se modifie, se colore et se gradue séparément.
 
 ### Plus de mesures
-Sous **Plus de mesures**, dans le même panneau, il y en a seize autres, en
+Sous **Mesures**, dans les réglages du corps, il y en a seize autres, en
 trois groupes : **Torse** (tour de cou, carrure dos, longueur d’épaule,
 tour sous-poitrine, longueur taille dos et devant, hauteur de taille, hauteur de hanches,
 montant), **Bras** (longueur de bras, tour de bras, tour de poignet) et
@@ -282,7 +307,7 @@ mesure votre longueur de bras moins 2 cm (poignet compris), celle du
 T-shirt 40 % de celle-ci, et les deux encolures suivent votre tour de cou.
 
 ### Votre propre corps : un scan ou un personnage
-**Corps › Importer un corps…** drape sur un corps à vous : le scan 3D d’un
+**Importer un corps…**, dans le menu de la ligne du corps (**⋯**), drape sur un corps à vous : le scan 3D d’un
 client, un personnage créé dans un autre logiciel. Choisissez un fichier
 OBJ, glTF, GLB, PLY ou STL (un glTF doit garder ses données dans un seul
 fichier : enregistrez-le en GLB s’il est accompagné d’un .bin ; PLY et STL
@@ -297,8 +322,7 @@ le corps a un squelette.
 
 Rustle3D déduit les unités (mètres, centimètres, millimètres ou pouces,
 d’après une stature plausible), le sens du haut et la direction dans
-laquelle le corps regarde (ses orteils pointent vers l’avant), le pose sur
-le sol et affiche la fenêtre **Vérifier le corps**. Elle liste ce qui peut
+laquelle le corps regarde (ses orteils pointent vers l’avant), le pose sur le sol et affiche l’onglet **Vérifier** du corps. Il liste ce qui peut
 poser problème au drapé :
 - des trous dans la surface (un scan ouvert sous les pieds ou au cou), des
   arêtes partagées par plus de deux triangles, des parties détachées : le
@@ -308,22 +332,22 @@ poser problème au drapé :
   l’arrière : corrigez-y les **Unités**, l’**Axe vertical** ou la
   **Rotation** ;
 - des triangles tournés vers l’intérieur, qui sont retournés pour vous.
-Le bouton Corps affiche un point tant que quelque chose mérite un coup d’œil.
+La ligne du corps affiche un point tant que quelque chose mérite un coup d’œil.
 
 Les **points de placement** indiquent au drapé où se trouvent la poitrine,
 la taille, les hanches et l’entrejambe, ainsi que les épaules, les coudes,
 les poignets, les cuisses et les tibias : les manches s’enroulent autour
 des bras grâce à eux, les jambes de pantalon autour des jambes. Ils sont
 placés pour vous sur les corps debout, bras le long du corps ou en pose A.
-**Corps › Afficher les points de placement** les dessine dans la vue 3D ;
+**Afficher les points de placement**, dans le menu de la ligne du corps, les dessine dans la vue 3D ;
 faites-en glisser un pour le déplacer (dans le plan qui vous fait face), ou
-saisissez sa position dans la fenêtre Vérifier le corps. Un point hors du
+saisissez sa position dans l’onglet **Vérifier**. Un point hors du
 corps s’affiche en rouge. Déplacer le point de la poitrine, de la taille ou
 des hanches mesure de nouveau le corps à cet endroit : ces mesures
 dimensionnent les modèles. **Replacer** remet chaque point là où Rustle3D
 le placerait.
 
-**Corps › Revenir au corps intégré** revient au corps intégré, avec les
+**Revenir au corps intégré**, dans le même menu, revient au corps intégré, avec les
 mesures prises sur le vôtre.
 
 Un corps importé bouge comme le corps intégré : **Mouvement** le fait
@@ -331,8 +355,7 @@ marcher, se tourner, lever les bras, attendre ou jouer un mouvement
 capturé. Il se tient comme dans son fichier jusqu’au début du mouvement,
 puis le rejoint en une seconde. Si le fichier a un squelette (un
 personnage de jeu), le corps bouge avec lui ; sinon Rustle3D place un
-squelette d’après les points de placement (la fenêtre Vérifier le corps
-indique lequel). Sur un corps debout en pose T, placez d’abord les points
+squelette d’après les points de placement (l’onglet **Vérifier** indique lequel). Sur un corps debout en pose T, placez d’abord les points
 des épaules, des coudes et des poignets sur les bras levés : le squelette
 les suit, et un coude qui plie au mauvais endroit veut dire que son point
 est mal placé.
@@ -422,8 +445,7 @@ endroit crée la pièce. Ce que le tracé montrait est conservé : un bord
 tracé horizontal reste horizontal, un bord tracé vertical reste vertical,
 les bords d’équerre et parallèles le restent, et les points lisses restent
 lisses quand vous faites glisser un coin plus tard. De petits signes les
-montrent sur la pièce ; retirez-en un des contraintes de la pièce dans
-l’inspecteur pour le libérer.
+montrent sur la pièce ; retirez-en un des contraintes de la pièce, sous **Détails**, pour le libérer.
 
 **Déplacer, faire pivoter et mettre à l’échelle une pièce** : avec
 Sélection, faites glisser la pièce (loin de ses coins et de ses bords) pour
@@ -445,7 +467,7 @@ pièce dont les cotes ou les contraintes ne pourraient pas suivre (un bord
 horizontal tourné de 30°, une cote à formule lors d’une mise à l’échelle)
 le signale : retirez-les d’abord.
 
-**Nommer une pièce** : sélectionnez-la ; dans l’inspecteur, cliquez le
+**Nommer une pièce** : sélectionnez-la ; dans le panneau, cliquez le
 crayon à côté de son nom (ou double-cliquez sur le nom), tapez le nouveau
 nom et appuyez sur Entrée. Échap garde l’ancien nom. Renommer est une étape
 que vous pouvez annuler.
@@ -458,7 +480,7 @@ que vous avez tracée ; l’autre suit (points, courbes, crans) et l’axe est
 dessiné en trait mixte. Coutures et crans peuvent aller sur l’une ou
 l’autre moitié. Une pièce existante peut être dépliée de la même façon sur
 l’un de ses bords droits (**Déplier ici** dans la fiche du bord), et
-**Séparer les moitiés** dans l’inspecteur rend les deux moitiés de nouveau
+**Séparer les moitiés** dans le panneau rend les deux moitiés de nouveau
 ordinaires.
 
 **Étapes longues** : ouvrir un projet, ajouter un modèle, choisir des
@@ -481,7 +503,7 @@ leur gradation (quand le projet a les mêmes tailles) et les liens de
 symétrie entre elles. Les pièces collées arrivent à droite des autres et sont
 sélectionnées. Collées dans un autre projet, elles gardent leur place
 autour du corps, prêtes à draper ; collées à côté de leurs originaux, elles
-restent hors du corps jusqu’à ce que vous les placiez dans l’inspecteur,
+restent hors du corps jusqu’à ce que vous les placiez sous **Placement** dans le panneau,
 pour ne pas commencer à l’intérieur de ceux-ci.
 
 **Annuler et l’historique** : survolez la flèche annuler ou rétablir pour
@@ -496,11 +518,11 @@ grisé, jusqu’à ce que vous changiez autre chose) ; cliquez **Ouverture**
 pour revenir au début.
 
 ### Mesurer et fixer les dimensions
-- Cliquez un bord : l’inspecteur affiche sa **longueur**. Saisissez-en une
+- Cliquez un bord : le panneau de droite affiche sa **longueur**. Saisissez-en une
   nouvelle (ou glissez le curseur) ; le bord cousu en face suit, pour que la
   couture reste juste. **Mettre l’autre côté à cette longueur** égalise
   les deux côtés d’une couture.
-- Cliquez un coin, puis **⌘-clic** sur un autre : l’inspecteur affiche la
+- Cliquez un coin, puis **⌘-clic** sur un autre : le panneau affiche la
   distance entre eux. Saisissez une nouvelle distance : le second coin se
   déplace le long de la ligne.
 - Un bord courbe peut redevenir droit avec **Redresser** dans sa fiche, ou
@@ -558,14 +580,14 @@ Les contraintes et les cotes de chaque pièce sont dessinées sur le plan de
 travail (celles de la pièce sélectionnée plus vives). Faites glisser
 l’étiquette d’une cote pour la déplacer (seule l’étiquette bouge) ;
 cliquez-la pour taper une nouvelle valeur. Les contraintes de la pièce
-sélectionnée sont listées sous **Contraintes** dans l’inspecteur, une cote
+sélectionnée sont listées sous **Détails** dans le panneau, une cote
 sous son nom si elle en a un. Saisissez une nouvelle valeur pour une distance, une longueur
 ou un angle : la pièce est redessinée pour que cette valeur et toutes les
 autres contraintes soient respectées, en bougeant le moins possible ;
 l’autre moitié d’une demi-pièce suit. Faites glisser un coin : il reste là
 où vous le lâchez et ce qui lui est contraint suit. Si les contraintes ne
 peuvent pas toutes être respectées, la modification est refusée et rien ne
-bouge ; une contrainte non respectée s’affiche en rouge. L’inspecteur
+bouge ; une contrainte non respectée s’affiche en rouge. Le panneau
 indique aussi de combien de façons la pièce peut encore bouger (la déplacer
 ou la tourner d’un bloc compte, sauf si un coin est fixe), et avertit quand
 certaines contraintes en répètent d’autres.
@@ -607,14 +629,12 @@ leur nom : `neck`, `shoulder_width`, `shoulder_length`, `underbust`,
 `back_waist_length`, `front_waist_length`, `waist_height`, `hip_height`,
 `crotch_depth`, `arm_length`, `upper_arm`, `wrist`, `inside_leg`, `thigh`,
 `knee`, `ankle`), des nombres avec leur unité (`mm`, `cm`, `in`), `+ − * /`, des parenthèses, `min` et `max`, et
-vos propres **variables** (sans rien sélectionner : la section
-**Variables** de l’inspecteur ; **+** en ajoute une, comme `ease = 2 cm`,
+vos propres **variables** (sans rien choisir : l’onglet **Variables** du panneau de droite ; **+** en ajoute une, comme `ease = 2 cm`,
 cliquez-en une pour la modifier). Une longueur demande une unité :
 `waist / 4 + 10` est refusé, `waist / 4 + 10 mm` est accepté ; le message
 dit ce qui ne va pas.
 
-Une cote peut avoir un **nom** (le bouton étiquette à côté d’elle dans la
-liste de l’inspecteur) : les formules l’utilisent alors comme une
+Une cote peut avoir un **nom** (le bouton étiquette à côté d’elle dans la liste du panneau) : les formules l’utilisent alors comme une
 variable, sa formule si elle en a une, sinon sa valeur. Nommez la longueur
 de l’emmanchure `armhole` et donnez à la longueur de la tête de manche la
 formule `armhole + 1.5 cm` : la tête de manche suit quand l’emmanchure
@@ -773,8 +793,7 @@ miroir liée doit d’abord être déliée.
   fil et couleur ; et chaque élastique avec sa longueur au repos.
 
 ## Le tissu et les vêtements
-Quand rien n’est sélectionné, le panneau de droite liste les vêtements du
-projet. **Tissu** montre celui de chaque vêtement : cliquez dessus et les
+Cliquez un vêtement dans le panneau de droite : ses réglages sont sous **Tissu**, **Aspect** et **Achat**. **Tissu** montre le sien : cliquez dessus et les
 tissus se déplient dessous, rangés par famille (courants, mailles,
 fluides, habillés, transparents), chacun en image avec son tissage et ses
 plis. Survolez-en un pour lire à quoi il ressemble, cliquez pour en habiller
@@ -789,7 +808,7 @@ sont fluides, le **lin** reste sec et net. Le tulle, l’organza et la
 mousseline sont transparents : le corps et les
 vêtements du dessous se voient au travers, moins là où le tissu se
 superpose.
-Le panneau d’une pièce sélectionnée montre aussi le tissu de son vêtement ;
+L’onglet **Tissu** d’une pièce sélectionnée montre aussi le tissu de son vêtement ;
 le changer là change toutes les pièces de ce vêtement.
 Le tissu change la façon dont un vêtement tombe et son aspect ; le tombé
 suit. (Une couleur personnalisée peut être réglée par un agent ou en ligne
@@ -819,24 +838,22 @@ facultatif ; ce que vous laissez vide garde la valeur habituelle du tissu :
 Chaque champ affiche son unité. **Utiliser** en déduit l’allongement, le
 cisaillement et la flexion du tissu (la flexion en refaisant votre essai
 de table dans la simulation de l’application) et le tombé suit ; la
-fenêtre les affiche quand vous la rouvrez, et la carte du vêtement indique
-**Tissu mesuré**. Le grammage pesé devient celui du vêtement sous
+fenêtre les affiche quand vous la rouvrez, et l’onglet **Tissu** du vêtement indique **Tissu mesuré**. Le grammage pesé devient celui du vêtement sous
 **À l’achat**. Une mesure incohérente est signalée avec son essai.
 **Oublier** revient aux valeurs habituelles du tissu ; choisir un autre
 tissu les garde (le tissu donne alors l’aspect et ce que vous n’avez pas
 mesuré). Les agents utilisent `garment.measure_fabric`.
 
-Sous le tissu, **À l’achat** décrit le tissu que vous achetez : son
+Sous **Achat**, **À l’achat** décrit le tissu que vous achetez : son
 **Grammage** (grammes par mètre carré ; laissé vide, le grammage habituel
 de ce tissu, affiché en gris), sa **Laize** (cm, d’une lisière à l’autre)
 et son **Prix / m** (pour un mètre de longueur, dans votre monnaie). Le
 grammage est aussi ce que pèse le tissu dans le tombé. En dessous, les
 totaux du vêtement : combien de pièces, le tissu qu’elles prennent une fois
 coupées (avec leurs valeurs de couture) et ce qu’elles pèsent. Avec une
-pièce sélectionnée, sa surface, son périmètre, sa surface coupée et sa
-masse sont dans l’inspecteur.
+pièce sélectionnée, sa surface, son périmètre, sa surface coupée et sa masse sont sous **Détails**.
 
-Sous le tissu, **Imprimé** pose un imprimé sur le vêtement : aucun, l’un
+Sous **Aspect**, **Imprimé** pose un imprimé sur le vêtement : aucun, l’un
 des quatre imprimés intégrés, dessinés dans la couleur du vêtement
 (**Rayures**, **Vichy**, **Pois**, **Sergé**), ou **votre image** (une
 photo ou un scan de tissu en PNG ou JPEG ; elle est copiée dans le dossier
@@ -847,8 +864,7 @@ du droit-fil de chaque pièce. Réglez la **Largeur du motif** (cm, la
 largeur d’un motif de l’imprimé sur le tissu ; la hauteur suit l’image) et
 son **Angle au droit-fil** (tournez-le de 45° pour un effet biais).
 L’imprimé s’affiche dans la vue 3D, sur les pièces du patron, sur les
-photos et dans les exports 3D. Avec une pièce sélectionnée, **Imprimé sur
-cette pièce** le décale en largeur ou en hauteur et le tourne sur cette
+photos et dans les exports 3D. Avec une pièce sélectionnée, **Imprimé sur cette pièce**, sous son **Tissu**, le décale en largeur ou en hauteur et le tourne sur cette
 pièce seulement : pour centrer un motif sur un devant, ou raccorder des
 rayures de part et d’autre d’une couture.
 
@@ -869,37 +885,30 @@ largeur du motif de l’imprimé ; réglez-la sous **Largeur du motif**.
 **Intensité** rend le relief plus doux ou plus marqué (de 0 à 200 %). De
 loin, les fils se fondent dans le brillant du tissu, comme en vrai.
 
-En dessous, **Notes** reçoit du texte libre pour qui coud ou produit le
+Sous **Achat**, **Notes** reçoit du texte libre pour qui coud ou produit le
 vêtement (entoilage, repassage, surpiqûres, étiquettes). Il est enregistré
 quand vous quittez le champ et imprimé dans le dossier technique.
 
 Un projet peut contenir plusieurs vêtements, par exemple un pantalon et une
-chemise. Ajoutez-en un depuis la bibliothèque de patrons (**Depuis la
-bibliothèque…**, en haut des vêtements) ou un vierge (**Ajouter un
-vêtement**) : il arrive comme un vêtement à part entière, porté par-dessus
-les autres. La liste va du corps vers l’extérieur ; les flèches portent un
-vêtement sous son voisin ou par-dessus. Cliquez l’en-tête d’un vêtement (son
-nom) pour replier sa carte, et à nouveau pour la déplier : les flèches
-restent sur l’en-tête. L’œil de l’en-tête cache le vêtement dans la vue
-3D, carte repliée ou non, pour voir et atteindre ceux qu’il recouvre (une
+chemise. Ajoutez-en un avec **+**, en haut des vêtements : depuis la bibliothèque de patrons, ou un vide. Il arrive comme un vêtement à part entière, porté par-dessus
+les autres. La liste va du corps vers l’extérieur ; glissez la ligne d’un vêtement, ou choisissez **Le porter dessous** ou **Le porter dessus** dans son menu (**⋯**), pour changer cet ordre. L’œil de sa ligne cache le vêtement dans la vue 3D, pour voir et atteindre ceux qu’il recouvre (une
 surjupe sur la robe d’une robe de bal) : il continue de draper et de
 toucher les autres, réapparaît là où il est tombé quand vous recliquez
 l’œil, et ne peut plus y être attrapé. Les vêtements cachés reviennent
 quand le projet est rouvert, et les photos et les exports les montrent
 toujours. Pour déplacer une pièce vers un
-autre vêtement, choisissez celui-ci dans le menu **Vêtement** de la pièce.
+autre vêtement, glissez sa ligne sur ce vêtement, ou faites un clic droit sur la ligne et choisissez **Déplacer vers…**.
 Supprimer un vêtement supprime aussi ses pièces (annuler les ramène).
-Pour voir les autres sans l’un d’eux, sortez-le du drapé (le bouton des
-couches sur sa carte) : il reste dans le projet et sur le patron, mais
-n’est plus drapé ni affiché sur l’avatar ; le même bouton l’y remet.
+Pour voir les autres sans l’un d’eux, sortez-le du drapé (dans son menu, **⋯**) : il reste dans le projet et sur le patron, mais
+n’est plus drapé ni affiché sur l’avatar ; le même menu l’y remet.
 
 Les vêtements tombent dans cet ordre, aussi près l’un de l’autre que leurs
 tissus sont épais : un vêtement reste par-dessus ceux qu’il recouvre. Pour
-rentrer une chemise dans un pantalon, portez-la dessous (les flèches) ;
+rentrer une chemise dans un pantalon, portez-la dessous ;
 portée par-dessus, elle tombe à l’extérieur.
 
 ### La bibliothèque de patrons
-**Depuis la bibliothèque…**, en haut des vêtements, ou **Bibliothèque** dans
+**+** en haut des vêtements, ou **Bibliothèque** dans
 la barre du haut, ouvre la bibliothèque de patrons : les patrons intégrés
 par type (hauts, bas, robes et jupes, accessoires, bébés et enfants),
 chacun avec une image de ses pièces, et **Mes patrons**, ceux que vous
@@ -911,8 +920,7 @@ l’avatar (et gradué dans chaque taille d’une gamme de tailles).
 propres patrons sans projet : renommez-les, exportez-les, supprimez-les
 ou importez-en un.
 
-Pour garder un vêtement pour d’autres projets, cliquez sur le bouton
-signet de sa carte (**Enregistrer dans la bibliothèque**), donnez-lui un
+Pour garder un vêtement pour d’autres projets, ouvrez le menu de sa ligne (**⋯**) et choisissez **Enregistrer dans la bibliothèque**, donnez-lui un
 nom et un type. Tout vient avec lui : pièces, coutures, crans, lignes,
 élastiques, surpiqûres, entoilage, matelassage, boutons, fermetures
 éclair, cotes et formules, tissu, couleur, imprimé et notes. Ajouté à un
@@ -955,7 +963,7 @@ Un patron peut exister dans une gamme de tailles, par exemple du 36 au 52.
 Il est tracé dans une seule taille, la **taille de base** ; chaque point
 indique comment il bouge d’une taille à l’autre (sa gradation), et les
 autres tailles suivent.
-- Sans rien sélectionner, **Tailles** › **Ajouter une gamme de tailles**
+- Sans rien choisir, **Tailles** › **Ajouter une gamme de tailles**
   dans le panneau de droite : choisissez un barème (femme du 32 au 56 ou
   homme du 44 au 60, tailles européennes ; fille et garçon par âge, de 2 à
   14 ans ; bébé de 3 à 24 mois), la plus petite et la plus grande taille,
@@ -992,12 +1000,12 @@ autres tailles suivent.
 ## Les objets
 Un projet peut faire un **objet** plutôt qu’un vêtement porté : un sac, un
 coussin, un jouet, un accessoire. Choisissez **Objet** en le créant, ou
-**Corps › En faire un objet (sans mannequin)** dans un projet (annuler
+**En faire un objet (sans mannequin)**, dans le menu de la ligne du corps (**⋯**), dans un projet (annuler
 rend le corps).
 - Un objet n’a pas de corps. En 3D, il flotte sans pesanteur, dans la forme
   que lui donnent ses coutures : un sac reste plat et lisse, un coussin
   carré, au lieu de tomber en plis. La vue 3D cadre l’objet.
-- **Rembourrage** (le bouton **Objet** de la barre du haut, ou la fenêtre
+- **Rembourrage** (la ligne **Objet** du panneau de droite, ou la fenêtre
   de nouveau projet) : de **Aucun** à **Ferme**. Les parties fermées tout
   autour (un coussin, une peluche) gonflent comme rembourrées ; une partie
   laissée ouverte (un sac) garde la forme de ses coutures.
@@ -1025,12 +1033,11 @@ rend le corps).
   **Recadrer sur le corps**, en bas à gauche de la vue 3D, ramène tout le
   corps à l’écran.
 - **Glissez** le tissu pour le tirer ; **⌥-clic** l’épingle là où il est
-  (les épingles sont listées dans l’inspecteur).
+  (les épingles sont listées dans le panneau, sous **Drapé** quand rien n’est choisi).
 - **⇧-glisser** un ourlet sur le vêtement pour l’allonger ou le
   raccourcir ; **⇧-glisser** une couture pour la reprendre ou la relâcher.
   Le patron suit.
-- **⌘-glisser** une pièce pour la déplacer autour du corps, ou réglez sa
-  place dans l’inspecteur (autour du corps, d’un bras, d’une jambe, ou à
+- **⌘-glisser** une pièce pour la déplacer autour du corps, ou réglez sa place sous **Placement** dans le panneau (autour du corps, d’un bras, d’une jambe, ou à
   plat ; angle et hauteur). Une manche placée sur un bras commence le long
   du haut du bras et, après le coude, le long de l’avant-bras, si bien que
   les manches longues tombent aussi. Une manche coupée en plusieurs pièces
@@ -1125,7 +1132,7 @@ rend le corps).
 
 ## Les photos
 **Photo** (le bouton appareil photo en haut à droite de la vue 3D) ouvre
-la scène photo : un panneau prend la place de l’inspecteur, et la vue 3D
+la scène photo : ses réglages prennent la place du panneau de droite, et la vue 3D
 montre la photo telle qu’elle sera, de plus en plus nette en quelques
 secondes. Faites glisser dans la vue pour tourner autour du vêtement et
 utilisez la molette pour vous approcher ou reculer : la photo suit aussitôt
@@ -1457,8 +1464,7 @@ arrivent tracés pour leurs mesures, tels que vous les avez tracés :
   assemblées) : les pièces qui les utilisent sont laissées de côté, et le
   message le signale.
 - Avec des **tailles**, chaque taille est tracée avec ses propres mesures.
-- **Retracer pour l’avatar** (sur le vêtement, dans la liste des vêtements
-  du panneau de droite) relance le patron avec les mesures de l’avatar.
+- **Retracer pour l’avatar** (dans le menu de la ligne du vêtement, dans le panneau de droite) relance le patron avec les mesures de l’avatar.
   Les modifications apportées aux pièces sont conservées.
 - **Importer** accepte aussi un fichier de mensurations seul : l’avatar
   prend sa stature, son tour de poitrine, de taille et de hanches, les

@@ -8,7 +8,7 @@ shortcut, a menu, a format, a limit) updates this file in the same
 commit (CLAUDE.md §5), with its French translation, user-guide.fr.md,
 then ./scripts/guide-hash.sh --write. Shortcuts are written with the macOS keys; on
 Windows and Linux ⌘ is Ctrl and ⌥ is Alt.
-Last updated: 2026-12-18 (in a small window, the buttons over the 3D view go on several lines instead of covering its title, and the top bar shows its icons alone; fabrics are chosen by family, with pictures; twelve new fabrics: satin, taffeta, brocade, linen, viscose, gabardine, sweatshirt fleece, stretch knit, chiffon, crepe, corduroy and velvet; a body in a skin tone looks more lifelike in the 3D view: softer skin, shadows of the hair and the garments on it, finer hair, livelier eyes; an adult body can take one of twelve faces, chosen under **Face** in the appearance side, each shown as a picture of the body's head; its measurements stay the same; the Body panel keeps the measurements, and **Appearance**, under the preset, opens a side on its right for the skin, the hair and the underwear, each hairstyle shown as a picture of the body's head in the chosen colour, 42 hairstyles in four groups (short, bob, long, tied up); the braid no longer shows large dark patches; the eye on a garment's card hides it in the 3D view, to reach the garments under it, while it goes on draping; two new fabrics seen through, **tulle** and **organza**; two new templates, **leggings** and **circle skirt**; while an AI agent works, the pattern view follows the pieces it draws, and a card says what it is doing, with its progress and a Stop button; its drapes show in the 3D view as they are computed; the app stays usable meanwhile; the connector of an AI agent no longer fails when the app is closed: it waits for it, and finds it again after a restart; a garment exports moving, its cloth simulated, in USD; the garment in 3D exports from one window, **For 3D software…**, in glTF, USD, OBJ, STL or FBX, with the body unless you turn it off; underwear on a body in a skin tone: a bra and briefs for a woman or a girl from 11, boxers for a man, briefs for a younger child, in six colours, charcoal by default; chosen under **Underwear** in the Body panel and hidden or shown there or with the hanger button at the top right of the 3D view; the seams' numbers on the pattern, shown or hidden by the **#** button at its bottom left; a garment's card folds away from its header, its arrows still there; moving a piece moves it alone: a mirror copy takes its buttons and buttonholes along and still drapes closed, its source moves without it, and **Arrange the pieces** no longer opens buttoned fronts; splitting an edge of a mirrored piece keeps the copy's seams; drawing a piece: **Line** replaces Polygon and works with **Curve** on the same outline; the pointer is drawn to the outline's points and lines up with the corners it passed over, with dotted lines, square or parallel to the edges drawn; the edge being drawn shows its length and angle, **Tab** types them, **Backspace** takes the last point back, a drag from the last corner draws an arc; the outline shows filled when a click will close it; a piece drawn level, upright or smooth keeps it when you drag a corner later; Linux: the app also comes as an AppImage, one file to make executable and open, which AppImage managers update; skirts and trousers cut with some ease at the waist stay on the hips more often instead of sliding down the legs: a seam, once closed, now holds like one piece of cloth; on Linux, the pattern and the 3D view are as smooth as on macOS and Windows: their images go straight from the graphics card to the window instead of through the processor; an imported outline sampled coarsely no longer gets a curve that swings far off its points; the body in a skin tone smiles slightly, with brown eyes, eyebrows and eyelashes, and wears hair: ten styles and six colours under **Hair** in the Body panel; the 3D exports carry the body's skin, eyes and hair; **Body › Measurements…** is now **Body settings…**; a skin tone for the body, with a realistic skin and eyes, or the grey dress form, under **Skin** in the Body panel; the cup in the Body panel, for a woman's body, a B for the sizes of the chart, and the underbust under More measurements: the avatar's breasts follow them, rounder for large cups; **Apply** closes the Body panel; Spanish, Italian and Chinese in the language menu; a smocked top no longer freezes the app when it is added: its drape now starts in a few seconds, on the graphics card; **From the library…** and **Add a garment** at the top of the garments instead of below them; buttoned fronts: the front with the buttonholes stays over the other all the way down to the hem, instead of the other front's lower corner showing through it, on the shirt and on your own buttoned tops and dresses; your own fabric: **Measure my fabric…** under a garment's fabric takes a few tests made at home on a sample, with a scale, a ruler, weights and a table edge, and the garment drapes like it; joggers and pyjama bottoms: their elastic waist is cut a little shorter than the waist, so it grips, and their legs start apart: they no longer drape with the back of the waist through itself; `r3d simulate` counts the cloth gone through itself (`crossings`); **Export** sorted into four groups, with **Rustle3D pattern (.r3dp)…** to share a garment as a pattern file without saving it to the library first; the pattern library's **Online** tab: patterns from the Rustle3D site, free to use, added to your project in one click and kept in My patterns to use offline; a sleeve cut in a front and a back starts as one tube round the arm, and its cuff right under it: imported tops with such sleeves no longer start with their sleeves as flaps beside the arm, and their sleeve seams close; seams shut at once again when the drape starts: closing them gently left many imported patterns open, or sliding off the body, for little change on the hoodie; circle skirts and flounces start as the cone they are cut from, around the waist and in folds, instead of hanging their sides low and wide: a dress with circular flounces no longer flies off the body, and a circle skirt no longer starts through the hands; **Versions**, beside the project's name, saves the project as it is now, named or by its date, and brings it back to a saved version in one click, keeping the state left as a version too; the 3D view slides with the right mouse button, or two fingers and ⇧ on a trackpad, to look closely at a hem or a cuff, and **Frame the body again** at its bottom left brings the whole body back; **Show every piece** and **Arrange the pieces** at the bottom left of the pattern: the whole pattern back into view, and the pieces laid out side by side in a square, the window's shape or an A4 page's shape; GarmentCode patterns (`.json`) come in through **Import** with their pieces placed around the body and sewn, ready to drape; a project exports as a Rustle3D project file, .r3dz, instead of a .zip, so it is no longer mistaken for a pattern or any other archive; **Import project…** on the start screen reads it, and the .zip of older versions too; cloth caught through itself comes apart: when the drape starts, the garment is untangled for a few seconds, so a hoodie's hood and sleeves no longer stay crumpled and stuck; **Untangle**, next to the restart arrow, frees cloth you pulled through itself; moving a piece on the pattern no longer changes how the garment drapes: its cloth was cut into slightly different triangles from one place to another, enough to change a validated drape; a line drawn out of its piece is refused as you draw it, instead of stopping the drape later; cutting a piece: an elastic or topstitching along the cut edge stays on both halves, and a hooded front can be cut down the middle (the hood sewn to each half of the neckline was refused); the marker tries a few orders of the pieces and keeps the shortest layout: less fabric to buy, and fewer jumps from one size to the next; a garment from a template is still graded and drafted again for another body after you delete some of its pieces or add your own: before, it silently stayed in one size; pattern exports: the PDF and SVG lay the pieces out side by side for print, the board unchanged, and the A4 or Letter PDF leaves out the blank pages around them (a jeans in eight sizes: 56 pages instead of 155); the one-page PDF fits a 36 in plotter roll; pattern files: a pattern of the library exports as a Rustle3D pattern file (.r3dp) instead of a .zip, with a picture of its pieces and what pattern shops read to list it: name, kind, fabric, colour, sizes and the fabric to buy per size; Import… in the library takes .r3dp files; fabric relief: every fabric shows its weave up close in the 3D view and in photos, a plain weave for cotton, a twill for denim and wool, a satin for silk, a knit for jersey; **Relief** under the print chooses another weave, a smooth fabric, or your own normal and roughness maps, and how strong; the satin catches highlights; the GLB export carries the relief; every length of the app in centimetres or inches, as chosen with the **cm | in** switch: pattern, inspector, action bar, tape measure, marker in yards, projector; sizes in your system: EU (38), US (6), UK (10) or letters (M), chosen with the small **EU** button beside a size, and body measurements in centimetres or inches with the **cm | in** switch; guessed from your computer's region the first time, then remembered; objects: a project can be an object instead of a garment worn, with no body, for bags, cushions and accessories; in 3D it floats without weight in the shape its seams give it, smooth, and its closed parts can be stuffed; a new cushion template; a new project's body is chosen by who it dresses, a size of the chart, a silhouette (hourglass, pear, straight, round…) and the height, its measurements shown and editable, with the size they make; a new project starts on a women's 38; a size range starts around the body's own size, not around 44; the Body panel shows the size nearest its measurements; shirring rows follow the piece's outline when you reshape it, and removing a row's elastic removes its line; a line inside a piece left outside it is named when draping, instead of an internal error; a dress down to the ankles hangs in front of and behind the legs instead of catching between them; on macOS, double-clicking the title bar or going full screen no longer closes the app; on a loose garment the tape measure clicked on the chest stays level instead of slanting with the folds; the website is now app.rustle3d.com: the app's links and its update check go there; the pattern and the 3D view are no longer redrawn while nothing changes: an idle window leaves the processor and the graphics card alone; dragging on the pattern is smoother; a place in a photo is shown as a room of the size you choose (**Place size**, from 1 m), and **Default settings** puts the photo scene's settings back, instead of its lower half stretched over the floor; the photo scene: **Photo** shows the photo in the 3D view as it will be while you turn around the garment, zoom and set the light, its turn and brightness (for the studios too) and a lens from 18 to 200 mm; the scene is saved with the project; photos lit by a real place: **Place** in the Photo window, five built-in photo studios or your own HDR image (.hdr), seen behind the garment with its shadow on the floor, turned and brighter or darker as you like; `r3d diagnose`, a report of where a drape goes wrong, for agents; bodies in PLY and STL, as body scanners save them; how to bring in a body in FBX or another format through Blender; a child's arms go into its sleeves: on a baby the arm came out through the sleeve's cloth; a Library button on the start screen and in a project, to manage your own patterns; on the start screen, Blank project comes first under New; a garment's name no longer squeezes beside its buttons in the inspector; children's tops (a baby's bodysuit above all) are cut with a child's eases: closer armholes, narrower sleeves; on the start screen, choosing another body for a new garment shows a card while the body is fitted, instead of the window freezing; children: in the Body panel, Adult or Child with an age, girl or boy, and presets for babies from 3 to 24 months and girls and boys from 2 to 14 years; size ranges by age (girls, boys, babies); new templates for children, in the library under Babies and children and on the start screen: a baby bodysuit, a pyjama and a jogging suit, each set added as two garments, the top over the bottoms, and a sweatshirt; garments are drafted and placed on a child's proportions; the 3D view frames a child as it frames an adult; the pattern library: **From the library…** under the garments adds a pattern to the open project, drafted for its body, and the bookmark button on a garment's card saves it to your own patterns, to add it to other projects, renamed, exported and imported as a file; two new templates: jeans, with five pockets, a back yoke, a fly and a waistband with belt loops, and shorts; copy and paste now bring a piece's elastics, topstitching, interfacing, quilting, buttons, zippers and dimensions; an imported body moves: walk, turn, raise arms, stand at ease and captured motions play on it, with its file's own skeleton when it has one, otherwise with a skeleton placed by its arrangement points; the game export skins an imported body and includes the project's captured motions; with Thickness, the inside of an exported garment shows its folds the right way round; a garment can be taken out of the drape and put back, from its card; two new templates: a hoodie, with a hood and gathered cuffs and hem, and joggers, pulled on, with an elastic waist and ankles; the seams beside an elastic close instead of staying open; the built-in motions look natural: the walk rolls each foot from heel to toe without sliding or hopping, the hips and trunk turn against each other, the arms hang and swing loosely; Turn is made in steps; Raise arms goes above the head; the body keeps its shape at the shoulders, elbows and knees when they bend; an elastic waist now holds trousers up, in jersey too; quilted garments come to rest; a piece you draw gets a 1 cm seam allowance and joins the garment added last; Check for updates on the start screen opens a window: the daily check on or off, and Check now; portable .zip packages for macOS and Windows, to run without installing; the Agents guide saves an extension for Claude Desktop (.mcpb); several agents can be connected at once, so an assistant's chat and coding sessions both reach the project; quilted and topstitched garments draw much faster in the 3D view; zoomed out, the pattern draws stitches as a line; the Agents button opens a guide to connect an AI agent: allow it, copy the server's settings for your agent with r3d's full path, and see it connect; the shirt template has a yoke across its back, topstitched, and its collar and cuffs interfaced; quilting: select a piece and choose Quilting in the action bar, diamonds or channels over a padding; the garment puffs between the stitched lines in 3D and in photos, and the tech pack lists the padding; interfacing: select a piece and choose Interfacing in the action bar, or pick an edge for a band along it; light, medium or heavy, it makes the cloth hold its shape, and the tech pack lists its area; lines inside a piece may now cross; topstitching: pick an edge, then Topstitch in the action bar: one to three rows of stitches, seen on the pattern, on the 3D garment, in photos and in the tech pack; photos now show buttons and zippers; elastic: pick an edge, then Elastic in the action bar, and it gathers when draped; Shirring adds rows of elastic across a piece; the tech pack lists the elastic per size; moving a piece on the pattern no longer moves it on the avatar; the action bar's buttons are larger, with a short name under each, and it says Nothing picked when nothing is; a piece selected alone, the action bar offers Rotate, Scale, Mirror, Join, Cut out and Delete, no longer in the inspector; the action bar above the pattern and the garment: pick corners, edges, notches or construction lines, as many as you like, and it offers the constraints and dimensions that fit; a dimension added from it opens its value field on the board; drag a dimension's label to move it, click it to type a new value; dimensions can be named and used in formulas; a notch keeps its distance from the start or the end of its edge; corners on a construction line or at a distance from it follow the line; drawing snaps to where two lines cross; every piece's dimensions are shown; more body measurements: neck, shoulders, arm length, upper arm, wrist, back and front waist lengths, waist and hip heights, crotch depth, inside leg, thigh, knee and ankle, estimated until you type your own, in the Body panel under More measurements; the avatar follows the neck, shoulders, arms, back length, hip height, inside leg and thigh; formulas can use them; the shirt's sleeve comes from the arm length and the T-shirt's and shirt's neckline from the neck; with Select, drag a piece to move it, the corners of its frame to scale it and the round handle above it to turn it; Rotate and Scale in the inspector for an exact angle or percentage; the Draw tool also draws on a piece of the pattern, not only on the 3D garment; a shape added from the Shapes menu comes in selected, with the Select tool on; in French, the circle skirt is now called « jupe soleil »; patterns and measurement files from Seamly2D and Valentina come in drafted for their measurements, graded in every size, and can be drafted again for the avatar; the tape measure goes round a slanting sleeve square to it, and measures a length between two points of the garment; the start screen tells you when a new version is out, and the check can be turned off; Installing: a disk image for macOS, one for Intel and Apple silicon, an installer for Windows, and the first launch on recent macOS, through Privacy & Security; the shirt, T-shirt and dress take their shoulders, neckline and armholes from the avatar's body, and their hem fits over the hips: large sizes no longer have drooping shoulders; the avatar now takes the measurements given in every size of the charts, up to the women's 54: large sizes came out too slim and trousers fell off them; changing the size or the body while draping starts the drape again around the new body; trousers end just above the floor whatever the body; garments worn in layers lie close together: a shirt worn under trousers is tucked into them, and nothing shows through a garment worn over another; the trousers template is a little shorter; a selected piece's panel shows its garment's fabric; the Construction line and Tape measure tools have new icons; the tool rail in four sections, drawing, measuring, sewing and trims, with Dart and Pleat under Darts and pleats and Hole a tool of its own; the guided flow's step bar and banner removed; a more natural walk and a new motion, Stand at ease; captured motions whose rest pose lies flat play upright; pieces can be renamed from the inspector; a moving avatar keeps its hands clear of its
+Last updated: 2026-12-21 (the panel on the right is new: the body and the garments listed on top, always in view, each garment folding to one line, and under them, in tabs, the settings of the one you click; the body's settings are there too, instead of a window and a button in the top bar; drag a garment's line to wear it under or over another, drag a piece onto another garment; the panel's edge and the line between its two parts can be dragged, and are remembered; settings for several pieces at once; in a small window, the buttons over the 3D view go on several lines instead of covering its title, and the top bar shows its icons alone; fabrics are chosen by family, with pictures; twelve new fabrics: satin, taffeta, brocade, linen, viscose, gabardine, sweatshirt fleece, stretch knit, chiffon, crepe, corduroy and velvet; a body in a skin tone looks more lifelike in the 3D view: softer skin, shadows of the hair and the garments on it, finer hair, livelier eyes; an adult body can take one of twelve faces, chosen under **Face** in the appearance side, each shown as a picture of the body's head; its measurements stay the same; the Body panel keeps the measurements, and **Appearance**, under the preset, opens a side on its right for the skin, the hair and the underwear, each hairstyle shown as a picture of the body's head in the chosen colour, 42 hairstyles in four groups (short, bob, long, tied up); the braid no longer shows large dark patches; the eye on a garment's card hides it in the 3D view, to reach the garments under it, while it goes on draping; two new fabrics seen through, **tulle** and **organza**; two new templates, **leggings** and **circle skirt**; while an AI agent works, the pattern view follows the pieces it draws, and a card says what it is doing, with its progress and a Stop button; its drapes show in the 3D view as they are computed; the app stays usable meanwhile; the connector of an AI agent no longer fails when the app is closed: it waits for it, and finds it again after a restart; a garment exports moving, its cloth simulated, in USD; the garment in 3D exports from one window, **For 3D software…**, in glTF, USD, OBJ, STL or FBX, with the body unless you turn it off; underwear on a body in a skin tone: a bra and briefs for a woman or a girl from 11, boxers for a man, briefs for a younger child, in six colours, charcoal by default; chosen under **Underwear** in the Body panel and hidden or shown there or with the hanger button at the top right of the 3D view; the seams' numbers on the pattern, shown or hidden by the **#** button at its bottom left; a garment's card folds away from its header, its arrows still there; moving a piece moves it alone: a mirror copy takes its buttons and buttonholes along and still drapes closed, its source moves without it, and **Arrange the pieces** no longer opens buttoned fronts; splitting an edge of a mirrored piece keeps the copy's seams; drawing a piece: **Line** replaces Polygon and works with **Curve** on the same outline; the pointer is drawn to the outline's points and lines up with the corners it passed over, with dotted lines, square or parallel to the edges drawn; the edge being drawn shows its length and angle, **Tab** types them, **Backspace** takes the last point back, a drag from the last corner draws an arc; the outline shows filled when a click will close it; a piece drawn level, upright or smooth keeps it when you drag a corner later; Linux: the app also comes as an AppImage, one file to make executable and open, which AppImage managers update; skirts and trousers cut with some ease at the waist stay on the hips more often instead of sliding down the legs: a seam, once closed, now holds like one piece of cloth; on Linux, the pattern and the 3D view are as smooth as on macOS and Windows: their images go straight from the graphics card to the window instead of through the processor; an imported outline sampled coarsely no longer gets a curve that swings far off its points; the body in a skin tone smiles slightly, with brown eyes, eyebrows and eyelashes, and wears hair: ten styles and six colours under **Hair** in the Body panel; the 3D exports carry the body's skin, eyes and hair; **Body › Measurements…** is now **Body settings…**; a skin tone for the body, with a realistic skin and eyes, or the grey dress form, under **Skin** in the Body panel; the cup in the Body panel, for a woman's body, a B for the sizes of the chart, and the underbust under More measurements: the avatar's breasts follow them, rounder for large cups; **Apply** closes the Body panel; Spanish, Italian and Chinese in the language menu; a smocked top no longer freezes the app when it is added: its drape now starts in a few seconds, on the graphics card; **From the library…** and **Add a garment** at the top of the garments instead of below them; buttoned fronts: the front with the buttonholes stays over the other all the way down to the hem, instead of the other front's lower corner showing through it, on the shirt and on your own buttoned tops and dresses; your own fabric: **Measure my fabric…** under a garment's fabric takes a few tests made at home on a sample, with a scale, a ruler, weights and a table edge, and the garment drapes like it; joggers and pyjama bottoms: their elastic waist is cut a little shorter than the waist, so it grips, and their legs start apart: they no longer drape with the back of the waist through itself; `r3d simulate` counts the cloth gone through itself (`crossings`); **Export** sorted into four groups, with **Rustle3D pattern (.r3dp)…** to share a garment as a pattern file without saving it to the library first; the pattern library's **Online** tab: patterns from the Rustle3D site, free to use, added to your project in one click and kept in My patterns to use offline; a sleeve cut in a front and a back starts as one tube round the arm, and its cuff right under it: imported tops with such sleeves no longer start with their sleeves as flaps beside the arm, and their sleeve seams close; seams shut at once again when the drape starts: closing them gently left many imported patterns open, or sliding off the body, for little change on the hoodie; circle skirts and flounces start as the cone they are cut from, around the waist and in folds, instead of hanging their sides low and wide: a dress with circular flounces no longer flies off the body, and a circle skirt no longer starts through the hands; **Versions**, beside the project's name, saves the project as it is now, named or by its date, and brings it back to a saved version in one click, keeping the state left as a version too; the 3D view slides with the right mouse button, or two fingers and ⇧ on a trackpad, to look closely at a hem or a cuff, and **Frame the body again** at its bottom left brings the whole body back; **Show every piece** and **Arrange the pieces** at the bottom left of the pattern: the whole pattern back into view, and the pieces laid out side by side in a square, the window's shape or an A4 page's shape; GarmentCode patterns (`.json`) come in through **Import** with their pieces placed around the body and sewn, ready to drape; a project exports as a Rustle3D project file, .r3dz, instead of a .zip, so it is no longer mistaken for a pattern or any other archive; **Import project…** on the start screen reads it, and the .zip of older versions too; cloth caught through itself comes apart: when the drape starts, the garment is untangled for a few seconds, so a hoodie's hood and sleeves no longer stay crumpled and stuck; **Untangle**, next to the restart arrow, frees cloth you pulled through itself; moving a piece on the pattern no longer changes how the garment drapes: its cloth was cut into slightly different triangles from one place to another, enough to change a validated drape; a line drawn out of its piece is refused as you draw it, instead of stopping the drape later; cutting a piece: an elastic or topstitching along the cut edge stays on both halves, and a hooded front can be cut down the middle (the hood sewn to each half of the neckline was refused); the marker tries a few orders of the pieces and keeps the shortest layout: less fabric to buy, and fewer jumps from one size to the next; a garment from a template is still graded and drafted again for another body after you delete some of its pieces or add your own: before, it silently stayed in one size; pattern exports: the PDF and SVG lay the pieces out side by side for print, the board unchanged, and the A4 or Letter PDF leaves out the blank pages around them (a jeans in eight sizes: 56 pages instead of 155); the one-page PDF fits a 36 in plotter roll; pattern files: a pattern of the library exports as a Rustle3D pattern file (.r3dp) instead of a .zip, with a picture of its pieces and what pattern shops read to list it: name, kind, fabric, colour, sizes and the fabric to buy per size; Import… in the library takes .r3dp files; fabric relief: every fabric shows its weave up close in the 3D view and in photos, a plain weave for cotton, a twill for denim and wool, a satin for silk, a knit for jersey; **Relief** under the print chooses another weave, a smooth fabric, or your own normal and roughness maps, and how strong; the satin catches highlights; the GLB export carries the relief; every length of the app in centimetres or inches, as chosen with the **cm | in** switch: pattern, inspector, action bar, tape measure, marker in yards, projector; sizes in your system: EU (38), US (6), UK (10) or letters (M), chosen with the small **EU** button beside a size, and body measurements in centimetres or inches with the **cm | in** switch; guessed from your computer's region the first time, then remembered; objects: a project can be an object instead of a garment worn, with no body, for bags, cushions and accessories; in 3D it floats without weight in the shape its seams give it, smooth, and its closed parts can be stuffed; a new cushion template; a new project's body is chosen by who it dresses, a size of the chart, a silhouette (hourglass, pear, straight, round…) and the height, its measurements shown and editable, with the size they make; a new project starts on a women's 38; a size range starts around the body's own size, not around 44; the Body panel shows the size nearest its measurements; shirring rows follow the piece's outline when you reshape it, and removing a row's elastic removes its line; a line inside a piece left outside it is named when draping, instead of an internal error; a dress down to the ankles hangs in front of and behind the legs instead of catching between them; on macOS, double-clicking the title bar or going full screen no longer closes the app; on a loose garment the tape measure clicked on the chest stays level instead of slanting with the folds; the website is now app.rustle3d.com: the app's links and its update check go there; the pattern and the 3D view are no longer redrawn while nothing changes: an idle window leaves the processor and the graphics card alone; dragging on the pattern is smoother; a place in a photo is shown as a room of the size you choose (**Place size**, from 1 m), and **Default settings** puts the photo scene's settings back, instead of its lower half stretched over the floor; the photo scene: **Photo** shows the photo in the 3D view as it will be while you turn around the garment, zoom and set the light, its turn and brightness (for the studios too) and a lens from 18 to 200 mm; the scene is saved with the project; photos lit by a real place: **Place** in the Photo window, five built-in photo studios or your own HDR image (.hdr), seen behind the garment with its shadow on the floor, turned and brighter or darker as you like; `r3d diagnose`, a report of where a drape goes wrong, for agents; bodies in PLY and STL, as body scanners save them; how to bring in a body in FBX or another format through Blender; a child's arms go into its sleeves: on a baby the arm came out through the sleeve's cloth; a Library button on the start screen and in a project, to manage your own patterns; on the start screen, Blank project comes first under New; a garment's name no longer squeezes beside its buttons in the inspector; children's tops (a baby's bodysuit above all) are cut with a child's eases: closer armholes, narrower sleeves; on the start screen, choosing another body for a new garment shows a card while the body is fitted, instead of the window freezing; children: in the Body panel, Adult or Child with an age, girl or boy, and presets for babies from 3 to 24 months and girls and boys from 2 to 14 years; size ranges by age (girls, boys, babies); new templates for children, in the library under Babies and children and on the start screen: a baby bodysuit, a pyjama and a jogging suit, each set added as two garments, the top over the bottoms, and a sweatshirt; garments are drafted and placed on a child's proportions; the 3D view frames a child as it frames an adult; the pattern library: **From the library…** under the garments adds a pattern to the open project, drafted for its body, and the bookmark button on a garment's card saves it to your own patterns, to add it to other projects, renamed, exported and imported as a file; two new templates: jeans, with five pockets, a back yoke, a fly and a waistband with belt loops, and shorts; copy and paste now bring a piece's elastics, topstitching, interfacing, quilting, buttons, zippers and dimensions; an imported body moves: walk, turn, raise arms, stand at ease and captured motions play on it, with its file's own skeleton when it has one, otherwise with a skeleton placed by its arrangement points; the game export skins an imported body and includes the project's captured motions; with Thickness, the inside of an exported garment shows its folds the right way round; a garment can be taken out of the drape and put back, from its card; two new templates: a hoodie, with a hood and gathered cuffs and hem, and joggers, pulled on, with an elastic waist and ankles; the seams beside an elastic close instead of staying open; the built-in motions look natural: the walk rolls each foot from heel to toe without sliding or hopping, the hips and trunk turn against each other, the arms hang and swing loosely; Turn is made in steps; Raise arms goes above the head; the body keeps its shape at the shoulders, elbows and knees when they bend; an elastic waist now holds trousers up, in jersey too; quilted garments come to rest; a piece you draw gets a 1 cm seam allowance and joins the garment added last; Check for updates on the start screen opens a window: the daily check on or off, and Check now; portable .zip packages for macOS and Windows, to run without installing; the Agents guide saves an extension for Claude Desktop (.mcpb); several agents can be connected at once, so an assistant's chat and coding sessions both reach the project; quilted and topstitched garments draw much faster in the 3D view; zoomed out, the pattern draws stitches as a line; the Agents button opens a guide to connect an AI agent: allow it, copy the server's settings for your agent with r3d's full path, and see it connect; the shirt template has a yoke across its back, topstitched, and its collar and cuffs interfaced; quilting: select a piece and choose Quilting in the action bar, diamonds or channels over a padding; the garment puffs between the stitched lines in 3D and in photos, and the tech pack lists the padding; interfacing: select a piece and choose Interfacing in the action bar, or pick an edge for a band along it; light, medium or heavy, it makes the cloth hold its shape, and the tech pack lists its area; lines inside a piece may now cross; topstitching: pick an edge, then Topstitch in the action bar: one to three rows of stitches, seen on the pattern, on the 3D garment, in photos and in the tech pack; photos now show buttons and zippers; elastic: pick an edge, then Elastic in the action bar, and it gathers when draped; Shirring adds rows of elastic across a piece; the tech pack lists the elastic per size; moving a piece on the pattern no longer moves it on the avatar; the action bar's buttons are larger, with a short name under each, and it says Nothing picked when nothing is; a piece selected alone, the action bar offers Rotate, Scale, Mirror, Join, Cut out and Delete, no longer in the inspector; the action bar above the pattern and the garment: pick corners, edges, notches or construction lines, as many as you like, and it offers the constraints and dimensions that fit; a dimension added from it opens its value field on the board; drag a dimension's label to move it, click it to type a new value; dimensions can be named and used in formulas; a notch keeps its distance from the start or the end of its edge; corners on a construction line or at a distance from it follow the line; drawing snaps to where two lines cross; every piece's dimensions are shown; more body measurements: neck, shoulders, arm length, upper arm, wrist, back and front waist lengths, waist and hip heights, crotch depth, inside leg, thigh, knee and ankle, estimated until you type your own, in the Body panel under More measurements; the avatar follows the neck, shoulders, arms, back length, hip height, inside leg and thigh; formulas can use them; the shirt's sleeve comes from the arm length and the T-shirt's and shirt's neckline from the neck; with Select, drag a piece to move it, the corners of its frame to scale it and the round handle above it to turn it; Rotate and Scale in the inspector for an exact angle or percentage; the Draw tool also draws on a piece of the pattern, not only on the 3D garment; a shape added from the Shapes menu comes in selected, with the Select tool on; in French, the circle skirt is now called « jupe soleil »; patterns and measurement files from Seamly2D and Valentina come in drafted for their measurements, graded in every size, and can be drafted again for the avatar; the tape measure goes round a slanting sleeve square to it, and measures a length between two points of the garment; the start screen tells you when a new version is out, and the check can be turned off; Installing: a disk image for macOS, one for Intel and Apple silicon, an installer for Windows, and the first launch on recent macOS, through Privacy & Security; the shirt, T-shirt and dress take their shoulders, neckline and armholes from the avatar's body, and their hem fits over the hips: large sizes no longer have drooping shoulders; the avatar now takes the measurements given in every size of the charts, up to the women's 54: large sizes came out too slim and trousers fell off them; changing the size or the body while draping starts the drape again around the new body; trousers end just above the floor whatever the body; garments worn in layers lie close together: a shirt worn under trousers is tucked into them, and nothing shows through a garment worn over another; the trousers template is a little shorter; a selected piece's panel shows its garment's fabric; the Construction line and Tape measure tools have new icons; the tool rail in four sections, drawing, measuring, sewing and trims, with Dart and Pleat under Darts and pleats and Hole a tool of its own; the guided flow's step bar and banner removed; a more natural walk and a new motion, Stand at ease; captured motions whose rest pose lies flat play upright; pieces can be renamed from the inspector; a moving avatar keeps its hands clear of its
 hips, so trousers no longer slide with each step; a garment worn over
 trousers starts outside them; captured motions: Motion › Import a captured
 motion… plays a BVH motion capture on the avatar, Motion › Motion
@@ -123,7 +123,7 @@ You only do this once. Each download comes with a checksum in
   and inches in the United States); once you change them, Rustle3D
   remembers your choice everywhere. Equivalences between systems are
   approximate, as on shop size tables. Every length of the app follows
-  the switch: the pattern's dimensions, the inspector, the action bar's
+  the switch: the pattern's dimensions, the panel on the right, the action bar's
   windows, the tape measure, the marker (its width in inches, the fabric
   to buy in yards) and the projector (an 8 in calibration square).
   A length shown rounded in inches stays exact until you type a new one.
@@ -183,18 +183,40 @@ comma in French, Spanish and Italian); a field takes either a comma or
 a point. Chinese is drawn with a font that comes with the app, so a
 piece named in Chinese shows in every language.
 
+## The panel on the right
+On top, **Garments** lists the body, then every garment, one line each,
+from the body out. Click a line, and its settings show below, in tabs;
+click it again, or an empty spot of the list, and the project's own
+settings come back (**Sizes**, **Variables**, **Drape**).
+- The arrow at the start of a garment's line shows its pieces; **Fold
+  all**, at the top, folds or unfolds them all. Click a piece to select
+  it, as on the pattern (**⌘-click** adds one); a piece picked on the
+  pattern or in 3D shows in the list too.
+- The eye hides a garment in the 3D view. **⋯** (or a right click) lists
+  what can be done with it: rename it, wear it under or over the next
+  one, save it to the library, take it out of the drape, delete it.
+- **Drag a garment's line** up or down to wear it under or over the
+  others; **drag a piece's line** onto another garment to move it there.
+- With several pieces selected, a value changed in the panel goes to all
+  of them, in one step you can undo; it is left blank where they differ.
+- Drag the panel's left edge to make it wider, and the line between the
+  list and the settings to give either more room; a double click puts
+  them back. The app remembers both, and the garments left unfolded.
+
 ## The body
-**Body › Body settings…** opens the body's settings, its measurements first: choose a size (women's
+Click **Body**, the first line of the panel on the right: its settings
+are in three tabs, **Size**, **Measurements** and **Look**. Under
+**Size**, choose a size (women's
 or men's presets, babies', girls' and boys') or enter height, bust,
 waist and hips. For a woman's body, **Cup** sets the size of the
 breasts, from AA to G (European letters: the bust is 11 cm over the
 underbust for AA, then 2 cm more for each letter: 13 for A, 15 for B,
 17 for C…); it shows the body's own cup until you choose one (a B for
 the sizes of the chart), and under it how much the bust exceeds the
-underbust. **Apply** fits the body and
-closes the panel. **Appearance**, under the preset, says how the body
-looks (its skin and hairstyle) and opens a side on the panel's right,
-closed by the same button or its cross. There, **Skin** shows the body as a
+underbust. **Apply**, at the bottom of the
+panel, shows as soon as something is typed: it fits the body, and
+**Cancel** forgets what you typed. Under **Look**, each part unfolds
+when you click its name. **Skin** shows the body as a
 grey dress form (the default) or in one of five skin tones, from light
 to dark, with a realistic skin (lips, blush), eyes, eyebrows and
 eyelashes, and a slight smile: click a swatch and the 3D view, photos,
@@ -229,7 +251,7 @@ up to a women's 54 or a men's 60; larger, its arms would meet its body,
 and it stays smaller than asked (a women's 56 about 5 cm small).
 
 ### Children
-Choose **Child** at the top of the Body panel and type the child's
+Choose **Child** under the body's **Size** and type the child's
 **Age** in years (0 to 18), then **Girl** or **Boy**. The avatar takes a
 child's proportions at that age (a larger head, shorter legs), then
 your height, bust, waist and hips. The presets give common sizes: babies
@@ -254,7 +276,7 @@ and their own length. Each garment of a set can be changed, coloured
 and graded on its own.
 
 ### More measurements
-Under **More measurements** in the same panel are sixteen more, in three
+Under the body's **Measurements** are sixteen more, in three
 groups: **Torso** (neck, shoulder width, shoulder length, underbust,
 back and front waist length, waist height, hip height, crotch depth), **Arms** (arm
 length, upper arm, wrist) and **Legs** (inside leg, thigh, knee, ankle).
@@ -278,7 +300,7 @@ sleeve is your arm length less 2 cm (cuff included), the T-shirt's 40 %
 of it, and both necklines follow your neck.
 
 ### Your own body: a scan or a character
-**Body › Import body…** drapes on a body of your own: a 3D scan of a
+**Import body…**, in the menu of the body's line (**⋯**), drapes on a body of your own: a 3D scan of a
 client, a character made in another program. Pick an OBJ, glTF, GLB, PLY
 or STL file (a glTF must keep its data in one file: save it as GLB if
 it comes with a .bin; PLY and STL are what most body scanners save). You must have the right to use it; it is copied
@@ -291,8 +313,7 @@ has a skeleton.
 
 Rustle3D works out the units (metres, centimetres, millimetres or
 inches, from a plausible height), which way is up and which way the body
-faces (its toes point forward), stands it on the floor and shows the
-**Check body** window. It lists what may go wrong when draping:
+faces (its toes point forward), stands it on the floor and shows the body's **Check** tab. It lists what may go wrong when draping:
 - holes in the surface (a scan open under the feet or at the neck),
   edges shared by more than two triangles, loose parts: the body still
   drapes, holes are closed for the cloth as well as they can be;
@@ -300,20 +321,19 @@ faces (its toes point forward), stands it on the floor and shows the
   backwards: correct the **Units**, the **Up** axis or the **Turn**
   there;
 - triangles facing inward, which are turned for you.
-The Body button shows a dot while something is worth a look.
+The body's line shows a dot while something is worth a look.
 
 **Arrangement points** tell the drape where the chest, waist, hips and
 crotch are, and the shoulders, elbows, wrists, thighs and shins: sleeves
 wrap around the arms through them, trouser legs around the legs.
 They are placed for you on bodies standing with their arms down or in
-an A pose. **Body › Show arrangement points** draws them in the 3D view;
-drag one to move it (in the plane facing you), or type its position in
-the Check body window. A point outside the body shows red. Moving the
+an A pose. **Show arrangement points**, in the menu of the body's line, draws them in the 3D view;
+drag one to move it (in the plane facing you), or type its position in the **Check** tab. A point outside the body shows red. Moving the
 chest, waist or hips point measures the body again there: these
 measurements size the templates. **Guess again** puts every point back
 where Rustle3D would place it.
 
-**Body › Use the built-in body** goes back to the built-in body, with
+**Use the built-in body**, in the same menu, goes back to the built-in body, with
 the measurements taken on yours.
 
 An imported body moves like the built-in one: **Motion** makes it walk,
@@ -405,8 +425,7 @@ first point shows the piece filled and says Close; a click there makes
 the piece. What the drawing showed is kept: an edge drawn level stays
 level, one drawn upright stays upright, square and parallel edges stay
 so, and smooth points stay smooth when you drag a corner later. These
-show as small signs on the piece; remove one from the piece's
-constraints in the inspector to free it.
+show as small signs on the piece; remove one from the piece's constraints, under **Details**, to free it.
 
 **Moving, turning and scaling a piece**: with Select, drag the piece
 (away from its corners and edges) to move it; where it lies on the
@@ -426,7 +445,7 @@ whose dimensions or constraints could not follow (a horizontal edge
 turned 30°, a dimension with a formula when scaling) says so: remove
 them first.
 
-**Naming a piece**: select it; in the inspector, click the pencil next
+**Naming a piece**: select it; in the panel, click the pencil next
 to its name (or double-click the name), type the new one and press
 Enter. Esc keeps the old name. Renaming is one step you can undo.
 
@@ -437,7 +456,7 @@ other half appears, mirrored. Edit the half you drew; the other one
 follows (points, curves, notches) and the axis is drawn dash-dotted.
 Seams and notches can go on either half. An existing piece can be
 unfolded the same way on one of its straight edges (**Unfold here** in
-the edge's card), and **Separate halves** in the inspector makes both
+the edge's card), and **Separate halves** in the panel makes both
 halves ordinary again.
 
 **Long steps**: opening a project, adding a template, choosing sizes,
@@ -459,8 +478,7 @@ grading (when the project has the same sizes) and mirror links among
 them. Pasted
 pieces land to the right of the others and are selected. Pasted into
 another project they keep their place around the body, ready to drape;
-pasted beside their originals, they are left off the body until you
-place them in the inspector, so they do not start inside them.
+pasted beside their originals, they are left off the body until you place them under **Placement** in the panel, so they do not start inside them.
 
 **Undo and the history**: hover the undo or redo arrow to see what it
 will undo or redo ("Undo Move point"). A whole gesture is one step: a
@@ -472,10 +490,10 @@ just after it (the steps after it stay listed, muted, until you change
 something else); click **Opened** to go back to the start.
 
 ### Measuring and setting sizes
-- Click an edge: the inspector shows its **length**. Type a new one (or
+- Click an edge: the panel on the right shows its **length**. Type a new one (or
   drag the slider); a sewn edge's partner follows so the seam stays
   matched. **Match length** makes both sides of a seam equal.
-- Click a corner, then **⌘-click** another: the inspector shows the
+- Click a corner, then **⌘-click** another: the panel shows the
   distance between them. Type a new distance: the second corner moves
   along the line.
 - A curved edge can be made straight again with **Straighten** in its
@@ -529,14 +547,13 @@ the value it has.
 Every piece's constraints and dimensions are drawn on the board (the
 selected piece's brighter). Drag a dimension's label to move it (only
 the label moves); click it to type a new value. The selected piece's
-constraints are listed under **Constraints** in the inspector, a
-dimension under its name if it has one. Type a new value
+constraints are listed under **Details** in the panel, a dimension under its name if it has one. Type a new value
 for a distance, a length or an angle: the piece is redrawn so that this
 value and every other constraint hold, moving as little as possible;
 the other half of a half piece follows. Drag a corner: it stays where
 you drop it and what is constrained to it follows. If constraints
 cannot all hold, the change is refused and nothing moves; a constraint
-that does not hold shows in red. The inspector also says how many ways
+that does not hold shows in red. The panel also says how many ways
 the piece can still move (moving or turning it as a whole counts,
 unless a corner is fixed), and warns when some constraints repeat
 others.
@@ -575,13 +592,11 @@ in place of its value (or click **ƒ** next to it), like `waist / 4 + 10 mm` or
 `arm_length`, `upper_arm`, `wrist`, `inside_leg`, `thigh`, `knee`,
 `ankle`), numbers with their unit (`mm`, `cm`, `in`),
 `+ − * /`, parentheses, `min` and `max`, and your own **variables**
-(nothing selected: the **Variables** section of the inspector; **+**
-adds one, like `ease = 2 cm`, click one to change it). A length needs a
+(nothing picked: the **Variables** tab of the panel on the right; **+** adds one, like `ease = 2 cm`, click one to change it). A length needs a
 unit: `waist / 4 + 10` is refused, `waist / 4 + 10 mm` is fine; the
 message says what is wrong.
 
-A dimension can have a **name** (the label button next to it in the
-inspector's list): formulas then use it like a variable, its formula if
+A dimension can have a **name** (the label button next to it in the panel's list): formulas then use it like a variable, its formula if
 it has one, otherwise its value. Name the armhole's length `armhole`
 and give the sleeve cap's length the formula `armhole + 1.5 cm`: the
 cap follows when the armhole changes. Renaming a dimension changes the
@@ -723,8 +738,7 @@ linked mirror copy must be unlinked first.
   thread and colour; and each elastic with its relaxed length.
 
 ## Fabric and garments
-With nothing selected, the panel on the right lists the project's
-garments. **Fabric** shows the one each garment has: click it and the
+Click a garment in the panel on the right: its settings are under **Fabric**, **Look** and **Buying**. **Fabric** shows the one it has: click it and the
 fabrics unfold under it, sorted by family (everyday, knits, flowing,
 dressy, sheer), each as a picture with its weave and folds. Point at one to
 read what it is like, click it to dress the garment in it; the list stays
@@ -735,7 +749,7 @@ sweatshirt fleece, stretch knit, chiffon, crepe, corduroy, velvet). **Satin** is
 its figure with a print), **viscose** and **crepe** flow, **linen** stays
 dry and crisp. Tulle, organza and chiffon are sheer: the body and the garments
 under them show through, less where the cloth overlaps.
-A selected piece's panel shows its garment's fabric too; changing it
+A selected piece's **Fabric** tab shows its garment's fabric too; changing it
 there changes every piece of that garment.
 Fabric changes how a garment hangs and looks; the drape follows. (A
 custom colour can be set by an agent or the command line,
@@ -762,24 +776,23 @@ you leave empty keeps the fabric's usual value:
 Each field shows its unit. **Use** works out the fabric's stretch, shear
 and bending from them (the bending by running your
 table test in the app's own simulation) and the drape follows; the
-dialog shows them when you open it again, and the garment's card says
-**Measured fabric**. The weighed weight becomes the garment's weight
+dialog shows them when you open it again, and the garment's **Fabric** tab says **Measured fabric**. The weighed weight becomes the garment's weight
 under **As bought**. A reading that makes no sense is named with its
 test. **Forget** goes back to the fabric's usual
 values; picking another fabric keeps them (the fabric then gives the
 look and what you did not measure). Agents use
 `garment.measure_fabric`.
 
-Under the fabric, **As bought** describes the fabric you buy: its
+Under **Buying**, **As bought** describes the fabric you buy: its
 **Weight** (grams per square metre; left empty, the usual weight of that
 fabric, shown in grey), its **Width** (cm, from one selvedge to the
 other) and its **Price / m** (a metre of length, in your currency).
 The weight is also what the cloth weighs in the drape. Below, the
 garment's totals: how many pieces, the fabric they take once cut (with
 their seam allowances) and what they weigh. With a piece selected, its
-area, perimeter, cut area and mass are in the inspector.
+area, perimeter, cut area and mass are under **Details**.
 
-Under the fabric, **Print** puts a print on the garment: none, one of
+Under **Look**, **Print** puts a print on the garment: none, one of
 four built-in prints drawn in the garment's colour (**Stripes**,
 **Gingham**, **Dots**, **Twill**), or **your own image** (a PNG or JPEG
 photo or scan of a fabric; it is copied into the project's `textures`
@@ -789,8 +802,7 @@ back and along the sleeves, wherever each piece's grainline points. Set
 the **Repeat width** (cm, how wide one tile of the print is on the
 fabric; the height follows the image) and its **Angle to the grain**
 (turn it 45° for a bias effect). The print shows in the 3D view, on the
-pattern pieces, in photos and in the 3D exports. With a piece selected,
-**Print on this piece** shifts it across or up and turns it on that
+pattern pieces, in photos and in the 3D exports. With a piece selected, **Print on this piece**, under its **Fabric**, shifts it across or up and turns it on that
 piece only: to centre a motif on a front, or to match stripes across a
 seam.
 
@@ -810,37 +822,30 @@ repeat width at first; set it under **Repeat width**. **Strength**
 makes the relief gentler or deeper (0 to 200 %). From afar the threads
 blend into the fabric's sheen, as they do in real life.
 
-Under them, **Notes** takes free text for whoever sews or produces the
+Under **Buying**, **Notes** takes free text for whoever sews or produces the
 garment (interfacing, pressing, topstitching, labels). It is saved when
 you leave the field and printed in the tech pack.
 
 A project can hold several garments, for example trousers and a shirt.
-Add one from the pattern library (**From the library…**, at the top of
-the garments) or a blank one (**Add a garment**): it comes as a garment of
+Add one with **+**, at the top of the garments: from the pattern library, or a blank one. It comes as a garment of
 its own, worn over the others. The list goes from
-the body out; the arrows wear a garment under or over its neighbour.
-Click a garment's header (its name) to fold its card away, and again to
-unfold it: the arrows stay on the header. The eye on the header hides
-the garment in the 3D view, folded or not, to see and reach the ones
+the body out; drag a garment's line, or use **Wear it under** and **Wear it over** in its menu (**⋯**), to change that order. The eye on its line hides the garment in the 3D view, to see and reach the ones
 under it (an overskirt over a ball gown's dress): it goes on draping
 and touching the others, shows again where it hangs when you click the
 eye again, and can no longer be picked there. Hidden garments come back
 when the project is opened again, and photos and exports still show
 them. To
-move a piece to another garment, pick it in the piece's **Garment**
-menu. Deleting a garment deletes its pieces too (undo brings them back).
-To see the others without one of them, take it out of the drape (the
-layers button on its card): it stays in the project and on the
-pattern, but is no longer draped nor shown on the avatar; the same
-button puts it back.
+move a piece to another garment, drag its line onto that garment, or right-click the line and pick **Move to…**. Deleting a garment deletes its pieces too (undo brings them back).
+To see the others without one of them, take it out of the drape (in its menu, **⋯**): it stays in the project and on the
+pattern, but is no longer draped nor shown on the avatar; the same menu puts it back.
 
 Garments drape in that order, as close together as their fabrics are
 thick: a garment stays over the ones under it. To tuck a shirt into
-trousers, wear it under them (the arrows); worn over them, it hangs
+trousers, wear it under them; worn over them, it hangs
 outside.
 
 ### The pattern library
-**From the library…**, at the top of the garments, or **Library** in
+**+** at the top of the garments, or **Library** in
 the top bar, opens the pattern library:
 the built-in patterns by kind (tops, bottoms, dresses and skirts,
 accessories, babies and children), each with a picture of its pieces, and **My patterns**,
@@ -851,8 +856,7 @@ in every size of a size range).
 **Library** on the start screen, next to New, opens your own patterns
 without a project: rename, export, delete or import them there.
 
-To keep a garment for other projects, click the bookmark button on its
-card (**Save to library**), give it a name and a kind. Everything comes
+To keep a garment for other projects, open the menu of its line (**⋯**) and choose **Save to library**, give it a name and a kind. Everything comes
 with it: pieces, seams, notches, lines, elastics, topstitching,
 interfacing, quilting, buttons, zippers, dimensions and formulas,
 fabric, colour, print and notes. Added to another project, a garment
@@ -891,7 +895,7 @@ DXF-AAMA files to print or cut from are exported as usual (**Export**).
 A pattern can come in a range of sizes, for example 36 to 52. It is
 drawn in one size, the **base size**; each point says how it moves from
 size to size (its grade), and the other sizes follow.
-- With nothing selected, **Sizes** › **Add a size range** in the panel on
+- With nothing picked, **Sizes** › **Add a size range** in the panel on
   the right: pick a chart (women's 32 to 56 or men's 44 to 60, European
   sizes; girls' and boys' by age, 2 to 14 years; babies' 3 to 24
   months), the smallest and largest size, and the base size; the **EU ▾**
@@ -924,13 +928,12 @@ size to size (its grade), and the other sizes follow.
 ## Objects
 A project can make an **object** rather than a garment worn: a bag, a
 cushion, a toy, an accessory. Choose **Object** when you create it, or
-**Body › Make it an object (no body)** in a project (undo brings the
+**Make it an object (no body)**, in the menu of the body's line (**⋯**), in a project (undo brings the
 body back).
 - An object has no body. In 3D it floats without weight, in the shape
   its seams give it: a bag stays flat and smooth, a cushion square,
   instead of falling in folds. The 3D view frames the object.
-- **Stuffing** (the **Object** button in the top bar, or the new-project
-  window): from **None** to **Firm**. The parts closed all around (a
+- **Stuffing** (the **Object** line of the panel on the right, or the new-project window): from **None** to **Firm**. The parts closed all around (a
   cushion, a toy) swell as if stuffed; a part left open (a bag) keeps the
   shape of its seams.
 - **Wear it on a body** in the Object window makes it a garment again,
@@ -955,11 +958,10 @@ body back).
   holding **⇧**. **Frame the body again**, at the bottom left of the 3D
   view, brings the whole body back into view.
 - **Drag** the cloth to pull it; **⌥-click** pins it where it is (the
-  pins are listed in the inspector).
+  pins are listed in the panel, under **Drape** with nothing picked).
 - **⇧-drag** a hem on the garment to lengthen or shorten it; **⇧-drag** a
   seam to take it in or let it out. The pattern follows.
-- **⌘-drag** a piece to move it around the body, or set its place in the
-  inspector (around the body, an arm, a leg, or flat; angle and height).
+- **⌘-drag** a piece to move it around the body, or set its place under **Placement** in the panel (around the body, an arm, a leg, or flat; angle and height).
   A sleeve placed on an arm starts down the upper arm and, past the
   elbow, down the forearm, so long sleeves drape too. A sleeve cut in
   several pieces (a front and a back) starts as one tube round the arm,
@@ -1046,7 +1048,7 @@ body back).
 
 ## Photos
 **Photo** (the camera button at the top right of the 3D view) opens the
-photo scene: a panel takes the inspector's place, and the 3D view shows
+photo scene: its settings take the place of the panel on the right, and the 3D view shows
 the photo as it will be, getting cleaner within a few seconds. Drag in
 the view to turn around the garment and scroll to come closer or move
 away: the photo follows at once (a little blurred while you move, sharp
@@ -1346,8 +1348,7 @@ in drafted for their measurements, the way you drafted them:
   curve, elliptical arc by length, joined pieces): the pieces that use
   them are left out, and the message says so.
 - With **sizes**, each size is drafted with its own measurements.
-- **Draft again for the avatar** (on the garment, in the garment list of
-  the panel on the right) runs the pattern again with the avatar's
+- **Draft again for the avatar** (in the menu of the garment's line, in the panel on the right) runs the pattern again with the avatar's
   measurements. The changes you made to the pieces are kept.
 - **Import** also takes a measurement file on its own: the avatar takes
   its height, bust, waist and hips, the other measurements become

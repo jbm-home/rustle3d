@@ -18,8 +18,7 @@ Every feature spec has a "UX" section that applies these principles.
   "New garment" with visual templates (skirt, T-shirt, dress, trousers, tote
   bag) and "Blank project". A template opens already sewn and arranged, so
   the user presses *Simulate* and sees cloth move in the first minute.
-- **No wizard.** Every action is one click away (Body, the tool rail, the
-  inspector, Simulate); help is the Learn panel, which points at where
+- **No wizard.** Every action is one click away (the tool rail, the right panel, Simulate); help is the Learn panel, which points at where
   things happen. A step bar (*Measurements → Pattern → Sew → Fabric →
   Drape*) was tried in M10 and removed: it repeated what was already on
   screen.
@@ -29,16 +28,14 @@ Every feature spec has a "UX" section that applies these principles.
   measure), sewing (notch, darts and pleats, sew) and trims.
 - **Actions next to the work.** The action bar, a row above the 2D and
   3D views drawn like the rail, says what is picked on the board and
-  offers the constraints and dimensions that fit it (spec 30); the
-  inspector keeps the lists and the values. A dimension added there
+  offers the constraints and dimensions that fit it (spec 30); the right panel keeps the lists and the values. A dimension added there
   opens its value field on the board, where the eye already is.
 - **Small windows.** The buttons over a view keep clear of its title and
   of each other: in a narrow view their groups go on two or three lines,
   and the tape's card moves down below them.
   The top bar's buttons keep their icons alone, named in their tooltips,
   and a long project name is cut.
-- **Progressive disclosure.** The default inspector shows only the essentials
-  (e.g. fabric: preset and color). An "Advanced" fold shows the physical
+- **Progressive disclosure.** The right panel (spec 63) lists the body and the garments on top, and shows under them, in tabs, the settings of the one picked; one slider is open at a time. An "Advanced" fold shows the physical
   parameters. Expert tools sit behind a clearly labelled "More tools" area.
 - **Plain words.** "Sew these edges", "Fabric", "Stiffness". Technical terms
   (XPBD, compliance) never appear in the UI. Garment-making terms (notch,
@@ -109,10 +106,10 @@ Every feature spec has a "UX" section that applies these principles.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  Project name                    Learn · Body · … · Export    ⌘K│
+│  Project name                           Learn · … · Export    ⌘K│
 ├──┬───────────────────────────────┬───────────────────────┬──────┤
-│T │                               │                       │ Insp-│
-│o │        2D pattern board       │       3D view         │ ector│
+│T │                               │                       │ Right│
+│o │        2D pattern board       │       3D view         │ panel│
 │o │                               │                       │      │
 │l │                               │   ▶ Simulate  ⟲ Reset │      │
 │s │                               │                       │      │
@@ -127,7 +124,7 @@ maximized (`Tab` toggles).
 ## 5. How we validate
 
 - **M3 visual gate**: before building most tools, render the main screens
-  (start screen, editor with a template, inspector, dark and light) and get
+  (start screen, editor with a template, right panel, dark and light) and get
   the maintainer's approval.
 - **10-minute test** before v0.1 (end of M10): a first-time user makes a
   skirt and a T-shirt from the templates. We record where they get stuck

@@ -12,7 +12,11 @@ draggable divider, a row's menu); our own app and its code.
 ## Status (2026-12-21)
 
 Layout and tabs approved by the maintainer; the body's settings added at
-their request. Step 1 done: the panel is in `app/lib/src/right_panel.dart`.
+their request. The five steps are done, to be tried by the maintainer:
+`right_panel.dart` (the panel), `garment_list.dart` (the list),
+`settings_tabs.dart` (tabs and rows), `body_panel.dart` (the body) and
+`panel_memory.dart` (what is remembered, in `panel.json` of the library
+folder) in `app/lib/src`. Left for later: lighting up the picked garment.
 
 ## User story
 
