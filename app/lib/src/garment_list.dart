@@ -486,18 +486,15 @@ class _GarmentListState extends State<_GarmentList> {
       menu: () => _bodyMenu(l),
       menuKey: const ValueKey('bodyMenu'),
       leading: [
-        const SizedBox(width: 28),
-        if (body.object)
-          Icon(Icons.view_in_ar_outlined, size: 18, color: p.textMuted)
-        else
-          CustomPaint(
-            size: const Size.square(18),
-            painter: _HeadPainter(
-              skin: bodySkins[body.avatar?['skin']] ?? bodySkins['mannequin']!,
-              line: p.textMuted.withValues(alpha: 0.6),
-            ),
-          ),
-        const SizedBox(width: Space.s),
+        const SizedBox(width: 27),
+        Icon(
+          body.object
+              ? Icons.view_in_ar_outlined
+              : Icons.person_outline_rounded,
+          size: 20,
+          color: p.textMuted,
+        ),
+        const SizedBox(width: Space.s - 1),
       ],
       trailing: [
         if (checkConcern(body.check) != null)
@@ -732,6 +729,14 @@ class _GarmentListState extends State<_GarmentList> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _body(context),
+                  // The body stands apart from what is worn on it.
+                  if (garments.isNotEmpty)
+                    Divider(
+                      color: p.border,
+                      height: 9,
+                      indent: Space.m,
+                      endIndent: Space.m,
+                    ),
                   for (final (i, g) in garments.indexed)
                     _dropOn(
                       i,
@@ -762,49 +767,6 @@ class _GarmentListState extends State<_GarmentList> {
       ],
     );
   }
-}
-
-/// A head on its neck, in the body's skin.
-class _HeadPainter extends CustomPainter {
-  const _HeadPainter({required this.skin, required this.line});
-
-  final Color skin;
-  final Color line;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Drawn in a square of 18.
-    canvas.scale(size.width / 18, size.height / 18);
-    final head = Path()
-      ..moveTo(9, 0.8)
-      ..cubicTo(12.6, 0.8, 14, 3.4, 13.7, 6.6)
-      ..cubicTo(13.4, 9.8, 11.2, 12.4, 9, 12.4)
-      ..cubicTo(6.8, 12.4, 4.6, 9.8, 4.3, 6.6)
-      ..cubicTo(4, 3.4, 5.4, 0.8, 9, 0.8)
-      ..close();
-    final neck = Path()
-      ..moveTo(6.8, 9)
-      ..lineTo(6.8, 13)
-      ..cubicTo(6.8, 14.8, 3.6, 14.8, 2, 17.2)
-      ..lineTo(16, 17.2)
-      ..cubicTo(14.4, 14.8, 11.2, 14.8, 11.2, 13)
-      ..lineTo(11.2, 9)
-      ..close();
-    final stroke = Paint()
-      ..color = line
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1
-      ..strokeJoin = StrokeJoin.round;
-    // The chin stands out against the neck.
-    for (final part in [neck, head]) {
-      canvas
-        ..drawPath(part, Paint()..color = skin)
-        ..drawPath(part, stroke);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_HeadPainter old) => old.skin != skin || old.line != line;
 }
 
 /// A line of the list: its name, what stands on either side of it, and
