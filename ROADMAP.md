@@ -93,7 +93,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M81 | An image placed on a piece | A logo is put on a T-shirt's chest, moved and scaled on the board, and shows in 3D, in photos and in the exports |
 | M82 | Small drafting tools | Cut without sewing, duplicate, a row of pleats, an offset line, a plain grey 3D view |
 | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a skirt panel is slashed and spread into a flare |
-| M84 | The right panel, redesigned, spec 63 (2026-12-21: tabs approved, no code yet) | In an outfit of five garments, the list stays in view while a piece is set; any option is reached without scrolling past the other garments |
+| M84 | The right panel, redesigned, spec 63 (2026-12-21: tabs approved, step 1 of 5 done) | In an outfit of five garments, the list stays in view while a piece is set; any option is reached without scrolling past the other garments |
 | M85 | Bustier template, with boning | A strapless sweetheart bustier drapes and stays up without straps or pins |
 | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt away from the legs, at rest and walking |
 | M87 | Flounces, straps, bias bindings | A flounce, a strap or a binding is made from the edge it goes on, already sewn and placed |

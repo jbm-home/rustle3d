@@ -12,7 +12,7 @@ draggable divider, a row's menu); our own app and its code.
 ## Status (2026-12-21)
 
 Layout and tabs approved by the maintainer; the body's settings added at
-their request, their arrangement to be approved. No code.
+their request. Step 1 done: the panel is in `app/lib/src/right_panel.dart`.
 
 ## User story
 
