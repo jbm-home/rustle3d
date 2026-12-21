@@ -740,12 +740,21 @@ class BodySettings extends StatelessWidget {
         padding: const EdgeInsets.only(top: Space.s),
         child: SegmentedButton<T>(
           showSelectedIcon: false,
-          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+          style: const ButtonStyle(
+            visualDensity: VisualDensity.compact,
+            padding: WidgetStatePropertyAll(
+              EdgeInsets.symmetric(horizontal: Space.xs),
+            ),
+          ),
           segments: [
             for (final (value, name) in choices)
               ButtonSegment(
                 value: value,
-                label: Text(name, maxLines: 1, overflow: TextOverflow.fade),
+                // A long name in a narrow panel: smaller, not cut.
+                label: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(name, maxLines: 1, style: ts(fontSize: 13)),
+                ),
               ),
           ],
           selected: {now},
@@ -853,6 +862,8 @@ class BodySettings extends StatelessWidget {
               key: Key('bodyCup_$cup'),
               initialValue: cup,
               isExpanded: true,
+              iconSize: 18,
+              style: ts(fontSize: 13, color: p.text),
               decoration: _dense(),
               items: [
                 for (final c in _cups.keys)
@@ -1073,6 +1084,8 @@ class BodySettings extends StatelessWidget {
       DropdownButtonFormField<String>(
         key: Key('underwear_$field'),
         isExpanded: true,
+        iconSize: 18,
+        style: ts(fontSize: 13, color: Tokens.of(context).text),
         initialValue: underwear[field] as String? ?? 'auto',
         decoration: _dense(),
         items: [
@@ -1088,7 +1101,7 @@ class BodySettings extends StatelessWidget {
         ],
         onChanged: open ? (c) => c == null ? null : set({field: c}) : null,
       ),
-      width: 158,
+      width: 150,
     );
     return [
       Row(

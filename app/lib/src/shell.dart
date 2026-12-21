@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +24,7 @@ import 'fabric_picker.dart';
 import 'i18n.dart';
 import 'learn.dart';
 import 'motion_library.dart';
+import 'panel_memory.dart';
 import 'pattern_library.dart';
 import 'photo.dart';
 import 'projector.dart';
@@ -52,6 +54,7 @@ class Shell extends StatefulWidget {
     super.key,
     required this.engine,
     required this.libraryDir,
+    this.project,
     required this.dark,
     required this.onToggleTheme,
     required this.language,
@@ -66,6 +69,9 @@ class Shell extends StatefulWidget {
 
   /// The user's libraries (body presets).
   final String libraryDir;
+
+  /// The project's folder, to find its garments folded as they were left.
+  final String? project;
   final bool dark;
   final VoidCallback onToggleTheme;
 
@@ -81,8 +87,8 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  /// The right panel's width.
-  static const _panelWidth = 300.0;
+  /// The right panel's width, divider and folding, kept between sessions.
+  late final _layout = PanelMemory(widget.libraryDir, project: widget.project);
 
   Map<String, dynamic> _summary = const {};
 
@@ -98,7 +104,14 @@ class _ShellState extends State<Shell> {
   /// while a piece is selected; and the garments that show their pieces
   /// there.
   String? _garment;
-  Set<String> _unfolded = const {};
+  late Set<String> _unfolded = _layout.unfolded;
+
+  void _unfold(Set<String> garments) {
+    _unfolded = garments;
+    _layout
+      ..unfolded = garments
+      ..save();
+  }
 
   /// The tab last chosen for the project, the body, a garment and a piece.
   Map<String, String> _tabs = const {};
@@ -493,6 +506,9 @@ class _ShellState extends State<Shell> {
 
   // What Learn cards point at, besides the tour's areas.
   final _spotInspector = GlobalKey();
+
+  /// The garments list, measured as its divider starts to move.
+  final _list = GlobalKey();
   final _spotSimulate = GlobalKey();
   final _spotPhoto = GlobalKey();
   final _spotCameras = GlobalKey();
@@ -709,7 +725,10 @@ class _ShellState extends State<Shell> {
     final piece = ((_summary['panels'] as List?) ?? const [])
         .where((x) => x['id'] == added)
         .firstOrNull;
-    if (piece != null) _unfolded = {..._unfolded, piece['garment'] as String};
+    final garment = piece?['garment'] as String?;
+    if (garment != null && !_unfolded.contains(garment)) {
+      _unfold({..._unfolded, garment});
+    }
   }
 
   /// Select these pieces from the right panel's list.
@@ -3571,8 +3590,8 @@ class _ShellState extends State<Shell> {
                                 ),
                               ),
                             ),
-                          const SizedBox(width: Space.m),
-                          if (_scene case final scene?)
+                          if (_scene case final scene?) ...[
+                            const SizedBox(width: Space.m),
                             ScenePanel(
                               engine: widget.engine,
                               scene: scene,
@@ -3581,10 +3600,24 @@ class _ShellState extends State<Shell> {
                               onChoice: (c) => setState(() => _photoChoice = c),
                               onShoot: _shoot,
                               onClose: _closeScene,
-                            )
-                          else
+                            ),
+                          ] else ...[
+                            _DragEdge(
+                              key: const ValueKey('panelEdge'),
+                              axis: Axis.horizontal,
+                              thickness: Space.m,
+                              start: () => _layout.width,
+                              onMove: (from, by) =>
+                                  setState(() => _layout.width = from - by),
+                              onDone: _layout.save,
+                              onReset: () => setState(
+                                () => _layout
+                                  ..width = PanelMemory.widthDefault
+                                  ..save(),
+                              ),
+                            ),
                             SizedBox(
-                              width: _panelWidth,
+                              width: _layout.width,
                               child: _RightPanel(
                                 key: _spotInspector,
                                 engine: widget.engine,
@@ -3606,7 +3639,13 @@ class _ShellState extends State<Shell> {
                                 onSelect: _selectPieces,
                                 unfolded: _unfolded,
                                 onUnfolded: (now) =>
-                                    setState(() => _unfolded = now),
+                                    setState(() => _unfold(now)),
+                                listKey: _list,
+                                listHeight: _layout.list,
+                                onListHeight: (to, {required done}) {
+                                  setState(() => _layout.list = to);
+                                  if (done) _layout.save();
+                                },
                                 tabs: _tabs,
                                 onTab: _showTab,
                                 onBlank: _addBlankGarment,
@@ -3650,13 +3689,14 @@ class _ShellState extends State<Shell> {
                                 ),
                               ),
                             ),
+                          ],
                         ],
                       ),
                       // Over the views, above their buttons and
                       // clear of the side panel.
                       Positioned(
                         left: 0,
-                        right: _panelWidth,
+                        right: _layout.width,
                         bottom: 64,
                         child: Center(
                           child: AgentActivityCard(engine: widget.engine),

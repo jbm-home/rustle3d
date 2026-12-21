@@ -97,6 +97,9 @@ class Rustle3dApp extends StatefulWidget {
 class _Rustle3dAppState extends State<Rustle3dApp> {
   bool _dark = const bool.fromEnvironment('R3D_DARK');
   late Engine? _engine = widget.engine;
+
+  /// The open project's folder, when it was opened from here.
+  String? _path;
   late final _languageMemory = LanguageMemory(widget.store.libraryDir);
   late final _support =
       widget.support ?? SupportMemory(widget.store.libraryDir);
@@ -139,7 +142,10 @@ class _Rustle3dAppState extends State<Rustle3dApp> {
       final engine = Engine.open(path: path);
       widget.store.remember(path);
       _setCanvas(engine);
-      setState(() => _engine = engine);
+      setState(() {
+        _engine = engine;
+        _path = path;
+      });
     } on ApiError catch (e) {
       final messenger = _messenger.currentState;
       messenger?.showSnackBar(
@@ -194,6 +200,7 @@ class _Rustle3dAppState extends State<Rustle3dApp> {
                     key: ObjectKey(engine),
                     engine: engine,
                     libraryDir: widget.store.libraryDir,
+                    project: _path,
                     dark: _dark,
                     onToggleTheme: _toggleTheme,
                     language: _language,

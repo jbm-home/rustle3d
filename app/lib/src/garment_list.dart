@@ -78,8 +78,13 @@ typedef _BodyLook = ({
   bool points,
 });
 
+/// A line being dragged: a garment to another place among them, or a
+/// piece to another garment.
+typedef _Dragged = ({String id, bool garment});
+
 class _GarmentList extends StatefulWidget {
   const _GarmentList({
+    super.key,
     required this.engine,
     required this.body,
     required this.onBody,
@@ -136,6 +141,10 @@ class _GarmentList extends StatefulWidget {
 class _GarmentListState extends State<_GarmentList> {
   /// The line whose name is being typed.
   String? _renaming;
+
+  /// Where the line being dragged would go: over a garment, and for a
+  /// garment's line, before it or after it.
+  ({String over, bool? before})? _drop;
 
   /// Each line, to scroll to it.
   final _lines = <String, GlobalKey>{};
@@ -197,6 +206,118 @@ class _GarmentListState extends State<_GarmentList> {
     } else {
       widget.onSelect(now.length == 1 && now.first == id ? const [] : [id]);
     }
+  }
+
+  /// The place of the garment dragged, [before] or after the one at
+  /// [layer]; null when it would not move.
+  int? _layerAt(String dragged, int layer, bool before) {
+    final from = widget.garments.indexWhere((g) => g['id'] == dragged);
+    if (from < 0) return null;
+    final slot = before ? layer : layer + 1;
+    final to = slot > from ? slot - 1 : slot;
+    return to == from ? null : to;
+  }
+
+  /// A garment with its pieces: a garment's line drops before or after it,
+  /// a piece on it.
+  Widget _dropOn(int layer, Widget child) {
+    final p = Tokens.of(context);
+    final id = widget.garments[layer]['id'] as String;
+    final drop = _drop?.over == id ? _drop : null;
+    return Builder(
+      builder: (at) {
+        /// Whether the pointer is over its upper half.
+        bool before(DragTargetDetails<_Dragged> d) {
+          final box = at.findRenderObject() as RenderBox;
+          return box.globalToLocal(d.offset).dy < box.size.height / 2;
+        }
+
+        int? target(DragTargetDetails<_Dragged> d) =>
+            _layerAt(d.data.id, layer, before(d));
+        bool takes(_Dragged dragged) =>
+            dragged.garment ||
+            widget.panels.any(
+              (x) => x['id'] == dragged.id && x['garment'] != id,
+            );
+        return DragTarget<_Dragged>(
+          onWillAcceptWithDetails: (d) => takes(d.data),
+          onMove: (d) {
+            final now = !takes(d.data)
+                ? null
+                : !d.data.garment
+                ? (over: id, before: null)
+                : target(d) == null
+                ? null
+                : (over: id, before: before(d));
+            if (now != _drop) setState(() => _drop = now);
+          },
+          onLeave: (_) => setState(() => _drop = null),
+          onAcceptWithDetails: (d) {
+            setState(() => _drop = null);
+            if (!d.data.garment) {
+              widget.run({
+                'type': 'panel.set_garment',
+                'panel': d.data.id,
+                'garment': id,
+              });
+            } else if (target(d) case final to?) {
+              widget.run({
+                'type': 'garment.set_layer',
+                'garment': d.data.id,
+                'layer': to,
+              });
+            }
+          },
+          builder: (_, _, _) => DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              color: drop != null && drop.before == null
+                  ? p.accent.withValues(alpha: 0.12)
+                  : null,
+              border: Border(
+                top: drop?.before == true
+                    ? BorderSide(color: p.accent, width: 2)
+                    : BorderSide.none,
+                bottom: drop?.before == false
+                    ? BorderSide(color: p.accent, width: 2)
+                    : BorderSide.none,
+              ),
+            ),
+            child: child,
+          ),
+        );
+      },
+    );
+  }
+
+  /// A line that can be dragged; its name goes along with the pointer.
+  Widget _draggable(_Dragged data, String name, Widget line) {
+    // Not while its name is typed: a drag there selects its text.
+    if (_renaming == data.id) return line;
+    final p = Tokens.of(context);
+    return Draggable<_Dragged>(
+      data: data,
+      dragAnchorStrategy: pointerDragAnchorStrategy,
+      onDragEnd: (_) {
+        if (mounted && _drop != null) setState(() => _drop = null);
+      },
+      feedback: Transform.translate(
+        offset: const Offset(12, 8),
+        child: Material(
+          color: p.surface,
+          elevation: 3,
+          borderRadius: BorderRadius.circular(6),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.s,
+              vertical: Space.xs,
+            ),
+            child: Text(name, style: ts(fontSize: 13, color: p.text)),
+          ),
+        ),
+      ),
+      child: line,
+    );
   }
 
   void _rename(String id, String? name) {
@@ -589,12 +710,28 @@ class _GarmentListState extends State<_GarmentList> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _body(context),
-                  for (final (i, g) in garments.indexed) ...[
-                    _garmentLine(context, i),
-                    if (widget.unfolded.contains(g['id']))
-                      for (final x in widget.panels)
-                        if (x['garment'] == g['id']) _pieceLine(context, x),
-                  ],
+                  for (final (i, g) in garments.indexed)
+                    _dropOn(
+                      i,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _draggable(
+                            (id: g['id'] as String, garment: true),
+                            g['name'] as String,
+                            _garmentLine(context, i),
+                          ),
+                          if (widget.unfolded.contains(g['id']))
+                            for (final x in widget.panels)
+                              if (x['garment'] == g['id'])
+                                _draggable(
+                                  (id: x['id'] as String, garment: false),
+                                  x['name'] as String,
+                                  _pieceLine(context, x),
+                                ),
+                        ],
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -21,6 +21,9 @@ class _RightPanel extends StatelessWidget {
     required this.onSelect,
     required this.unfolded,
     required this.onUnfolded,
+    required this.listKey,
+    required this.listHeight,
+    required this.onListHeight,
     required this.tabs,
     required this.onTab,
     required this.points,
@@ -75,6 +78,12 @@ class _RightPanel extends StatelessWidget {
   final Set<String> unfolded;
   final ValueChanged<Set<String>> onUnfolded;
 
+  final GlobalKey listKey;
+
+  /// The list's height once its divider was dragged; null: as its lines.
+  final double? listHeight;
+  final void Function(double? to, {required bool done}) onListHeight;
+
   /// The tab last chosen for the project, the body, a garment and a piece.
   final Map<String, String> tabs;
   final void Function(String kind, String tab) onTab;
@@ -117,45 +126,68 @@ class _RightPanel extends StatelessWidget {
         border: Border.all(color: p.border),
       ),
       child: LayoutBuilder(
-        builder: (context, box) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // As tall as its lines, up to a part of the panel: three
-            // lines at least, whatever the window.
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxHeight: max(_listMin, box.maxHeight * 0.45),
-              ),
-              child: Listener(
-                onPointerDown: (_) => onKeys(),
-                child: _GarmentList(
-                  engine: engine,
-                  body: body,
-                  onBody: onBody,
-                  garments: garments,
-                  panels: _maps('panels'),
-                  selection: selection,
-                  picked: picked,
-                  unfolded: unfolded,
-                  onUnfolded: onUnfolded,
-                  onPick: onPick,
-                  onSelect: onSelect,
-                  onLibrary: onLibrary,
-                  onBlank: onBlank,
-                  run: run,
+        builder: (context, box) {
+          final most = max(_listMin, box.maxHeight - _settingsMin);
+          final set = listHeight?.clamp(_listMin, most);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // As tall as its lines, up to a part of the panel, until its
+              // divider is dragged.
+              ConstrainedBox(
+                constraints: set == null
+                    ? BoxConstraints(
+                        maxHeight: max(_listMin, box.maxHeight * 0.45),
+                      )
+                    : BoxConstraints.tightFor(height: set),
+                child: Listener(
+                  onPointerDown: (_) => onKeys(),
+                  child: _GarmentList(
+                    key: listKey,
+                    engine: engine,
+                    body: body,
+                    onBody: onBody,
+                    garments: garments,
+                    panels: _maps('panels'),
+                    selection: selection,
+                    picked: picked,
+                    unfolded: unfolded,
+                    onUnfolded: onUnfolded,
+                    onPick: onPick,
+                    onSelect: onSelect,
+                    onLibrary: onLibrary,
+                    onBlank: onBlank,
+                    run: run,
+                  ),
                 ),
               ),
-            ),
-            Divider(color: p.border, height: 1),
-            Expanded(child: _settings(garments)),
-          ],
-        ),
+              _DragEdge(
+                key: const ValueKey('listEdge'),
+                axis: Axis.vertical,
+                thickness: 7,
+                line: true,
+                start: () => listKey.currentContext?.size?.height ?? _listMin,
+                onMove: (from, by) => onListHeight(
+                  (from + by).clamp(_listMin, most),
+                  done: false,
+                ),
+                onDone: () => onListHeight(listHeight, done: true),
+                onReset: () => onListHeight(null, done: true),
+              ),
+              Expanded(child: _settings(garments)),
+            ],
+          );
+        },
       ),
     );
   }
 
   /// The list's header and three of its lines.
   static const _listMin = 154.0;
+
+  /// What the divider leaves to the settings: their name, their tabs and a
+  /// few rows.
+  static const _settingsMin = 200.0;
 
   /// `production.indicators`' entry for each garment.
   List<Map<String, dynamic>> _figures() =>
@@ -1653,19 +1685,24 @@ class _FabricDetailsState extends State<_FabricDetails> {
       String unit,
       String key, {
       String? hint,
-    }) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    }) => Padding(
+      padding: const EdgeInsets.only(top: Space.s),
+      child: Row(
         children: [
-          Text(label, style: ts(fontSize: 11.5, color: p.textMuted)),
-          const SizedBox(height: 2),
-          _NumberField(
-            key: Key(key),
-            controller: c,
-            focus: f,
-            unit: unit,
-            hint: hint,
-            onSubmitted: _submit,
+          Expanded(
+            child: Text(label, style: ts(fontSize: 13, color: p.text)),
+          ),
+          const SizedBox(width: Space.s),
+          SizedBox(
+            width: 96,
+            child: _NumberField(
+              key: Key(key),
+              controller: c,
+              focus: f,
+              unit: unit,
+              hint: hint,
+              onSubmitted: _submit,
+            ),
           ),
         ],
       ),
@@ -1674,29 +1711,22 @@ class _FabricDetailsState extends State<_FabricDetails> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _GroupTitle(l.fabricBought),
-        const SizedBox(height: Space.xs),
-        Row(
-          children: [
-            field(
-              l.fabricWeight,
-              _weight,
-              _focus[0],
-              'g/m²',
-              'fabric-weight',
-              hint: usual == null ? null : context.decimal(usual, 0),
-            ),
-            const SizedBox(width: Space.xs),
-            field(
-              l.fabricWidth,
-              _width,
-              _focus[1],
-              context.unitOf(Quantity.cm),
-              'fabric-width',
-            ),
-            const SizedBox(width: Space.xs),
-            field(l.fabricPrice, _price, _focus[2], '', 'fabric-price'),
-          ],
+        field(
+          l.fabricWeight,
+          _weight,
+          _focus[0],
+          'g/m²',
+          'fabric-weight',
+          hint: usual == null ? null : context.decimal(usual, 0),
         ),
+        field(
+          l.fabricWidth,
+          _width,
+          _focus[1],
+          context.unitOf(Quantity.cm),
+          'fabric-width',
+        ),
+        field(l.fabricPrice, _price, _focus[2], '', 'fabric-price'),
         if (totals != null) ...[
           const SizedBox(height: Space.s),
           Text(
@@ -3325,6 +3355,104 @@ class _GradeControlState extends State<_GradeControl> {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// An edge to drag, between two parts of the window. A double click puts
+/// it back where it was at first.
+class _DragEdge extends StatefulWidget {
+  const _DragEdge({
+    super.key,
+    required this.axis,
+    required this.thickness,
+    required this.start,
+    required this.onMove,
+    required this.onDone,
+    required this.onReset,
+    this.line = false,
+  });
+
+  /// The way it moves.
+  final Axis axis;
+  final double thickness;
+
+  /// The size it sets, as a drag starts; [onMove] gets it back with how
+  /// far the pointer went since.
+  final double Function() start;
+  final void Function(double from, double by) onMove;
+  final VoidCallback onDone;
+  final VoidCallback onReset;
+
+  /// It is drawn as a line; else it shows only under the pointer.
+  final bool line;
+
+  @override
+  State<_DragEdge> createState() => _DragEdgeState();
+}
+
+class _DragEdgeState extends State<_DragEdge> {
+  bool _hover = false;
+
+  /// The size and the pointer's place as the drag started.
+  (double, double)? _from;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    final w = widget;
+    final across = w.axis == Axis.horizontal;
+    double at(Offset o) => across ? o.dx : o.dy;
+    void start(DragStartDetails d) =>
+        setState(() => _from = (w.start(), at(d.globalPosition)));
+    void move(DragUpdateDetails d) {
+      if (_from case (final size, final pointer)) {
+        w.onMove(size, at(d.globalPosition) - pointer);
+      }
+    }
+
+    void end([DragEndDetails? _]) {
+      if (_from == null) return;
+      setState(() => _from = null);
+      w.onDone();
+    }
+
+    final lit = _hover || _from != null;
+    return MouseRegion(
+      cursor: across
+          ? SystemMouseCursors.resizeLeftRight
+          : SystemMouseCursors.resizeUpDown,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        // From where it is pressed, not from where the drag is recognized.
+        dragStartBehavior: DragStartBehavior.down,
+        onDoubleTap: w.onReset,
+        onHorizontalDragStart: across ? start : null,
+        onHorizontalDragUpdate: across ? move : null,
+        onHorizontalDragEnd: across ? end : null,
+        onHorizontalDragCancel: across ? end : null,
+        onVerticalDragStart: across ? null : start,
+        onVerticalDragUpdate: across ? null : move,
+        onVerticalDragEnd: across ? null : end,
+        onVerticalDragCancel: across ? null : end,
+        child: SizedBox(
+          width: across ? w.thickness : null,
+          height: across ? null : w.thickness,
+          child: Center(
+            child: Container(
+              width: across ? 2 : null,
+              height: across ? null : (lit ? 2 : 1),
+              color: lit
+                  ? p.accent
+                  : w.line
+                  ? p.border
+                  : Colors.transparent,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

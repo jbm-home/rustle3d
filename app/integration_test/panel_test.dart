@@ -350,4 +350,130 @@ void main() {
     await o.frames();
     expect(find.byKey(const Key('body_height_cm')), findsOneWidget);
   });
+
+  testWidgets('lines dragged: a layer, a piece moved', (tester) async {
+    final o = Outfit(tester);
+    await o.open();
+    final [skirt, cape] = [for (final g in o.garments) g['id'] as String];
+    Rect line(String key) => tester.getRect(find.byKey(ValueKey(key)));
+    Future<void> drag(Offset from, Offset to) async {
+      final mouse = await tester.startGesture(
+        from,
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 1; i <= 10; i++) {
+        await mouse.moveTo(Offset.lerp(from, to, i / 10)!);
+        await o.frames(1);
+      }
+      await mouse.up();
+      await o.frames();
+    }
+
+    // The skirt let go under the cape's middle: worn over it, one step.
+    final under = line('garmentLine:$cape');
+    await drag(
+      line('garmentLine:$skirt').center,
+      under.center + const Offset(0, 10),
+    );
+    expect([for (final g in o.garments) g['id']], [cape, skirt]);
+    o.run({'type': 'history.undo'});
+    expect([for (final g in o.garments) g['id']], [skirt, cape]);
+    await o.tap('garmentLine:$cape');
+
+    // Let go where it was, nothing changes; nor over the body.
+    await drag(
+      line('garmentLine:$cape').center,
+      line('garmentLine:$skirt').center + const Offset(0, 10),
+    );
+    await drag(line('garmentLine:$cape').center, line('bodyLine').center);
+    expect([for (final g in o.garments) g['id']], [skirt, cape]);
+
+    // The cape's piece let go on the skirt.
+    final yoke = o.piecesOf(cape).single;
+    await o.tap('garmentFold:$cape');
+    await drag(
+      line('pieceLine:$yoke').center,
+      line('garmentLine:$skirt').center,
+    );
+    expect(o.piecesOf(skirt), contains(yoke));
+    expect(o.piecesOf(cape), isEmpty);
+  });
+
+  testWidgets('its width, divider and folding are found again', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('r3d').path;
+    File('$dir/tour-seen').createSync();
+    final store = ProjectStore(projectsDir: dir, libraryDir: dir);
+    await store.create(
+      name: 'Kept',
+      body: store.standardBody(),
+      template: 'a_line_skirt',
+    );
+    Future<void> frames([int n = 12]) async {
+      for (var i = 0; i < n; i++) {
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+    }
+
+    final list = find.byKey(const Key('garment-list'));
+    Future<void> open() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(Rustle3dApp(store: store));
+      for (var i = 0; i < 100 && find.text('Kept').evaluate().isEmpty; i++) {
+        await frames(1);
+      }
+      await tester.tap(find.text('Kept').first);
+      for (var i = 0; i < 400; i++) {
+        await frames(1);
+        if (list.evaluate().isNotEmpty &&
+            find.byType(ModalBarrier).evaluate().length <= 1) {
+          break;
+        }
+      }
+      await frames(20);
+    }
+
+    Future<void> drag(String key, Offset by) async {
+      final edge = find.byKey(ValueKey(key));
+      final mouse = await tester.startGesture(
+        tester.getCenter(edge),
+        kind: PointerDeviceKind.mouse,
+      );
+      for (var i = 0; i < 10; i++) {
+        await mouse.moveBy(by / 10);
+        await frames(1);
+      }
+      await mouse.up();
+      await frames();
+    }
+
+    await open();
+    final width = tester.getSize(list).width;
+    final piece = find.byWidgetPredicate(
+      (w) => switch (w.key) {
+        ValueKey(:final String value) => value.startsWith('pieceLine:'),
+        _ => false,
+      },
+    );
+    expect(piece, findsNothing);
+    await tester.tap(find.byKey(const ValueKey('foldAll')));
+    await frames();
+    expect(piece, findsWidgets);
+    await drag('panelEdge', const Offset(-60, 0));
+    expect(tester.getSize(list).width, closeTo(width + 60, 1));
+    // No wider than 420, whatever the pointer does.
+    await drag('panelEdge', const Offset(-300, 0));
+    expect(tester.getSize(list).width, closeTo(width + 120, 1));
+    final edge = tester.getCenter(find.byKey(const ValueKey('listEdge'))).dy;
+    await drag('listEdge', const Offset(0, 60));
+    final lower = tester.getCenter(find.byKey(const ValueKey('listEdge'))).dy;
+    expect(lower, closeTo(edge + 60, 1));
+
+    await open();
+    expect(piece, findsWidgets);
+    expect(tester.getSize(list).width, closeTo(width + 120, 1));
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('listEdge'))).dy,
+      closeTo(lower, 1),
+    );
+  });
 }
