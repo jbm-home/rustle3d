@@ -86,9 +86,19 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M73 | A sound cloth engine (done 2026-12-18) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
 | M74 | Trial: contacts that cannot cross, by Divide and Truncate (stopped 2026-12-18 at its first measure: at most 8 % of the crossings on the CPU and 17 % on the GPU are born after the sewing, physics.md) | After the sewing, no cloth goes through itself on the circle skirt, the hoodie and the ball gown, within a frame time fixed before starting |
 | M76 | Cloth that folds and moves like cloth (physics.md, "Buckling", "Air") | Robe Asym without a knot at rest, after a pull and after a walk; a bare silk curtain hangs in folds; a sheet let go swings under 25° past the vertical; tight leggings stay where they are put on; no exception per fabric or garment |
+| M77 | A drape that blows up stops | A pin placed far from the cloth no longer throws it 2 m up: the drape stops at its last sound state and says which piece gave way |
+| M78 | Colour in the app, fabric and colour per piece | A shirt gets its colour from the garment's card, and its collar and cuffs another fabric |
+| M79 | Several layers sewn on one edge | A neckline sewn with its facing and its lining in the same seam, draped closed |
+| M80 | Grade rule tables (`.rul`) with DXF-AAMA | A graded shirt goes out as a DXF and its `.rul` and comes back with the same sizes |
+| M81 | An image placed on a piece | A logo is put on a T-shirt's chest, moved and scaled on the board, and shows in 3D, in photos and in the exports |
+| M82 | Small drafting tools | Cut without sewing, duplicate, a row of pleats, an offset line, a plain grey 3D view |
+| M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a skirt panel is slashed and spread into a flare |
+| M84 | The right panel, redesigned (spec to write) | To set with the maintainer in the spec |
 
 Next: the 2026-12-15 test report's small fixes, M68 (the
 skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
+M77 to M84 (2026-12-21) are planned below; where they go against M68 and
+M52 is to decide.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -232,8 +242,7 @@ on the same 100 patterns (35 clean today):
   cannot give today (it does not build the drape's model). It measures
   what M50 untangles and whether M45 is worth taking up again.
 
-Proposed 2026-12-04 by the maintainer, after a look at FashionCraft
-(an open-source garment app, MIT) for ideas:
+Proposed 2026-12-04 by the maintainer:
 
 - **M61 — Self-collision 2: pieces that start apart**: M45 (spec 39)
   taken up again where it stopped. Its prototype failed because our
@@ -250,10 +259,8 @@ Proposed 2026-12-04 by the maintainer, after a look at FashionCraft
   corpus), the default shirt's fronts lapped in order down to the hem
   (today the lower one shows through below the last button), seams
   closed, and the cost measured on the GPU against
-  today's drape. FashionCraft starts its drapes this way; we
-  reimplement from the paper, no code taken. Its own notes say its
-  drapes stay slow and restless on dense garments, with exact contacts
-  on the CPU: the cost is what decides.
+  today's drape. Reimplemented from the paper; the cost is what
+  decides.
 - **M62 — The user's own fabric, measured**: what M44 could not do
   with published data, the user does with their own sample. Workshop
   tests with a scale, a ruler or caliper, weights and a table edge:
@@ -268,9 +275,8 @@ Proposed 2026-12-04 by the maintainer, after a look at FashionCraft
   as a measurable quantity", J. Textile Inst. 21, 1930; S. Kawabata,
   The Standardization and Analysis of Hand Evaluation, 1980 (KES);
   CSIRO's FAST (Fabric Assurance by Simple Testing) papers; general
-  textile knowledge. Clean room: FashionCraft's fabric kit says it
-  follows the kits commercial garment tools describe, so it is not
-  read; the spec comes from these sources only.
+  textile knowledge. Clean room: the spec comes from these sources
+  only.
 
 Proposed 2026-12-07 by the maintainer:
 
@@ -704,6 +710,44 @@ Proposed 2026-12-09 by the maintainer:
     on SMPL bodies (CLAUDE.md §1), and on cloth of 5 to 50 N/m where our
     wovens are 4 000 to 20 000. If taken up again, the first test is a
     hanging cotton strip at 8 000 N/m.
+
+Proposed 2026-12-21 by the maintainer, in this order. None has a spec
+yet; each is written first, from the maintainer's brief, general
+garment-making knowledge and open standards:
+
+- **M77 — A drape that blows up stops** (B1 of the 2026-12-15 report):
+  today only positions that are not numbers stop it
+  (`StepError::Diverged`, both backends); cloth thrown metres away goes
+  on. Detect the blow-up while positions are still finite, go back to
+  the last sound state, name the piece and the place, let the user go
+  on. Pins that pull in gradually, and a pin inside the body or far from
+  the cloth refused, belong here too. The threshold must not stop a
+  normal sewing start.
+- **M78 — Colour in the app, fabric and colour per piece**: a control
+  for `garment.set_color`, which only agents and scripts reach today;
+  then a piece may have its own fabric and colour, the garment's
+  otherwise (a schema change: migration and golden file). To follow
+  through: the drape, the marker (one per fabric), the tech pack, the
+  exports.
+- **M79 — Several layers sewn on one edge** (lining, facing):
+  `free_to_join` refuses a stretch already sewn. To settle in the spec:
+  the order of the layers, contacts between them near the seam, the
+  welding of closed seams (spec 53), and how the board shows and picks
+  one seam among several.
+- **M80 — Grade rule tables**: the ASTM rule table (`.rul`) written next
+  to the DXF-AAMA and read back with it ("not yet" in spec 18).
+- **M81 — An image placed on a piece** (a logo, a motif): its place,
+  size and turn on the piece, apart from the garment's repeated print
+  (spec 25), in the 3D view, photos, exports and the tech pack.
+- **M82 — Small drafting tools**, each its own commit: cut without
+  sewing; duplicate (Ctrl+D); several pleats at once; a line offset from
+  an edge; a plain grey 3D view to judge the shape.
+- **M83 — Freeze a piece, slash and spread**: a frozen piece keeps its
+  drape and still holds the others; then slash and spread, a piece cut
+  along a line and opened by an angle or a width.
+- **M84 — The right panel, redesigned**: spec to write with the
+  maintainer. M78, M81 and M83 add controls to that panel, so its spec
+  is best settled before their interface.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
