@@ -410,10 +410,6 @@ class LEn extends L {
   String get body => 'Body';
 
   @override
-  String get bodySubtitle =>
-      'The 3D body is fitted to these measurements. Start from a size, then adjust.';
-
-  @override
   String get bodyPreset => 'Preset';
 
   @override
@@ -458,11 +454,7 @@ class LEn extends L {
   }
 
   @override
-  String get bodyMore => 'More measurements';
-
-  @override
-  String get bodyMoreHint =>
-      'Estimated from the four above until you type your own.';
+  String get bodyMoreHint => 'Estimated from the size until you type your own.';
 
   @override
   String get bodyTorso => 'Torso';
@@ -983,7 +975,7 @@ class LEn extends L {
 
   @override
   String get tourHelpText =>
-      '**Learn** has short how-tos and shows where things are; **Body** changes the measurements. **⌘Z** undoes anything.';
+      '**Learn** has short how-tos and shows where things are. The body, the garments and their settings are in the panel on the right. **⌘Z** undoes anything.';
 
   @override
   String get toolSelect => 'Select';
@@ -1675,7 +1667,7 @@ class LEn extends L {
 
   @override
   String get learnBodyHow =>
-      'Open **Body**: choose a size or enter measurements, and the garment drapes on it.';
+      'Click **Body**, the first line of the list on the right: choose a size or enter measurements, and the garment drapes on it.';
 
   @override
   String get learnDrapeStop => 'Simulate';
@@ -3525,9 +3517,6 @@ class LEn extends L {
   String get errOutsidePiece => 'Put it inside the piece.';
 
   @override
-  String get bodyMenuMeasurements => 'Body settings…';
-
-  @override
   String get bodyMenuImport => 'Import body…';
 
   @override
@@ -3599,7 +3588,7 @@ class LEn extends L {
 
   @override
   String bodyPointsHint(String unit) {
-    return 'Inside the body, in $unit: across (left +), height, depth (front +). Drag them in the 3D view with Body › Show arrangement points.';
+    return 'Inside the body, in $unit: across (left +), height, depth (front +). Drag them in the 3D view with Show arrangement points, in the body\'s ⋯ menu.';
   }
 
   @override
@@ -4799,4 +4788,13 @@ class LEn extends L {
   String piecesPicked(int count) {
     return '$count pieces';
   }
+
+  @override
+  String get tabSize => 'Size';
+
+  @override
+  String get tabMeasures => 'Measurements';
+
+  @override
+  String get tabCheck => 'Check';
 }

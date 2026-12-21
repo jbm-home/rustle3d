@@ -37,7 +37,16 @@ void main() {
     }
 
     await frames();
-    expect(find.textContaining('3 pieces in'), findsOneWidget);
+    // The skirt's pieces, listed in the panel on the right.
+    final pieces = find.byWidgetPredicate(
+      (w) => switch (w.key) {
+        ValueKey(:final String value) => value.startsWith('pieceLine:'),
+        _ => false,
+      },
+    );
+    await tester.tap(find.byKey(const ValueKey('garmentFold:garment:1')));
+    await frames();
+    expect(pieces, findsNWidgets(3));
 
     await tester.tap(find.byKey(const ValueKey('agentsButton')));
     await frames();
@@ -102,7 +111,7 @@ void main() {
 
     // The app shows it without being asked.
     await frames();
-    expect(find.textContaining('4 pieces in'), findsOneWidget);
+    expect(pieces, findsNWidgets(4));
     // On the toolbar button and in the dialog.
     expect(find.text('Agent connected'), findsNWidgets(2));
 

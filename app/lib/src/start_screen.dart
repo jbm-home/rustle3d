@@ -16,11 +16,11 @@ import 'i18n.dart';
 import 'body_picker.dart';
 import 'busy.dart';
 import 'pattern_library.dart' show showPatternLibrary;
-import 'object_panel.dart' show StuffingSlider;
 import 'projects.dart';
 import 'region.dart';
 import 'rust/api/engine.dart';
 import 'rust/api/templates.dart';
+import 'stuffing.dart';
 import 'support.dart';
 import 'update.dart';
 

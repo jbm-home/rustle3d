@@ -1,5 +1,5 @@
-// The right panel's list (spec 63): the garments from the body out, each
-// with its pieces when unfolded, and a menu on every line.
+// The right panel's list (spec 63): the body, then the garments from it
+// out, each with its pieces when unfolded, and a menu on every line.
 
 part of 'shell.dart';
 
@@ -62,9 +62,27 @@ Future<void> _openMenu(
   picked?.onTap();
 }
 
+/// The body's line, as an id beside the garments'.
+const _bodyLine = 'body';
+
+/// What the body's line shows.
+typedef _BodyLook = ({
+  /// `project.summary`'s `avatar`, none in a project without a body.
+  Map<String, dynamic>? avatar,
+
+  /// The project makes an object: there is no body.
+  bool object,
+
+  /// An imported body's check, and whether its points are drawn in 3D.
+  Map<String, dynamic>? check,
+  bool points,
+});
+
 class _GarmentList extends StatefulWidget {
   const _GarmentList({
     required this.engine,
+    required this.body,
+    required this.onBody,
     required this.garments,
     required this.panels,
     required this.selection,
@@ -79,6 +97,11 @@ class _GarmentList extends StatefulWidget {
   });
 
   final Engine engine;
+  final _BodyLook body;
+
+  /// An entry of the body's menu: `import`, `object`, `points`, `builtin`
+  /// or `wear`.
+  final ValueChanged<String> onBody;
 
   /// As `project.summary` lists them, next to the body first.
   final List<Map<String, dynamic>> garments;
@@ -87,14 +110,15 @@ class _GarmentList extends StatefulWidget {
   /// The selected pieces.
   final List<String> selection;
 
-  /// The garment whose settings show, none while a piece is selected.
+  /// The garment whose settings show, or [_bodyLine]; none while a piece
+  /// is selected.
   final String? picked;
 
   /// The garments showing their pieces.
   final Set<String> unfolded;
   final ValueChanged<Set<String>> onUnfolded;
 
-  /// Show a garment's settings; null: the project's.
+  /// Show a garment's settings, or the body's; null: the project's.
   final ValueChanged<String?> onPick;
 
   /// Select these pieces.
@@ -132,6 +156,7 @@ class _GarmentListState extends State<_GarmentList> {
       _reveal();
     }
     final ids = {
+      _bodyLine,
       for (final g in widget.garments) g['id'],
       for (final p in widget.panels) p['id'],
     };
@@ -290,6 +315,96 @@ class _GarmentListState extends State<_GarmentList> {
             }),
           ),
     ];
+  }
+
+  List<_MenuEntry> _bodyMenu(L l) {
+    final body = widget.body;
+    _MenuEntry entry(String id, IconData icon, String label) => (
+      key: ValueKey('body_$id'),
+      icon: icon,
+      label: label,
+      tip: null,
+      onTap: () => widget.onBody(id),
+    );
+    if (body.object) {
+      return [entry('wear', Icons.accessibility_new_rounded, l.objectWear)];
+    }
+    return [
+      entry('import', Icons.file_open_outlined, l.bodyMenuImport),
+      if (body.check != null) ...[
+        entry(
+          'points',
+          body.points
+              ? Icons.check_box_outlined
+              : Icons.check_box_outline_blank_rounded,
+          l.bodyMenuPoints,
+        ),
+        entry('builtin', Icons.restart_alt_rounded, l.bodyMenuBuiltin),
+      ],
+      entry('object', Icons.view_in_ar_outlined, l.bodyMenuObject),
+    ];
+  }
+
+  Widget _body(BuildContext context) {
+    final p = Tokens.of(context);
+    final l = context.l;
+    final body = widget.body;
+    final size = switch (body.avatar?['body']) {
+      final Map<String, dynamic> b when body.check == null => nearestSizeName(
+        context,
+        b,
+      ),
+      _ => null,
+    };
+    return _ListLine(
+      key: _line(_bodyLine),
+      lineKey: const ValueKey('bodyLine'),
+      name: body.object ? l.objectTitle : l.body,
+      picked: widget.picked == _bodyLine,
+      onTap: () => widget.onPick(widget.picked == _bodyLine ? null : _bodyLine),
+      menu: () => _bodyMenu(l),
+      menuKey: const ValueKey('bodyMenu'),
+      leading: [
+        const SizedBox(width: 28),
+        if (body.object)
+          Icon(Icons.view_in_ar_outlined, size: 18, color: p.textMuted)
+        else
+          Container(
+            width: 18,
+            height: 18,
+            decoration: BoxDecoration(
+              color: bodySkins[body.avatar?['skin']] ?? bodySkins['mannequin'],
+              shape: BoxShape.circle,
+              border: Border.all(color: p.textMuted.withValues(alpha: 0.35)),
+            ),
+          ),
+        const SizedBox(width: Space.s),
+      ],
+      trailing: [
+        if (checkConcern(body.check) != null)
+          Tooltip(
+            message: l.bodyHasWarnings,
+            child: Container(
+              key: const ValueKey('bodyConcern'),
+              width: 8,
+              height: 8,
+              margin: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: p.danger,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        if (size != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+            child: Text(
+              size,
+              style: ts(fontSize: 12.5, color: p.textMuted, tabular: true),
+            ),
+          ),
+      ],
+    );
   }
 
   Widget _garmentLine(BuildContext context, int layer) {
@@ -473,6 +588,7 @@ class _GarmentListState extends State<_GarmentList> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _body(context),
                   for (final (i, g) in garments.indexed) ...[
                     _garmentLine(context, i),
                     if (widget.unfolded.contains(g['id']))

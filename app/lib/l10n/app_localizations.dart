@@ -805,12 +805,6 @@ abstract class L {
   /// **'Body'**
   String get body;
 
-  /// No description provided for @bodySubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'The 3D body is fitted to these measurements. Start from a size, then adjust.'**
-  String get bodySubtitle;
-
   /// No description provided for @bodyPreset.
   ///
   /// In en, this message translates to:
@@ -883,16 +877,10 @@ abstract class L {
   /// **'Fitted body: height {height} · bust {bust} · waist {waist} · hips {hips}'**
   String fittedBody(String height, String bust, String waist, String hips);
 
-  /// No description provided for @bodyMore.
-  ///
-  /// In en, this message translates to:
-  /// **'More measurements'**
-  String get bodyMore;
-
   /// No description provided for @bodyMoreHint.
   ///
   /// In en, this message translates to:
-  /// **'Estimated from the four above until you type your own.'**
+  /// **'Estimated from the size until you type your own.'**
   String get bodyMoreHint;
 
   /// No description provided for @bodyTorso.
@@ -1798,7 +1786,7 @@ abstract class L {
   /// No description provided for @tourHelpText.
   ///
   /// In en, this message translates to:
-  /// **'**Learn** has short how-tos and shows where things are; **Body** changes the measurements. **⌘Z** undoes anything.'**
+  /// **'**Learn** has short how-tos and shows where things are. The body, the garments and their settings are in the panel on the right. **⌘Z** undoes anything.'**
   String get tourHelpText;
 
   /// No description provided for @toolSelect.
@@ -3058,7 +3046,7 @@ abstract class L {
   /// No description provided for @learnBodyHow.
   ///
   /// In en, this message translates to:
-  /// **'Open **Body**: choose a size or enter measurements, and the garment drapes on it.'**
+  /// **'Click **Body**, the first line of the list on the right: choose a size or enter measurements, and the garment drapes on it.'**
   String get learnBodyHow;
 
   /// No description provided for @learnDrapeStop.
@@ -6055,12 +6043,6 @@ abstract class L {
   /// **'Put it inside the piece.'**
   String get errOutsidePiece;
 
-  /// No description provided for @bodyMenuMeasurements.
-  ///
-  /// In en, this message translates to:
-  /// **'Body settings…'**
-  String get bodyMenuMeasurements;
-
   /// No description provided for @bodyMenuImport.
   ///
   /// In en, this message translates to:
@@ -6196,7 +6178,7 @@ abstract class L {
   /// No description provided for @bodyPointsHint.
   ///
   /// In en, this message translates to:
-  /// **'Inside the body, in {unit}: across (left +), height, depth (front +). Drag them in the 3D view with Body › Show arrangement points.'**
+  /// **'Inside the body, in {unit}: across (left +), height, depth (front +). Drag them in the 3D view with Show arrangement points, in the body\'s ⋯ menu.'**
   String bodyPointsHint(String unit);
 
   /// No description provided for @bodyGuessAgain.
@@ -8244,6 +8226,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'{count} pieces'**
   String piecesPicked(int count);
+
+  /// No description provided for @tabSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Size'**
+  String get tabSize;
+
+  /// No description provided for @tabMeasures.
+  ///
+  /// In en, this message translates to:
+  /// **'Measurements'**
+  String get tabMeasures;
+
+  /// No description provided for @tabCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check'**
+  String get tabCheck;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

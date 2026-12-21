@@ -179,11 +179,12 @@ void main() {
     expect(find.byKey(const Key('stuffing')), findsOneWidget);
     expect(find.byKey(const Key('bodyChart')), findsNothing);
     await tester.tap(create);
-    // The project opens with an Object button where the Body menu was.
-    await until(
-      tester,
-      () => find.widgetWithText(TextButton, 'Object').evaluate().isNotEmpty,
+    // The project's list starts with the object, instead of a body.
+    final line = find.byKey(const ValueKey('bodyLine'));
+    await until(tester, () => line.evaluate().isNotEmpty);
+    expect(
+      find.descendant(of: line, matching: find.text('Object')),
+      findsOneWidget,
     );
-    expect(find.byKey(const Key('bodyMenuImport')), findsNothing);
   });
 }

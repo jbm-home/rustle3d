@@ -413,10 +413,6 @@ class LFr extends L {
   String get body => 'Corps';
 
   @override
-  String get bodySubtitle =>
-      'Le corps 3D est ajusté à ces mesures. Partez d’une taille, puis ajustez.';
-
-  @override
   String get bodyPreset => 'Modèle de corps';
 
   @override
@@ -461,11 +457,8 @@ class LFr extends L {
   }
 
   @override
-  String get bodyMore => 'Plus de mesures';
-
-  @override
   String get bodyMoreHint =>
-      'Estimées à partir des quatre ci-dessus tant que vous ne saisissez pas les vôtres.';
+      'Estimées à partir de la taille tant que vous ne saisissez pas les vôtres.';
 
   @override
   String get bodyTorso => 'Torse';
@@ -985,7 +978,7 @@ class LFr extends L {
 
   @override
   String get tourHelpText =>
-      '**Apprendre** propose de courts tutoriels et montre où se trouvent les choses ; **Corps** change les mesures. **⌘Z** annule n’importe quelle action.';
+      '**Apprendre** propose de courts tutoriels et montre où se trouvent les choses. Le corps, les vêtements et leurs réglages sont dans le panneau de droite. **⌘Z** annule n’importe quelle action.';
 
   @override
   String get toolSelect => 'Sélection';
@@ -1684,7 +1677,7 @@ class LFr extends L {
 
   @override
   String get learnBodyHow =>
-      'Ouvrez **Corps** : choisissez une taille ou entrez des mesures, et le vêtement tombe dessus.';
+      'Cliquez **Corps**, la première ligne de la liste de droite : choisissez une taille ou entrez des mesures, et le vêtement tombe dessus.';
 
   @override
   String get learnDrapeStop => 'Simuler';
@@ -3548,9 +3541,6 @@ class LFr extends L {
   String get errOutsidePiece => 'Placez-le à l’intérieur de la pièce.';
 
   @override
-  String get bodyMenuMeasurements => 'Paramètres du corps…';
-
-  @override
   String get bodyMenuImport => 'Importer un corps…';
 
   @override
@@ -3623,7 +3613,7 @@ class LFr extends L {
 
   @override
   String bodyPointsHint(String unit) {
-    return 'Dans le corps, en $unit : largeur (gauche +), hauteur, profondeur (devant +). Déplacez-les dans la vue 3D avec Corps › Afficher les points de placement.';
+    return 'Dans le corps, en $unit : largeur (gauche +), hauteur, profondeur (devant +). Déplacez-les dans la vue 3D avec Afficher les points de placement, dans le menu ⋯ du corps.';
   }
 
   @override
@@ -4828,4 +4818,13 @@ class LFr extends L {
   String piecesPicked(int count) {
     return '$count pièces';
   }
+
+  @override
+  String get tabSize => 'Taille';
+
+  @override
+  String get tabMeasures => 'Mesures';
+
+  @override
+  String get tabCheck => 'Vérifier';
 }

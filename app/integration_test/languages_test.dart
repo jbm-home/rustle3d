@@ -176,6 +176,9 @@ void main() {
       await tester.tap(line);
       await frames(3);
       await tabs('garment', ['look', 'buying', 'fabric']);
+      await tester.tap(find.byKey(const ValueKey('bodyLine')));
+      await frames(3);
+      await tabs('body', ['measures', 'look', 'size']);
       await tester.tap(line);
       await frames(3);
 
@@ -236,7 +239,6 @@ void main() {
       );
       await frames(6);
       await open('library', find.byKey(const ValueKey('libraryButton')));
-      await open('body-menu', find.text(l.body));
       await open('export-menu', find.text(l.export));
       for (final (screen, label) in [
         ('marker', l.exportMarker),

@@ -68,31 +68,27 @@ void main() {
 
     await idle();
 
-    // Motions are off on an imported body.
-    final motion = find.byKey(const ValueKey('motionButton'));
-    expect(motion, findsOneWidget);
-    expect(tester.widget<IconButton>(motion).onPressed, isNull);
-
-    // The Body menu leads to the check.
-    await tester.tap(find.byTooltip('Body'));
+    // The body's line leads to its check.
+    await tester.tap(find.byKey(const ValueKey('bodyLine')));
     await frames();
-    expect(find.byKey(const Key('bodyMenuPoints')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('bodyMenuCheck')));
+    await tester.tap(find.byKey(const ValueKey('tab_check')));
     await frames();
     expect(find.byKey(const Key('bodyCheckReady')), findsOneWidget);
 
-    // A turn typed in the check window.
-    await tester.enterText(find.byKey(const Key('bodyTurn')), '180');
+    // A turn typed there.
+    final turn = find.byKey(const Key('bodyTurn'));
+    await tester.ensureVisible(turn);
+    await frames();
+    await tester.enterText(turn, '180');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await idle();
     expect(check()['turn_deg'], 180.0);
-    await tester.tap(find.byIcon(Icons.close_rounded).last);
-    await frames();
+    expect(tester.widget<TextField>(turn).controller!.text, '180');
 
     // The points shown in 3D: some view draws them.
-    await tester.tap(find.byTooltip('Body'));
+    await tester.tap(find.byKey(const ValueKey('bodyMenu')));
     await frames();
-    await tester.tap(find.byKey(const Key('bodyMenuPoints')));
+    await tester.tap(find.byKey(const ValueKey('body_points')));
     await frames();
     final drawn = [
       for (var view = 0; view < 8; view++) ...engine.bodyPoints(view: view),
@@ -100,10 +96,13 @@ void main() {
     expect(drawn.length, 14);
 
     // Back to the built-in body.
-    await tester.tap(find.byTooltip('Body'));
+    await tester.tap(find.byKey(const ValueKey('bodyMenu')));
     await frames();
     await tester.tap(find.text('Use the built-in body'));
     await idle();
+    // Nothing to check any more: its size shows instead.
+    expect(find.byKey(const ValueKey('tab_check')), findsNothing);
+    expect(find.byKey(const Key('body_height_cm')), findsOneWidget);
     expect(
       () => engine.run(stepJson: '{"type": "avatar.check"}'),
       throwsA(isA<ApiError>()),

@@ -16,17 +16,18 @@ import 'agent_activity.dart';
 import 'agents.dart';
 import 'body_check.dart';
 import 'body_panel.dart';
+import 'body_picker.dart' show nearestSizeName;
 import 'busy.dart';
 import 'design/tokens.dart';
 import 'fabric_picker.dart';
 import 'i18n.dart';
 import 'learn.dart';
 import 'motion_library.dart';
-import 'object_panel.dart';
 import 'pattern_library.dart';
 import 'photo.dart';
 import 'projector.dart';
 import 'region.dart';
+import 'stuffing.dart';
 import 'techpack.dart';
 import 'tour.dart';
 import 'versions.dart';
@@ -93,13 +94,24 @@ class _ShellState extends State<Shell> {
   bool _showPoints = false;
   List<String> _selection = const [];
 
-  /// The garment picked in the right panel's list, none while a piece is
-  /// selected; and the garments that show their pieces there.
+  /// The garment picked in the right panel's list, or [_bodyLine], none
+  /// while a piece is selected; and the garments that show their pieces
+  /// there.
   String? _garment;
   Set<String> _unfolded = const {};
 
-  /// The tab last chosen for the project, a garment and a piece.
+  /// The tab last chosen for the project, the body, a garment and a piece.
   Map<String, String> _tabs = const {};
+
+  /// The body's settings, with what is typed there and not applied.
+  late final _bodyEdit = BodyEdit(
+    engine: widget.engine,
+    libraryDir: widget.libraryDir,
+    onChanged: _refresh,
+  );
+
+  /// Counts the refreshes: the body's settings are read again after one.
+  int _revision = 0;
 
   void _showTab(String kind, String tab) =>
       setState(() => _tabs = {..._tabs, kind: tab});
@@ -257,6 +269,7 @@ class _ShellState extends State<Shell> {
 
   @override
   void dispose() {
+    _bodyEdit.dispose();
     FocusManager.instance.removeListener(_keepKeys);
     _keys.dispose();
     _fitBoard.dispose();
@@ -311,9 +324,6 @@ class _ShellState extends State<Shell> {
     }
   }
 
-  void _showBody() =>
-      showBodyPanel(context, widget.engine, widget.libraryDir, _refresh);
-
   /// Shows or hides the underwear of a body in a skin tone (spec 58);
   /// none for the dress form or an imported body.
   Widget? _underwearToggle(L l) {
@@ -339,7 +349,11 @@ class _ShellState extends State<Shell> {
     );
   }
 
-  void _showBodyCheck() => showBodyCheck(context, widget.engine, _refresh);
+  /// Show the body's settings under one of their tabs.
+  void _showBody(String tab) {
+    _tabs = {..._tabs, _bodyLine: tab};
+    _pickGarment(_bodyLine);
+  }
 
   /// The standard body new projects start with (a garment again).
   Map<String, dynamic> _standardBody() =>
@@ -352,13 +366,42 @@ class _ShellState extends State<Shell> {
   double? get _stuffing =>
       ((_summary['object'] as Map?)?['stuffing'] as num?)?.toDouble();
 
-  void _showObject() => showObjectPanel(
-    context,
-    widget.engine,
-    _standardBody(),
-    _stuffing ?? 0.5,
-    _refresh,
-  );
+  /// Fit the body or rebuild it with [step], off the UI thread (seconds).
+  /// Whether it was done.
+  Future<bool> _rebuildBody(Map<String, Object?> step) async {
+    final l = context.l;
+    try {
+      await runBusy(
+        context,
+        widget.engine,
+        l.busyBodyTitle,
+        () => widget.engine.runLong(stepJson: jsonEncode(step)),
+        step: l.busyBodyFit,
+      );
+    } on ApiError catch (e) {
+      if (mounted) _toast(context.error(e));
+      return false;
+    }
+    if (mounted) _refresh();
+    return mounted;
+  }
+
+  /// An object made a garment again, on the standard body.
+  Future<void> _wearOnBody() {
+    final standard = _standardBody();
+    return _rebuildBody({
+      'type': 'batch',
+      'label': 'object.clear',
+      'commands': [
+        {'type': 'object.clear'},
+        {
+          'type': 'avatar.set',
+          'body': standard['body'],
+          'preset': standard['name'],
+        },
+      ],
+    });
+  }
 
   /// Make the project an object: its body goes, the 3D view shows it
   /// weightless (one undo step).
@@ -384,27 +427,21 @@ class _ShellState extends State<Shell> {
           behavior: SnackBarBehavior.floating,
           action: SnackBarAction(
             label: l.bodyMenuCheck,
-            onPressed: _showBodyCheck,
+            onPressed: () => _showBody('check'),
           ),
         ),
       );
   }
 
-  /// The Body menu: `measurements`, `import`, `check`, `points` (show or
-  /// hide the arrangement points), `builtin`, `object` (make the project
-  /// an object, without a body); `object_panel` opens an object's panel.
+  /// An entry of the body's menu, in the right panel's list.
   void _onBodyMenu(String choice) {
     switch (choice) {
-      case 'measurements':
-        _showBody();
       case 'object':
         _makeObject();
-      case 'object_panel':
-        _showObject();
+      case 'wear':
+        _wearOnBody();
       case 'import':
         _importBody();
-      case 'check':
-        _showBodyCheck();
       case 'points':
         setState(() => _showPoints = !_showPoints);
       case 'builtin':
@@ -438,25 +475,13 @@ class _ShellState extends State<Shell> {
     if (!mounted) return;
     _refresh();
     _toast(l.bodyImported);
-    _showBodyCheck();
+    _showBody('check');
   }
 
   /// Drape on the built-in body again.
   Future<void> _builtinBody() async {
-    try {
-      await runBusy(
-        context,
-        widget.engine,
-        context.l.busyBodyTitle,
-        () => widget.engine.runLong(stepJson: '{"type":"avatar.remove_mesh"}'),
-      );
-    } on ApiError catch (e) {
-      if (mounted) _toast(context.error(e));
-      return;
-    }
-    if (!mounted) return;
-    _refresh();
-    _toast(context.l.bodyBuiltinBack);
+    final done = await _rebuildBody({'type': 'avatar.remove_mesh'});
+    if (done && mounted) _toast(context.l.bodyBuiltinBack);
   }
 
   final _scaffold = GlobalKey<ScaffoldState>();
@@ -471,7 +496,6 @@ class _ShellState extends State<Shell> {
   final _spotSimulate = GlobalKey();
   final _spotPhoto = GlobalKey();
   final _spotCameras = GlobalKey();
-  final _spotBody = GlobalKey();
   final _spotTools = {'sew': GlobalKey(), 'draw': GlobalKey()};
 
   void _maybeTour() {
@@ -494,6 +518,8 @@ class _ShellState extends State<Shell> {
       final first = ((_summary['garments'] as List?) ?? const []).firstOrNull;
       _tabs = {..._tabs, 'garment': 'fabric'};
       _pickGarment(first?['id'] as String?);
+    } else if (points(Spot.body)) {
+      _showBody('size');
     } else if (points(Spot.pins)) {
       _tabs = {..._tabs, 'project': 'drape'};
       _pickGarment(null);
@@ -512,10 +538,12 @@ class _ShellState extends State<Shell> {
           switch (spot) {
             Spot.pattern => _tourPattern,
             Spot.garment => _tourGarment,
-            Spot.inspector || Spot.fabric || Spot.pins => _spotInspector,
+            Spot.inspector ||
+            Spot.fabric ||
+            Spot.pins ||
+            Spot.body => _spotInspector,
             Spot.simulate => _spotSimulate,
             Spot.cameras => _spotCameras,
-            Spot.body => _spotBody,
             Spot.sewTool => _spotTools['sew']!,
             Spot.drawTool => _spotTools['draw']!,
             Spot.photo => _spotPhoto,
@@ -613,6 +641,7 @@ class _ShellState extends State<Shell> {
 
   void _refresh() {
     setState(() {
+      _revision++;
       _summary =
           (_run({'type': 'project.summary'}) as Map<String, dynamic>?) ??
           const {};
@@ -673,7 +702,8 @@ class _ShellState extends State<Shell> {
     final added = selection.where((id) => !_selection.contains(id)).lastOrNull;
     _selection = selection;
     final garments = (_summary['garments'] as List?) ?? const [];
-    if (selection.isNotEmpty || !garments.any((g) => g['id'] == _garment)) {
+    if (selection.isNotEmpty ||
+        (_garment != _bodyLine && !garments.any((g) => g['id'] == _garment))) {
       _garment = null;
     }
     final piece = ((_summary['panels'] as List?) ?? const [])
@@ -688,8 +718,8 @@ class _ShellState extends State<Shell> {
     _refresh();
   }
 
-  /// Show a garment's settings (null: the project's), its pieces
-  /// deselected.
+  /// Show a garment's settings, or the body's (null: the project's), the
+  /// pieces deselected.
   void _pickGarment(String? garment) {
     _guard(() => widget.engine.select(panels: const []));
     _garment = garment;
@@ -3110,10 +3140,6 @@ class _ShellState extends State<Shell> {
                 onUndo: _undo,
                 onRedo: _redo,
                 onGoTo: _goToStep,
-                onBody: _onBodyMenu,
-                object: _stuffing != null,
-                bodyCheck: _bodyCheck,
-                showPoints: _showPoints,
                 onExport: _export,
                 onProduction: (what) => switch (what) {
                   'marker' => _openMarker(),
@@ -3132,7 +3158,6 @@ class _ShellState extends State<Shell> {
                   onAllow: _allowAgents,
                   onDisconnect: () => _guard(widget.engine.disconnectAgent),
                 ),
-                bodyKey: _spotBody,
                 onLearn: () => _scaffold.currentState?.openEndDrawer(),
                 onHome: widget.onHome,
                 onVersions: _showVersions,
@@ -3563,6 +3588,18 @@ class _ShellState extends State<Shell> {
                               child: _RightPanel(
                                 key: _spotInspector,
                                 engine: widget.engine,
+                                body: (
+                                  avatar:
+                                      _summary['avatar']
+                                          as Map<String, dynamic>?,
+                                  object: _summary['object'] != null,
+                                  check: _bodyCheck,
+                                  points: _showPoints,
+                                ),
+                                bodyEdit: _bodyEdit,
+                                revision: _revision,
+                                onBody: _onBodyMenu,
+                                onBodyChanged: _refresh,
                                 selection: _selection,
                                 picked: _garment,
                                 onPick: _pickGarment,
@@ -3697,17 +3734,12 @@ class _TopBar extends StatelessWidget {
     required this.onUndo,
     required this.onGoTo,
     required this.onRedo,
-    required this.onBody,
-    required this.object,
-    required this.bodyCheck,
-    required this.showPoints,
     required this.onExport,
     required this.onProduction,
     required this.onImport,
     required this.onLibrary,
     required this.agent,
     required this.onAgents,
-    required this.bodyKey,
     required this.onLearn,
     required this.onHome,
     required this.onVersions,
@@ -3728,19 +3760,6 @@ class _TopBar extends StatelessWidget {
   /// Go back or forward until this many steps are done.
   final ValueChanged<int> onGoTo;
 
-  /// A choice of the Body menu (see `_onBodyMenu`).
-  final ValueChanged<String> onBody;
-
-  /// The project makes an object: an Object button stands where the Body
-  /// menu was.
-  final bool object;
-
-  /// The imported body's check; `null` with the built-in body.
-  final Map<String, dynamic>? bodyCheck;
-
-  /// The arrangement points are shown in the 3D view.
-  final bool showPoints;
-
   /// Export in a format (with the avatar, for 3D formats).
   final ValueChanged<ExportFormat> onExport;
 
@@ -3759,8 +3778,6 @@ class _TopBar extends StatelessWidget {
   final AgentStatus agent;
   final VoidCallback onAgents;
 
-  /// The Body button, for Learn to point at.
-  final GlobalKey bodyKey;
   final VoidCallback onLearn;
   final VoidCallback onHome;
 
@@ -3771,7 +3788,7 @@ class _TopBar extends StatelessWidget {
 
   /// What the bar takes besides its labels and the project's name: icons
   /// and margins, where buttons are widest (touch screens).
-  static const _chrome = 680.0;
+  static const _chrome = 640.0;
 
   /// Whether the labels and the project's name (up to 160, then it may be
   /// cut) fit in [width].
@@ -3793,7 +3810,6 @@ class _TopBar extends StatelessWidget {
       l.versions,
       l.learn,
       l.libraryManage,
-      object ? l.objectTitle : l.body,
       _AgentButton.label(l, agent),
       l.importPattern,
       l.export,
@@ -3881,22 +3897,6 @@ class _TopBar extends StatelessWidget {
           compact: compact,
           onTap: onLibrary,
         ),
-        if (object)
-          _BarButton(
-            key: bodyKey,
-            icon: Icons.view_in_ar_outlined,
-            label: l.objectTitle,
-            compact: compact,
-            onTap: () => onBody('object_panel'),
-          )
-        else
-          _BodyMenu(
-            key: bodyKey,
-            check: bodyCheck,
-            showPoints: showPoints,
-            compact: compact,
-            onChoice: onBody,
-          ),
         _AgentButton(status: agent, compact: compact, onOpen: onAgents),
         _BarButton(
           icon: Icons.file_open_outlined,
@@ -4049,98 +4049,6 @@ class _BarButton extends StatelessWidget {
       label: Text(label),
     );
     return tip == null ? button : Tooltip(message: tip, child: button);
-  }
-}
-
-/// The top bar's Body button: measurements, an imported body, its check
-/// and its arrangement points. A dot says the imported body has
-/// something to check.
-class _BodyMenu extends StatelessWidget {
-  const _BodyMenu({
-    super.key,
-    required this.check,
-    required this.showPoints,
-    required this.compact,
-    required this.onChoice,
-  });
-
-  final Map<String, dynamic>? check;
-  final bool showPoints;
-
-  /// The icon alone.
-  final bool compact;
-  final ValueChanged<String> onChoice;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Tokens.of(context);
-    final l = context.l;
-    final imported = check != null;
-    final concern = checkConcern(check);
-    return PopupMenuButton<String>(
-      tooltip: l.body,
-      onSelected: onChoice,
-      itemBuilder: (_) => [
-        PopupMenuItem(
-          value: 'measurements',
-          child: Text(l.bodyMenuMeasurements),
-        ),
-        PopupMenuItem(
-          key: const Key('bodyMenuImport'),
-          value: 'import',
-          child: Text(l.bodyMenuImport),
-        ),
-        PopupMenuItem(
-          key: const Key('bodyMenuObject'),
-          value: 'object',
-          child: Text(l.bodyMenuObject),
-        ),
-        if (imported) ...[
-          const PopupMenuDivider(),
-          PopupMenuItem(
-            key: const Key('bodyMenuCheck'),
-            value: 'check',
-            child: Text(l.bodyMenuCheck),
-          ),
-          CheckedPopupMenuItem(
-            key: const Key('bodyMenuPoints'),
-            value: 'points',
-            checked: showPoints,
-            child: Text(l.bodyMenuPoints),
-          ),
-          PopupMenuItem(value: 'builtin', child: Text(l.bodyMenuBuiltin)),
-        ],
-      ],
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.s, vertical: 6),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Badge(
-              isLabelVisible: concern != null,
-              backgroundColor: p.danger,
-              smallSize: 7,
-              child: Icon(
-                Icons.accessibility_new_rounded,
-                size: 18,
-                color: p.accent,
-              ),
-            ),
-            if (!compact) ...[
-              const SizedBox(width: 6),
-              Text(
-                l.body,
-                style: ts(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: p.accent,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
   }
 }
 

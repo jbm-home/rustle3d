@@ -411,10 +411,6 @@ class LIt extends L {
   String get body => 'Corpo';
 
   @override
-  String get bodySubtitle =>
-      'Il corpo 3D si adatta a queste misure. Parti da una taglia, poi regola.';
-
-  @override
   String get bodyPreset => 'Modello';
 
   @override
@@ -459,11 +455,8 @@ class LIt extends L {
   }
 
   @override
-  String get bodyMore => 'Altre misure';
-
-  @override
   String get bodyMoreHint =>
-      'Stimate dalle quattro qui sopra finché non inserisci le tue.';
+      'Stimate dalla taglia finché non inserisci le tue.';
 
   @override
   String get bodyTorso => 'Busto';
@@ -984,7 +977,7 @@ class LIt extends L {
 
   @override
   String get tourHelpText =>
-      '**Impara** offre brevi guide e mostra dove si trovano le cose; **Corpo** cambia le misure. **⌘Z** annulla qualsiasi cosa.';
+      '**Impara** offre brevi guide e mostra dove si trovano le cose. Il corpo, i capi e le loro impostazioni sono nel pannello a destra. **⌘Z** annulla qualsiasi cosa.';
 
   @override
   String get toolSelect => 'Seleziona';
@@ -1681,7 +1674,7 @@ class LIt extends L {
 
   @override
   String get learnBodyHow =>
-      'Apri **Corpo**: scegli una taglia o inserisci le misure, e il capo ci cade sopra.';
+      'Clicca **Corpo**, la prima riga dell’elenco a destra: scegli una taglia o inserisci le misure, e il capo ci cade sopra.';
 
   @override
   String get learnDrapeStop => 'Simula';
@@ -3539,9 +3532,6 @@ class LIt extends L {
   String get errOutsidePiece => 'Mettilo all’interno del pezzo.';
 
   @override
-  String get bodyMenuMeasurements => 'Impostazioni del corpo…';
-
-  @override
   String get bodyMenuImport => 'Importa corpo…';
 
   @override
@@ -3615,7 +3605,7 @@ class LIt extends L {
 
   @override
   String bodyPointsHint(String unit) {
-    return 'All’interno del corpo, in $unit: larghezza (sinistra +), altezza, profondità (davanti +). Trascinali nella vista 3D con Corpo › Mostra punti di disposizione.';
+    return 'All’interno del corpo, in $unit: larghezza (sinistra +), altezza, profondità (davanti +). Trascinali nella vista 3D con Mostra punti di disposizione, nel menu ⋯ del corpo.';
   }
 
   @override
@@ -4819,4 +4809,13 @@ class LIt extends L {
   String piecesPicked(int count) {
     return '$count pezzi';
   }
+
+  @override
+  String get tabSize => 'Taglia';
+
+  @override
+  String get tabMeasures => 'Misure';
+
+  @override
+  String get tabCheck => 'Verifica';
 }

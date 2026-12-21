@@ -21,6 +21,7 @@ class _Tabs extends StatelessWidget {
     required this.current,
     required this.onTab,
     this.openRow,
+    this.footer,
   });
 
   final Widget header;
@@ -35,6 +36,9 @@ class _Tabs extends StatelessWidget {
 
   /// The row whose slider shows at first.
   final Object? openRow;
+
+  /// Kept under the rows, which scroll.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +81,7 @@ class _Tabs extends StatelessWidget {
             ),
           ),
         ),
+        ?footer,
       ],
     );
   }

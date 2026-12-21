@@ -484,6 +484,19 @@ String _fieldLabel(L l, String key) => switch (key) {
   _ => key,
 };
 
+/// The name alone of the size `body` makes: "40".
+String? nearestSizeName(BuildContext context, Map<String, dynamic> body) {
+  try {
+    final got = jsonDecode(nearestSize(bodyJson: jsonEncode(body)));
+    final name = got['name'] as String?;
+    return name == null
+        ? null
+        : sizeName(context, got['chart'] as String, name);
+  } on ApiError {
+    return null;
+  }
+}
+
 /// The size `body` (a `Body` as JSON) makes on the chart that dresses it,
 /// for display: "40 (Woman)".
 String? nearestSizeText(BuildContext context, Map<String, dynamic> body) {

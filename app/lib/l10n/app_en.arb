@@ -231,7 +231,6 @@
     }
   },
   "body": "Body",
-  "bodySubtitle": "The 3D body is fitted to these measurements. Start from a size, then adjust.",
   "bodyPreset": "Preset",
   "presetWomen": "Women {size}",
   "@presetWomen": {
@@ -290,8 +289,7 @@
       }
     }
   },
-  "bodyMore": "More measurements",
-  "bodyMoreHint": "Estimated from the four above until you type your own.",
+  "bodyMoreHint": "Estimated from the size until you type your own.",
   "bodyTorso": "Torso",
   "bodyArms": "Arms",
   "bodyLegs": "Legs",
@@ -533,7 +531,7 @@
   "tourGarmentTitle": "The garment on the body",
   "tourGarmentText": "**Simulate** drapes it. Drag to turn around; **⇧-drag** a hem or a seam to change the pattern from here.",
   "tourHelpTitle": "Help is always here",
-  "tourHelpText": "**Learn** has short how-tos and shows where things are; **Body** changes the measurements. **⌘Z** undoes anything.",
+  "tourHelpText": "**Learn** has short how-tos and shows where things are. The body, the garments and their settings are in the panel on the right. **⌘Z** undoes anything.",
   "toolSelect": "Select",
   "toolSelectHint": "Click a piece; drag it to move it, its frame's corners to scale it, the round handle above it to turn it (⇧: 15° steps, or scale both ways at once); drag a corner or an edge to reshape it",
   "toolRectangle": "Rectangle",
@@ -852,7 +850,7 @@
   "learnLook": "Look around",
   "learnLookHow": "Drag to turn around the body; scroll or pinch to zoom. Keys **1**–**4**: front, side, back, three quarters.",
   "learnBody": "Dress another body",
-  "learnBodyHow": "Open **Body**: choose a size or enter measurements, and the garment drapes on it.",
+  "learnBodyHow": "Click **Body**, the first line of the list on the right: choose a size or enter measurements, and the garment drapes on it.",
   "learnDrapeStop": "Simulate",
   "learnDrapeStopText": "Press **Simulate** (**Space**) to drape the garment, again to pause. The arrow next to it starts again from the pattern.",
   "learnFabricStop": "Fabric",
@@ -1648,7 +1646,6 @@
   "tpButton": "Button",
   "tpZipper": "Zipper",
   "errOutsidePiece": "Put it inside the piece.",
-  "bodyMenuMeasurements": "Body settings…",
   "bodyMenuImport": "Import body…",
   "bodyMenuCheck": "Check body…",
   "bodyMenuPoints": "Show arrangement points",
@@ -1691,7 +1688,7 @@
   "bodyUp": "Up axis",
   "bodyTurn": "Turn",
   "bodyPoints": "Arrangement points",
-  "bodyPointsHint": "Inside the body, in {unit}: across (left +), height, depth (front +). Drag them in the 3D view with Body › Show arrangement points.",
+  "bodyPointsHint": "Inside the body, in {unit}: across (left +), height, depth (front +). Drag them in the 3D view with Show arrangement points, in the body's ⋯ menu.",
   "@bodyPointsHint": {
     "placeholders": {
       "unit": {
@@ -2453,5 +2450,8 @@
         "type": "int"
       }
     }
-  }
+  },
+  "tabSize": "Size",
+  "tabMeasures": "Measurements",
+  "tabCheck": "Check"
 }

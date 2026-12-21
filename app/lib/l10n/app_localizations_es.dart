@@ -411,10 +411,6 @@ class LEs extends L {
   String get body => 'Cuerpo';
 
   @override
-  String get bodySubtitle =>
-      'El cuerpo 3D se ajusta a estas medidas. Empieza por una talla y luego ajusta.';
-
-  @override
   String get bodyPreset => 'Predefinido';
 
   @override
@@ -459,11 +455,8 @@ class LEs extends L {
   }
 
   @override
-  String get bodyMore => 'Más medidas';
-
-  @override
   String get bodyMoreHint =>
-      'Estimadas a partir de las cuatro de arriba hasta que escribas las tuyas.';
+      'Estimadas a partir de la talla hasta que escribas las tuyas.';
 
   @override
   String get bodyTorso => 'Torso';
@@ -983,7 +976,7 @@ class LEs extends L {
 
   @override
   String get tourHelpText =>
-      '**Aprender** tiene guías breves y muestra dónde está cada cosa; **Cuerpo** cambia las medidas. **⌘Z** deshace cualquier cosa.';
+      '**Aprender** tiene guías breves y muestra dónde está cada cosa. El cuerpo, las prendas y sus ajustes están en el panel de la derecha. **⌘Z** deshace cualquier cosa.';
 
   @override
   String get toolSelect => 'Seleccionar';
@@ -1679,7 +1672,7 @@ class LEs extends L {
 
   @override
   String get learnBodyHow =>
-      'Abre **Cuerpo**: elige una talla o introduce medidas, y la prenda se drapea sobre él.';
+      'Haz clic en **Cuerpo**, la primera línea de la lista de la derecha: elige una talla o introduce medidas, y la prenda se drapea sobre él.';
 
   @override
   String get learnDrapeStop => 'Simular';
@@ -3545,9 +3538,6 @@ class LEs extends L {
   String get errOutsidePiece => 'Ponlo dentro de la pieza.';
 
   @override
-  String get bodyMenuMeasurements => 'Ajustes del cuerpo…';
-
-  @override
   String get bodyMenuImport => 'Importar cuerpo…';
 
   @override
@@ -3620,7 +3610,7 @@ class LEs extends L {
 
   @override
   String bodyPointsHint(String unit) {
-    return 'Dentro del cuerpo, en $unit: lateral (izquierda +), altura, profundidad (delante +). Arrástralos en la vista 3D con Cuerpo › Mostrar puntos de colocación.';
+    return 'Dentro del cuerpo, en $unit: lateral (izquierda +), altura, profundidad (delante +). Arrástralos en la vista 3D con Mostrar puntos de colocación, en el menú ⋯ del cuerpo.';
   }
 
   @override
@@ -4824,4 +4814,13 @@ class LEs extends L {
   String piecesPicked(int count) {
     return '$count piezas';
   }
+
+  @override
+  String get tabSize => 'Talla';
+
+  @override
+  String get tabMeasures => 'Medidas';
+
+  @override
+  String get tabCheck => 'Revisar';
 }

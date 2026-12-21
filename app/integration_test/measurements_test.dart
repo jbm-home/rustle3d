@@ -42,7 +42,7 @@ void main() {
           () => Future.delayed(const Duration(milliseconds: 50)),
         );
         await frames(1);
-        if (find.byType(ModalBarrier).evaluate().length <= 1) break;
+        if (find.byType(ModalBarrier).evaluate().isEmpty) break;
       }
       await frames(5);
     }
@@ -63,11 +63,9 @@ void main() {
     await frames(5);
     expect(neck()['estimated'], isTrue);
 
-    await tester.tap(find.byTooltip('Body'));
+    await tester.tap(find.byKey(const ValueKey('bodyLine')));
     await frames();
-    await tester.tap(find.text('Body settings…'));
-    await frames();
-    await tester.tap(find.byKey(const Key('moreMeasurements')));
+    await tester.tap(find.byKey(const ValueKey('tab_measures')));
     await frames();
     expect(find.byKey(const Key('measure_ankle')), findsOneWidget);
 
@@ -88,15 +86,10 @@ void main() {
     expect(neck()['estimated'], isTrue);
     expect(find.byKey(const Key('reset_neck')), findsNothing);
 
-    // The appearance side opens on the right; on the dress form, the hair
-    // waits for a skin.
-    expect(find.byKey(const Key('bodyLookSide')), findsNothing);
-    final look = find.byKey(const Key('bodyAppearance'));
-    await tester.ensureVisible(look);
+    // The appearance has its tab; on the dress form, the hair waits for a
+    // skin.
+    await tester.tap(find.byKey(const ValueKey('tab_look')));
     await frames();
-    await tester.tap(look);
-    await frames();
-    expect(find.byKey(const Key('bodyLookSide')), findsOneWidget);
     expect(
       find.text(
         'Choose a skin tone to give the body hair and underwear: '
@@ -114,7 +107,15 @@ void main() {
     final skin = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
     expect(skin['skin'], 'brown');
 
-    // The faces a woman is offered: twelve, face 6 left out.
+    // The faces a woman is offered: twelve, face 6 left out, three to a
+    // row.
+    await tester.ensureVisible(find.byKey(const Key('look_face')));
+    await frames();
+    await tester.tap(find.byKey(const Key('look_face')));
+    await frames();
+    double top(int face) => tester.getTopLeft(find.byKey(Key('face_$face'))).dy;
+    expect([top(2), top(3)], [top(1), top(1)]);
+    expect(top(4), greaterThan(top(1)));
     expect(find.byKey(const Key('face_6')), findsNothing);
     final face = find.byKey(const Key('face_13'));
     await tester.ensureVisible(face);
@@ -126,6 +127,14 @@ void main() {
 
     // On a skin, the hair: a style's picture, under its group, and a
     // colour swatch.
+    await tester.ensureVisible(find.byKey(const Key('look_face')));
+    await frames();
+    await tester.tap(find.byKey(const Key('look_face')));
+    await frames();
+    await tester.ensureVisible(find.byKey(const Key('look_hair')));
+    await frames();
+    await tester.tap(find.byKey(const Key('look_hair')));
+    await frames();
     final style = find.byKey(const Key('hair_blunt_bob_fringe'));
     await tester.ensureVisible(style);
     await frames();
@@ -140,6 +149,14 @@ void main() {
     expect(hair['hair'], {'style': 'blunt_bob_fringe', 'colour': 'blonde'});
 
     // And the underwear: a bottom from its list, a colour, then hidden.
+    await tester.ensureVisible(find.byKey(const Key('look_hair')));
+    await frames();
+    await tester.tap(find.byKey(const Key('look_hair')));
+    await frames();
+    await tester.ensureVisible(find.byKey(const Key('look_underwear')));
+    await frames();
+    await tester.tap(find.byKey(const Key('look_underwear')));
+    await frames();
     final bottom = find.byKey(const Key('underwear_bottom'));
     await tester.ensureVisible(bottom);
     await frames();
@@ -158,15 +175,11 @@ void main() {
     expect(worn['underwear']['bottom'], 'boxers');
     expect(worn['underwear']['colour'], 'navy');
     expect(worn['underwear']['shown'], false);
-    final close = find.byKey(const Key('bodyLookClose'));
-    await tester.ensureVisible(close);
-    await frames();
-    await tester.tap(close);
-    await frames();
-    expect(find.byKey(const Key('bodyLookSide')), findsNothing);
 
-    // A cup chosen types the underbust under the bust when applied, and
-    // Apply closes the panel.
+    // A cup chosen types the underbust under the bust when applied; Apply
+    // then goes.
+    await tester.tap(find.byKey(const ValueKey('tab_size')));
+    await frames();
     final cup = find.byWidgetPredicate(
       (w) =>
           w.key is ValueKey<String> &&
@@ -178,13 +191,10 @@ void main() {
     await frames();
     await tester.tap(find.text('C').last);
     await frames();
-    // Apply is at the panel's bottom, under the other measurements.
-    final apply = find.widgetWithText(FilledButton, 'Apply');
-    await tester.ensureVisible(apply);
-    await frames();
+    final apply = find.byKey(const Key('bodyApply'));
     await tester.tap(apply);
     await idle();
-    expect(find.byKey(const Key('moreMeasurements')), findsNothing);
+    expect(apply, findsNothing);
     final got = jsonDecode(
       engine.run(stepJson: '{"type": "avatar.get"}'),
     ) as Map<String, dynamic>;

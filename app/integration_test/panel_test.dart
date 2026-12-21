@@ -271,4 +271,83 @@ void main() {
     expect(o.engine.selection(), isEmpty);
     expect(tab('buying'), findsOneWidget);
   });
+
+  testWidgets('a size typed for the body waits for Apply', (tester) async {
+    final o = Outfit(tester);
+    await o.open();
+    final skirt = o.garments.first['id'] as String;
+    double height() =>
+        (o.run({'type': 'avatar.get'})['body']['height_cm'] as num).toDouble();
+    final before = height();
+    final field = find.byKey(const Key('body_height_cm'));
+    String shown() => tester.widget<TextField>(field).controller!.text;
+    final apply = find.byKey(const Key('bodyApply'));
+
+    // The body's line, first in the list; Delete deletes nothing.
+    await o.tap('bodyLine');
+    expect(field, findsOneWidget);
+    expect(apply, findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.delete);
+    await o.frames();
+    expect(o.garments, hasLength(2));
+    expect(height(), before);
+
+    // Typed, it waits: kept while a garment is looked at, given up on
+    // Cancel.
+    await tester.ensureVisible(field);
+    await tester.enterText(field, '181');
+    await o.frames();
+    expect(apply, findsOneWidget);
+    expect(height(), before);
+    await o.tap('garmentLine:$skirt');
+    await o.tap('bodyLine');
+    expect(shown(), '181');
+    await o.tap('bodyCancel');
+    expect(shown(), before.toStringAsFixed(0));
+    expect(apply, findsNothing);
+
+    // Applied, then undone: the field follows.
+    await tester.ensureVisible(field);
+    await tester.enterText(field, '181');
+    await o.frames();
+    await tester.tap(apply);
+    for (var i = 0; i < 400; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await o.frames(1);
+      if (find.byType(ModalBarrier).evaluate().isEmpty) break;
+    }
+    await o.frames();
+    expect(height(), 181);
+    expect(apply, findsNothing);
+    await tester.tap(find.byIcon(Icons.undo_rounded));
+    await o.frames();
+    expect(height(), before);
+    expect(shown(), before.toStringAsFixed(0));
+  });
+
+  testWidgets('an object instead of a body, then worn again', (tester) async {
+    final o = Outfit(tester);
+    await o.open();
+    await o.tap('bodyMenu');
+    await o.tap('body_object');
+    expect(o.run({'type': 'project.summary'})['object'], isNotNull);
+    await o.tap('bodyLine');
+    expect(find.byKey(const Key('stuffing')), findsOneWidget);
+    await o.tap('bodyMenu');
+    await tester.tap(find.byKey(const ValueKey('body_wear')));
+    for (var i = 0; i < 400; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await o.frames(1);
+      if (o.run({'type': 'project.summary'})['object'] == null &&
+          find.byType(ModalBarrier).evaluate().isEmpty) {
+        break;
+      }
+    }
+    await o.frames();
+    expect(find.byKey(const Key('body_height_cm')), findsOneWidget);
+  });
 }

@@ -1,6 +1,6 @@
-// The Body panel's "More measurements" (spec 29): neck, shoulders, arms,
-// legs… grouped, each with a small figure of where the tape goes, its
-// value typed or estimated, and a way back to the estimate.
+// The body's Measurements tab (spec 29): neck, shoulders, arms, legs…
+// grouped, each with a small figure of where the tape goes, its value
+// typed or estimated, and a way back to the estimate.
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,74 +43,35 @@ String _groupLabel(L l, String group) => switch (group) {
 
 /// The measurements besides the four, as `avatar.get` lists them; [onSet]
 /// types one (cm) or, with null, brings its estimate back.
-class MoreMeasurements extends StatefulWidget {
-  const MoreMeasurements({
-    super.key,
-    required this.measures,
-    required this.onSet,
-  });
+class Measurements extends StatelessWidget {
+  const Measurements({super.key, required this.measures, required this.onSet});
 
   final List<Map<String, dynamic>> measures;
   final Future<void> Function(String name, double? cm) onSet;
 
   @override
-  State<MoreMeasurements> createState() => _MoreMeasurementsState();
-}
-
-class _MoreMeasurementsState extends State<MoreMeasurements> {
-  bool _open = false;
-
-  @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
-    final l = context.l;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InkWell(
-          key: const Key('moreMeasurements'),
-          borderRadius: BorderRadius.circular(kRadius * 0.75),
-          onTap: () => setState(() => _open = !_open),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: Space.s),
-            child: Row(
-              children: [
-                Icon(
-                  _open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
-                  color: p.textMuted,
-                ),
-                const SizedBox(width: Space.s),
-                Text(
-                  l.bodyMore,
-                  style: ts(fontSize: 14, fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (_open) ...[
+        for (final group in _groups) ...[
+          const SizedBox(height: Space.m),
           Text(
-            l.bodyMoreHint,
-            style: ts(fontSize: 12.5, color: p.textMuted, height: 1.4),
-          ),
-          for (final group in _groups) ...[
-            const SizedBox(height: Space.m),
-            Text(
-              _groupLabel(l, group).toUpperCase(),
-              style: ts(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: p.textMuted,
-                letterSpacing: 0.8,
-              ),
+            _groupLabel(context.l, group).toUpperCase(),
+            style: ts(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: p.textMuted,
+              letterSpacing: 0.8,
             ),
-            for (final m in widget.measures.where((m) => m['group'] == group))
-              _Row(
-                key: ValueKey(m['name']),
-                measure: m,
-                onSet: (cm) => widget.onSet(m['name'] as String, cm),
-              ),
-          ],
+          ),
+          for (final m in measures.where((m) => m['group'] == group))
+            _Row(
+              key: ValueKey(m['name']),
+              measure: m,
+              onSet: (cm) => onSet(m['name'] as String, cm),
+            ),
         ],
       ],
     );
@@ -198,41 +159,50 @@ class _RowState extends State<_Row> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          SizedBox(
-            width: 28,
-            height: 56,
-            child: CustomPaint(
-              painter: _TapeFigure(
-                name: name,
-                body: p.textMuted.withValues(alpha: 0.45),
-                tape: p.accent,
-              ),
-            ),
-          ),
-          const SizedBox(width: Space.m),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: ts(fontSize: 13.5)),
-                Text(
-                  hint,
-                  style: ts(fontSize: 11.5, color: p.textMuted, height: 1.3),
-                ),
-                if (gap)
-                  Text(
-                    l.measAvatarReaches(
-                      '${context.number(_region.fromCm(reached), 1)} '
-                      '${_region.cmUnit(l)}',
+            child: Tooltip(
+              message: hint,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 24,
+                    height: 48,
+                    child: CustomPaint(
+                      painter: _TapeFigure(
+                        name: name,
+                        body: p.textMuted.withValues(alpha: 0.45),
+                        tape: p.accent,
+                      ),
                     ),
-                    style: ts(fontSize: 11.5, color: p.danger, height: 1.3),
                   ),
-              ],
+                  const SizedBox(width: Space.s),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label, style: ts(fontSize: 13, height: 1.25)),
+                        if (gap)
+                          Text(
+                            l.measAvatarReaches(
+                              '${context.number(_region.fromCm(reached), 1)} '
+                              '${_region.cmUnit(l)}',
+                            ),
+                            style: ts(
+                              fontSize: 11.5,
+                              color: p.danger,
+                              height: 1.3,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(width: Space.s),
           SizedBox(
-            width: 104,
+            width: 88,
             child: TextField(
               key: Key('measure_$name'),
               controller: _field,
@@ -244,25 +214,32 @@ class _RowState extends State<_Row> {
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
               ],
               onSubmitted: (_) => _submit(),
-              style: ts(fontSize: 13.5, tabular: true),
+              textAlign: TextAlign.right,
+              style: ts(fontSize: 13, tabular: true),
               decoration: InputDecoration(
                 isDense: true,
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 8,
+                ),
                 hintText: context.number(_region.fromCm(_cm), 1),
                 helperText: _estimated ? l.measEstimated : null,
                 helperStyle: ts(fontSize: 10.5, color: p.textMuted),
-                suffixText: _region.cmUnit(l),
+                suffixText: ' ${_region.cmUnit(l)}',
                 border: const OutlineInputBorder(),
               ),
             ),
           ),
           SizedBox(
-            width: 36,
+            width: 30,
             child: _estimated
                 ? null
                 : IconButton(
                     key: Key('reset_$name'),
                     tooltip: l.measReset,
                     onPressed: () => widget.onSet(null),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
                     icon: Icon(
                       Icons.restart_alt_rounded,
                       size: 18,

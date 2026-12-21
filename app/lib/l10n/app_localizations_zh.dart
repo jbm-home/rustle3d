@@ -393,9 +393,6 @@ class LZh extends L {
   String get body => '人体';
 
   @override
-  String get bodySubtitle => '3D 人体会按这些尺寸调整。先选一个尺码，再进行微调。';
-
-  @override
   String get bodyPreset => '预设';
 
   @override
@@ -440,10 +437,7 @@ class LZh extends L {
   }
 
   @override
-  String get bodyMore => '更多尺寸';
-
-  @override
-  String get bodyMoreHint => '在你自行输入之前，根据上面四项估算。';
+  String get bodyMoreHint => '在你自行输入之前，根据尺码估算。';
 
   @override
   String get bodyTorso => '躯干';
@@ -947,7 +941,8 @@ class LZh extends L {
   String get tourHelpTitle => '随时获取帮助';
 
   @override
-  String get tourHelpText => '**学习**提供简短教程并指出功能位置；**人体**用于修改尺寸。**⌘Z** 可撤销任何操作。';
+  String get tourHelpText =>
+      '**学习**提供简短教程并指出功能位置。人体、服装及其设置都在右侧面板中。**⌘Z** 可撤销任何操作。';
 
   @override
   String get toolSelect => '选择';
@@ -1610,7 +1605,7 @@ class LZh extends L {
   String get learnBody => '换一个人体';
 
   @override
-  String get learnBodyHow => '打开**人体**：选择尺码或输入尺寸，服装就会悬垂在新人体上。';
+  String get learnBodyHow => '单击右侧列表的第一行**人体**：选择尺码或输入尺寸，服装就会悬垂在新人体上。';
 
   @override
   String get learnDrapeStop => '模拟';
@@ -3356,9 +3351,6 @@ class LZh extends L {
   String get errOutsidePiece => '请放在衣片内。';
 
   @override
-  String get bodyMenuMeasurements => '身体设置…';
-
-  @override
   String get bodyMenuImport => '导入人体…';
 
   @override
@@ -3430,7 +3422,7 @@ class LZh extends L {
 
   @override
   String bodyPointsHint(String unit) {
-    return '位于人体内部，单位为 $unit：左右（左为 +）、高度、前后（前为 +）。可通过“人体 › 显示定位点”在 3D 视图中拖动它们。';
+    return '位于人体内部，单位为 $unit：左右（左为 +）、高度、前后（前为 +）。可通过人体 ⋯ 菜单中的“显示定位点”在 3D 视图中拖动它们。';
   }
 
   @override
@@ -4577,4 +4569,13 @@ class LZh extends L {
   String piecesPicked(int count) {
     return '$count 个衣片';
   }
+
+  @override
+  String get tabSize => '尺码';
+
+  @override
+  String get tabMeasures => '尺寸';
+
+  @override
+  String get tabCheck => '检查';
 }

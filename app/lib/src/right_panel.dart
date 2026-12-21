@@ -1,15 +1,20 @@
-// The panel on the right (spec 63): the garments, and the settings of
-// what is picked.
+// The panel on the right (spec 63): the body and the garments, and the
+// settings of what is picked.
 
 part of 'shell.dart';
 
 /// The right panel: the garments on top, and under them the settings of
-/// what is picked (the selected pieces, else the garment picked in the
-/// list, else the project).
+/// what is picked (the selected pieces, else the garment or the body picked
+/// in the list, else the project).
 class _RightPanel extends StatelessWidget {
   const _RightPanel({
     super.key,
     required this.engine,
+    required this.body,
+    required this.bodyEdit,
+    required this.revision,
+    required this.onBody,
+    required this.onBodyChanged,
     required this.selection,
     required this.picked,
     required this.onPick,
@@ -41,6 +46,17 @@ class _RightPanel extends StatelessWidget {
   /// For the prints' previews and images.
   final Engine engine;
 
+  /// The body's line, and its settings being typed.
+  final _BodyLook body;
+  final BodyEdit bodyEdit;
+
+  /// Another one each time the project may have changed.
+  final int revision;
+
+  /// An entry of the body's menu.
+  final ValueChanged<String> onBody;
+  final VoidCallback onBodyChanged;
+
   /// Opens the pattern library; adds a garment without pieces.
   final VoidCallback onLibrary;
   final VoidCallback onBlank;
@@ -49,7 +65,8 @@ class _RightPanel extends StatelessWidget {
   final VoidCallback onKeys;
   final List<String> selection;
 
-  /// The garment picked in the list, none while a piece is selected.
+  /// The garment picked in the list, or [_bodyLine]; none while a piece is
+  /// selected.
   final String? picked;
   final ValueChanged<String?> onPick;
   final ValueChanged<List<String>> onSelect;
@@ -58,7 +75,7 @@ class _RightPanel extends StatelessWidget {
   final Set<String> unfolded;
   final ValueChanged<Set<String>> onUnfolded;
 
-  /// The tab last chosen for the project, a garment and a piece.
+  /// The tab last chosen for the project, the body, a garment and a piece.
   final Map<String, String> tabs;
   final void Function(String kind, String tab) onTab;
   final List<PickedPoint> points;
@@ -113,6 +130,8 @@ class _RightPanel extends StatelessWidget {
                 onPointerDown: (_) => onKeys(),
                 child: _GarmentList(
                   engine: engine,
+                  body: body,
+                  onBody: onBody,
                   garments: garments,
                   panels: _maps('panels'),
                   selection: selection,
@@ -157,6 +176,20 @@ class _RightPanel extends StatelessWidget {
         run: run,
         tab: tabs['garment'],
         onTab: (t) => onTab('garment', t),
+      ),
+      0 when picked == _bodyLine && body.object => _ObjectSettings(
+        stuffing:
+            ((summary['object'] as Map?)?['stuffing'] as num?)?.toDouble() ?? 0,
+        run: run,
+      ),
+      0 when picked == _bodyLine => _BodySettings(
+        engine: engine,
+        edit: bodyEdit,
+        check: body.check,
+        revision: revision,
+        onChanged: onBodyChanged,
+        tab: tabs[_bodyLine],
+        onTab: (t) => onTab(_bodyLine, t),
       ),
       0 => _ProjectSettings(
         summary: summary,
@@ -223,6 +256,125 @@ class _SettingsTitle extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The body picked in the list. What is typed waits for Apply, at the
+/// foot of the panel, and stays while another line is looked at.
+class _BodySettings extends StatelessWidget {
+  const _BodySettings({
+    required this.engine,
+    required this.edit,
+    required this.check,
+    required this.revision,
+    required this.onChanged,
+    required this.tab,
+    required this.onTab,
+  });
+
+  final Engine engine;
+  final BodyEdit edit;
+
+  /// An imported body's check.
+  final Map<String, dynamic>? check;
+  final int revision;
+  final VoidCallback onChanged;
+  final String? tab;
+  final ValueChanged<String> onTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    _Tab part(String id, IconData icon, String label, BodyPart part) => (
+      id: id,
+      icon: icon,
+      label: label,
+      rows: () => [BodySettings(edit: edit, state: revision, part: part)],
+    );
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onKeyEvent: _NumberField._keepTyping,
+      child: _Tabs(
+        header: _SettingsTitle(l.body),
+        current: tab,
+        onTab: onTab,
+        tabs: [
+          part('size', Icons.straighten_rounded, l.tabSize, BodyPart.size),
+          part(
+            'measures',
+            Icons.square_foot_rounded,
+            l.tabMeasures,
+            BodyPart.measures,
+          ),
+          part(
+            'look',
+            Icons.face_retouching_natural_rounded,
+            l.bodyAppearance,
+            BodyPart.look,
+          ),
+          if (check case final check?)
+            (
+              id: 'check',
+              icon: Icons.fact_check_outlined,
+              label: l.tabCheck,
+              rows: () => [
+                BodyCheck(engine: engine, check: check, onChanged: onChanged),
+              ],
+            ),
+        ],
+        footer: BodyApplyBar(edit: edit),
+      ),
+    );
+  }
+}
+
+/// A project without a body: how firmly the object is stuffed.
+class _ObjectSettings extends StatefulWidget {
+  const _ObjectSettings({required this.stuffing, required this.run});
+
+  final double stuffing;
+  final ValueChanged<Map<String, Object?>> run;
+
+  @override
+  State<_ObjectSettings> createState() => _ObjectSettingsState();
+}
+
+class _ObjectSettingsState extends State<_ObjectSettings> {
+  /// Where the slider is while it is dragged.
+  double? _dragged;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    final l = context.l;
+    return _Tabs(
+      header: _SettingsTitle(l.objectTitle),
+      current: null,
+      onTab: (_) {},
+      tabs: [
+        (
+          id: 'object',
+          icon: Icons.view_in_ar_outlined,
+          label: l.objectTitle,
+          rows: () => [
+            Text(
+              l.objectSubtitle,
+              style: ts(fontSize: 12.5, color: p.textMuted, height: 1.4),
+            ),
+            const SizedBox(height: Space.l),
+            StuffingSlider(
+              value: _dragged ?? widget.stuffing,
+              onChanged: (v) => setState(() => _dragged = v),
+              onChangeEnd: (v) {
+                setState(() => _dragged = null);
+                widget.run({'type': 'object.set', 'stuffing': v});
+              },
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 /// With nothing picked: the project's sizes, variables, arrangement and

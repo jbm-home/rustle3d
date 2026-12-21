@@ -1,8 +1,9 @@
-// The "Body" panel: choose a preset, enter measurements, fit the avatar,
-// and manage the user's own presets; its appearance (skin, hair,
-// underwear) on a side that opens on the right (spec 61).
+// The body's settings in the right panel (spec 63): choose a preset, enter
+// measurements, fit the avatar, and manage the user's own presets; its
+// appearance (skin, face, hair, underwear, spec 61).
 
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,7 +45,7 @@ const _cups = {
 /// The avatar's looks, as `avatar.set_skin` names them, with their colour
 /// (the skin tones as `r3d_core::Skin::rgb`; the dress form's as the light
 /// 3D view draws it).
-const _skins = {
+const bodySkins = {
   'mannequin': Color(0xFFD9DCE3),
   'light': Color(0xFFE1B899),
   'medium': Color(0xFFC69472),
@@ -218,29 +219,11 @@ String _label(L l, String key) => switch (key) {
   _ => key,
 };
 
-Future<void> showBodyPanel(
-  BuildContext context,
-  Engine engine,
-  String libraryDir,
-  VoidCallback onChanged,
-) {
-  return showDialog<void>(
-    context: context,
-    builder: (_) => Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(kRadius * 1.4),
-      ),
-      child: _BodyPanel(
-        engine: engine,
-        libraryDir: libraryDir,
-        onChanged: onChanged,
-      ),
-    ),
-  );
-}
-
-class _BodyPanel extends StatefulWidget {
-  const _BodyPanel({
+/// The body as the right panel edits it: what `avatar.get` last said, and
+/// what is typed and not applied yet, kept while another line is looked
+/// at.
+class BodyEdit extends ChangeNotifier {
+  BodyEdit({
     required this.engine,
     required this.libraryDir,
     required this.onChanged,
@@ -248,13 +231,10 @@ class _BodyPanel extends StatefulWidget {
 
   final Engine engine;
   final String libraryDir;
+
+  /// After each change of the body.
   final VoidCallback onChanged;
 
-  @override
-  State<_BodyPanel> createState() => _BodyPanelState();
-}
-
-class _BodyPanelState extends State<_BodyPanel> {
   List<Map<String, dynamic>> _presets = const [];
   String? _preset;
   double _masculinity = 0;
@@ -284,21 +264,28 @@ class _BodyPanelState extends State<_BodyPanel> {
   int _face = 1;
   List<int> _faces = const [];
 
-  /// A picture of the body's head with each face, by face.
+  /// The body's head with each face and in each hairstyle, and the look
+  /// they were drawn for.
   Map<int, Uint8List> _facePreviews = const {};
-
-  /// The appearance side is open on the right.
-  bool _lookOpen = false;
-
-  /// A picture of the body's head in each hairstyle, by style; drawn
-  /// again when the skin, the hair colour or the body changes.
   Map<String, Uint8List> _previews = const {};
+  String? _previewsOf;
 
-  /// The last pictures asked for: older answers are dropped.
-  int _previewsAsked = 0;
-  String? _error;
+  /// The appearance's sections that are open.
+  Set<String> _unfolded = const {'skin'};
+
   bool _naming = false;
   final _name = TextEditingController();
+  String? _error;
+
+  /// Something typed waits for Apply.
+  bool get typed => _typed;
+  bool _typed = false;
+
+  /// The body of the project as last read, as JSON.
+  String? _body;
+
+  /// The state of the project last read.
+  Object? _read;
 
   /// The region the fields are written in, once known.
   Region? _region;
@@ -307,34 +294,55 @@ class _BodyPanelState extends State<_BodyPanel> {
   /// rounded.
   final _exact = <String, double>{};
 
-  @override
-  void initState() {
-    super.initState();
-    _loadPresets();
-  }
+  bool _gone = false;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final region = context.region;
+  void dispose() {
+    _gone = true;
+    for (final c in [..._fields.values, _name, _age]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _change(VoidCallback change) {
+    if (_gone) return;
+    change();
+    notifyListeners();
+  }
+
+  /// Reads the body again when [state] of the project is not the one last
+  /// read (a step done or undone), and writes the fields in [region]'s
+  /// units. Called while the body's settings are built.
+  void _sync(Object state, Region region) {
     final was = _region;
     _region = region;
-    if (was != null) {
+    if (was != null && was != region) {
       convertCmFields(_fields.values, was, region);
-      return;
     }
-    final current = jsonDecode(
-      widget.engine.run(stepJson: '{"type":"avatar.get"}'),
-    );
-    if (current is Map<String, dynamic>) {
-      _setBody(current['body'] as Map<String, dynamic>);
-      _preset = current['preset'] as String?;
-      _show(current);
+    if (state == _read) return;
+    _read = state;
+    if (_presets.isEmpty) _loadPresets();
+    try {
+      final got = jsonDecode(engine.run(stepJson: '{"type":"avatar.get"}'));
+      if (got is Map<String, dynamic>) _show(got);
+    } on ApiError {
+      // Its imported file is missing: the Check tab says so.
     }
   }
 
-  /// What `avatar.get` says the body reaches, and the other measurements.
+  /// What `avatar.get` says of the body. Something typed stays, unless
+  /// the body itself is another one.
   void _show(Map<String, dynamic> got) {
+    final body = got['body'] as Map<String, dynamic>?;
+    final now = jsonEncode([body, got['preset']]);
+    if (body != null && now != _body) {
+      _body = now;
+      _preset = got['preset'] as String?;
+      _typed = false;
+      _cup = null;
+      _setBody(body);
+    }
     _achieved = got['achieved'] as Map<String, dynamic>?;
     _skin = got['skin'] as String? ?? 'mannequin';
     final hair = got['hair'] as Map<String, dynamic>?;
@@ -342,7 +350,6 @@ class _BodyPanelState extends State<_BodyPanel> {
     _hairColour = hair?['colour'] as String? ?? 'dark_brown';
     _underwear = (got['underwear'] as Map<String, dynamic>?) ?? const {};
     _face = (got['face'] as num?)?.toInt() ?? 1;
-    final body = got['body'] as Map<String, dynamic>?;
     final masculine = ((body?['masculinity'] as num?) ?? 0) >= 0.5;
     // Twelve faces each: face 6 for men only, 13 for women only.
     _faces = body == null || body['age_years'] != null
@@ -355,51 +362,8 @@ class _BodyPanelState extends State<_BodyPanel> {
         .cast<Map<String, dynamic>>();
   }
 
-  /// Type one of the other measurements (cm), or with null bring its
-  /// estimate back; the body is fitted again (seconds, off the UI
-  /// thread).
-  Future<void> _setMeasure(String name, double? cm) async {
-    final engine = widget.engine;
-    try {
-      final got = await runBusy(
-        context,
-        engine,
-        context.l.busyBodyTitle,
-        () async {
-          await engine.runLong(
-            stepJson: jsonEncode({
-              'type': 'avatar.set_measures',
-              'measures': {name: cm},
-            }),
-          );
-          return jsonDecode(
-            await engine.runLong(stepJson: '{"type":"avatar.get"}'),
-          );
-        },
-      );
-      if (!mounted) return;
-      setState(() {
-        _error = null;
-        _show(got as Map<String, dynamic>);
-      });
-      widget.onChanged();
-    } on ApiError catch (e) {
-      if (mounted) setState(() => _error = context.error(e));
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final c in _fields.values) {
-      c.dispose();
-    }
-    _name.dispose();
-    _age.dispose();
-    super.dispose();
-  }
-
   void _loadPresets() {
-    _presets = (jsonDecode(bodyPresets(libraryDir: widget.libraryDir)) as List)
+    _presets = (jsonDecode(bodyPresets(libraryDir: libraryDir)) as List)
         .cast<Map<String, dynamic>>();
   }
 
@@ -417,7 +381,30 @@ class _BodyPanelState extends State<_BodyPanel> {
     }
   }
 
-  Map<String, Object>? _readBody() {
+  /// Something typed or chosen, applied later.
+  void _type(VoidCallback change) => _change(() {
+    change();
+    _typed = true;
+    _preset = null;
+    _error = null;
+  });
+
+  /// Back to the project's body.
+  void cancel() => _change(() {
+    _typed = false;
+    _cup = null;
+    _error = null;
+    if (_body case final body?) {
+      final [was, preset] = jsonDecode(body) as List;
+      _preset = preset as String?;
+      _setBody(was as Map<String, dynamic>);
+    }
+  });
+
+  /// The body typed; null, with the reason in [_error], when a field is
+  /// out of its range.
+  Map<String, Object>? _readBody(BuildContext context) {
+    final l = context.l;
     final body = <String, Object>{'masculinity': _masculinity};
     final region = context.region;
     for (final e in _fields.entries) {
@@ -425,12 +412,12 @@ class _BodyPanelState extends State<_BodyPanel> {
       final (min, max) = _ranges[e.key]!;
       // A field that rounds to a bound is within it.
       if (v == null || v < min - 0.05 || v > max + 0.05) {
-        setState(
-          () => _error = context.l.measBetween(
-            _label(context.l, e.key),
+        _change(
+          () => _error = l.measBetween(
+            _label(l, e.key),
             cmText(region, min),
             cmText(region, max),
-            region.cmUnit(context.l),
+            region.cmUnit(l),
           ),
         );
         return null;
@@ -441,12 +428,12 @@ class _BodyPanelState extends State<_BodyPanel> {
       final v = double.tryParse(_age.text.replaceAll(',', '.'));
       final (min, max) = _ages;
       if (v == null || v < min || v > max) {
-        setState(
-          () => _error = context.l.measBetween(
-            context.l.bodyAge,
+        _change(
+          () => _error = l.measBetween(
+            l.bodyAge,
             '${min.round()}',
             '${max.round()}',
-            context.l.bodyAgeYears,
+            l.bodyAgeYears,
           ),
         );
         return null;
@@ -458,7 +445,8 @@ class _BodyPanelState extends State<_BodyPanel> {
 
   /// The bust in its field (cm), null while it is not a number.
   double? get _bust =>
-      _exact['bust_cm'] ?? cmOf(context.region, _fields['bust_cm']!.text);
+      _exact['bust_cm'] ??
+      cmOf(_region ?? const Region(), _fields['bust_cm']!.text);
 
   /// A cup for an adult feminine body only.
   bool get _hasCup => !_child && _masculinity < 0.5;
@@ -473,105 +461,117 @@ class _BodyPanelState extends State<_BodyPanel> {
     return bust - (under['cm'] as num).toDouble();
   }
 
-  /// Fitting the body to new measurements takes seconds: off the UI
-  /// thread, with a card saying so. A chosen cup types the underbust
-  /// under the bust, in the same undo step. With [close], the panel
-  /// closes once the body is fitted.
-  Future<void> _apply({bool close = false}) async {
-    final body = _readBody();
-    if (body == null) return;
-    final engine = widget.engine;
-    final set = {'type': 'avatar.set', 'body': body, 'preset': ?_preset};
-    final cup = _hasCup ? _cups[_cup] : null;
-    final step = cup == null
-        ? set
-        : {
-            'type': 'batch',
-            'label': 'avatar.set',
-            'commands': [
-              set,
-              {
-                'type': 'avatar.set_measures',
-                'measures': {
-                  'underbust': (body['bust_cm']! as num).toDouble() - cup,
-                },
-              },
-            ],
-          };
+  /// Fit the body again with [step], off the UI thread, with a card
+  /// saying so (seconds). Whether it was done.
+  Future<bool> _fit(BuildContext context, Map<String, Object?> step) async {
     try {
-      final got = await runBusy(
+      await runBusy(
         context,
         engine,
         context.l.busyBodyTitle,
-        () async {
-          await engine.runLong(stepJson: jsonEncode(step));
-          return jsonDecode(
-            await engine.runLong(stepJson: '{"type":"avatar.get"}'),
-          );
-        },
+        () => engine.runLong(stepJson: jsonEncode(step)),
       );
-      if (!mounted) return;
-      setState(() {
-        _error = null;
-        _cup = null;
-        _show(got as Map<String, dynamic>);
-      });
-      widget.onChanged();
-      if (close && mounted) {
-        Navigator.pop(context);
-      } else {
-        _drawPreviews();
-      }
     } on ApiError catch (e) {
-      if (mounted) setState(() => _error = context.error(e));
+      if (context.mounted) _fail(context, e);
+      return false;
     }
+    if (_gone) return false;
+    _change(() => _error = null);
+    onChanged();
+    return true;
   }
 
-  void _choosePreset(String? name) {
+  void _fail(BuildContext context, ApiError e) =>
+      _change(() => _error = context.error(e));
+
+  /// Fit the body to what is typed. A chosen cup types the underbust
+  /// under the bust, in the same undo step.
+  Future<void> apply(BuildContext context) async {
+    final body = _readBody(context);
+    if (body == null) return;
+    final set = {'type': 'avatar.set', 'body': body, 'preset': ?_preset};
+    final cup = _hasCup ? _cups[_cup] : null;
+    // Read again from the project, even when the body is the same.
+    final was = _body;
+    _body = null;
+    final done = await _fit(
+      context,
+      cup == null
+          ? set
+          : {
+              'type': 'batch',
+              'label': 'avatar.set',
+              'commands': [
+                set,
+                {
+                  'type': 'avatar.set_measures',
+                  'measures': {
+                    'underbust': (body['bust_cm']! as num).toDouble() - cup,
+                  },
+                },
+              ],
+            },
+    );
+    if (!done) _body = was;
+  }
+
+  /// Type one of the other measurements (cm), or with null bring its
+  /// estimate back.
+  Future<void> _setMeasure(BuildContext context, String name, double? cm) =>
+      _fit(context, {
+        'type': 'avatar.set_measures',
+        'measures': {name: cm},
+      });
+
+  void _choosePreset(BuildContext context, String? name) {
     final preset = _presets.where((p) => p['name'] == name).firstOrNull;
     if (preset == null) return;
-    setState(() {
+    _change(() {
       _preset = name;
       _cup = null;
       _setBody(preset['body'] as Map<String, dynamic>);
     });
-    _apply();
+    apply(context);
   }
 
-  void _savePreset() {
-    final body = _readBody();
+  void _savePreset(BuildContext context) {
+    final body = _readBody(context);
     final name = _name.text.trim();
     if (body == null || name.isEmpty) return;
     try {
       saveBodyPreset(
-        libraryDir: widget.libraryDir,
+        libraryDir: libraryDir,
         name: name,
         bodyJson: jsonEncode(body),
       );
-      setState(() {
-        _naming = false;
-        _preset = name;
-        _loadPresets();
-      });
-      _apply();
     } on ApiError catch (e) {
-      setState(() => _error = context.error(e));
+      _fail(context, e);
+      return;
     }
+    _change(() {
+      _naming = false;
+      _preset = name;
+      _loadPresets();
+    });
+    apply(context);
   }
 
   void _deletePreset() {
     final name = _preset;
     if (name == null) return;
-    deleteBodyPreset(libraryDir: widget.libraryDir, name: name);
-    setState(() {
+    deleteBodyPreset(libraryDir: libraryDir, name: name);
+    _change(() {
       _preset = null;
       _loadPresets();
     });
   }
 
+  bool get _isCustom =>
+      _presets.any((p) => p['name'] == _preset && p['builtin'] == false);
+
   /// The size the fields make on their chart ("40 (Woman)"), none while
   /// one is not a number.
-  String? _nearestText(L l) {
+  String? _nearestText(BuildContext context) {
     final body = <String, Object>{'masculinity': _masculinity};
     for (final e in _fields.entries) {
       final v = _exact[e.key] ?? cmOf(context.region, e.value.text);
@@ -586,130 +586,700 @@ class _BodyPanelState extends State<_BodyPanel> {
     return nearestSizeText(context, body);
   }
 
-  /// The cup, by its letter; under it, the bust's excess over the
-  /// underbust it makes.
-  Widget _cupField(L l) {
-    final excess = _cupExcess();
-    final shown = _cup ?? (excess == null ? null : _cupOf(excess));
-    final region = context.region;
-    return SizedBox(
-      width: 224,
-      child: DropdownButtonFormField<String>(
-        // A new field when the cup shown changes (fitted, another preset).
-        key: Key('bodyCup_$shown'),
-        initialValue: shown,
-        decoration: InputDecoration(
-          labelText: l.bodyCup,
-          helperText: excess == null
-              ? null
-              : l.bodyCupHint('${cmText(region, excess)} ${region.cmUnit(l)}'),
-          border: const OutlineInputBorder(),
-        ),
-        items: [
-          for (final c in _cups.keys)
-            DropdownMenuItem(value: c, child: Text(c)),
-        ],
-        onChanged: (c) => setState(() {
-          _cup = c;
-          _preset = null;
-        }),
-      ),
-    );
+  /// Change how the body looks, at once: its shape stays.
+  void _look(BuildContext context, Map<String, Object> step) {
+    try {
+      engine.run(stepJson: jsonEncode(step));
+    } on ApiError catch (e) {
+      _fail(context, e);
+      return;
+    }
+    _change(() => _error = null);
+    onChanged();
   }
 
-  /// Shows the body with `skin` at once (the body's shape stays).
-  void _setSkin(String skin) {
-    try {
-      widget.engine.run(
-        stepJson: jsonEncode({'type': 'avatar.set_skin', 'skin': skin}),
-      );
-      setState(() {
-        _error = null;
-        _skin = skin;
+  void _setHair(BuildContext context, {String? style, String? colour}) =>
+      _look(context, {
+        'type': 'avatar.set_hair',
+        'style': style ?? _hairStyle,
+        'colour': colour ?? _hairColour,
       });
-      widget.onChanged();
-      _drawPreviews();
-    } on ApiError catch (e) {
-      setState(() => _error = context.error(e));
-    }
-  }
 
-  /// Shows the body with this hair at once.
-  void _setHair({String? style, String? colour}) {
-    try {
-      widget.engine.run(
-        stepJson: jsonEncode({
-          'type': 'avatar.set_hair',
-          'style': style ?? _hairStyle,
-          'colour': colour ?? _hairColour,
-        }),
-      );
-      setState(() {
-        _error = null;
-        _hairStyle = style ?? _hairStyle;
-        _hairColour = colour ?? _hairColour;
-      });
-      widget.onChanged();
-      if (colour != null) _drawPreviews();
-    } on ApiError catch (e) {
-      setState(() => _error = context.error(e));
-    }
-  }
-
-  /// Shows the body with face `n` at once.
-  void _setFace(int n) {
-    try {
-      widget.engine.run(
-        stepJson: jsonEncode({'type': 'avatar.set_face', 'face': n}),
-      );
-      setState(() {
-        _error = null;
-        _face = n;
-      });
-      widget.onChanged();
-    } on ApiError catch (e) {
-      setState(() => _error = context.error(e));
-    }
-  }
+  void _toggle(String section) => _change(
+    () => _unfolded = _unfolded.contains(section)
+        ? ({..._unfolded}..remove(section))
+        : {..._unfolded, section},
+  );
 
   /// Draw the faces' pictures, and on a skin the hairstyles', for the
-  /// body as it looks now, off the UI thread, while the appearance side
-  /// is open.
+  /// body as it looks now, off the UI thread, while one of them shows.
   Future<void> _drawPreviews() async {
-    if (!_lookOpen) return;
-    final asked = ++_previewsAsked;
+    if (!_unfolded.contains('face') && !_unfolded.contains('hair')) return;
+    final asked = '$_body $_skin $_hairColour ${jsonEncode(_measures)}';
+    if (asked == _previewsOf) return;
+    _previewsOf = asked;
+    // Older answers are dropped.
+    bool stale() => _gone || asked != _previewsOf;
     try {
-      final faces = await widget.engine.facePreviews(size: 160);
-      if (!mounted || asked != _previewsAsked) return;
-      setState(() => _facePreviews = {for (final p in faces) p.face: p.png});
+      final faces = await engine.facePreviews(size: 160);
+      if (stale()) return;
+      _change(() => _facePreviews = {for (final p in faces) p.face: p.png});
       if (_skin == 'mannequin') return;
-      final previews = await widget.engine.hairPreviews(size: 160);
-      if (!mounted || asked != _previewsAsked) return;
-      setState(() => _previews = {for (final p in previews) p.style: p.png});
+      final previews = await engine.hairPreviews(size: 160);
+      if (stale()) return;
+      _change(() => _previews = {for (final p in previews) p.style: p.png});
     } on ApiError {
       // No pictures (no graphics card): the tiles keep their names.
     }
   }
+}
 
-  void _toggleLook() {
-    setState(() => _lookOpen = !_lookOpen);
-    _drawPreviews();
+/// The part of the body's settings a tab shows.
+enum BodyPart { size, measures, look }
+
+/// The body's settings under one tab, for the project in [state] (they
+/// are read again when it changes).
+class BodySettings extends StatelessWidget {
+  const BodySettings({
+    super.key,
+    required this.edit,
+    required this.state,
+    required this.part,
+  });
+
+  final BodyEdit edit;
+  final Object state;
+  final BodyPart part;
+
+  @override
+  Widget build(BuildContext context) {
+    edit._sync(state, context.region);
+    return ListenableBuilder(
+      listenable: edit,
+      builder: (context, _) {
+        final p = Tokens.of(context);
+        final l = context.l;
+        if (part == BodyPart.look) edit._drawPreviews();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ...switch (part) {
+              BodyPart.size => _size(context, l),
+              BodyPart.measures => [
+                Text(
+                  l.bodyMoreHint,
+                  style: ts(fontSize: 12.5, color: p.textMuted, height: 1.4),
+                ),
+                Measurements(
+                  measures: edit._measures,
+                  onSet: (name, cm) => edit._setMeasure(context, name, cm),
+                ),
+              ],
+              BodyPart.look => _look(context, l),
+            },
+            if (edit._error case final error?) ...[
+              const SizedBox(height: Space.m),
+              Text(error, style: ts(fontSize: 13, color: p.danger)),
+            ],
+          ],
+        );
+      },
+    );
   }
 
-  /// One round swatch, ringed when chosen, named by its tooltip.
-  Widget _swatch({
-    required Key key,
-    required Color color,
-    required String name,
-    required bool chosen,
-    required VoidCallback? onTap,
-    double size = 26,
-  }) {
+  /// A name on the left, a field on the right.
+  Widget _row(
+    BuildContext context,
+    String label,
+    Widget field, {
+    double width = 96,
+  }) => Padding(
+    padding: const EdgeInsets.only(top: Space.s),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            style: ts(fontSize: 13, color: Tokens.of(context).text),
+          ),
+        ),
+        const SizedBox(width: Space.s),
+        SizedBox(width: width, child: field),
+      ],
+    ),
+  );
+
+  static InputDecoration _dense({String? unit}) => InputDecoration(
+    isDense: true,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+    suffixText: unit == null ? null : ' $unit',
+    border: const OutlineInputBorder(),
+  );
+
+  Widget _numberField(
+    BuildContext context, {
+    Key? key,
+    required TextEditingController text,
+    required String unit,
+    VoidCallback? typed,
+  }) => TextField(
+    key: key,
+    controller: text,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
+    onChanged: (_) => edit._type(typed ?? () {}),
+    onSubmitted: (_) => edit.apply(context),
+    textAlign: TextAlign.right,
+    style: ts(fontSize: 13, tabular: true),
+    decoration: _dense(unit: unit),
+  );
+
+  /// A choice between two, as wide as the panel.
+  Widget _choice<T>(List<(T, String)> choices, T now, ValueChanged<T> onPick) =>
+      Padding(
+        padding: const EdgeInsets.only(top: Space.s),
+        child: SegmentedButton<T>(
+          showSelectedIcon: false,
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+          segments: [
+            for (final (value, name) in choices)
+              ButtonSegment(
+                value: value,
+                label: Text(name, maxLines: 1, overflow: TextOverflow.fade),
+              ),
+          ],
+          selected: {now},
+          onSelectionChanged: (s) => onPick(s.first),
+        ),
+      );
+
+  /// The body's model, kind and measurements, and its presets.
+  List<Widget> _size(BuildContext context, L l) {
+    final p = Tokens.of(context);
+    final presets = edit._presets;
+    final excess = edit._cupExcess();
+    final cup = edit._cup ?? (excess == null ? null : _cupOf(excess));
+    final region = context.region;
+    return [
+      DropdownButtonFormField<String>(
+        // A new field when the preset shown changes (undone, typed over).
+        key: ValueKey('bodyPreset_${edit._preset}_${presets.length}'),
+        isExpanded: true,
+        initialValue: presets.any((x) => x['name'] == edit._preset)
+            ? edit._preset
+            : null,
+        decoration: InputDecoration(
+          isDense: true,
+          labelText: l.bodyPreset,
+          border: const OutlineInputBorder(),
+        ),
+        items: [
+          for (final own in [false, true])
+            for (final x in presets)
+              if ((x['builtin'] == false) == own)
+                DropdownMenuItem(
+                  value: x['name'] as String,
+                  child: Row(
+                    children: [
+                      if (own) ...[
+                        Icon(
+                          Icons.person_outline_rounded,
+                          size: 16,
+                          color: p.accent,
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Flexible(
+                        child: Text(
+                          own ? x['name'] as String : context.presetName(x),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+        ],
+        onChanged: (name) => edit._choosePreset(context, name),
+      ),
+      _choice(
+        [(false, l.bodyAdult), (true, l.bodyChild)],
+        edit._child,
+        (child) => edit._type(() {
+          edit._child = child;
+          if (child && edit._age.text.isEmpty) edit._age.text = '6';
+        }),
+      ),
+      _choice(
+        [
+          (0.0, edit._child ? l.bodyGirl : l.bodyFeminine),
+          (1.0, edit._child ? l.bodyBoy : l.bodyMasculine),
+        ],
+        edit._masculinity < 0.5 ? 0.0 : 1.0,
+        (kind) => edit._type(() => edit._masculinity = kind),
+      ),
+      if (edit._child)
+        _row(
+          context,
+          l.bodyAge,
+          _numberField(
+            context,
+            key: const Key('body_age'),
+            text: edit._age,
+            unit: l.bodyAgeYears,
+          ),
+        ),
+      for (final e in edit._fields.entries)
+        _row(
+          context,
+          _label(l, e.key),
+          _numberField(
+            context,
+            key: Key('body_${e.key}'),
+            text: e.value,
+            unit: region.cmUnit(l),
+            typed: () => edit._exact.remove(e.key),
+          ),
+        ),
+      if (edit._hasCup)
+        Tooltip(
+          message: excess == null
+              ? ''
+              : l.bodyCupHint('${cmText(region, excess)} ${region.cmUnit(l)}'),
+          child: _row(
+            context,
+            l.bodyCup,
+            DropdownButtonFormField<String>(
+              // A new field when the cup shown changes.
+              key: Key('bodyCup_$cup'),
+              initialValue: cup,
+              isExpanded: true,
+              decoration: _dense(),
+              items: [
+                for (final c in _cups.keys)
+                  DropdownMenuItem(value: c, child: Text(c)),
+              ],
+              onChanged: (c) => edit._type(() => edit._cup = c),
+            ),
+          ),
+        ),
+      const SizedBox(height: Space.m),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              edit._nearestText(context) ?? '',
+              key: const Key('bodyNearestSize'),
+              style: ts(fontSize: 12.5, color: p.textMuted),
+            ),
+          ),
+          const SizedBox(width: Space.s),
+          const UnitsButton(),
+        ],
+      ),
+      if (edit._achieved case final achieved?) ...[
+        const SizedBox(height: Space.m),
+        _Achieved(achieved: achieved),
+      ],
+      const SizedBox(height: Space.m),
+      if (edit._naming)
+        TextField(
+          controller: edit._name,
+          autofocus: true,
+          onSubmitted: (_) => edit._savePreset(context),
+          decoration: InputDecoration(
+            isDense: true,
+            labelText: l.presetName,
+            border: const OutlineInputBorder(),
+            suffixIcon: IconButton(
+              tooltip: l.save,
+              onPressed: () => edit._savePreset(context),
+              icon: const Icon(Icons.check_rounded, size: 18),
+            ),
+          ),
+        )
+      else
+        Wrap(
+          children: [
+            TextButton.icon(
+              onPressed: () => edit._change(() => edit._naming = true),
+              icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+              label: Text(l.saveAsPreset),
+            ),
+            if (edit._isCustom)
+              TextButton.icon(
+                onPressed: edit._deletePreset,
+                style: TextButton.styleFrom(foregroundColor: p.danger),
+                icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                label: Text(l.deletePreset),
+              ),
+          ],
+        ),
+    ];
+  }
+
+  /// The skin, an adult's face, then the hair and the underwear, which
+  /// the dress form does not wear: sections that fold, what is chosen
+  /// beside their names.
+  List<Widget> _look(BuildContext context, L l) {
+    final onSkin = edit._skin != 'mannequin';
+    final rank = edit._faces.indexOf(edit._face) + 1;
+    Widget section(
+      String id,
+      String title,
+      String? chosen,
+      List<Widget> Function() rows,
+    ) => _FoldSection(
+      key: Key('look_$id'),
+      title: title,
+      chosen: chosen,
+      open: edit._unfolded.contains(id),
+      onToggle: () => edit._toggle(id),
+      children: rows,
+    );
+    return [
+      section(
+        'skin',
+        l.bodySkin,
+        _skinName(l, edit._skin),
+        () => [
+          Wrap(
+            runSpacing: Space.s,
+            children: [
+              for (final e in bodySkins.entries)
+                _Swatch(
+                  key: Key('skin_${e.key}'),
+                  color: e.value,
+                  name: _skinName(l, e.key),
+                  chosen: e.key == edit._skin,
+                  onTap: () => edit._look(context, {
+                    'type': 'avatar.set_skin',
+                    'skin': e.key,
+                  }),
+                  size: 30,
+                ),
+            ],
+          ),
+          if (!onSkin) ...[
+            const SizedBox(height: Space.m),
+            Text(
+              l.bodyAppearanceHint,
+              style: ts(
+                fontSize: 12.5,
+                height: 1.45,
+                color: Tokens.of(context).textMuted,
+              ),
+            ),
+          ],
+        ],
+      ),
+      if (edit._faces.isNotEmpty)
+        section(
+          'face',
+          l.bodyFace,
+          rank > 0 ? l.faceName(rank) : null,
+          () => [
+            _Pictures(
+              tiles: [
+                for (final (i, n) in edit._faces.indexed)
+                  (side) => PictureTile(
+                    key: Key('face_$n'),
+                    side: side,
+                    name: l.faceName(i + 1),
+                    picture: edit._facePreviews[n],
+                    chosen: n == edit._face,
+                    onTap: () => edit._look(context, {
+                      'type': 'avatar.set_face',
+                      'face': n,
+                    }),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      section(
+        'hair',
+        l.bodyHair,
+        onSkin ? _hairstyleName(l, edit._hairStyle) : null,
+        () => _hair(context, l, enabled: onSkin),
+      ),
+      section(
+        'underwear',
+        l.bodyUnderwear,
+        null,
+        () => _worn(context, l, enabled: onSkin),
+      ),
+    ];
+  }
+
+  /// The hair (drawn on a skin, not on the dress form): one round swatch
+  /// per colour, then no hair and every style group by group, each a
+  /// picture of the body's head wearing it, the current one ringed.
+  List<Widget> _hair(BuildContext context, L l, {required bool enabled}) {
+    Widget Function(double) tile(String style) =>
+        (side) => PictureTile(
+          key: Key('hair_$style'),
+          side: side,
+          name: _hairstyleName(l, style),
+          picture: enabled ? edit._previews[style] : null,
+          chosen: style == edit._hairStyle,
+          onTap: enabled ? () => edit._setHair(context, style: style) : null,
+        );
+    return [
+      Wrap(
+        runSpacing: Space.s,
+        children: [
+          for (final e in _hairColours.entries)
+            _Swatch(
+              key: Key('hairColour_${e.key}'),
+              color: e.value,
+              name: _hairColourName(l, e.key),
+              chosen: e.key == edit._hairColour,
+              onTap: enabled
+                  ? () => edit._setHair(context, colour: e.key)
+                  : null,
+            ),
+        ],
+      ),
+      const SizedBox(height: Space.m),
+      _Pictures(tiles: [tile('none')]),
+      for (final (group, styles) in _hairGroups) ...[
+        const SizedBox(height: Space.m),
+        Text(
+          _hairGroupName(l, group),
+          style: ts(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: Tokens.of(context).textMuted,
+          ),
+        ),
+        const SizedBox(height: Space.s),
+        _Pictures(tiles: [for (final style in styles) tile(style)]),
+      ],
+    ];
+  }
+
+  /// The underwear (painted on a skin, not on the dress form): shown or
+  /// not, its top and bottom, one round swatch per colour.
+  List<Widget> _worn(BuildContext context, L l, {required bool enabled}) {
+    final underwear = edit._underwear;
+    final shown = underwear['shown'] as bool? ?? true;
+    final colour = underwear['colour'] as String? ?? 'charcoal';
+    final open = enabled && shown;
+    void set(Map<String, Object> change) =>
+        edit._look(context, {'type': 'avatar.set_underwear', ...change});
+    Widget piece(String field, String label, List<String> choices) => _row(
+      context,
+      label,
+      DropdownButtonFormField<String>(
+        key: Key('underwear_$field'),
+        isExpanded: true,
+        initialValue: underwear[field] as String? ?? 'auto',
+        decoration: _dense(),
+        items: [
+          for (final c in choices)
+            DropdownMenuItem(
+              value: c,
+              key: Key('underwear_${field}_$c'),
+              child: Text(
+                _underwearName(l, c),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        onChanged: open ? (c) => c == null ? null : set({field: c}) : null,
+      ),
+      width: 158,
+    );
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              l.underwearShow,
+              style: ts(fontSize: 13, color: Tokens.of(context).text),
+            ),
+          ),
+          Switch(
+            key: const Key('underwearShown'),
+            value: shown,
+            onChanged: enabled ? (v) => set({'shown': v}) : null,
+          ),
+        ],
+      ),
+      piece('top', l.underwearTop, _underwearTops),
+      piece('bottom', l.underwearBottom, _underwearBottoms),
+      const SizedBox(height: Space.m),
+      Wrap(
+        runSpacing: Space.s,
+        children: [
+          for (final e in _underwearColours.entries)
+            _Swatch(
+              key: Key('underwearColour_${e.key}'),
+              color: e.value,
+              name: _underwearColourName(l, e.key),
+              chosen: e.key == colour,
+              onTap: open ? () => set({'colour': e.key}) : null,
+            ),
+        ],
+      ),
+    ];
+  }
+}
+
+/// Apply and Cancel, once something is typed.
+class BodyApplyBar extends StatelessWidget {
+  const BodyApplyBar({super.key, required this.edit});
+
+  final BodyEdit edit;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: edit,
+    builder: (context, _) {
+      if (!edit.typed) return const SizedBox.shrink();
+      final p = Tokens.of(context);
+      final l = context.l;
+      return Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.m,
+          vertical: Space.s,
+        ),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: p.border)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(
+              key: const Key('bodyCancel'),
+              onPressed: edit.cancel,
+              child: Text(l.cancel),
+            ),
+            const SizedBox(width: Space.s),
+            FilledButton(
+              key: const Key('bodyApply'),
+              onPressed: () => edit.apply(context),
+              child: Text(l.apply),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+/// Pictures in rows, three at least to a row.
+class _Pictures extends StatelessWidget {
+  const _Pictures({required this.tiles});
+
+  /// Each tile, for the side of its picture.
+  final List<Widget Function(double side)> tiles;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final count = max(3, (box.maxWidth + Space.s) ~/ (88 + Space.s));
+      final side = ((box.maxWidth - Space.s * (count - 1)) / count)
+          .floorToDouble();
+      return Wrap(
+        spacing: Space.s,
+        runSpacing: Space.s,
+        children: [for (final tile in tiles) tile(side)],
+      );
+    },
+  );
+}
+
+/// A part of the appearance that folds, with what is chosen beside its
+/// name.
+class _FoldSection extends StatelessWidget {
+  const _FoldSection({
+    super.key,
+    required this.title,
+    required this.chosen,
+    required this.open,
+    required this.onToggle,
+    required this.children,
+  });
+
+  final String title;
+  final String? chosen;
+  final bool open;
+  final VoidCallback onToggle;
+  final List<Widget> Function() children;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        InkWell(
+          canRequestFocus: false,
+          onTap: onToggle,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.s),
+            child: Row(
+              children: [
+                Icon(
+                  open
+                      ? Icons.expand_more_rounded
+                      : Icons.chevron_right_rounded,
+                  size: 18,
+                  color: p.textMuted,
+                ),
+                const SizedBox(width: Space.xs),
+                Text(
+                  title,
+                  style: ts(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: p.text,
+                  ),
+                ),
+                const SizedBox(width: Space.s),
+                Expanded(
+                  child: Text(
+                    chosen ?? '',
+                    textAlign: TextAlign.end,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: ts(fontSize: 12.5, color: p.textMuted),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (open) ...[...children(), const SizedBox(height: Space.m)],
+      ],
+    );
+  }
+}
+
+/// One round swatch, ringed when chosen, named by its tooltip.
+class _Swatch extends StatelessWidget {
+  const _Swatch({
+    super.key,
+    required this.color,
+    required this.name,
+    required this.chosen,
+    required this.onTap,
+    this.size = 26,
+  });
+
+  final Color color;
+  final String name;
+  final bool chosen;
+  final VoidCallback? onTap;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
     final p = Tokens.of(context);
     return Tooltip(
       message: name,
       child: InkWell(
-        key: key,
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: Opacity(
@@ -731,600 +1301,6 @@ class _BodyPanelState extends State<_BodyPanel> {
       ),
     );
   }
-
-  /// A section's title, with what is chosen beside it.
-  Widget _sectionTitle(String title, String? chosen) {
-    final p = Tokens.of(context);
-    return Text.rich(
-      TextSpan(
-        children: [
-          TextSpan(
-            text: title,
-            style: ts(fontSize: 14, fontWeight: FontWeight.w600),
-          ),
-          if (chosen != null)
-            TextSpan(
-              text: '  ·  $chosen',
-              style: ts(fontSize: 13, color: p.textMuted),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// The hair (drawn on a skin, not on the dress form): one round swatch
-  /// per colour, then no hair and every style group by group, each a
-  /// picture of the body's head wearing it, the current one ringed.
-  Widget _hairSection(L l, {required bool enabled}) {
-    Widget hairTile(String style) => PictureTile(
-      key: Key('hair_$style'),
-      name: _hairstyleName(l, style),
-      picture: enabled ? _previews[style] : null,
-      chosen: style == _hairStyle,
-      onTap: enabled ? () => _setHair(style: style) : null,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionTitle(
-          l.bodyHair,
-          enabled ? _hairstyleName(l, _hairStyle) : null,
-        ),
-        const SizedBox(height: Space.s),
-        Row(
-          children: [
-            for (final e in _hairColours.entries)
-              _swatch(
-                key: Key('hairColour_${e.key}'),
-                color: e.value,
-                name: _hairColourName(l, e.key),
-                chosen: e.key == _hairColour,
-                onTap: enabled ? () => _setHair(colour: e.key) : null,
-              ),
-          ],
-        ),
-        const SizedBox(height: Space.m),
-        hairTile('none'),
-        for (final (group, styles) in _hairGroups) ...[
-          const SizedBox(height: Space.m),
-          Text(
-            _hairGroupName(l, group),
-            style: ts(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Tokens.of(context).textMuted,
-            ),
-          ),
-          const SizedBox(height: Space.s),
-          Wrap(
-            spacing: Space.s,
-            runSpacing: Space.s,
-            children: [for (final style in styles) hairTile(style)],
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// The faces offered the body (an adult's), each a picture of its head
-  /// with it, named by its rank, the current one ringed.
-  Widget _faceSection(L l) {
-    final rank = _faces.indexOf(_face) + 1;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionTitle(l.bodyFace, rank > 0 ? l.faceName(rank) : null),
-        const SizedBox(height: Space.s),
-        Wrap(
-          spacing: Space.s,
-          runSpacing: Space.s,
-          children: [
-            for (final (i, n) in _faces.indexed)
-              PictureTile(
-                key: Key('face_$n'),
-                name: l.faceName(i + 1),
-                picture: _facePreviews[n],
-                chosen: n == _face,
-                onTap: () => _setFace(n),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// Shows the body with this underwear at once: what is given changes,
-  /// the rest stays.
-  void _setUnderwear(Map<String, Object> change) {
-    try {
-      widget.engine.run(
-        stepJson: jsonEncode({'type': 'avatar.set_underwear', ...change}),
-      );
-      final got = jsonDecode(
-        widget.engine.run(stepJson: '{"type":"avatar.get"}'),
-      );
-      setState(() {
-        _error = null;
-        if (got is Map<String, dynamic>) {
-          _underwear = (got['underwear'] as Map<String, dynamic>?) ?? const {};
-        }
-      });
-      widget.onChanged();
-    } on ApiError catch (e) {
-      setState(() => _error = context.error(e));
-    }
-  }
-
-  /// The underwear (painted on a skin, not on the dress form): shown or
-  /// not, its top and bottom, one round swatch per colour.
-  Widget _underwearSection(L l, {required bool enabled}) {
-    final shown = _underwear['shown'] as bool? ?? true;
-    final colour = _underwear['colour'] as String? ?? 'charcoal';
-    final open = enabled && shown;
-    Widget pieces(String field, String label, List<String> choices) => Expanded(
-      child: DropdownButtonFormField<String>(
-        key: Key('underwear_$field'),
-        isExpanded: true,
-        initialValue: _underwear[field] as String? ?? 'auto',
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-          isDense: true,
-        ),
-        items: [
-          for (final c in choices)
-            DropdownMenuItem(
-              value: c,
-              key: Key('underwear_${field}_$c'),
-              child: Text(
-                _underwearName(l, c),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-        ],
-        onChanged: open
-            ? (c) => c == null ? null : _setUnderwear({field: c})
-            : null,
-      ),
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: _sectionTitle(l.bodyUnderwear, null)),
-            Switch(
-              key: const Key('underwearShown'),
-              value: shown,
-              onChanged: enabled ? (v) => _setUnderwear({'shown': v}) : null,
-            ),
-          ],
-        ),
-        const SizedBox(height: Space.s),
-        Row(
-          children: [
-            pieces('top', l.underwearTop, _underwearTops),
-            const SizedBox(width: Space.m),
-            pieces('bottom', l.underwearBottom, _underwearBottoms),
-          ],
-        ),
-        const SizedBox(height: Space.m),
-        Row(
-          children: [
-            for (final e in _underwearColours.entries)
-              _swatch(
-                key: Key('underwearColour_${e.key}'),
-                color: e.value,
-                name: _underwearColourName(l, e.key),
-                chosen: e.key == colour,
-                onTap: open ? () => _setUnderwear({'colour': e.key}) : null,
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  /// The skin, one round swatch per look.
-  Widget _skinSection(L l) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      _sectionTitle(l.bodySkin, _skinName(l, _skin)),
-      const SizedBox(height: Space.s),
-      Row(
-        children: [
-          for (final e in _skins.entries)
-            _swatch(
-              key: Key('skin_${e.key}'),
-              color: e.value,
-              name: _skinName(l, e.key),
-              chosen: e.key == _skin,
-              onTap: () => _setSkin(e.key),
-              size: 30,
-            ),
-        ],
-      ),
-    ],
-  );
-
-  /// The appearance side: the skin, an adult's face, then the hair and
-  /// the underwear, which the dress form does not wear.
-  Widget _lookSide(L l) {
-    final p = Tokens.of(context);
-    final onSkin = _skin != 'mannequin';
-    return SingleChildScrollView(
-      key: const Key('bodyLookSide'),
-      padding: const EdgeInsets.all(Space.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.face_retouching_natural_rounded, color: p.accent),
-              const SizedBox(width: Space.s),
-              Text(
-                l.bodyAppearance,
-                style: ts(fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const Spacer(),
-              IconButton(
-                key: const Key('bodyLookClose'),
-                onPressed: _toggleLook,
-                icon: Icon(Icons.close_rounded, color: p.textMuted),
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.l),
-          _skinSection(l),
-          if (!onSkin) ...[
-            const SizedBox(height: Space.m),
-            Text(
-              l.bodyAppearanceHint,
-              style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-            ),
-          ],
-          if (_faces.isNotEmpty) ...[
-            const SizedBox(height: Space.xl),
-            _faceSection(l),
-          ],
-          const SizedBox(height: Space.xl),
-          _hairSection(l, enabled: onSkin),
-          const SizedBox(height: Space.xl),
-          _underwearSection(l, enabled: onSkin),
-        ],
-      ),
-    );
-  }
-
-  /// Opens or closes the appearance side; says how the body looks now.
-  Widget _lookButton(L l) {
-    final p = Tokens.of(context);
-    final summary = [
-      _skinName(l, _skin),
-      if (_skin != 'mannequin') _hairstyleName(l, _hairStyle),
-    ].join(' · ');
-    return Material(
-      color: _lookOpen ? p.accent.withValues(alpha: 0.08) : p.surfaceMuted,
-      borderRadius: BorderRadius.circular(kRadius),
-      child: InkWell(
-        key: const Key('bodyAppearance'),
-        borderRadius: BorderRadius.circular(kRadius),
-        onTap: _toggleLook,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Space.m,
-            vertical: Space.s,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: _skins[_skin],
-                  shape: BoxShape.circle,
-                  border: Border.all(color: p.textMuted.withValues(alpha: 0.3)),
-                ),
-                child: _skin == 'mannequin'
-                    ? null
-                    : Align(
-                        alignment: Alignment.topCenter,
-                        child: Container(
-                          width: 30,
-                          height: 11,
-                          decoration: BoxDecoration(
-                            color: _hairStyle == 'none'
-                                ? null
-                                : _hairColours[_hairColour],
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(15),
-                            ),
-                          ),
-                        ),
-                      ),
-              ),
-              const SizedBox(width: Space.m),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      l.bodyAppearance,
-                      style: ts(fontSize: 14, fontWeight: FontWeight.w600),
-                    ),
-                    Text(
-                      summary,
-                      style: ts(fontSize: 12.5, color: p.textMuted),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                _lookOpen
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
-                color: p.textMuted,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  bool get _isCustom =>
-      _presets.any((p) => p['name'] == _preset && p['builtin'] == false);
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Tokens.of(context);
-    final l = context.l;
-    // The measurements on the left; the appearance side opens on the
-    // right.
-    return AnimatedSize(
-      duration: Motion.normal,
-      curve: Motion.curve,
-      alignment: Alignment.centerLeft,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(width: 520, child: _measuresSide(context)),
-          if (_lookOpen)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(left: BorderSide(color: p.border)),
-              ),
-              child: SizedBox(width: 400, child: _lookSide(l)),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// The body's model, kind and measurements, its presets and Apply.
-  Widget _measuresSide(BuildContext context) {
-    final p = Tokens.of(context);
-    final l = context.l;
-    final builtin = _presets.where((x) => x['builtin'] == true);
-    final mine = _presets.where((x) => x['builtin'] == false);
-    // The other measurements make it taller than some screens.
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(Space.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.accessibility_new_rounded, color: p.accent),
-              const SizedBox(width: Space.s),
-              Text(
-                l.body,
-                style: ts(fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const Spacer(),
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: Icon(Icons.close_rounded, color: p.textMuted),
-              ),
-            ],
-          ),
-          Text(
-            l.bodySubtitle,
-            style: ts(fontSize: 13, color: p.textMuted, height: 1.4),
-          ),
-          const SizedBox(height: Space.l),
-          DropdownButtonFormField<String>(
-            initialValue: _presets.any((x) => x['name'] == _preset)
-                ? _preset
-                : null,
-            decoration: InputDecoration(
-              labelText: l.bodyPreset,
-              border: const OutlineInputBorder(),
-            ),
-            items: [
-              for (final x in builtin)
-                DropdownMenuItem(
-                  value: x['name'] as String,
-                  child: Text(context.presetName(x)),
-                ),
-              for (final x in mine)
-                DropdownMenuItem(
-                  value: x['name'] as String,
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.person_outline_rounded,
-                        size: 16,
-                        color: p.accent,
-                      ),
-                      const SizedBox(width: 6),
-                      Text(x['name'] as String),
-                    ],
-                  ),
-                ),
-            ],
-            onChanged: _choosePreset,
-          ),
-          const SizedBox(height: Space.m),
-          _lookButton(l),
-          const SizedBox(height: Space.l),
-          Wrap(
-            spacing: Space.m,
-            runSpacing: Space.m,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              SegmentedButton<bool>(
-                segments: [
-                  ButtonSegment(value: false, label: Text(l.bodyAdult)),
-                  ButtonSegment(value: true, label: Text(l.bodyChild)),
-                ],
-                selected: {_child},
-                onSelectionChanged: (s) => setState(() {
-                  _child = s.first;
-                  if (_child && _age.text.isEmpty) _age.text = '6';
-                  _preset = null;
-                }),
-              ),
-              SegmentedButton<double>(
-                segments: [
-                  ButtonSegment(
-                    value: 0,
-                    label: Text(_child ? l.bodyGirl : l.bodyFeminine),
-                  ),
-                  ButtonSegment(
-                    value: 1,
-                    label: Text(_child ? l.bodyBoy : l.bodyMasculine),
-                  ),
-                ],
-                selected: {_masculinity < 0.5 ? 0 : 1},
-                onSelectionChanged: (s) => setState(() {
-                  _masculinity = s.first;
-                  _preset = null;
-                }),
-              ),
-              if (_child)
-                SizedBox(
-                  width: 120,
-                  child: TextField(
-                    controller: _age,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                    ],
-                    onChanged: (_) => setState(() => _preset = null),
-                    onSubmitted: (_) => _apply(),
-                    decoration: InputDecoration(
-                      labelText: l.bodyAge,
-                      suffixText: l.bodyAgeYears,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: Space.l),
-          Wrap(
-            spacing: Space.m,
-            runSpacing: Space.m,
-            children: [
-              for (final e in _fields.entries)
-                SizedBox(
-                  width: 224,
-                  child: TextField(
-                    controller: e.value,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-                    ],
-                    onChanged: (_) => setState(() {
-                      _preset = null;
-                      _exact.remove(e.key);
-                    }),
-                    onSubmitted: (_) => _apply(),
-                    decoration: InputDecoration(
-                      labelText: _label(l, e.key),
-                      suffixText: context.region.cmUnit(l),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-              if (_hasCup) _cupField(l),
-              const UnitsButton(),
-            ],
-          ),
-          if (_nearestText(l) case final size?) ...[
-            const SizedBox(height: Space.s),
-            Text(
-              size,
-              key: const Key('bodyNearestSize'),
-              style: ts(fontSize: 12.5, color: p.textMuted),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: Space.m),
-            Text(_error!, style: ts(fontSize: 13, color: p.danger)),
-          ],
-          if (_achieved != null) ...[
-            const SizedBox(height: Space.m),
-            _Achieved(achieved: _achieved!),
-          ],
-          if (_measures.isNotEmpty) ...[
-            const SizedBox(height: Space.m),
-            MoreMeasurements(measures: _measures, onSet: _setMeasure),
-          ],
-          const SizedBox(height: Space.l),
-          if (_naming)
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _name,
-                    autofocus: true,
-                    onSubmitted: (_) => _savePreset(),
-                    decoration: InputDecoration(
-                      labelText: l.presetName,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Space.s),
-                FilledButton(onPressed: _savePreset, child: Text(l.save)),
-              ],
-            )
-          else
-            Row(
-              children: [
-                TextButton.icon(
-                  onPressed: () => setState(() => _naming = true),
-                  icon: const Icon(Icons.bookmark_add_outlined, size: 18),
-                  label: Text(l.saveAsPreset),
-                ),
-                if (_isCustom)
-                  TextButton.icon(
-                    onPressed: _deletePreset,
-                    style: TextButton.styleFrom(foregroundColor: p.danger),
-                    icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                    label: Text(l.deletePreset),
-                  ),
-                const Spacer(),
-                FilledButton(
-                  onPressed: () => _apply(close: true),
-                  child: Text(l.apply),
-                ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 /// What the fitted body actually measures.
@@ -1340,22 +1316,14 @@ class _Achieved extends StatelessWidget {
     String v(String k) =>
         '${context.number(region.fromCm((achieved[k] as num).toDouble()), 1)} '
         '${region.cmUnit(context.l)}';
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(Space.m),
-      decoration: BoxDecoration(
-        color: p.surfaceMuted,
-        borderRadius: BorderRadius.circular(kRadius * 0.75),
+    return Text(
+      context.l.fittedBody(
+        v('height_cm'),
+        v('bust_cm'),
+        v('waist_cm'),
+        v('hips_cm'),
       ),
-      child: Text(
-        context.l.fittedBody(
-          v('height_cm'),
-          v('bust_cm'),
-          v('waist_cm'),
-          v('hips_cm'),
-        ),
-        style: ts(fontSize: 12.5, color: p.textMuted, tabular: true),
-      ),
+      style: ts(fontSize: 12, height: 1.4, color: p.textMuted, tabular: true),
     );
   }
 }
