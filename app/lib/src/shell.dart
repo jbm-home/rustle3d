@@ -1109,6 +1109,9 @@ class _ShellState extends State<Shell> {
   /// Polygon and Curve draw half a piece, mirrored on the closing edge.
   bool _symmetric = false;
 
+  /// The Cut tool sews the two pieces back together (spec 64).
+  bool _sewCut = true;
+
   /// Where the pointer is over the board while drawing, snapped.
   Snap? _hover;
 
@@ -1769,6 +1772,7 @@ class _ShellState extends State<Shell> {
         'type': 'panel.cut',
         'start': start,
         'segments': _segments(_path, closed: false),
+        if (!_sewCut) 'sew': false,
       };
     }
     final out = _run(step);
@@ -1778,7 +1782,13 @@ class _ShellState extends State<Shell> {
     });
     _refresh();
     if (out != null) {
-      _toast(_outlining ? l.toastPieceAdded : l.toastCut);
+      _toast(
+        _outlining
+            ? l.toastPieceAdded
+            : _sewCut
+            ? l.toastCut
+            : l.toastCutOpen,
+      );
     }
   }
 
@@ -3425,6 +3435,25 @@ class _ShellState extends State<Shell> {
                                                   selected: _symmetric,
                                                   onSelected: (on) => setState(
                                                     () => _symmetric = on,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        if (_tool == 'cut')
+                                          Positioned(
+                                            right: Space.m,
+                                            top: Space.m,
+                                            child: Tooltip(
+                                              message: l.sewCutTip,
+                                              // Enter still cuts.
+                                              child: ExcludeFocus(
+                                                child: FilterChip(
+                                                  key: const ValueKey('sewCut'),
+                                                  label: Text(l.sewCut),
+                                                  selected: _sewCut,
+                                                  onSelected: (on) => setState(
+                                                    () => _sewCut = on,
                                                   ),
                                                 ),
                                               ),

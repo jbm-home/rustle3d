@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:rustle3d/main.dart';
@@ -119,6 +120,19 @@ void main() {
     await frames();
     expect(panels().length, before2 + 2);
     expect((query({'type': 'seam.list'}) as List).length, seams + 1);
+
+    // The same cut left open: two pieces, no seam.
+    query({'type': 'history.undo'});
+    await tester.tap(find.byKey(const ValueKey('sewCut')));
+    await tester.pump();
+    await tester.tapAt(at(0.17, 0.08));
+    await tester.pump();
+    await tester.tapAt(at(0.17, 0.3));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await frames();
+    expect(panels().length, before2 + 2);
+    expect((query({'type': 'seam.list'}) as List).length, seams);
 
     // Bend: the first edge clicked gets handles (it becomes a cubic).
     await tester.sendKeyEvent(LogicalKeyboardKey.keyB);

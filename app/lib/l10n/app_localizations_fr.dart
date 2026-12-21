@@ -1114,6 +1114,16 @@ class LFr extends L {
   String get toastCut => 'Coupée en deux pièces, cousues ensemble.';
 
   @override
+  String get toastCutOpen => 'Coupée en deux pièces, sans couture.';
+
+  @override
+  String get sewCut => 'Coudre la coupe';
+
+  @override
+  String get sewCutTip =>
+      'Recoud les deux pièces le long de la coupe ; décoché, la coupe reste ouverte (une fente, une ouverture)';
+
+  @override
   String get toastPointAdded => 'Point ajouté.';
 
   @override

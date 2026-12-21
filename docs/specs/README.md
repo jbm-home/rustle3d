@@ -73,3 +73,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 61 | [The body's appearance on a side of its own](61-body-appearance.md) | M71 |
 | 62 | [Several faces for the avatar](62-faces.md) | M72 |
 | 63 | [The right panel](63-right-panel.md) | M84 |
+| 64 | [Small drafting tools](64-small-drafting-tools.md) | M82 |

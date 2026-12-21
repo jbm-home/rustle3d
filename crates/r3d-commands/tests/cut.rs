@@ -82,6 +82,43 @@ fn a_straight_cut_makes_two_pieces_sewn_together() {
 }
 
 #[test]
+fn a_cut_left_open_makes_the_same_pieces_without_a_seam() {
+    let cut = |sew: Option<bool>| {
+        let mut s = Session::new(Project::new("t"));
+        let made = run(
+            &mut s,
+            json!({"type": "panel.create_rect", "name": "Front", "width": 400, "height": 600}),
+        );
+        run(
+            &mut s,
+            json!({"type": "panel.place", "panel": made["created"][0], "angle_deg": 0, "top_cm": 100}),
+        );
+        let mut step = json!({"type": "panel.cut", "start": [150, -50],
+            "segments": [{"kind": "line", "to": [150, 650]}]});
+        if let Some(sew) = sew {
+            step["sew"] = json!(sew);
+        }
+        let before = s.project().clone();
+        let out = run(&mut s, step);
+        let after = s.project().clone();
+        run(&mut s, json!({"type": "history.undo"}));
+        assert_eq!(s.project(), &before);
+        run(&mut s, json!({"type": "history.redo"}));
+        assert_eq!(s.project(), &after);
+        (s, out)
+    };
+    let (sewn, _) = cut(None);
+    assert_eq!(sewn.project().seams().len(), 1);
+    assert_eq!(cut(Some(true)).0.project(), sewn.project());
+    let (open, out) = cut(Some(false));
+    assert_eq!(out["created"].as_array().unwrap().len(), 1, "{out}");
+    assert!(open.project().seams().is_empty());
+    // The pieces are the same, and start in the same place.
+    assert_eq!(open.project().panels(), sewn.project().panels());
+    assert_eq!(open.project().points(), sewn.project().points());
+}
+
+#[test]
 fn a_curved_cut_keeps_the_area_and_the_curve() {
     let mut s = Session::new(Project::new("t"));
     let out = run(

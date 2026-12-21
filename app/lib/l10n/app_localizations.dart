@@ -2023,6 +2023,24 @@ abstract class L {
   /// **'Cut into two pieces, sewn together.'**
   String get toastCut;
 
+  /// No description provided for @toastCutOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut into two pieces, left open.'**
+  String get toastCutOpen;
+
+  /// No description provided for @sewCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sew the cut'**
+  String get sewCut;
+
+  /// No description provided for @sewCutTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Sew the two pieces back together along the cut; unticked, the cut is left open (a slit, an opening)'**
+  String get sewCutTip;
+
   /// No description provided for @toastPointAdded.
   ///
   /// In en, this message translates to:

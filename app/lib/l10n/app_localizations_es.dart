@@ -1112,6 +1112,16 @@ class LEs extends L {
   String get toastCut => 'Cortada en dos piezas, cosidas entre sí.';
 
   @override
+  String get toastCutOpen => 'Cortada en dos piezas, sin coser.';
+
+  @override
+  String get sewCut => 'Coser el corte';
+
+  @override
+  String get sewCutTip =>
+      'Vuelve a coser las dos piezas a lo largo del corte; sin marcar, el corte queda abierto (una abertura)';
+
+  @override
   String get toastPointAdded => 'Punto añadido.';
 
   @override

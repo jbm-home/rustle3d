@@ -35,10 +35,22 @@ pub struct PanelCut {
     /// Name of the new piece. Defaults to the panel's name followed by " 2".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// Sew the two pieces together along the cut. `false` leaves it open
+    /// (a slit, an opening).
+    #[serde(default = "sewn", skip_serializing_if = "is_sewn")]
+    pub sew: bool,
+}
+
+fn sewn() -> bool {
+    true
+}
+
+fn is_sewn(sew: &bool) -> bool {
+    *sew
 }
 
 impl Described for PanelCut {
-    const SUMMARY: &'static str = "Cut a panel in two along an open path of straight and cubic segments (mm) that crosses its outline exactly twice, its ends outside the panel (without `panel`, the one panel it crosses). The two pieces are sewn together along the cut. The larger piece keeps the panel's ID, its seams and pins; the other is a new panel with the same garment, grain and seam allowance, moved 20 mm away on the board and placed where it was around the body. Notches, internal lines and pins go to the piece they are on; a sewn edge that is cut is split with its partner, and the seam with them; seams on part of a cut edge go to the half they lie on (refused when one runs across the cut); elastics and topstitching along a cut edge follow their half, one across the cut becoming one on each. Returns the new panel, then the seams along the cut.";
+    const SUMMARY: &'static str = "Cut a panel in two along an open path of straight and cubic segments (mm) that crosses its outline exactly twice, its ends outside the panel (without `panel`, the one panel it crosses). The two pieces are sewn together along the cut, unless `sew` is false. The larger piece keeps the panel's ID, its seams and pins; the other is a new panel with the same garment, grain and seam allowance, moved 20 mm away on the board and placed where it was around the body. Notches, internal lines and pins go to the piece they are on; a sewn edge that is cut is split with its partner, and the seam with them; seams on part of a cut edge go to the half they lie on (refused when one runs across the cut); elastics and topstitching along a cut edge follow their half, one across the cut becoming one on each. Returns the new panel, then the seams along the cut, if sewn.";
 }
 
 /// Where the cut line crosses the outline.
@@ -261,7 +273,7 @@ impl CommandSpec for PanelCut {
         // 5. Sew the halves along the cut: the new half's edge k pairs with
         //    the kept half's edge walked backwards.
         let mut created: Vec<AnyId> = vec![new_panel.into()];
-        for (k, e) in new_cut_edges.iter().enumerate() {
+        for (k, e) in new_cut_edges.iter().enumerate().filter(|_| self.sew) {
             let Some(partner) = kept_cut_edges.iter().rev().nth(k) else {
                 continue;
             };

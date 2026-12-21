@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 6d55cb5221cbbb54
+source-sha256: 2ff4837cd2605c49
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -661,6 +661,10 @@ encolure) suivent leur moitié. Un élastique ou une surpiqûre le long d’un
 bord coupé est gardé sur les deux moitiés. Les deux pièces
 commencent le tombé là où était la pièce entière. Une pièce qui a une copie
 miroir liée doit d’abord être déliée.
+
+Pour laisser la coupe ouverte (une fente, une ouverture devant), décochez
+**Coudre la coupe** en haut à droite du patron avant d’appuyer sur
+Entrée. L’application garde votre choix jusqu’à sa fermeture.
 
 ## La couture
 - Avec **Coudre** (S), choisissez un côté, puis le côté auquel le coudre.

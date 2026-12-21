@@ -22,7 +22,8 @@ seam, a yoke) without redrawing the pattern.
   stay); the other is a new panel with the same garment, grain and seam
   allowance, named after the piece ("Front 2") unless `name` is given,
   moved 20 mm away from the other on the board so both show.
-- One seam per cut edge sews the two pieces together (equal lengths).
+- One seam per cut edge sews the two pieces together (equal lengths),
+  unless `sew` is false: the cut is left open (spec 64).
 - Notches stay on their edges; on a split edge they go to the half they
   are on. Internal lines and pins go to the piece they start on.
 - A sewn edge that is cut is split with its partner at the same fraction
@@ -48,7 +49,9 @@ seam, a yoke) without redrawing the pattern.
 ## UX
 - Cut tool (K) on the rail: click points across a piece from outside to
   outside, drag for a curve (as with Curve); the line is drawn in the
-  danger colour; Enter cuts, Esc cancels.
+  danger colour; Enter cuts, Esc cancels. **Sew the cut**, at the top
+  right of the board while the tool is active, is ticked at first; the
+  choice holds until the app closes.
 
 ## Acceptance criteria
 - A 400×600 rectangle cut at x = 150 gives pieces of 250×600 (the

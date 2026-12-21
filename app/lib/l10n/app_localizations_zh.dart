@@ -1065,6 +1065,15 @@ class LZh extends L {
   String get toastCut => '已剪成两个衣片，并缝合在一起。';
 
   @override
+  String get toastCutOpen => '已剪成两个衣片，未缝合。';
+
+  @override
+  String get sewCut => '缝合剪口';
+
+  @override
+  String get sewCutTip => '沿剪开线将两个衣片重新缝合；取消勾选则保持敞开（开衩、开口）';
+
+  @override
   String get toastPointAdded => '已添加点。';
 
   @override

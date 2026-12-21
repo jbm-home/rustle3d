@@ -1108,6 +1108,16 @@ class LEn extends L {
   String get toastCut => 'Cut into two pieces, sewn together.';
 
   @override
+  String get toastCutOpen => 'Cut into two pieces, left open.';
+
+  @override
+  String get sewCut => 'Sew the cut';
+
+  @override
+  String get sewCutTip =>
+      'Sew the two pieces back together along the cut; unticked, the cut is left open (a slit, an opening)';
+
+  @override
   String get toastPointAdded => 'Point added.';
 
   @override

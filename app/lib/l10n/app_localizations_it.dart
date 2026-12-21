@@ -1112,6 +1112,16 @@ class LIt extends L {
   String get toastCut => 'Tagliato in due pezzi, cuciti insieme.';
 
   @override
+  String get toastCutOpen => 'Tagliato in due pezzi, senza cucitura.';
+
+  @override
+  String get sewCut => 'Cuci il taglio';
+
+  @override
+  String get sewCutTip =>
+      'Ricuce i due pezzi lungo il taglio; se deselezionato, il taglio resta aperto (uno spacco, un’apertura)';
+
+  @override
   String get toastPointAdded => 'Punto aggiunto.';
 
   @override
