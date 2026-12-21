@@ -4860,6 +4860,50 @@ class LEs extends L {
   String get tabLook => 'Aspecto';
 
   @override
+  String get colourTitle => 'Color';
+
+  @override
+  String get colourOfFabric => 'Color propio del tejido';
+
+  @override
+  String get colourFromImage => 'La imagen del estampado da el color.';
+
+  @override
+  String get colourCode => 'Código de color';
+
+  @override
+  String get colourShade => 'Matiz';
+
+  @override
+  String get colourHue => 'Tono';
+
+  @override
+  String colourName(String colour) {
+    String _temp0 = intl.Intl.selectLogic(colour, {
+      'white': 'Blanco',
+      'ivory': 'Marfil',
+      'beige': 'Beige',
+      'grey': 'Gris',
+      'black': 'Negro',
+      'navy': 'Azul marino',
+      'blue': 'Azul',
+      'sky': 'Celeste',
+      'teal': 'Verde azulado',
+      'green': 'Verde',
+      'khaki': 'Caqui',
+      'yellow': 'Amarillo',
+      'orange': 'Naranja',
+      'red': 'Rojo',
+      'burgundy': 'Burdeos',
+      'pink': 'Rosa',
+      'lilac': 'Lila',
+      'brown': 'Marrón',
+      'other': '$colour',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get tabBuying => 'Compra';
 
   @override

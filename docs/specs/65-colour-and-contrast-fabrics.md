@@ -8,7 +8,7 @@ laid out apart; collar and cuffs usually share one).
 
 ## Status
 
-Proposed 2026-12-21, to be approved. Two parts, the first useful alone.
+Approved 2026-12-21, step 1 done the same day. Two parts, the first useful alone.
 
 ## User story
 

@@ -4840,6 +4840,50 @@ class LEn extends L {
   String get tabLook => 'Look';
 
   @override
+  String get colourTitle => 'Colour';
+
+  @override
+  String get colourOfFabric => 'Fabric\'s own colour';
+
+  @override
+  String get colourFromImage => 'The image of the print gives the colour.';
+
+  @override
+  String get colourCode => 'Colour code';
+
+  @override
+  String get colourShade => 'Shade';
+
+  @override
+  String get colourHue => 'Hue';
+
+  @override
+  String colourName(String colour) {
+    String _temp0 = intl.Intl.selectLogic(colour, {
+      'white': 'White',
+      'ivory': 'Ivory',
+      'beige': 'Beige',
+      'grey': 'Grey',
+      'black': 'Black',
+      'navy': 'Navy',
+      'blue': 'Blue',
+      'sky': 'Sky blue',
+      'teal': 'Teal',
+      'green': 'Green',
+      'khaki': 'Khaki',
+      'yellow': 'Yellow',
+      'orange': 'Orange',
+      'red': 'Red',
+      'burgundy': 'Burgundy',
+      'pink': 'Pink',
+      'lilac': 'Lilac',
+      'brown': 'Brown',
+      'other': '$colour',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get tabBuying => 'Buying';
 
   @override

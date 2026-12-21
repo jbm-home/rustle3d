@@ -4870,6 +4870,50 @@ class LFr extends L {
   String get tabLook => 'Aspect';
 
   @override
+  String get colourTitle => 'Couleur';
+
+  @override
+  String get colourOfFabric => 'Couleur du tissu';
+
+  @override
+  String get colourFromImage => 'L’image de l’imprimé donne la couleur.';
+
+  @override
+  String get colourCode => 'Code couleur';
+
+  @override
+  String get colourShade => 'Nuance';
+
+  @override
+  String get colourHue => 'Teinte';
+
+  @override
+  String colourName(String colour) {
+    String _temp0 = intl.Intl.selectLogic(colour, {
+      'white': 'Blanc',
+      'ivory': 'Ivoire',
+      'beige': 'Beige',
+      'grey': 'Gris',
+      'black': 'Noir',
+      'navy': 'Marine',
+      'blue': 'Bleu',
+      'sky': 'Bleu ciel',
+      'teal': 'Bleu canard',
+      'green': 'Vert',
+      'khaki': 'Kaki',
+      'yellow': 'Jaune',
+      'orange': 'Orange',
+      'red': 'Rouge',
+      'burgundy': 'Bordeaux',
+      'pink': 'Rose',
+      'lilac': 'Lilas',
+      'brown': 'Marron',
+      'other': '$colour',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get tabBuying => 'Achat';
 
   @override

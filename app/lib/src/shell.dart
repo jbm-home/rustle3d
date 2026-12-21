@@ -8,7 +8,8 @@ import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter/gestures.dart' show DragStartBehavior;
+import 'package:flutter/gestures.dart'
+    show DragStartBehavior, PointerDeviceKind;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,6 +46,7 @@ part 'fit.dart';
 part 'sketch.dart';
 part 'action_bar.dart';
 part 'measured_fabric.dart';
+part 'colour_picker.dart';
 part 'garment_list.dart';
 part 'right_panel.dart';
 part 'settings_tabs.dart';
@@ -632,6 +634,13 @@ class _ShellState extends State<Shell> {
       _toast(context.error(e));
       return null;
     }
+  }
+
+  /// See [_RunLive].
+  void _runLive(Map<String, Object?> step, {required bool done}) {
+    _run(step, dragging: true);
+    if (done) _guard(widget.engine.release);
+    _refreshSoon();
   }
 
   bool _refreshQueued = false;
@@ -3768,6 +3777,7 @@ class _ShellState extends State<Shell> {
                                     await _restart();
                                   }
                                 },
+                                runLive: _runLive,
                                 query: _run,
                                 onLibrary: _showPatternLibrary,
                                 showSizes: widget.engine.showSizes(),

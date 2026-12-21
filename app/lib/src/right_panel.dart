@@ -38,6 +38,7 @@ class _RightPanel extends StatelessWidget {
     required this.pins,
     required this.onUnpin,
     required this.run,
+    required this.runLive,
     required this.query,
     required this.showSizes,
     required this.onShowSizes,
@@ -103,6 +104,7 @@ class _RightPanel extends StatelessWidget {
   final List<dynamic> pins;
   final ValueChanged<String> onUnpin;
   final ValueChanged<Map<String, Object?>> run;
+  final _RunLive runLive;
 
   /// Run a query and return its result (null on error).
   final dynamic Function(Map<String, Object?>) query;
@@ -206,6 +208,7 @@ class _RightPanel extends StatelessWidget {
         garment: garment,
         figures: _figures,
         run: run,
+        runLive: runLive,
         tab: tabs['garment'],
         onTab: (t) => onTab('garment', t),
       ),
@@ -1386,13 +1389,14 @@ class _Badge extends StatelessWidget {
 
 /// The garment picked in the list: its fabric, its look, what it takes of
 /// fabric and its notes.
-class _GarmentSettings extends StatelessWidget {
+class _GarmentSettings extends StatefulWidget {
   const _GarmentSettings({
     super.key,
     required this.engine,
     required this.garment,
     required this.figures,
     required this.run,
+    required this.runLive,
     required this.tab,
     required this.onTab,
   });
@@ -1403,11 +1407,29 @@ class _GarmentSettings extends StatelessWidget {
   /// `production.indicators`' garments: fabric details and totals.
   final List<Map<String, dynamic>> Function() figures;
   final ValueChanged<Map<String, Object?>> run;
+  final _RunLive runLive;
   final String? tab;
   final ValueChanged<String> onTab;
 
   @override
+  State<_GarmentSettings> createState() => _GarmentSettingsState();
+}
+
+class _GarmentSettingsState extends State<_GarmentSettings> {
+  /// The colour follows the pointer: the prints' previews wait for its end.
+  bool _dragging = false;
+
+  @override
   Widget build(BuildContext context) {
+    final _GarmentSettings(
+      :engine,
+      :garment,
+      :figures,
+      :run,
+      :runLive,
+      :tab,
+      :onTab,
+    ) = widget;
     final p = Tokens.of(context);
     final l = context.l;
     final id = garment['id'] as String;
@@ -1448,7 +1470,18 @@ class _GarmentSettings extends StatelessWidget {
           icon: Icons.palette_outlined,
           label: l.tabLook,
           rows: () => [
-            _PrintPicker(engine: engine, garment: garment, run: run),
+            _ColourPicker(
+              garment: garment,
+              run: runLive,
+              onDragging: (on) => setState(() => _dragging = on),
+            ),
+            const SizedBox(height: Space.l),
+            _PrintPicker(
+              engine: engine,
+              garment: garment,
+              run: run,
+              still: _dragging,
+            ),
             const SizedBox(height: Space.l),
             _ReliefPicker(engine: engine, garment: garment, run: run),
           ],
@@ -1739,6 +1772,9 @@ class _FabricDetailsState extends State<_FabricDetails> {
 /// colour), so rebuilding the inspector does not draw them again.
 final _printPreviews = <String, Uint8List?>{};
 
+/// The last one shown for each garment and print.
+final _lastPreviews = <String, Uint8List?>{};
+
 /// The garment's print (spec 25): none, a built-in drawn in its colour,
 /// or an image the user adds; one repeat's size and the angle to the
 /// grainline.
@@ -1747,7 +1783,12 @@ class _PrintPicker extends StatelessWidget {
     required this.engine,
     required this.garment,
     required this.run,
+    required this.still,
   });
+
+  /// Shows the last previews rather than drawing them again: tens of
+  /// milliseconds, too long for each move of a drag.
+  final bool still;
 
   final Engine engine;
 
@@ -1777,8 +1818,10 @@ class _PrintPicker extends StatelessWidget {
       garment['color'],
       garment['fabric'],
     ].join('|');
+    final what = '$_id|$builtin';
+    if (still) return _lastPreviews[what];
     if (_printPreviews.length > 64) _printPreviews.clear();
-    return _printPreviews.putIfAbsent(key, () {
+    return _lastPreviews[what] = _printPreviews.putIfAbsent(key, () {
       try {
         final png = engine.printPreview(garment: _id, builtin: builtin);
         return png.isEmpty ? null : png;

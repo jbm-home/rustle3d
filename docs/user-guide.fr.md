@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 14dfa807cf691645
+source-sha256: 60b39c5b4a1aeccd
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -833,8 +833,7 @@ superpose.
 L’onglet **Tissu** d’une pièce sélectionnée montre aussi le tissu de son vêtement ;
 le changer là change toutes les pièces de ce vêtement.
 Le tissu change la façon dont un vêtement tombe et son aspect ; le tombé
-suit. (Une couleur personnalisée peut être réglée par un agent ou en ligne
-de commande, `garment.set_color` ; pas encore dans l’application.)
+suit.
 
 Sous le tissu, **Mesurer mon tissu…** fait tomber le vêtement comme un
 échantillon de votre propre tissu. Quelques essais à la maison, chacun
@@ -875,7 +874,15 @@ totaux du vêtement : combien de pièces, le tissu qu’elles prennent une fois
 coupées (avec leurs valeurs de couture) et ce qu’elles pèsent. Avec une
 pièce sélectionnée, sa surface, son périmètre, sa surface coupée et sa masse sont sous **Détails**.
 
-Sous **Aspect**, **Imprimé** pose un imprimé sur le vêtement : aucun, l’un
+Sous **Aspect**, **Couleur** règle la couleur du vêtement. Cliquez sur la
+ligne pour l’ouvrir : des couleurs prêtes, un champ de nuances (faites-y
+glisser le pointeur, et dans la barre de teintes dessous : le vêtement
+change en même temps), et le code de la couleur, pour taper une nuance que
+vous connaissez (`#1F2A4A`). **Couleur du tissu** revient à la couleur
+habituelle du tissu. Un imprimé intégré est dessiné dans cette couleur ;
+votre propre image garde les siennes.
+
+Toujours sous **Aspect**, **Imprimé** pose un imprimé sur le vêtement : aucun, l’un
 des quatre imprimés intégrés, dessinés dans la couleur du vêtement
 (**Rayures**, **Vichy**, **Pois**, **Sergé**), ou **votre image** (une
 photo ou un scan de tissu en PNG ou JPEG ; elle est copiée dans le dossier

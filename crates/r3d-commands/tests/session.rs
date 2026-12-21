@@ -300,3 +300,21 @@ fn undo_names_the_step_and_its_panels() {
     let redone = run(&mut s, json!({"type": "history.redo"})).unwrap();
     assert_eq!(redone["panels"], json!([panel]));
 }
+
+#[test]
+fn colours_merge_for_one_garment_only() {
+    let (mut s, _, _) = session_with_rect();
+    let add = parse_command(json!({"type": "garment.add", "name": "Skirt"})).unwrap();
+    let second = s.execute(&add).unwrap().created[0].to_string();
+    let first = s.project().garments().keys().next().unwrap().to_string();
+    let steps = s.history().undo_len();
+    for (garment, color) in [
+        (&first, "#112233"),
+        (&first, "#445566"),
+        (&second, "#778899"),
+    ] {
+        let step = json!({"type": "garment.set_color", "garment": garment, "color": color});
+        run(&mut s, step).unwrap();
+    }
+    assert_eq!(s.history().undo_len(), steps + 2);
+}

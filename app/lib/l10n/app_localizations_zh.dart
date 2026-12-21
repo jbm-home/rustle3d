@@ -4605,6 +4605,50 @@ class LZh extends L {
   String get tabLook => '外观';
 
   @override
+  String get colourTitle => '颜色';
+
+  @override
+  String get colourOfFabric => '面料本身的颜色';
+
+  @override
+  String get colourFromImage => '颜色由印花图片决定。';
+
+  @override
+  String get colourCode => '颜色代码';
+
+  @override
+  String get colourShade => '明暗';
+
+  @override
+  String get colourHue => '色相';
+
+  @override
+  String colourName(String colour) {
+    String _temp0 = intl.Intl.selectLogic(colour, {
+      'white': '白色',
+      'ivory': '象牙白',
+      'beige': '米色',
+      'grey': '灰色',
+      'black': '黑色',
+      'navy': '藏青色',
+      'blue': '蓝色',
+      'sky': '天蓝色',
+      'teal': '蓝绿色',
+      'green': '绿色',
+      'khaki': '卡其色',
+      'yellow': '黄色',
+      'orange': '橙色',
+      'red': '红色',
+      'burgundy': '酒红色',
+      'pink': '粉色',
+      'lilac': '淡紫色',
+      'brown': '棕色',
+      'other': '$colour',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get tabBuying => '采购';
 
   @override

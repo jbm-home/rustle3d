@@ -260,7 +260,10 @@ impl CommandSpec for GarmentSetColor {
     }
 
     fn merge_key(&self) -> Option<String> {
-        Some("garment.set_color".into())
+        Some(format!(
+            "garment.set_color:{}",
+            self.garment.map(|g| g.to_string()).unwrap_or_default()
+        ))
     }
 }
 

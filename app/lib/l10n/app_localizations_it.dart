@@ -4855,6 +4855,50 @@ class LIt extends L {
   String get tabLook => 'Aspetto';
 
   @override
+  String get colourTitle => 'Colore';
+
+  @override
+  String get colourOfFabric => 'Colore proprio del tessuto';
+
+  @override
+  String get colourFromImage => 'L’immagine della fantasia dà il colore.';
+
+  @override
+  String get colourCode => 'Codice colore';
+
+  @override
+  String get colourShade => 'Sfumatura';
+
+  @override
+  String get colourHue => 'Tinta';
+
+  @override
+  String colourName(String colour) {
+    String _temp0 = intl.Intl.selectLogic(colour, {
+      'white': 'Bianco',
+      'ivory': 'Avorio',
+      'beige': 'Beige',
+      'grey': 'Grigio',
+      'black': 'Nero',
+      'navy': 'Blu navy',
+      'blue': 'Blu',
+      'sky': 'Azzurro',
+      'teal': 'Ottanio',
+      'green': 'Verde',
+      'khaki': 'Kaki',
+      'yellow': 'Giallo',
+      'orange': 'Arancione',
+      'red': 'Rosso',
+      'burgundy': 'Bordeaux',
+      'pink': 'Rosa',
+      'lilac': 'Lilla',
+      'brown': 'Marrone',
+      'other': '$colour',
+    });
+    return '$_temp0';
+  }
+
+  @override
   String get tabBuying => 'Acquisto';
 
   @override

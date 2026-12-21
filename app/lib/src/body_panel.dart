@@ -958,7 +958,7 @@ class BodySettings extends StatelessWidget {
             runSpacing: Space.s,
             children: [
               for (final e in bodySkins.entries)
-                _Swatch(
+                Swatch(
                   key: Key('skin_${e.key}'),
                   color: e.value,
                   name: _skinName(l, e.key),
@@ -1041,7 +1041,7 @@ class BodySettings extends StatelessWidget {
         runSpacing: Space.s,
         children: [
           for (final e in _hairColours.entries)
-            _Swatch(
+            Swatch(
               key: Key('hairColour_${e.key}'),
               color: e.value,
               name: _hairColourName(l, e.key),
@@ -1127,7 +1127,7 @@ class BodySettings extends StatelessWidget {
         runSpacing: Space.s,
         children: [
           for (final e in _underwearColours.entries)
-            _Swatch(
+            Swatch(
               key: Key('underwearColour_${e.key}'),
               color: e.value,
               name: _underwearColourName(l, e.key),
@@ -1272,8 +1272,8 @@ class _FoldSection extends StatelessWidget {
 }
 
 /// One round swatch, ringed when chosen, named by its tooltip.
-class _Swatch extends StatelessWidget {
-  const _Swatch({
+class Swatch extends StatelessWidget {
+  const Swatch({
     super.key,
     required this.color,
     required this.name,

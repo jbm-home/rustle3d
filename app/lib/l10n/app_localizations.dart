@@ -8287,6 +8287,48 @@ abstract class L {
   /// **'Look'**
   String get tabLook;
 
+  /// No description provided for @colourTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get colourTitle;
+
+  /// No description provided for @colourOfFabric.
+  ///
+  /// In en, this message translates to:
+  /// **'Fabric\'s own colour'**
+  String get colourOfFabric;
+
+  /// No description provided for @colourFromImage.
+  ///
+  /// In en, this message translates to:
+  /// **'The image of the print gives the colour.'**
+  String get colourFromImage;
+
+  /// No description provided for @colourCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour code'**
+  String get colourCode;
+
+  /// No description provided for @colourShade.
+  ///
+  /// In en, this message translates to:
+  /// **'Shade'**
+  String get colourShade;
+
+  /// No description provided for @colourHue.
+  ///
+  /// In en, this message translates to:
+  /// **'Hue'**
+  String get colourHue;
+
+  /// No description provided for @colourName.
+  ///
+  /// In en, this message translates to:
+  /// **'{colour, select, white{White} ivory{Ivory} beige{Beige} grey{Grey} black{Black} navy{Navy} blue{Blue} sky{Sky blue} teal{Teal} green{Green} khaki{Khaki} yellow{Yellow} orange{Orange} red{Red} burgundy{Burgundy} pink{Pink} lilac{Lilac} brown{Brown} other{{colour}}}'**
+  String colourName(String colour);
+
   /// No description provided for @tabBuying.
   ///
   /// In en, this message translates to:
