@@ -30,8 +30,8 @@ scrolling past the other garments.
 
 Two parts, each scrolling on its own, with a divider to drag between:
 
-- **Garments**, on top: always there, whatever is picked.
-- **Settings**, under it: one set, of what is picked. Its first line says
+- **Items** (the body and the garments), on top: always there, whatever is picked.
+- **Settings**, under it, with that title: one set, of what is picked. The line under the title says
   of what: `Bodice › Back left`, `Bodice`, `Body`, or `Project`.
 
 The panel is 300 px wide (264 today) and its left edge drags from 264 to
@@ -41,7 +41,9 @@ panel still takes the whole place while it is open.
 
 ## Garments
 
-- Header: **Garments**, **+** (from the library, blank garment), **Fold
+- Header: **Items**, an eye (shows every garment again when at least one
+  is hidden, else hides them all; the body stays), **+** (from the
+  library, blank garment), **Fold
   all** (**Unfold all** once every garment is folded).
 - One line per garment, from the body out: a fold arrow, a swatch of its
   fabric and colour, its name, the eye (spec 60), **⋯**. Garments come

@@ -2503,12 +2503,6 @@ abstract class L {
   /// **'Fabric'**
   String get fabric;
 
-  /// No description provided for @garments.
-  ///
-  /// In en, this message translates to:
-  /// **'Garments'**
-  String get garments;
-
   /// No description provided for @garmentsHint.
   ///
   /// In en, this message translates to:
@@ -8244,6 +8238,30 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Check'**
   String get tabCheck;
+
+  /// No description provided for @items.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get items;
+
+  /// No description provided for @panelSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get panelSettings;
+
+  /// No description provided for @garmentsShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show every garment in the 3D view'**
+  String get garmentsShowAll;
+
+  /// No description provided for @garmentsHideAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide every garment in the 3D view'**
+  String get garmentsHideAll;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

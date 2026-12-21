@@ -393,7 +393,6 @@
   "aroundArmAngle": "Autour du bras (0 = extérieur)",
   "topHeight": "Hauteur du haut",
   "fabric": "Tissu",
-  "garments": "Vêtements",
   "garmentsHint": "Portés du corps vers l’extérieur : un vêtement se drape par-dessus ceux qui le précèdent dans la liste.",
   "garmentMoveIn": "Le porter dessous",
   "garmentMoveOut": "Le porter dessus",
@@ -1356,5 +1355,9 @@
   "piecesPicked": "{count} pièces",
   "tabSize": "Taille",
   "tabMeasures": "Mesures",
-  "tabCheck": "Vérifier"
+  "tabCheck": "Vérifier",
+  "items": "Éléments",
+  "panelSettings": "Paramètres",
+  "garmentsShowAll": "Afficher tous les vêtements dans la vue 3D",
+  "garmentsHideAll": "Masquer tous les vêtements dans la vue 3D"
 }

@@ -694,7 +694,6 @@
   "aroundArmAngle": "Around the arm (0 = outside)",
   "topHeight": "Top height",
   "fabric": "Fabric",
-  "garments": "Garments",
   "garmentsHint": "Worn from the body out: a garment drapes over the ones above it in the list.",
   "garmentMoveIn": "Wear it under",
   "garmentMoveOut": "Wear it over",
@@ -2453,5 +2452,9 @@
   },
   "tabSize": "Size",
   "tabMeasures": "Measurements",
-  "tabCheck": "Check"
+  "tabCheck": "Check",
+  "items": "Items",
+  "panelSettings": "Settings",
+  "garmentsShowAll": "Show every garment in the 3D view",
+  "garmentsHideAll": "Hide every garment in the 3D view"
 }

@@ -400,7 +400,6 @@
   "aroundArmAngle": "Alrededor del brazo (0 = fuera)",
   "topHeight": "Altura superior",
   "fabric": "Tela",
-  "garments": "Prendas",
   "garmentsHint": "Del cuerpo hacia fuera: una prenda se drapea sobre las que están encima en la lista.",
   "garmentMoveIn": "Ponerla debajo",
   "garmentMoveOut": "Ponerla encima",
@@ -1356,5 +1355,9 @@
   "piecesPicked": "{count} piezas",
   "tabSize": "Talla",
   "tabMeasures": "Medidas",
-  "tabCheck": "Revisar"
+  "tabCheck": "Revisar",
+  "items": "Elementos",
+  "panelSettings": "Ajustes",
+  "garmentsShowAll": "Mostrar todas las prendas en la vista 3D",
+  "garmentsHideAll": "Ocultar todas las prendas en la vista 3D"
 }

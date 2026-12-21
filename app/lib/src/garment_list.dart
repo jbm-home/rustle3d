@@ -490,13 +490,11 @@ class _GarmentListState extends State<_GarmentList> {
         if (body.object)
           Icon(Icons.view_in_ar_outlined, size: 18, color: p.textMuted)
         else
-          Container(
-            width: 18,
-            height: 18,
-            decoration: BoxDecoration(
-              color: bodySkins[body.avatar?['skin']] ?? bodySkins['mannequin'],
-              shape: BoxShape.circle,
-              border: Border.all(color: p.textMuted.withValues(alpha: 0.35)),
+          CustomPaint(
+            size: const Size.square(18),
+            painter: _HeadPainter(
+              skin: bodySkins[body.avatar?['skin']] ?? bodySkins['mannequin']!,
+              line: p.textMuted.withValues(alpha: 0.6),
             ),
           ),
         const SizedBox(width: Space.s),
@@ -628,6 +626,11 @@ class _GarmentListState extends State<_GarmentList> {
     final l = context.l;
     final garments = widget.garments;
     final allFolded = widget.unfolded.isEmpty;
+    // One out of the drape is not in the 3D view, whatever its eye says.
+    final inView = garments.where((g) => g['draped'] as bool? ?? true);
+    final someHidden = inView.any(
+      (g) => widget.engine.garmentHidden(garment: g['id'] as String),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -640,7 +643,8 @@ class _GarmentListState extends State<_GarmentList> {
                 child: Tooltip(
                   message: l.garmentsHint,
                   child: Text(
-                    l.garments,
+                    l.items,
+                    key: const ValueKey('itemsTitle'),
                     style: ts(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
@@ -649,6 +653,24 @@ class _GarmentListState extends State<_GarmentList> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+              ),
+              _LineButton(
+                key: const ValueKey('hideAll'),
+                icon: someHidden
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
+                tip: someHidden ? l.garmentsShowAll : l.garmentsHideAll,
+                accent: true,
+                onTap: inView.isEmpty
+                    ? null
+                    : () => setState(() {
+                        for (final g in garments) {
+                          widget.engine.setGarmentHidden(
+                            garment: g['id'] as String,
+                            hidden: !someHidden,
+                          );
+                        }
+                      }),
               ),
               Builder(
                 builder: (at) => _LineButton(
@@ -740,6 +762,49 @@ class _GarmentListState extends State<_GarmentList> {
       ],
     );
   }
+}
+
+/// A head on its neck, in the body's skin.
+class _HeadPainter extends CustomPainter {
+  const _HeadPainter({required this.skin, required this.line});
+
+  final Color skin;
+  final Color line;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Drawn in a square of 18.
+    canvas.scale(size.width / 18, size.height / 18);
+    final head = Path()
+      ..moveTo(9, 0.8)
+      ..cubicTo(12.6, 0.8, 14, 3.4, 13.7, 6.6)
+      ..cubicTo(13.4, 9.8, 11.2, 12.4, 9, 12.4)
+      ..cubicTo(6.8, 12.4, 4.6, 9.8, 4.3, 6.6)
+      ..cubicTo(4, 3.4, 5.4, 0.8, 9, 0.8)
+      ..close();
+    final neck = Path()
+      ..moveTo(6.8, 9)
+      ..lineTo(6.8, 13)
+      ..cubicTo(6.8, 14.8, 3.6, 14.8, 2, 17.2)
+      ..lineTo(16, 17.2)
+      ..cubicTo(14.4, 14.8, 11.2, 14.8, 11.2, 13)
+      ..lineTo(11.2, 9)
+      ..close();
+    final stroke = Paint()
+      ..color = line
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..strokeJoin = StrokeJoin.round;
+    // The chin stands out against the neck.
+    for (final part in [neck, head]) {
+      canvas
+        ..drawPath(part, Paint()..color = skin)
+        ..drawPath(part, stroke);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_HeadPainter old) => old.skin != skin || old.line != line;
 }
 
 /// A line of the list: its name, what stands on either side of it, and

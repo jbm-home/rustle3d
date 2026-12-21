@@ -1373,9 +1373,6 @@ class LIt extends L {
   String get fabric => 'Tessuto';
 
   @override
-  String get garments => 'Capi';
-
-  @override
   String get garmentsHint =>
       'Indossati dal corpo verso l’esterno: un capo cade sopra quelli che lo precedono nell’elenco.';
 
@@ -4818,4 +4815,16 @@ class LIt extends L {
 
   @override
   String get tabCheck => 'Verifica';
+
+  @override
+  String get items => 'Elementi';
+
+  @override
+  String get panelSettings => 'Impostazioni';
+
+  @override
+  String get garmentsShowAll => 'Mostra tutti i capi nella vista 3D';
+
+  @override
+  String get garmentsHideAll => 'Nascondi tutti i capi nella vista 3D';
 }

@@ -400,7 +400,6 @@
   "aroundArmAngle": "Intorno al braccio (0 = esterno)",
   "topHeight": "Altezza bordo alto",
   "fabric": "Tessuto",
-  "garments": "Capi",
   "garmentsHint": "Indossati dal corpo verso l’esterno: un capo cade sopra quelli che lo precedono nell’elenco.",
   "garmentMoveIn": "Indossa sotto",
   "garmentMoveOut": "Indossa sopra",
@@ -1356,5 +1355,9 @@
   "piecesPicked": "{count} pezzi",
   "tabSize": "Taglia",
   "tabMeasures": "Misure",
-  "tabCheck": "Verifica"
+  "tabCheck": "Verifica",
+  "items": "Elementi",
+  "panelSettings": "Impostazioni",
+  "garmentsShowAll": "Mostra tutti i capi nella vista 3D",
+  "garmentsHideAll": "Nascondi tutti i capi nella vista 3D"
 }

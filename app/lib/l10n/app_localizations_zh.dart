@@ -1315,9 +1315,6 @@ class LZh extends L {
   String get fabric => '面料';
 
   @override
-  String get garments => '服装';
-
-  @override
   String get garmentsHint => '由内向外排列：每件服装都穿在列表中其上方服装的外面。';
 
   @override
@@ -4578,4 +4575,16 @@ class LZh extends L {
 
   @override
   String get tabCheck => '检查';
+
+  @override
+  String get items => '元素';
+
+  @override
+  String get panelSettings => '设置';
+
+  @override
+  String get garmentsShowAll => '在 3D 视图中显示所有服装';
+
+  @override
+  String get garmentsHideAll => '在 3D 视图中隐藏所有服装';
 }

@@ -1376,9 +1376,6 @@ class LFr extends L {
   String get fabric => 'Tissu';
 
   @override
-  String get garments => 'Vêtements';
-
-  @override
   String get garmentsHint =>
       'Portés du corps vers l’extérieur : un vêtement se drape par-dessus ceux qui le précèdent dans la liste.';
 
@@ -4827,4 +4824,16 @@ class LFr extends L {
 
   @override
   String get tabCheck => 'Vérifier';
+
+  @override
+  String get items => 'Éléments';
+
+  @override
+  String get panelSettings => 'Paramètres';
+
+  @override
+  String get garmentsShowAll => 'Afficher tous les vêtements dans la vue 3D';
+
+  @override
+  String get garmentsHideAll => 'Masquer tous les vêtements dans la vue 3D';
 }

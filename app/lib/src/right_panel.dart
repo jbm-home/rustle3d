@@ -187,7 +187,7 @@ class _RightPanel extends StatelessWidget {
 
   /// What the divider leaves to the settings: their name, their tabs and a
   /// few rows.
-  static const _settingsMin = 200.0;
+  static const _settingsMin = 228.0;
 
   /// `production.indicators`' entry for each garment.
   List<Map<String, dynamic>> _figures() =>
@@ -281,8 +281,8 @@ class _SettingsTitle extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: ts(
-          fontSize: 14.5,
-          fontWeight: FontWeight.w600,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w500,
           color: Tokens.of(context).text,
         ),
       ),

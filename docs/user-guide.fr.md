@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 3f0e7018e70cf6ae
+source-sha256: f7cb119222509ec5
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -173,16 +173,17 @@ fournie avec l’application : une pièce nommée en chinois s’affiche dans
 toutes les langues.
 
 ## Le panneau de droite
-En haut, **Vêtements** liste le corps, puis chaque vêtement, une ligne
+En haut, **Éléments** liste le corps, puis chaque vêtement, une ligne
 chacun, du corps vers l’extérieur. Cliquez une ligne : ses réglages
-s’affichent en dessous, en onglets ; cliquez-la de nouveau, ou un endroit
+s’affichent en dessous, sous **Paramètres**, en onglets ; cliquez-la de nouveau, ou un endroit
 vide de la liste, et les réglages du projet reviennent (**Tailles**,
 **Variables**, **Drapé**).
 - La flèche au début de la ligne d’un vêtement montre ses pièces ; **Tout
   replier**, en haut, les replie ou les déplie toutes. Cliquez une pièce
   pour la sélectionner, comme sur le patron (**⌘-clic** en ajoute une) ;
   une pièce choisie sur le patron ou en 3D s’affiche aussi dans la liste.
-- L’œil masque un vêtement dans la vue 3D. **⋯** (ou un clic droit) liste
+- L’œil masque un vêtement dans la vue 3D. Celui du haut les réaffiche
+  tous quand au moins un est masqué, et les masque tous sinon. **⋯** (ou un clic droit) liste
   ce qu’on peut en faire : le renommer, le porter sous ou sur le suivant,
   l’enregistrer dans la bibliothèque, le sortir du drapé, le supprimer.
 - **Glissez la ligne d’un vêtement** vers le haut ou le bas pour le porter
@@ -890,7 +891,7 @@ vêtement (entoilage, repassage, surpiqûres, étiquettes). Il est enregistré
 quand vous quittez le champ et imprimé dans le dossier technique.
 
 Un projet peut contenir plusieurs vêtements, par exemple un pantalon et une
-chemise. Ajoutez-en un avec **+**, en haut des vêtements : depuis la bibliothèque de patrons, ou un vide. Il arrive comme un vêtement à part entière, porté par-dessus
+chemise. Ajoutez-en un avec **+**, en haut de la liste : depuis la bibliothèque de patrons, ou un vide. Il arrive comme un vêtement à part entière, porté par-dessus
 les autres. La liste va du corps vers l’extérieur ; glissez la ligne d’un vêtement, ou choisissez **Le porter dessous** ou **Le porter dessus** dans son menu (**⋯**), pour changer cet ordre. L’œil de sa ligne cache le vêtement dans la vue 3D, pour voir et atteindre ceux qu’il recouvre (une
 surjupe sur la robe d’une robe de bal) : il continue de draper et de
 toucher les autres, réapparaît là où il est tombé quand vous recliquez
@@ -908,7 +909,7 @@ rentrer une chemise dans un pantalon, portez-la dessous ;
 portée par-dessus, elle tombe à l’extérieur.
 
 ### La bibliothèque de patrons
-**+** en haut des vêtements, ou **Bibliothèque** dans
+**+** en haut de la liste, ou **Bibliothèque** dans
 la barre du haut, ouvre la bibliothèque de patrons : les patrons intégrés
 par type (hauts, bas, robes et jupes, accessoires, bébés et enfants),
 chacun avec une image de ses pièces, et **Mes patrons**, ceux que vous

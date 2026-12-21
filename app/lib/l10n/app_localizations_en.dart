@@ -1366,9 +1366,6 @@ class LEn extends L {
   String get fabric => 'Fabric';
 
   @override
-  String get garments => 'Garments';
-
-  @override
   String get garmentsHint =>
       'Worn from the body out: a garment drapes over the ones above it in the list.';
 
@@ -4797,4 +4794,16 @@ class LEn extends L {
 
   @override
   String get tabCheck => 'Check';
+
+  @override
+  String get items => 'Items';
+
+  @override
+  String get panelSettings => 'Settings';
+
+  @override
+  String get garmentsShowAll => 'Show every garment in the 3D view';
+
+  @override
+  String get garmentsHideAll => 'Hide every garment in the 3D view';
 }

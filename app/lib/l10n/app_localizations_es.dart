@@ -1371,9 +1371,6 @@ class LEs extends L {
   String get fabric => 'Tela';
 
   @override
-  String get garments => 'Prendas';
-
-  @override
   String get garmentsHint =>
       'Del cuerpo hacia fuera: una prenda se drapea sobre las que están encima en la lista.';
 
@@ -4823,4 +4820,16 @@ class LEs extends L {
 
   @override
   String get tabCheck => 'Revisar';
+
+  @override
+  String get items => 'Elementos';
+
+  @override
+  String get panelSettings => 'Ajustes';
+
+  @override
+  String get garmentsShowAll => 'Mostrar todas las prendas en la vista 3D';
+
+  @override
+  String get garmentsHideAll => 'Ocultar todas las prendas en la vista 3D';
 }

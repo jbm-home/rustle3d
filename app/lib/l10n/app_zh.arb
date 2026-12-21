@@ -400,7 +400,6 @@
   "aroundArmAngle": "绕臂角度（0 = 外侧）",
   "topHeight": "顶部高度",
   "fabric": "面料",
-  "garments": "服装",
   "garmentsHint": "由内向外排列：每件服装都穿在列表中其上方服装的外面。",
   "garmentMoveIn": "穿在里面",
   "garmentMoveOut": "穿在外面",
@@ -1356,5 +1355,9 @@
   "piecesPicked": "{count} 个衣片",
   "tabSize": "尺码",
   "tabMeasures": "尺寸",
-  "tabCheck": "检查"
+  "tabCheck": "检查",
+  "items": "元素",
+  "panelSettings": "设置",
+  "garmentsShowAll": "在 3D 视图中显示所有服装",
+  "garmentsHideAll": "在 3D 视图中隐藏所有服装"
 }

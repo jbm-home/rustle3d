@@ -351,6 +351,24 @@ void main() {
     expect(find.byKey(const Key('body_height_cm')), findsOneWidget);
   });
 
+  testWidgets('one eye shows or hides every garment', (tester) async {
+    final o = Outfit(tester);
+    await o.open();
+    final ids = [for (final g in o.garments) g['id'] as String];
+    List<bool> hidden() => [
+      for (final id in ids) o.engine.garmentHidden(garment: id),
+    ];
+    // One hidden: they all come back, then all go.
+    await o.tap('garmentHide:${ids.first}');
+    expect(hidden(), [true, false]);
+    await o.tap('hideAll');
+    expect(hidden(), [false, false]);
+    await o.tap('hideAll');
+    expect(hidden(), [true, true]);
+    await o.tap('hideAll');
+    expect(hidden(), [false, false]);
+  });
+
   testWidgets('lines dragged: a layer, a piece moved', (tester) async {
     final o = Outfit(tester);
     await o.open();

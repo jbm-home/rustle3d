@@ -48,7 +48,14 @@ class _Tabs extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.xs, 0),
+          padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 0),
+          child: Text(
+            context.l.panelSettings,
+            style: ts(fontSize: 14, fontWeight: FontWeight.w600, color: p.text),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.xs, 0),
           child: header,
         ),
         if (tabs.length > 1)
