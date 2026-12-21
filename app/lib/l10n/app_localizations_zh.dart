@@ -3817,6 +3817,18 @@ class LZh extends L {
   String get barShirring => '松紧抽褶';
 
   @override
+  String get barOffsetLine => '平行线';
+
+  @override
+  String get barOffsetLineHint => '在衣片内绘制与该边平行的线：下摆折线、贴边、定位线';
+
+  @override
+  String get offsetLineDistance => '与边的距离';
+
+  @override
+  String get errOffsetTooFar => '该边弯曲过大，无法在此距离绘制平行线。';
+
+  @override
   String get barShirringHint => '横贯衣片、与此边平行的多行松紧线。';
 
   @override

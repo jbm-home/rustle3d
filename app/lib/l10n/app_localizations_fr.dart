@@ -4048,6 +4048,20 @@ class LFr extends L {
   String get barShirring => 'Smocks';
 
   @override
+  String get barOffsetLine => 'Ligne décalée';
+
+  @override
+  String get barOffsetLineHint =>
+      'Trace une ligne parallèle au bord, à l’intérieur de la pièce : pli d’ourlet, parementure, emplacement';
+
+  @override
+  String get offsetLineDistance => 'Distance au bord';
+
+  @override
+  String get errOffsetTooFar =>
+      'Le bord est trop courbé pour une ligne à cette distance.';
+
+  @override
   String get barShirringHint =>
       'Des rangs d’élastique à travers la pièce, parallèles à ce bord.';
 

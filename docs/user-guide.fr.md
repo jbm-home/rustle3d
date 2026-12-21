@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 999a868eea1d8383
+source-sha256: 89c2e44f74161baf
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -614,6 +614,11 @@ certaines contraintes en répètent d’autres.
   de plis et l’**Écart entre les plis**, le tissu à plat laissé entre deux
   d’entre eux : la fenêtre montre la longueur du bord une fois plissé, ou
   dit que la rangée ne tient pas.
+- **Ligne décalée** : choisissez un bord, puis **Ligne décalée** dans la
+  barre d’actions, et saisissez une distance : une ligne parallèle au bord
+  est tracée dans la pièce, d’un côté à l’autre (un pli d’ourlet, une
+  parementure, l’emplacement d’une poche). C’est une ligne comme les
+  autres : elle ne suit pas le bord si vous le modifiez ensuite.
 - **Trou** (avec les outils de dessin) : sélectionnez une pièce, puis cliquez les coins du trou à
   l’intérieur et appuyez sur Entrée. Il n’y a pas de tissu dans un trou ;
   ses bords peuvent être cousus (une parementure) comme les autres.

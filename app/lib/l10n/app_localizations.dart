@@ -6835,6 +6835,30 @@ abstract class L {
   /// **'Shirring'**
   String get barShirring;
 
+  /// No description provided for @barOffsetLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Offset line'**
+  String get barOffsetLine;
+
+  /// No description provided for @barOffsetLineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Draw a line parallel to the edge, inside the piece: a hem’s fold, a facing, a placement'**
+  String get barOffsetLineHint;
+
+  /// No description provided for @offsetLineDistance.
+  ///
+  /// In en, this message translates to:
+  /// **'Distance from the edge'**
+  String get offsetLineDistance;
+
+  /// No description provided for @errOffsetTooFar.
+  ///
+  /// In en, this message translates to:
+  /// **'The edge curves too tightly for a line this far from it.'**
+  String get errOffsetTooFar;
+
   /// No description provided for @barShirringHint.
   ///
   /// In en, this message translates to:

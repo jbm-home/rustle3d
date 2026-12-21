@@ -2436,6 +2436,45 @@ Draw an internal line (an open path of straight and cubic segments, in mm) on a 
 
 </details>
 
+### `internal_line.offset`
+
+Draw an internal line parallel to an outline edge, `distance_mm` into its piece (a hem's fold, a facing, a placement line), extended or trimmed to end on the outline. It is an ordinary internal line afterwards: it does not follow the edge. Refused when it would leave the piece or run into a hole on its way (`invalid.outside_piece`), or when the edge curves too tightly for the distance (`invalid.offset_too_far`). Returns the line.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "EdgeId": {
+      "description": "Identifier of a edge, e.g. `edge:1`.",
+      "pattern": "^edge:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Draw a line parallel to an edge, inside its piece.",
+  "properties": {
+    "distance_mm": {
+      "description": "How far into the piece (mm, > 0).",
+      "format": "double",
+      "type": "number"
+    },
+    "edge": {
+      "$ref": "#/$defs/EdgeId"
+    }
+  },
+  "required": [
+    "edge",
+    "distance_mm"
+  ],
+  "title": "InternalLineOffset",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `internal_line.remove`
 
 Remove an internal line.

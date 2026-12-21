@@ -173,6 +173,7 @@ command_registry! {
     "notch.move" => NotchMove,
     "notch.remove" => NotchRemove,
     "internal_line.add" => InternalLineAdd,
+    "internal_line.offset" => InternalLineOffset,
     "internal_line.remove" => InternalLineRemove,
     "seam.add" => SeamAdd,
     "seam.remove" => SeamRemove,

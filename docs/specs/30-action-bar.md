@@ -50,7 +50,7 @@ name it `armhole`; on the sleeve I give the cap the formula
   |---|---|---|
   | a corner | — | Fixed, Smooth / Corner, Remove point |
   | two corners | Width, Height, Distance | Joined |
-  | an edge | Length | Horizontal, Vertical |
+  | an edge | Length | Horizontal, Vertical; Offset line (spec 64) |
   | two edges | Angle | Same length, Parallel, Square |
   | three or more edges | — | Same length, Parallel (all to the first) |
   | a corner and an edge | — | On the edge |

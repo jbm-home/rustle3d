@@ -26,6 +26,8 @@ pub enum Invalid {
     OutsideEdge(f64),
     #[error("the edge is too short: {needed:.1} mm needed, {left:.1} mm left")]
     EdgeTooShort { needed: f64, left: f64 },
+    #[error("the edge curves too tightly for a line this far from it")]
+    OffsetTooFar,
     #[error("is not a linked mirror copy")]
     NotLinked,
     #[error("must be on the same panel")]
@@ -129,6 +131,7 @@ impl Invalid {
             Invalid::ZeroVector => "invalid.zero_vector",
             Invalid::OutsideEdge(_) => "invalid.outside_edge",
             Invalid::EdgeTooShort { .. } => "invalid.edge_too_short",
+            Invalid::OffsetTooFar => "invalid.offset_too_far",
             Invalid::NotLinked => "invalid.not_linked",
             Invalid::OtherPanel => "invalid.other_panel",
             Invalid::Range(..) => "invalid.range",

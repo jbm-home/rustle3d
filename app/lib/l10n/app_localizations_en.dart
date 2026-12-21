@@ -4022,6 +4022,20 @@ class LEn extends L {
   String get barShirring => 'Shirring';
 
   @override
+  String get barOffsetLine => 'Offset line';
+
+  @override
+  String get barOffsetLineHint =>
+      'Draw a line parallel to the edge, inside the piece: a hem’s fold, a facing, a placement';
+
+  @override
+  String get offsetLineDistance => 'Distance from the edge';
+
+  @override
+  String get errOffsetTooFar =>
+      'The edge curves too tightly for a line this far from it.';
+
+  @override
   String get barShirringHint =>
       'Rows of elastic across the piece, parallel to this edge.';
 

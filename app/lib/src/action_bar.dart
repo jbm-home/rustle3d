@@ -392,6 +392,25 @@ extension _Bar on _ShellState {
     _refresh();
   }
 
+  /// A line inside the piece, parallel to an edge (spec 64).
+  Future<void> _offsetLine(String edge) async {
+    final l = context.l;
+    final picked = await _askNumbers(
+      context,
+      title: l.barOffsetLine,
+      fields: [(l.offsetLineDistance, Quantity.cm, 4)],
+      hint: l.barOffsetLineHint,
+    );
+    if (picked == null || !mounted) return;
+    final out = _run({
+      'type': 'internal_line.offset',
+      'edge': edge,
+      'distance_mm': picked.$1.first * 10,
+    });
+    _refresh();
+    if (out != null) _toast(l.toastLineAdded);
+  }
+
   /// Shirr a piece: rows of elastic parallel to an edge.
   Future<void> _shirr(String panel, String edge) async {
     final l = context.l;
@@ -718,6 +737,13 @@ extension _Bar on _ShellState {
             l.barTopstitch,
             l.barTopstitchHint,
             () => _addTopstitch(edges[0]),
+          ),
+          act(
+            'offset_line',
+            Icons.drag_handle_rounded,
+            l.barOffsetLine,
+            l.barOffsetLineHint,
+            () => _offsetLine(edges[0]),
           ),
           if (_panel?['id'] case final String panel)
             act(

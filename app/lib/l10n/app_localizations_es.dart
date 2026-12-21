@@ -4041,6 +4041,20 @@ class LEs extends L {
   String get barShirring => 'Fruncido elástico';
 
   @override
+  String get barOffsetLine => 'Línea paralela';
+
+  @override
+  String get barOffsetLineHint =>
+      'Traza una línea paralela al borde, dentro de la pieza: doblez del bajo, vista, colocación';
+
+  @override
+  String get offsetLineDistance => 'Distancia al borde';
+
+  @override
+  String get errOffsetTooFar =>
+      'El borde es demasiado curvo para una línea a esa distancia.';
+
+  @override
   String get barShirringHint =>
       'Filas de elástico a lo ancho de la pieza, paralelas a este borde.';
 

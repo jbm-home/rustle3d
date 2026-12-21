@@ -121,6 +121,7 @@ extension Messages on BuildContext {
       'line_outside' => l.errLineOutside,
       'cancelled' => l.errCancelled,
       'invalid.inverted' => l.errInverted,
+      'invalid.offset_too_far' => l.errOffsetTooFar,
       'invalid.edge_too_short' => l.errEdgeTooShort(
         length(double.tryParse(arg('left_mm')) ?? 0),
         length(double.tryParse(arg('needed_mm')) ?? 0),

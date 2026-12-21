@@ -4034,6 +4034,20 @@ class LIt extends L {
   String get barShirring => 'Smock';
 
   @override
+  String get barOffsetLine => 'Linea parallela';
+
+  @override
+  String get barOffsetLineHint =>
+      'Traccia una linea parallela al bordo, dentro il pezzo: piega dell’orlo, paramontura, posizione';
+
+  @override
+  String get offsetLineDistance => 'Distanza dal bordo';
+
+  @override
+  String get errOffsetTooFar =>
+      'Il bordo è troppo curvo per una linea a questa distanza.';
+
+  @override
   String get barShirringHint =>
       'File di elastico attraverso il pezzo, parallele a questo bordo.';
 
