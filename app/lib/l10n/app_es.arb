@@ -1349,5 +1349,10 @@
   "errNotStretched": "La tira debe estirarse con al menos un peso.",
   "errFitted": "Estas lecturas dan {value}, fuera de lo posible para una tela ({min}–{max}): revísalas.",
   "errBiasTooStiff": "La tira al bies se estira menos de lo que permite el hilo: revisa sus lecturas.",
-  "errTooLimp": "La tira cuelga como si estuviera lacia: empújala menos sobre el borde."
+  "errTooLimp": "La tira cuelga como si estuviera lacia: empújala menos sobre el borde.",
+  "garmentsFoldAll": "Plegar todo",
+  "garmentsUnfoldAll": "Desplegar todo",
+  "garmentBlank": "Prenda vacía",
+  "lineMenu": "Acciones",
+  "pieceMoveTo": "Mover a {garment}"
 }

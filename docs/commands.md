@@ -8556,7 +8556,7 @@ Project name, display unit, the garments (fabric, colour, notes, print, relief: 
 
 ### `panel.list`
 
-List panels with area, perimeter, bounding box and validity.
+List panels with area, perimeter, bounding box and validity; `mirrored` on a mirror copy that follows its source.
 
 <details><summary>Parameters (JSON schema)</summary>
 

@@ -1349,5 +1349,10 @@
   "errNotStretched": "布条必须在至少一个砝码下伸长。",
   "errFitted": "这些读数得出 {value}，超出面料可能的范围（{min}–{max}）：请检查。",
   "errBiasTooStiff": "斜向布条的伸长小于经纬向所允许的值：请检查其读数。",
-  "errTooLimp": "布条太软，几乎直接垂下：请少推出一些。"
+  "errTooLimp": "布条太软，几乎直接垂下：请少推出一些。",
+  "garmentsFoldAll": "全部收起",
+  "garmentsUnfoldAll": "全部展开",
+  "garmentBlank": "空白服装",
+  "lineMenu": "操作",
+  "pieceMoveTo": "移到{garment}"
 }

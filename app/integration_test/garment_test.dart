@@ -97,16 +97,11 @@ void main() {
         jsonDecode(engine.run(stepJson: '{"type":"pin.list"}')) as List;
     expect(pins, hasLength(1));
     expect(engine.selection(), isEmpty);
-    // Below the garments' cards in the inspector.
+    // Listed among the project's settings.
     await tester.scrollUntilVisible(
       find.text('Pins'),
       200,
-      scrollable: find
-          .ancestor(
-            of: find.text('Garments'),
-            matching: find.byType(Scrollable),
-          )
-          .first,
+      scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Pins'), findsOneWidget);
 
@@ -265,9 +260,7 @@ void main() {
     expect(moved(), isFalse);
   });
 
-  testWidgets('the eye on a folded garment card hides it in 3D', (
-    tester,
-  ) async {
+  testWidgets("the eye on a garment's line hides it in 3D", (tester) async {
     final dir = Directory.systemTemp.createTempSync('r3d').path;
     final engine = Engine.open(path: '$dir/Skirt.r3d');
     engine.run(
@@ -310,9 +303,6 @@ void main() {
       ),
     );
 
-    // Folded, the card keeps its eye.
-    await tester.tap(find.byKey(ValueKey('garmentFold:$id')));
-    await tester.pump();
     final eye = find.byKey(ValueKey('garmentHide:$id'));
     expect(eye, findsOneWidget);
     await tester.tap(eye);

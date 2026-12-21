@@ -57,7 +57,10 @@ void main() {
     expect(engine.printPreview(garment: id, builtin: 'stripes'), isNotEmpty);
     expect(engine.printPreview(garment: id), isEmpty);
 
-    // Stripes from the garment's card.
+    // The garment picked in the list shows its settings.
+    await tester.tap(find.byKey(const ValueKey('garmentLine:garment:1')));
+    await frames();
+    // Stripes from there.
     final stripes = find.byKey(const ValueKey('print-stripes'));
     await tester.ensureVisible(stripes);
     await frames();

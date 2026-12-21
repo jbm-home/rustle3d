@@ -4779,4 +4779,21 @@ class LEn extends L {
   @override
   String get errTooLimp =>
       'The strip hangs as if limp: push it less far over the edge.';
+
+  @override
+  String get garmentsFoldAll => 'Fold all';
+
+  @override
+  String get garmentsUnfoldAll => 'Unfold all';
+
+  @override
+  String get garmentBlank => 'Blank garment';
+
+  @override
+  String get lineMenu => 'Actions';
+
+  @override
+  String pieceMoveTo(String garment) {
+    return 'Move to $garment';
+  }
 }

@@ -70,11 +70,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
-    // Saved from the garment's card, under a name and a kind.
+    // Saved from the garment's menu, under a name and a kind.
     final id = garments().first['id'] as String;
     final save = find.byKey(ValueKey('saveToLibrary:$id'));
-    await tester.ensureVisible(save);
-    await frames(2);
+    await tester.tap(find.byKey(ValueKey('garmentMenu:$id')));
+    await frames();
     await tester.tap(save);
     await frames();
     await tester.enterText(
@@ -89,8 +89,8 @@ void main() {
 
     // Added back from the library: a second garment.
     final open = find.byKey(const ValueKey('openPatternLibrary'));
-    await tester.ensureVisible(open);
-    await frames(2);
+    await tester.tap(find.byKey(const ValueKey('addGarment')));
+    await frames();
     await tester.tap(open);
     await frames();
     expect(find.byKey(const ValueKey('libraryBuiltin:jeans')), findsOneWidget);
@@ -114,8 +114,8 @@ void main() {
     }
 
     // A built-in pattern: the jeans.
-    await tester.ensureVisible(open);
-    await frames(2);
+    await tester.tap(find.byKey(const ValueKey('addGarment')));
+    await frames();
     await tester.tap(open);
     await frames();
     final jeans = find.byKey(const ValueKey('libraryBuiltin:jeans'));

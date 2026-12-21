@@ -8202,6 +8202,36 @@ abstract class L {
   /// In en, this message translates to:
   /// **'The strip hangs as if limp: push it less far over the edge.'**
   String get errTooLimp;
+
+  /// No description provided for @garmentsFoldAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold all'**
+  String get garmentsFoldAll;
+
+  /// No description provided for @garmentsUnfoldAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfold all'**
+  String get garmentsUnfoldAll;
+
+  /// No description provided for @garmentBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank garment'**
+  String get garmentBlank;
+
+  /// No description provided for @lineMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Actions'**
+  String get lineMenu;
+
+  /// No description provided for @pieceMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to {garment}'**
+  String pieceMoveTo(String garment);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

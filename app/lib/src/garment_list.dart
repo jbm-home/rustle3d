@@ -1,0 +1,744 @@
+// The right panel's list (spec 63): the garments from the body out, each
+// with its pieces when unfolded, and a menu on every line.
+
+part of 'shell.dart';
+
+/// A garment's colour: its own, else its fabric's.
+Color _garmentColour(Map<String, dynamic> garment) {
+  final own = garment['color'] as String?;
+  final rgb = own == null ? null : int.tryParse(own.substring(1), radix: 16);
+  if (rgb != null) return Color(0xFF000000 | rgb);
+  final fabric = garment['fabric'];
+  return Color(
+    _fabrics.where((f) => f.id == fabric).firstOrNull?.argb ?? 0xFFFFFFFF,
+  );
+}
+
+final _fabrics = Engine.fabrics();
+
+/// One entry of a line's menu.
+typedef _MenuEntry = ({
+  Key? key,
+  IconData icon,
+  String label,
+  String? tip,
+  VoidCallback onTap,
+});
+
+/// Opens a line's menu at [at] (global); entries greyed out are left out
+/// by the caller.
+Future<void> _openMenu(
+  BuildContext context,
+  Offset at,
+  List<_MenuEntry> entries,
+) async {
+  final p = Tokens.of(context);
+  final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
+  final picked = await showMenu<_MenuEntry>(
+    context: context,
+    position: RelativeRect.fromRect(
+      overlay.globalToLocal(at) & Size.zero,
+      Offset.zero & overlay.size,
+    ),
+    items: [
+      for (final e in entries)
+        PopupMenuItem(
+          key: e.key,
+          value: e,
+          height: 38,
+          child: Tooltip(
+            message: e.tip ?? '',
+            child: Row(
+              children: [
+                Icon(e.icon, size: 18, color: p.textMuted),
+                const SizedBox(width: Space.m),
+                Flexible(child: Text(e.label, style: ts(fontSize: 13.5))),
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
+  picked?.onTap();
+}
+
+class _GarmentList extends StatefulWidget {
+  const _GarmentList({
+    required this.engine,
+    required this.garments,
+    required this.panels,
+    required this.selection,
+    required this.picked,
+    required this.unfolded,
+    required this.onUnfolded,
+    required this.onPick,
+    required this.onSelect,
+    required this.onLibrary,
+    required this.onBlank,
+    required this.run,
+  });
+
+  final Engine engine;
+
+  /// As `project.summary` lists them, next to the body first.
+  final List<Map<String, dynamic>> garments;
+  final List<Map<String, dynamic>> panels;
+
+  /// The selected pieces.
+  final List<String> selection;
+
+  /// The garment whose settings show, none while a piece is selected.
+  final String? picked;
+
+  /// The garments showing their pieces.
+  final Set<String> unfolded;
+  final ValueChanged<Set<String>> onUnfolded;
+
+  /// Show a garment's settings; null: the project's.
+  final ValueChanged<String?> onPick;
+
+  /// Select these pieces.
+  final ValueChanged<List<String>> onSelect;
+
+  /// Add a garment from the pattern library, or without pieces.
+  final VoidCallback onLibrary;
+  final VoidCallback onBlank;
+  final ValueChanged<Map<String, Object?>> run;
+
+  @override
+  State<_GarmentList> createState() => _GarmentListState();
+}
+
+class _GarmentListState extends State<_GarmentList> {
+  /// The line whose name is being typed.
+  String? _renaming;
+
+  /// Each line, to scroll to it.
+  final _lines = <String, GlobalKey>{};
+
+  GlobalKey _line(String id) => _lines.putIfAbsent(id, GlobalKey.new);
+
+  @override
+  void initState() {
+    super.initState();
+    _reveal();
+  }
+
+  @override
+  void didUpdateWidget(_GarmentList old) {
+    super.didUpdateWidget(old);
+    if (!listEquals(old.selection, widget.selection) ||
+        old.picked != widget.picked) {
+      _reveal();
+    }
+    final ids = {
+      for (final g in widget.garments) g['id'],
+      for (final p in widget.panels) p['id'],
+    };
+    _lines.removeWhere((id, _) => !ids.contains(id));
+  }
+
+  /// Scroll to what is picked, on the board or in 3D as well.
+  void _reveal() {
+    final id = widget.selection.lastOrNull ?? widget.picked;
+    if (id == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final line = _lines[id]?.currentContext;
+      if (line == null || !line.mounted) return;
+      for (final policy in [
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ]) {
+        Scrollable.ensureVisible(line, alignmentPolicy: policy);
+      }
+    });
+  }
+
+  void _toggle(String garment) => widget.onUnfolded(
+    widget.unfolded.contains(garment)
+        ? ({...widget.unfolded}..remove(garment))
+        : {...widget.unfolded, garment},
+  );
+
+  /// Click a piece: select it alone, or with Ctrl (⌘) add it or take it
+  /// away. Clicking the only one selected goes back to the project.
+  void _tapPiece(String id) {
+    final keys = HardwareKeyboard.instance;
+    final now = widget.selection;
+    if (isMac ? keys.isMetaPressed : keys.isControlPressed) {
+      widget.onSelect(
+        now.contains(id) ? [...now.where((p) => p != id)] : [...now, id],
+      );
+    } else {
+      widget.onSelect(now.length == 1 && now.first == id ? const [] : [id]);
+    }
+  }
+
+  void _rename(String id, String? name) {
+    setState(() => _renaming = null);
+    if (name == null) return;
+    widget.run(
+      id.startsWith('garment:')
+          ? {'type': 'garment.rename', 'garment': id, 'name': name}
+          : {'type': 'panel.rename', 'panel': id, 'name': name},
+    );
+  }
+
+  Future<void> _save(Map<String, dynamic> garment) async {
+    final said = await saveToLibrary(context, widget.engine, garment);
+    if (said == null || !mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(said), behavior: SnackBarBehavior.floating),
+      );
+  }
+
+  List<_MenuEntry> _garmentMenu(L l, Map<String, dynamic> garment, int layer) {
+    final id = garment['id'] as String;
+    final draped = garment['draped'] as bool? ?? true;
+    final count = widget.garments.length;
+    void setLayer(int to) =>
+        widget.run({'type': 'garment.set_layer', 'garment': id, 'layer': to});
+    return [
+      (
+        key: ValueKey('renameGarment:$id'),
+        icon: Icons.edit_outlined,
+        label: l.rename,
+        tip: null,
+        onTap: () => setState(() => _renaming = id),
+      ),
+      if (layer > 0)
+        (
+          key: ValueKey('wearUnder:$id'),
+          icon: Icons.arrow_upward_rounded,
+          label: l.garmentMoveIn,
+          tip: null,
+          onTap: () => setLayer(layer - 1),
+        ),
+      if (layer < count - 1)
+        (
+          key: ValueKey('wearOver:$id'),
+          icon: Icons.arrow_downward_rounded,
+          label: l.garmentMoveOut,
+          tip: null,
+          onTap: () => setLayer(layer + 1),
+        ),
+      (
+        key: ValueKey('saveToLibrary:$id'),
+        icon: Icons.bookmark_add_outlined,
+        label: l.librarySave,
+        tip: null,
+        onTap: () => _save(garment),
+      ),
+      if (garment['source'] != null)
+        (
+          key: ValueKey('redraft:$id'),
+          icon: Icons.autorenew_rounded,
+          label: l.garmentRedraft,
+          tip: l.garmentRedraftTip,
+          onTap: () => widget.run({'type': 'garment.redraft', 'garment': id}),
+        ),
+      if (count > 1) ...[
+        (
+          key: ValueKey('drapeGarment:$id'),
+          icon: draped ? Icons.layers_clear_outlined : Icons.layers_outlined,
+          label: draped ? l.garmentTakeOut : l.garmentPutBack,
+          tip: null,
+          onTap: () => widget.run({
+            'type': 'garment.set_draped',
+            'garment': id,
+            'draped': !draped,
+          }),
+        ),
+        (
+          key: ValueKey('removeGarment:$id'),
+          icon: Icons.delete_outline_rounded,
+          label: l.garmentRemove,
+          tip: null,
+          onTap: () => widget.run({
+            'type': 'garment.remove',
+            'garment': id,
+            'confirm': true,
+          }),
+        ),
+      ],
+    ];
+  }
+
+  List<_MenuEntry> _pieceMenu(L l, Map<String, dynamic> piece) {
+    final id = piece['id'] as String;
+    return [
+      (
+        key: ValueKey('renamePiece:$id'),
+        icon: Icons.edit_outlined,
+        label: l.rename,
+        tip: null,
+        onTap: () => setState(() => _renaming = id),
+      ),
+      for (final g in widget.garments)
+        if (g['id'] != piece['garment'])
+          (
+            key: ValueKey('moveTo:${g['id']}'),
+            icon: Icons.drive_file_move_outlined,
+            label: l.pieceMoveTo(g['name'] as String),
+            tip: null,
+            onTap: () => widget.run({
+              'type': 'panel.set_garment',
+              'panel': id,
+              'garment': g['id'],
+            }),
+          ),
+    ];
+  }
+
+  Widget _garmentLine(BuildContext context, int layer) {
+    final p = Tokens.of(context);
+    final l = context.l;
+    final garment = widget.garments[layer];
+    final id = garment['id'] as String;
+    final draped = garment['draped'] as bool? ?? true;
+    final open = widget.unfolded.contains(id);
+    // Hidden in the 3D view, for this session (spec 60).
+    final hidden = widget.engine.garmentHidden(garment: id);
+    // Folded over a selected piece: its name says so.
+    final holds =
+        !open &&
+        widget.panels.any(
+          (x) => x['garment'] == id && widget.selection.contains(x['id']),
+        );
+    return _ListLine(
+      key: _line(id),
+      lineKey: ValueKey('garmentLine:$id'),
+      name: garment['name'] as String,
+      picked: widget.picked == id,
+      strong: holds,
+      faded: !draped,
+      renaming: _renaming == id,
+      onRename: (name) => _rename(id, name),
+      onTap: () => widget.onPick(widget.picked == id ? null : id),
+      menu: () => _garmentMenu(l, garment, layer),
+      menuKey: ValueKey('garmentMenu:$id'),
+      leading: [
+        _LineButton(
+          key: ValueKey('garmentFold:$id'),
+          icon: open ? Icons.expand_more_rounded : Icons.chevron_right_rounded,
+          tip: open ? l.garmentFold : l.garmentUnfold,
+          onTap: () => _toggle(id),
+        ),
+        Container(
+          width: 18,
+          height: 18,
+          margin: const EdgeInsets.only(right: Space.s),
+          decoration: BoxDecoration(
+            color: _garmentColour(garment),
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: p.textMuted.withValues(alpha: 0.35)),
+          ),
+        ),
+      ],
+      trailing: [
+        if (!draped)
+          _LineButton(
+            icon: Icons.layers_clear_outlined,
+            tip: l.garmentOutOfDrape,
+            onTap: null,
+          )
+        else
+          _LineButton(
+            key: ValueKey('garmentHide:$id'),
+            icon: hidden
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
+            tip: hidden ? l.garmentShow3d : l.garmentHide3d,
+            onTap: () => setState(
+              () =>
+                  widget.engine.setGarmentHidden(garment: id, hidden: !hidden),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _pieceLine(BuildContext context, Map<String, dynamic> piece) {
+    final p = Tokens.of(context);
+    final l = context.l;
+    final id = piece['id'] as String;
+    return _ListLine(
+      key: _line(id),
+      lineKey: ValueKey('pieceLine:$id'),
+      name: piece['name'] as String,
+      small: true,
+      picked: widget.selection.contains(id),
+      renaming: _renaming == id,
+      onRename: (name) => _rename(id, name),
+      onTap: () => _tapPiece(id),
+      menu: () => _pieceMenu(l, piece),
+      menuKey: ValueKey('pieceMenu:$id'),
+      leading: const [SizedBox(width: 54)],
+      trailing: [
+        if (piece['mirrored'] == true)
+          Tooltip(
+            message: l.mirrorCopy,
+            child: Icon(Icons.flip_rounded, size: 15, color: p.textMuted),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    final l = context.l;
+    final garments = widget.garments;
+    final allFolded = widget.unfolded.isEmpty;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.xs, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Tooltip(
+                  message: l.garmentsHint,
+                  child: Text(
+                    l.garments,
+                    style: ts(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: p.text,
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+              Builder(
+                builder: (at) => _LineButton(
+                  key: const ValueKey('addGarment'),
+                  icon: Icons.add_rounded,
+                  tip: l.addGarment,
+                  accent: true,
+                  onTap: () {
+                    final box = at.findRenderObject() as RenderBox;
+                    _openMenu(
+                      context,
+                      box.localToGlobal(box.size.bottomLeft(Offset.zero)),
+                      [
+                        (
+                          key: const ValueKey('openPatternLibrary'),
+                          icon: Icons.collections_bookmark_outlined,
+                          label: l.libraryOpen,
+                          tip: null,
+                          onTap: widget.onLibrary,
+                        ),
+                        (
+                          key: const ValueKey('blankGarment'),
+                          icon: Icons.add_rounded,
+                          label: l.garmentBlank,
+                          tip: null,
+                          onTap: widget.onBlank,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              _LineButton(
+                key: const ValueKey('foldAll'),
+                icon: allFolded
+                    ? Icons.unfold_more_rounded
+                    : Icons.unfold_less_rounded,
+                tip: allFolded ? l.garmentsUnfoldAll : l.garmentsFoldAll,
+                accent: true,
+                onTap: garments.isEmpty
+                    ? null
+                    : () => widget.onUnfolded({
+                        if (allFolded)
+                          for (final g in garments) g['id'] as String,
+                      }),
+              ),
+            ],
+          ),
+        ),
+        Flexible(
+          child: GestureDetector(
+            // The empty part of the list: the project.
+            behavior: HitTestBehavior.opaque,
+            onTap: () => widget.onPick(null),
+            child: SingleChildScrollView(
+              key: const Key('garment-list'),
+              padding: const EdgeInsets.only(top: Space.xs, bottom: Space.s),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, g) in garments.indexed) ...[
+                    _garmentLine(context, i),
+                    if (widget.unfolded.contains(g['id']))
+                      for (final x in widget.panels)
+                        if (x['garment'] == g['id']) _pieceLine(context, x),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A line of the list: its name, what stands on either side of it, and
+/// its menu, on ⋯ or a right click.
+class _ListLine extends StatefulWidget {
+  const _ListLine({
+    super.key,
+    required this.lineKey,
+    required this.name,
+    required this.picked,
+    required this.onTap,
+    required this.menu,
+    required this.menuKey,
+    this.renaming = false,
+    this.onRename,
+    this.leading = const [],
+    this.trailing = const [],
+    this.strong = false,
+    this.faded = false,
+    this.small = false,
+  });
+
+  final Key lineKey;
+  final String name;
+
+  /// Its settings show.
+  final bool picked;
+  final VoidCallback onTap;
+  final List<_MenuEntry> Function() menu;
+  final Key menuKey;
+
+  /// Its name is being typed; [onRename] gets it, or null to keep it.
+  final bool renaming;
+  final ValueChanged<String?>? onRename;
+  final List<Widget> leading;
+  final List<Widget> trailing;
+
+  /// Its name in the accent colour, without being picked.
+  final bool strong;
+
+  /// Greyed: out of the drape.
+  final bool faded;
+
+  /// A piece: a lower line, its ⋯ only under the pointer or when picked.
+  final bool small;
+
+  @override
+  State<_ListLine> createState() => _ListLineState();
+}
+
+class _ListLineState extends State<_ListLine> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    final w = widget;
+    final style = ts(
+      fontSize: w.small ? 12.5 : 13.5,
+      fontWeight: w.picked ? FontWeight.w600 : FontWeight.w400,
+      color: w.picked || w.strong
+          ? p.accent
+          : w.faded
+          ? p.textMuted
+          : p.text,
+    );
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Material(
+        color: w.picked ? p.accentSoft : Colors.transparent,
+        child: InkWell(
+          key: w.lineKey,
+          canRequestFocus: false,
+          onTap: w.onTap,
+          onSecondaryTapUp: (d) =>
+              _openMenu(context, d.globalPosition, w.menu()),
+          child: Container(
+            constraints: BoxConstraints(minHeight: w.small ? 28 : 34),
+            padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+            child: Row(
+              children: [
+                ...w.leading,
+                Expanded(
+                  child: w.renaming
+                      ? _NameField(
+                          name: w.name,
+                          style: style,
+                          onDone: (name) => w.onRename?.call(name),
+                        )
+                      : Text(
+                          w.name,
+                          style: style,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                ),
+                if (!w.renaming) ...w.trailing,
+                Visibility.maintain(
+                  visible: !w.small || w.picked || _hover,
+                  child: Builder(
+                    builder: (at) => _LineButton(
+                      key: w.menuKey,
+                      icon: Icons.more_horiz_rounded,
+                      tip: context.l.lineMenu,
+                      onTap: () {
+                        final box = at.findRenderObject() as RenderBox;
+                        _openMenu(
+                          context,
+                          box.localToGlobal(box.size.bottomLeft(Offset.zero)),
+                          w.menu(),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small icon button on a line of the list.
+class _LineButton extends StatelessWidget {
+  const _LineButton({
+    super.key,
+    required this.icon,
+    required this.tip,
+    required this.onTap,
+    this.accent = false,
+  });
+
+  final IconData icon;
+  final String tip;
+
+  /// `null`: a plain sign.
+  final VoidCallback? onTap;
+  final bool accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    return Tooltip(
+      message: tip,
+      child: InkWell(
+        canRequestFocus: false,
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(5),
+          child: Icon(
+            icon,
+            size: 18,
+            color: accent && onTap != null ? p.accent : p.textMuted,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A name being typed. Enter, the tick, a click elsewhere or leaving the
+/// field gives it to [onDone]; Esc, nothing or the same name gives null.
+class _NameField extends StatefulWidget {
+  const _NameField({
+    required this.name,
+    required this.style,
+    required this.onDone,
+  });
+
+  final String name;
+  final TextStyle style;
+  final ValueChanged<String?> onDone;
+
+  @override
+  State<_NameField> createState() => _NameFieldState();
+}
+
+class _NameFieldState extends State<_NameField> {
+  late final _text = TextEditingController.fromValue(
+    TextEditingValue(
+      text: widget.name,
+      selection: TextSelection(baseOffset: 0, extentOffset: widget.name.length),
+    ),
+  );
+  final _focus = FocusNode();
+  var _done = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _commit();
+    });
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _finish(String? name) {
+    if (_done) return;
+    _done = true;
+    widget.onDone(name);
+  }
+
+  void _commit() {
+    final name = _text.text.trim();
+    _finish(name.isEmpty || name == widget.name ? null : name);
+  }
+
+  KeyEventResult _key(FocusNode node, KeyEvent event) {
+    if (event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape) {
+      _finish(null);
+      return KeyEventResult.handled;
+    }
+    return _NumberField._keepTyping(node, event);
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    canRequestFocus: false,
+    skipTraversal: true,
+    onKeyEvent: _key,
+    child: TextField(
+      key: const Key('piece-name-field'),
+      controller: _text,
+      focusNode: _focus,
+      autofocus: true,
+      style: widget.style,
+      onSubmitted: (_) => _commit(),
+      // A click anywhere else renames too, as leaving the field does.
+      onTapOutside: (_) => _commit(),
+      decoration: InputDecoration(
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+        border: const OutlineInputBorder(),
+        suffixIconConstraints: const BoxConstraints(),
+        suffixIcon: _LineButton(
+          key: const Key('piece-name-ok'),
+          icon: Icons.check_rounded,
+          tip: context.l.renamePieceOk,
+          onTap: _commit,
+        ),
+      ),
+    ),
+  );
+}

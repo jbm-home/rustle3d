@@ -52,8 +52,10 @@ void main() {
     }
     await settle();
 
-    // Nothing selected: the notes typed under the garment, saved when the
-    // field is left.
+    // The garment picked in the list shows its settings.
+    await tester.tap(find.byKey(const ValueKey('garmentLine:garment:1')));
+    await settle();
+    // Its notes, saved when the field is left.
     final notes = find.byKey(const Key('garment-notes'));
     await tester.scrollUntilVisible(
       notes,

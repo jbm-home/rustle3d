@@ -45,7 +45,7 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(find.text('Inspecteur'), findsOneWidget);
+    expect(find.text('Vêtements'), findsOneWidget);
 
     // Pick the hem in 3D, then type a hem 4 cm wider in the inspector.
     final centre = tester.getCenter(

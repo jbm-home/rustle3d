@@ -42,6 +42,9 @@ void main() {
     }
 
     await frames(20);
+    // The garment picked in the list shows its settings.
+    await tester.tap(find.byKey(const ValueKey('garmentLine:garment:1')));
+    await frames();
     Map<String, dynamic> garment() =>
         (jsonDecode(engine.run(stepJson: '{"type":"project.summary"}'))
                 as Map<String, dynamic>)['garments'][0]

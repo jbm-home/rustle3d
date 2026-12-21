@@ -65,9 +65,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
 
+    // The garment picked in the list shows its settings.
+    await tester.tap(find.byKey(const ValueKey('garmentLine:garment:1')));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
     expect(find.text('Drafted from skirt.val'), findsOneWidget);
-    final redraft = find.text('Draft again for the avatar');
-    expect(redraft, findsOneWidget);
 
     // A new avatar, then the garment drafted again for it.
     engine.run(
@@ -83,9 +86,11 @@ void main() {
       }),
     );
     await tester.pump();
-    await tester.ensureVisible(redraft);
-    await tester.pump();
-    await tester.tap(redraft);
+    await tester.tap(find.byKey(const ValueKey('garmentMenu:garment:1')));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await tester.tap(find.text('Draft again for the avatar'));
     // The step runs off the UI thread: wait in real time.
     for (var i = 0; i < 100 && width() < 260; i++) {
       await tester.runAsync(

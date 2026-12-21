@@ -4809,4 +4809,21 @@ class LFr extends L {
   @override
   String get errTooLimp =>
       'La bande pend comme si elle était molle : poussez-la moins loin au-delà du bord.';
+
+  @override
+  String get garmentsFoldAll => 'Tout replier';
+
+  @override
+  String get garmentsUnfoldAll => 'Tout déplier';
+
+  @override
+  String get garmentBlank => 'Vêtement vide';
+
+  @override
+  String get lineMenu => 'Actions';
+
+  @override
+  String pieceMoveTo(String garment) {
+    return 'Déplacer vers $garment';
+  }
 }

@@ -3,11 +3,19 @@
 
 part of 'shell.dart';
 
-class _Inspector extends StatelessWidget {
-  const _Inspector({
+/// The right panel: the garments on top, and under them the settings of
+/// what is picked (the selected pieces, else the garment picked in the
+/// list, else the project).
+class _RightPanel extends StatelessWidget {
+  const _RightPanel({
     super.key,
     required this.engine,
     required this.selection,
+    required this.picked,
+    required this.onPick,
+    required this.onSelect,
+    required this.unfolded,
+    required this.onUnfolded,
     required this.points,
     required this.edges,
     required this.constraints,
@@ -24,14 +32,29 @@ class _Inspector extends StatelessWidget {
     required this.showSizes,
     required this.onShowSizes,
     required this.onLibrary,
+    required this.onBlank,
+    required this.onKeys,
   });
 
   /// For the prints' previews and images.
   final Engine engine;
 
-  /// Opens the pattern library.
+  /// Opens the pattern library; adds a garment without pieces.
   final VoidCallback onLibrary;
+  final VoidCallback onBlank;
+
+  /// Gives the keys back to the tools: a press in the list, as on a view.
+  final VoidCallback onKeys;
   final List<String> selection;
+
+  /// The garment picked in the list, none while a piece is selected.
+  final String? picked;
+  final ValueChanged<String?> onPick;
+  final ValueChanged<List<String>> onSelect;
+
+  /// The garments showing their pieces.
+  final Set<String> unfolded;
+  final ValueChanged<Set<String>> onUnfolded;
   final List<PickedPoint> points;
 
   /// Every edge picked, and the selected piece's constraints.
@@ -56,101 +79,139 @@ class _Inspector extends StatelessWidget {
   final bool showSizes;
   final ValueChanged<bool> onShowSizes;
 
+  List<Map<String, dynamic>> _maps(String key) =>
+      ((summary[key] as List?) ?? const []).cast<Map<String, dynamic>>();
+
   @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
-    final garments = (summary['garments'] as List<dynamic>?) ?? const [];
-    final grading = summary['grading'] as Map<String, dynamic>?;
-    final figures = query({'type': 'production.indicators'});
-    final indicators = [
-      if (figures is Map<String, dynamic>)
-        for (final g in figures['garments'] as List) g as Map<String, dynamic>,
-    ];
+    final garments = _maps('garments');
     return Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: p.surface,
         borderRadius: BorderRadius.circular(Tokens.radius(context)),
         border: Border.all(color: p.border),
       ),
-      padding: const EdgeInsets.all(Space.l),
-      child: AnimatedSwitcher(
-        duration: Motion.normal,
-        child: KeyedSubtree(
-          key: ValueKey(selection.join(',')),
-          child: switch (selection.length) {
-            0 => _EmptyInspector(
-              engine: engine,
-              summary: summary,
-              indicators: indicators,
-              run: run,
-              onLibrary: onLibrary,
-              query: query,
-              showSizes: showSizes,
-              onShowSizes: onShowSizes,
-              onArrange: () => run({'type': 'garment.arrange'}),
-              pins: pins,
-              onUnpin: onUnpin,
+      child: LayoutBuilder(
+        builder: (context, box) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // As tall as its lines, up to a part of the panel: three
+            // lines at least, whatever the window.
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: max(_listMin, box.maxHeight * 0.45),
+              ),
+              child: Listener(
+                onPointerDown: (_) => onKeys(),
+                child: _GarmentList(
+                  engine: engine,
+                  garments: garments,
+                  panels: _maps('panels'),
+                  selection: selection,
+                  picked: picked,
+                  unfolded: unfolded,
+                  onUnfolded: onUnfolded,
+                  onPick: onPick,
+                  onSelect: onSelect,
+                  onLibrary: onLibrary,
+                  onBlank: onBlank,
+                  run: run,
+                ),
+              ),
             ),
-            1 when panel != null => _PanelInspector(
-              panel: panel!,
-              trims: switch (query({'type': 'trim.list'})) {
-                final Map<String, dynamic> t => t,
-                _ => const {},
-              },
-              details: switch (query({'type': 'detail.list'})) {
-                final Map<String, dynamic> d => d,
-                _ => const {},
-              },
-              figures: [
-                for (final g in indicators)
-                  for (final f in g['pieces'] as List)
-                    if (f['panel'] == panel!['id']) f as Map<String, dynamic>,
-              ].firstOrNull,
-              garments: garments,
-              grading: grading,
-              points: points,
-              edges: edges,
-              constraints: constraints,
-              constraintGroups: constraintGroups,
-              onArc: onArc,
-              edge: edge,
-              seams: seams,
-              run: run,
-            ),
-            _ => _MultiInspector(count: selection.length),
-          },
+            Divider(color: p.border, height: 1),
+            Expanded(child: _settings(garments)),
+          ],
         ),
       ),
     );
   }
+
+  /// The list's header and three of its lines.
+  static const _listMin = 154.0;
+
+  Widget _settings(List<Map<String, dynamic>> garments) {
+    final figures = query({'type': 'production.indicators'});
+    final indicators = [
+      if (figures is Map<String, dynamic>)
+        for (final g in figures['garments'] as List) g as Map<String, dynamic>,
+    ];
+    final garment = garments.where((g) => g['id'] == picked).firstOrNull;
+    return KeyedSubtree(
+      key: ValueKey('${selection.join(',')}|$picked'),
+      child: switch (selection.length) {
+        0 when garment != null => _GarmentSettings(
+          engine: engine,
+          garment: garment,
+          figures: indicators
+              .where((f) => f['id'] == garment['id'])
+              .firstOrNull,
+          run: run,
+        ),
+        0 => _ProjectSettings(
+          summary: summary,
+          run: run,
+          query: query,
+          showSizes: showSizes,
+          onShowSizes: onShowSizes,
+          pins: pins,
+          onUnpin: onUnpin,
+        ),
+        1 when panel != null => _PanelInspector(
+          panel: panel!,
+          trims: switch (query({'type': 'trim.list'})) {
+            final Map<String, dynamic> t => t,
+            _ => const {},
+          },
+          details: switch (query({'type': 'detail.list'})) {
+            final Map<String, dynamic> d => d,
+            _ => const {},
+          },
+          figures: [
+            for (final g in indicators)
+              for (final f in g['pieces'] as List)
+                if (f['panel'] == panel!['id']) f as Map<String, dynamic>,
+          ].firstOrNull,
+          garments: garments,
+          grading: summary['grading'] as Map<String, dynamic>?,
+          points: points,
+          edges: edges,
+          constraints: constraints,
+          constraintGroups: constraintGroups,
+          onArc: onArc,
+          edge: edge,
+          seams: seams,
+          run: run,
+        ),
+        _ => Padding(
+          padding: const EdgeInsets.all(Space.l),
+          child: _MultiInspector(count: selection.length),
+        ),
+      },
+    );
+  }
 }
 
-class _EmptyInspector extends StatelessWidget {
-  const _EmptyInspector({
-    required this.engine,
+/// With nothing picked: the project's sizes, arrangement, variables and
+/// pins.
+class _ProjectSettings extends StatelessWidget {
+  const _ProjectSettings({
     required this.summary,
-    required this.indicators,
     required this.run,
-    required this.onLibrary,
     required this.query,
     required this.showSizes,
     required this.onShowSizes,
-    required this.onArrange,
     required this.pins,
     required this.onUnpin,
   });
 
-  final Engine engine;
   final Map<String, dynamic> summary;
-
-  /// `production.indicators`' garments: fabric details and totals.
-  final List<Map<String, dynamic>> indicators;
   final ValueChanged<Map<String, Object?>> run;
-  final VoidCallback onLibrary;
   final dynamic Function(Map<String, Object?>) query;
   final bool showSizes;
   final ValueChanged<bool> onShowSizes;
-  final VoidCallback onArrange;
   final List<dynamic> pins;
   final ValueChanged<String> onUnpin;
 
@@ -158,53 +219,9 @@ class _EmptyInspector extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
     final l = context.l;
-    final count = (summary['counts']?['panels'] as int?) ?? 0;
     return ListView(
+      padding: const EdgeInsets.all(Space.l),
       children: [
-        Text(
-          l.inspector,
-          style: ts(fontSize: 19, fontWeight: FontWeight.w600, color: p.text),
-        ),
-        const SizedBox(height: Space.xl),
-        Center(
-          child: Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: p.accentSoft,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.touch_app_outlined, color: p.accent, size: 28),
-          ),
-        ),
-        const SizedBox(height: Space.l),
-        Center(
-          child: Text(
-            l.selectPanel,
-            style: ts(fontSize: 14, fontWeight: FontWeight.w600, color: p.text),
-          ),
-        ),
-        const SizedBox(height: Space.xs),
-        Center(
-          child: Text(
-            l.selectPanelHint(count),
-            textAlign: TextAlign.center,
-            style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-          ),
-        ),
-        const SizedBox(height: Space.xl),
-        Divider(color: p.border, height: 1),
-        const SizedBox(height: Space.l),
-        _GarmentList(
-          engine: engine,
-          garments: (summary['garments'] as List<dynamic>?) ?? const [],
-          indicators: indicators,
-          run: run,
-          onLibrary: onLibrary,
-        ),
-        const SizedBox(height: Space.xl),
-        Divider(color: p.border, height: 1),
-        const SizedBox(height: Space.l),
         _SizeRange(
           grading: summary['grading'] as Map<String, dynamic>?,
           run: run,
@@ -214,7 +231,7 @@ class _EmptyInspector extends StatelessWidget {
         ),
         const SizedBox(height: Space.l),
         OutlinedButton.icon(
-          onPressed: onArrange,
+          onPressed: () => run({'type': 'garment.arrange'}),
           icon: const Icon(Icons.threesixty_rounded, size: 18),
           label: Text(l.arrange),
         ),
@@ -365,6 +382,7 @@ class _PanelInspector extends StatelessWidget {
     final grain = (panel['grain_angle_deg'] as num).toDouble();
     final l = context.l;
     return ListView(
+      padding: const EdgeInsets.all(Space.l),
       children: [
         Text(l.piece, style: ts(fontSize: 12, color: p.textMuted)),
         const SizedBox(height: Space.xs),
@@ -530,22 +548,6 @@ class _PanelInspector extends StatelessWidget {
         )) ...[
           const SizedBox(height: Space.xl),
           _PiecePrint(panel: panel, run: run),
-        ],
-        if (garments.length > 1) ...[
-          const SizedBox(height: Space.xl),
-          DropdownButtonFormField<String>(
-            initialValue: panel['garment'] as String?,
-            decoration: InputDecoration(labelText: l.pieceGarment),
-            items: [
-              for (final g in garments)
-                DropdownMenuItem(
-                  value: g['id'] as String,
-                  child: Text(g['name'] as String),
-                ),
-            ],
-            onChanged: (to) =>
-                run({'type': 'panel.set_garment', 'panel': id, 'garment': to}),
-          ),
         ],
         const SizedBox(height: Space.xl),
         _PlacementCard(
@@ -927,9 +929,7 @@ class _NumberField extends StatelessWidget {
   }
 }
 
-/// The piece's name, big; the pencil or a double click turns it into a
-/// field. Enter, the tick, a click elsewhere or leaving the field renames
-/// the piece; Esc keeps the name.
+/// The piece's name; the pencil or a double click turns it into a field.
 class _PieceName extends StatefulWidget {
   const _PieceName({super.key, required this.name, required this.onRename});
 
@@ -941,82 +941,22 @@ class _PieceName extends StatefulWidget {
 }
 
 class _PieceNameState extends State<_PieceName> {
-  final _text = TextEditingController();
-  final _focus = FocusNode();
   var _editing = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(() {
-      if (!_focus.hasFocus && _editing) _commit();
-    });
-  }
-
-  @override
-  void dispose() {
-    _text.dispose();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  void _edit() {
-    _text.value = TextEditingValue(
-      text: widget.name,
-      selection: TextSelection(baseOffset: 0, extentOffset: widget.name.length),
-    );
-    setState(() => _editing = true);
-  }
-
-  void _commit() {
-    if (!_editing) return;
-    final name = _text.text.trim();
-    setState(() => _editing = false);
-    if (name.isNotEmpty && name != widget.name) widget.onRename(name);
-  }
-
-  KeyEventResult _key(FocusNode node, KeyEvent event) {
-    if (event is KeyDownEvent &&
-        event.logicalKey == LogicalKeyboardKey.escape) {
-      setState(() => _editing = false);
-      return KeyEventResult.handled;
-    }
-    return _NumberField._keepTyping(node, event);
-  }
+  void _edit() => setState(() => _editing = true);
 
   @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
-    final style = ts(fontSize: 24, fontWeight: FontWeight.w600, color: p.text);
+    final style = ts(fontSize: 16, fontWeight: FontWeight.w600, color: p.text);
     if (_editing) {
-      return Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        onKeyEvent: _key,
-        child: TextField(
-          key: const Key('piece-name-field'),
-          controller: _text,
-          focusNode: _focus,
-          autofocus: true,
-          style: style,
-          onSubmitted: (_) => _commit(),
-          // A click anywhere else renames too, as leaving the field does.
-          onTapOutside: (_) => _commit(),
-          decoration: InputDecoration(
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 6,
-            ),
-            border: const OutlineInputBorder(),
-            suffixIcon: _IconAction(
-              key: const Key('piece-name-ok'),
-              icon: Icons.check_rounded,
-              tip: context.l.renamePieceOk,
-              onTap: _commit,
-            ),
-          ),
-        ),
+      return _NameField(
+        name: widget.name,
+        style: style,
+        onDone: (name) {
+          setState(() => _editing = false);
+          if (name != null) widget.onRename(name);
+        },
       );
     }
     return Row(
@@ -1031,7 +971,7 @@ class _PieceNameState extends State<_PieceName> {
             ),
           ),
         ),
-        _IconAction(
+        _LineButton(
           key: const Key('piece-rename'),
           icon: Icons.edit_outlined,
           tip: context.l.renamePiece,
@@ -1078,95 +1018,13 @@ class _Badge extends StatelessWidget {
   }
 }
 
-/// Ways to add a garment, from the pattern library or blank; then the
-/// project's garments from the body out: each one's fabric, its layer,
-/// and a way to delete it.
-class _GarmentList extends StatelessWidget {
-  const _GarmentList({
-    required this.engine,
-    required this.garments,
-    required this.indicators,
-    required this.run,
-    required this.onLibrary,
-  });
-
-  final Engine engine;
-
-  /// Opens the pattern library.
-  final VoidCallback onLibrary;
-
-  /// As `project.summary` lists them, next to the body first.
-  final List<dynamic> garments;
-
-  /// `production.indicators`' garments.
-  final List<Map<String, dynamic>> indicators;
-  final ValueChanged<Map<String, Object?>> run;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Tokens.of(context);
-    final l = context.l;
-    final several = garments.length > 1;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          l.garments,
-          style: ts(fontSize: 14, fontWeight: FontWeight.w600, color: p.text),
-        ),
-        // The ways to add one come first: below the cards, they were out
-        // of sight.
-        const SizedBox(height: Space.s),
-        FilledButton.tonalIcon(
-          key: const ValueKey('openPatternLibrary'),
-          onPressed: onLibrary,
-          icon: const Icon(Icons.collections_bookmark_outlined, size: 18),
-          label: Text(l.libraryOpen),
-        ),
-        const SizedBox(height: Space.s),
-        OutlinedButton.icon(
-          onPressed: () => run({
-            'type': 'garment.add',
-            'name': l.garmentNewName(garments.length + 1),
-          }),
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: Text(l.addGarment),
-        ),
-        if (several) ...[
-          const SizedBox(height: Space.xs),
-          Text(
-            l.garmentsHint,
-            style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-          ),
-        ],
-        for (final (i, g) in garments.indexed) ...[
-          const SizedBox(height: Space.m),
-          _GarmentCard(
-            key: ValueKey('garmentCard:${g['id']}'),
-            engine: engine,
-            garment: g as Map<String, dynamic>,
-            figures: indicators.where((f) => f['id'] == g['id']).firstOrNull,
-            layer: i,
-            count: garments.length,
-            run: run,
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-/// One garment: its name and layer, moved under or over its neighbours,
-/// taken out of the drape or put back, deleted, and its fabric. Its header
-/// folds the rest away; the name and the layer arrows stay.
-class _GarmentCard extends StatefulWidget {
-  const _GarmentCard({
-    super.key,
+/// The garment picked in the list: its fabric, print, relief, what it
+/// takes of fabric and its notes.
+class _GarmentSettings extends StatelessWidget {
+  const _GarmentSettings({
     required this.engine,
     required this.garment,
     required this.figures,
-    required this.layer,
-    required this.count,
     required this.run,
   });
 
@@ -1175,263 +1033,49 @@ class _GarmentCard extends StatefulWidget {
 
   /// Its `production.indicators` entry: fabric details and totals.
   final Map<String, dynamic>? figures;
-
-  /// Its place in the list, 0 next to the body.
-  final int layer;
-  final int count;
   final ValueChanged<Map<String, Object?>> run;
-
-  @override
-  State<_GarmentCard> createState() => _GarmentCardState();
-}
-
-class _GarmentCardState extends State<_GarmentCard> {
-  /// Kept while the inspector shows a piece instead.
-  String get _storageKey => 'garmentOpen:${widget.garment['id']}';
-
-  late bool _open =
-      PageStorage.maybeOf(context)?.readState(context, identifier: _storageKey)
-          as bool? ??
-      true;
-
-  void _toggle() {
-    setState(() => _open = !_open);
-    PageStorage.maybeOf(context)
-        ?.writeState(context, _open, identifier: _storageKey);
-  }
 
   @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
-    final l = context.l;
-    final (engine, garment, figures, layer, count, run) = (
-      widget.engine,
-      widget.garment,
-      widget.figures,
-      widget.layer,
-      widget.count,
-      widget.run,
-    );
     final id = garment['id'] as String;
-    final draped = garment['draped'] as bool? ?? true;
-    // Hidden in the 3D view, for this session (spec 60).
-    final hidden = engine.garmentHidden(garment: id);
-    void setLayer(int to) =>
-        run({'type': 'garment.set_layer', 'garment': id, 'layer': to});
-    final radius = Radius.circular(Tokens.radius(context));
-    return Container(
-      decoration: BoxDecoration(
-        color: p.surface,
-        border: Border.all(color: p.border),
-        borderRadius: BorderRadius.all(radius),
-        boxShadow: [
-          BoxShadow(
-            color: p.text.withValues(alpha: 0.06),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
+    return ListView(
+      padding: const EdgeInsets.all(Space.l),
+      children: [
+        Text(
+          garment['name'] as String,
+          style: ts(fontSize: 16, fontWeight: FontWeight.w600, color: p.text),
+        ),
+        if (garment['source'] case final String file)
+          Text(
+            context.l.garmentSource(file.split('/').last),
+            style: ts(fontSize: 12, color: p.textMuted),
           ),
+        const SizedBox(height: Space.m),
+        FabricPicker(
+          current: garment['fabric'] as String? ?? 'cotton',
+          onPick: (fabric) => run({
+            'type': 'garment.set_fabric',
+            'garment': id,
+            'fabric': fabric,
+          }),
+        ),
+        _MeasuredFabric(garment: garment, run: run),
+        const SizedBox(height: Space.s),
+        _PrintPicker(engine: engine, garment: garment, run: run),
+        const SizedBox(height: Space.m),
+        _ReliefPicker(engine: engine, garment: garment, run: run),
+        if (figures case final f?) ...[
+          const SizedBox(height: Space.m),
+          _FabricDetails(garment: id, figures: f, run: run),
         ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // The header: a band of its own, folding the card.
-          Material(
-            color: p.surfaceMuted,
-            borderRadius: _open
-                ? BorderRadius.vertical(top: radius)
-                : BorderRadius.all(radius),
-            child: InkWell(
-              key: ValueKey('garmentFold:$id'),
-              onTap: _toggle,
-              borderRadius: _open
-                  ? BorderRadius.vertical(top: radius)
-                  : BorderRadius.all(radius),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.xs,
-                  Space.xs,
-                  Space.xs,
-                  Space.xs,
-                ),
-                child: Row(
-                  children: [
-                    Tooltip(
-                      message: _open ? l.garmentFold : l.garmentUnfold,
-                      child: Icon(
-                        _open
-                            ? Icons.expand_more_rounded
-                            : Icons.chevron_right_rounded,
-                        size: 20,
-                        color: p.textMuted,
-                      ),
-                    ),
-                    const SizedBox(width: Space.xs),
-                    // The name and the layer on their own lines.
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            garment['name'] as String,
-                            style: ts(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w600,
-                              color: p.text,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          if (count > 1)
-                            Text(
-                              !draped
-                                  ? l.garmentOutOfDrape
-                                  : layer == 0
-                                  ? l.garmentNextToBody
-                                  : l.garmentOver,
-                              style: ts(fontSize: 12, color: p.textMuted),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                        ],
-                      ),
-                    ),
-                    // In the header: it stays at hand when the card is
-                    // folded.
-                    _IconAction(
-                      key: ValueKey('garmentHide:$id'),
-                      icon: hidden
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                      tip: hidden ? l.garmentShow3d : l.garmentHide3d,
-                      onTap: () => setState(
-                        () => engine.setGarmentHidden(
-                          garment: id,
-                          hidden: !hidden,
-                        ),
-                      ),
-                    ),
-                    if (count > 1) ...[
-                      _IconAction(
-                        icon: Icons.arrow_upward_rounded,
-                        tip: l.garmentMoveIn,
-                        onTap: layer > 0 ? () => setLayer(layer - 1) : null,
-                      ),
-                      _IconAction(
-                        icon: Icons.arrow_downward_rounded,
-                        tip: l.garmentMoveOut,
-                        onTap: layer < count - 1
-                            ? () => setLayer(layer + 1)
-                            : null,
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (_open)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Space.m,
-                Space.xs,
-                Space.m,
-                Space.m,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    children: [
-                      _IconAction(
-                        key: ValueKey('saveToLibrary:$id'),
-                        icon: Icons.bookmark_add_outlined,
-                        tip: l.librarySave,
-                        onTap: () async {
-                          final said = await saveToLibrary(
-                            context,
-                            engine,
-                            garment,
-                          );
-                          if (said == null || !context.mounted) return;
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                content: Text(said),
-                                behavior: SnackBarBehavior.floating,
-                              ),
-                            );
-                        },
-                      ),
-                      if (count > 1) ...[
-                        _IconAction(
-                          icon: draped
-                              ? Icons.layers_clear_outlined
-                              : Icons.layers_outlined,
-                          tip: draped ? l.garmentTakeOut : l.garmentPutBack,
-                          onTap: () => run({
-                            'type': 'garment.set_draped',
-                            'garment': id,
-                            'draped': !draped,
-                          }),
-                        ),
-                        _IconAction(
-                          icon: Icons.delete_outline_rounded,
-                          tip: l.garmentRemove,
-                          onTap: () => run({
-                            'type': 'garment.remove',
-                            'garment': id,
-                            'confirm': true,
-                          }),
-                        ),
-                      ],
-                    ],
-                  ),
-                  if (garment['source'] case final String file) ...[
-                    const SizedBox(height: Space.xs),
-                    Text(
-                      l.garmentSource(file.split('/').last),
-                      style: ts(fontSize: 12, color: p.textMuted),
-                    ),
-                    const SizedBox(height: Space.xs),
-                    Tooltip(
-                      message: l.garmentRedraftTip,
-                      child: OutlinedButton.icon(
-                        onPressed: () =>
-                            run({'type': 'garment.redraft', 'garment': id}),
-                        icon: const Icon(Icons.autorenew_rounded, size: 18),
-                        label: Text(l.garmentRedraft),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: Space.s),
-                  FabricPicker(
-                    current: garment['fabric'] as String? ?? 'cotton',
-                    onPick: (fabric) => run({
-                      'type': 'garment.set_fabric',
-                      'garment': id,
-                      'fabric': fabric,
-                    }),
-                  ),
-                  _MeasuredFabric(garment: garment, run: run),
-                  const SizedBox(height: Space.s),
-                  _PrintPicker(engine: engine, garment: garment, run: run),
-                  const SizedBox(height: Space.m),
-                  _ReliefPicker(engine: engine, garment: garment, run: run),
-                  if (figures case final f?) ...[
-                    const SizedBox(height: Space.m),
-                    _FabricDetails(garment: id, figures: f, run: run),
-                  ],
-                  const SizedBox(height: Space.m),
-                  _GarmentNotes(
-                    garment: id,
-                    notes: garment['notes'] as String? ?? '',
-                    run: run,
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
+        const SizedBox(height: Space.m),
+        _GarmentNotes(
+          garment: id,
+          notes: garment['notes'] as String? ?? '',
+          run: run,
+        ),
+      ],
     );
   }
 }

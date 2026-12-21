@@ -18,9 +18,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(() async => await RustLib.init());
 
-  testWidgets('fabric price, a marker of two sizes, its cost', (
-    tester,
-  ) async {
+  testWidgets('fabric price, a marker of two sizes, its cost', (tester) async {
     final dir = Directory.systemTemp.createTempSync('r3d').path;
     final store = ProjectStore(projectsDir: dir, libraryDir: dir);
     final engine = Engine.open(
@@ -60,7 +58,10 @@ void main() {
     }
     await settle();
 
-    // Nothing selected: the price typed under the garment.
+    // The garment picked in the list shows its settings.
+    await tester.tap(find.byKey(const ValueKey('garmentLine:garment:1')));
+    await settle();
+    // The price it is bought at.
     final price = find.byKey(const Key('fabric-price'));
     await tester.scrollUntilVisible(
       price,
@@ -96,15 +97,13 @@ void main() {
     expect(find.text('Fabric used'), findsOneWidget);
     await tester.tap(find.byKey(const Key('marker-size-44')));
     await laidOut();
-    final marker =
-        jsonDecode(
-              await engine.marker(
-                specJson: jsonEncode({
-                  'sizes': ['40', '44'],
-                }),
-              ),
-            )
-            as Map;
+    final marker = jsonDecode(
+      await engine.marker(
+        specJson: jsonEncode({
+          'sizes': ['40', '44'],
+        }),
+      ),
+    ) as Map;
     expect((marker['pieces'] as List).length, greaterThan(2));
     final cost = NumberFormat.decimalPatternDigits(
       locale: 'en',

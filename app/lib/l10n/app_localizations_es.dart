@@ -4804,4 +4804,21 @@ class LEs extends L {
   @override
   String get errTooLimp =>
       'La tira cuelga como si estuviera lacia: empújala menos sobre el borde.';
+
+  @override
+  String get garmentsFoldAll => 'Plegar todo';
+
+  @override
+  String get garmentsUnfoldAll => 'Desplegar todo';
+
+  @override
+  String get garmentBlank => 'Prenda vacía';
+
+  @override
+  String get lineMenu => 'Acciones';
+
+  @override
+  String pieceMoveTo(String garment) {
+    return 'Mover a $garment';
+  }
 }

@@ -47,6 +47,9 @@ void main() {
 
     await frames(20);
     expect(fabric(), 'cotton');
+    // The garment picked in the list shows its settings.
+    await tester.tap(find.byKey(const ValueKey('garmentLine:garment:1')));
+    await frames();
     final list = find.byKey(const Key('fabric-list'));
     expect(list, findsNothing);
     final button = find.byKey(const Key('fabric'));

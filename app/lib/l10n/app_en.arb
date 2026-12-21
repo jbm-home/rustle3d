@@ -2432,5 +2432,17 @@
     }
   },
   "errBiasTooStiff": "The bias strip stretches less than the grain allows: check its readings.",
-  "errTooLimp": "The strip hangs as if limp: push it less far over the edge."
+  "errTooLimp": "The strip hangs as if limp: push it less far over the edge.",
+  "garmentsFoldAll": "Fold all",
+  "garmentsUnfoldAll": "Unfold all",
+  "garmentBlank": "Blank garment",
+  "lineMenu": "Actions",
+  "pieceMoveTo": "Move to {garment}",
+  "@pieceMoveTo": {
+    "placeholders": {
+      "garment": {
+        "type": "String"
+      }
+    }
+  }
 }

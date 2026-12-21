@@ -44,6 +44,9 @@ pub struct PanelSummary {
     pub bbox: Option<BBox>,
     /// `false` if the contour crosses itself.
     pub is_simple: bool,
+    /// It is a mirror copy that follows its source.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub mirrored: bool,
 }
 
 fn summarize(p: &Project, id: PanelId) -> Result<PanelSummary, CommandError> {
@@ -60,6 +63,7 @@ fn summarize(p: &Project, id: PanelId) -> Result<PanelSummary, CommandError> {
             max: r3v(b.max),
         }),
         is_simple: p.panel_is_simple(id).unwrap_or(false),
+        mirrored: panel.mirror_of.is_some(),
     })
 }
 
@@ -149,7 +153,7 @@ impl QuerySpec for ProjectSummary {
 pub struct PanelList {}
 
 impl Described for PanelList {
-    const SUMMARY: &'static str = "List panels with area, perimeter, bounding box and validity.";
+    const SUMMARY: &'static str = "List panels with area, perimeter, bounding box and validity; `mirrored` on a mirror copy that follows its source.";
 }
 
 impl QuerySpec for PanelList {

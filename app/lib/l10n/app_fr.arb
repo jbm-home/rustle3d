@@ -1349,5 +1349,10 @@
   "errNotStretched": "La bande doit s’allonger sous au moins un poids.",
   "errFitted": "Ces mesures donnent {value}, hors de ce qu’un tissu peut être ({min}–{max}) : vérifiez-les.",
   "errBiasTooStiff": "La bande dans le biais s’allonge moins que le droit-fil ne le permet : vérifiez ses mesures.",
-  "errTooLimp": "La bande pend comme si elle était molle : poussez-la moins loin au-delà du bord."
+  "errTooLimp": "La bande pend comme si elle était molle : poussez-la moins loin au-delà du bord.",
+  "garmentsFoldAll": "Tout replier",
+  "garmentsUnfoldAll": "Tout déplier",
+  "garmentBlank": "Vêtement vide",
+  "lineMenu": "Actions",
+  "pieceMoveTo": "Déplacer vers {garment}"
 }

@@ -4799,4 +4799,21 @@ class LIt extends L {
   @override
   String get errTooLimp =>
       'La striscia pende come se fosse floscia: spingila meno oltre il bordo.';
+
+  @override
+  String get garmentsFoldAll => 'Comprimi tutto';
+
+  @override
+  String get garmentsUnfoldAll => 'Espandi tutto';
+
+  @override
+  String get garmentBlank => 'Capo vuoto';
+
+  @override
+  String get lineMenu => 'Azioni';
+
+  @override
+  String pieceMoveTo(String garment) {
+    return 'Sposta in $garment';
+  }
 }

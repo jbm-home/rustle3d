@@ -1349,5 +1349,10 @@
   "errNotStretched": "La striscia deve allungarsi sotto almeno un peso.",
   "errFitted": "Queste letture danno {value}, fuori da ciò che un tessuto può essere ({min}–{max}): controllale.",
   "errBiasTooStiff": "La striscia in sbieco si allunga meno di quanto il drittofilo consenta: controlla le sue letture.",
-  "errTooLimp": "La striscia pende come se fosse floscia: spingila meno oltre il bordo."
+  "errTooLimp": "La striscia pende come se fosse floscia: spingila meno oltre il bordo.",
+  "garmentsFoldAll": "Comprimi tutto",
+  "garmentsUnfoldAll": "Espandi tutto",
+  "garmentBlank": "Capo vuoto",
+  "lineMenu": "Azioni",
+  "pieceMoveTo": "Sposta in {garment}"
 }

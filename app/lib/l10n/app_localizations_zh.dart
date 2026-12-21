@@ -4558,4 +4558,21 @@ class LZh extends L {
 
   @override
   String get errTooLimp => '布条太软，几乎直接垂下：请少推出一些。';
+
+  @override
+  String get garmentsFoldAll => '全部收起';
+
+  @override
+  String get garmentsUnfoldAll => '全部展开';
+
+  @override
+  String get garmentBlank => '空白服装';
+
+  @override
+  String get lineMenu => '操作';
+
+  @override
+  String pieceMoveTo(String garment) {
+    return '移到$garment';
+  }
 }

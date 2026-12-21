@@ -7,6 +7,7 @@ import 'dart:math' show atan2, cos, max, min, pi, sin, tan;
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,6 +42,7 @@ part 'fit.dart';
 part 'sketch.dart';
 part 'action_bar.dart';
 part 'measured_fabric.dart';
+part 'garment_list.dart';
 part 'right_panel.dart';
 
 class Shell extends StatefulWidget {
@@ -77,6 +79,9 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
+  /// The right panel's width.
+  static const _panelWidth = 300.0;
+
   Map<String, dynamic> _summary = const {};
 
   /// The imported body's check (`avatar.check`); `null` with the
@@ -86,6 +91,11 @@ class _ShellState extends State<Shell> {
   /// The imported body's arrangement points are drawn in the 3D view.
   bool _showPoints = false;
   List<String> _selection = const [];
+
+  /// The garment picked in the right panel's list, none while a piece is
+  /// selected; and the garments that show their pieces there.
+  String? _garment;
+  Set<String> _unfolded = const {};
   Map<String, dynamic>? _panel;
   List<dynamic> _pins = const [];
   List<dynamic> _seams = const [];
@@ -603,7 +613,7 @@ class _ShellState extends State<Shell> {
         _bodyCheck = null;
         _showPoints = false;
       }
-      _selection = widget.engine.selection();
+      _followSelection(widget.engine.selection());
       _panel = _selection.length == 1
           ? _run({'type': 'panel.get', 'panel': _selection.first})
                 as Map<String, dynamic>?
@@ -636,6 +646,49 @@ class _ShellState extends State<Shell> {
       ];
       _historyAt = (history?['at'] as int?) ?? 0;
     });
+  }
+
+  /// Take the engine's selection; a piece just selected, on the board, in
+  /// 3D or by a command, shows in the list: its garment unfolds.
+  void _followSelection(List<String> selection) {
+    final added = selection.where((id) => !_selection.contains(id)).lastOrNull;
+    _selection = selection;
+    final garments = (_summary['garments'] as List?) ?? const [];
+    if (selection.isNotEmpty || !garments.any((g) => g['id'] == _garment)) {
+      _garment = null;
+    }
+    final piece = ((_summary['panels'] as List?) ?? const [])
+        .where((x) => x['id'] == added)
+        .firstOrNull;
+    if (piece != null) _unfolded = {..._unfolded, piece['garment'] as String};
+  }
+
+  /// Select these pieces from the right panel's list.
+  void _selectPieces(List<String> panels) {
+    _guard(() => widget.engine.select(panels: panels));
+    _refresh();
+  }
+
+  /// Show a garment's settings (null: the project's), its pieces
+  /// deselected.
+  void _pickGarment(String? garment) {
+    _guard(() => widget.engine.select(panels: const []));
+    _garment = garment;
+    _refresh();
+  }
+
+  /// Add a garment without pieces, and pick it.
+  void _addBlankGarment() {
+    final count = (_summary['garments'] as List?)?.length ?? 0;
+    final out = _run({
+      'type': 'garment.add',
+      'name': context.l.garmentNewName(count + 1),
+    });
+    if (out == null) return;
+    _refresh();
+    _pickGarment(
+      ((out as Map)['created'] as List?)?.whereType<String>().firstOrNull,
+    );
   }
 
   void _onFrame(bool board, double ms) {
@@ -3487,11 +3540,19 @@ class _ShellState extends State<Shell> {
                             )
                           else
                             SizedBox(
-                              width: 264,
-                              child: _Inspector(
+                              width: _panelWidth,
+                              child: _RightPanel(
                                 key: _spotInspector,
                                 engine: widget.engine,
                                 selection: _selection,
+                                picked: _garment,
+                                onPick: _pickGarment,
+                                onSelect: _selectPieces,
+                                unfolded: _unfolded,
+                                onUnfolded: (now) =>
+                                    setState(() => _unfolded = now),
+                                onBlank: _addBlankGarment,
+                                onKeys: _keys.requestFocus,
                                 points: _points,
                                 edges: _edges,
                                 constraints: _constraints,
@@ -3537,7 +3598,7 @@ class _ShellState extends State<Shell> {
                       // clear of the side panel.
                       Positioned(
                         left: 0,
-                        right: 264,
+                        right: _panelWidth,
                         bottom: 64,
                         child: Center(
                           child: AgentActivityCard(engine: widget.engine),
