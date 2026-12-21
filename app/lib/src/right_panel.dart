@@ -16,6 +16,8 @@ class _RightPanel extends StatelessWidget {
     required this.onSelect,
     required this.unfolded,
     required this.onUnfolded,
+    required this.tabs,
+    required this.onTab,
     required this.points,
     required this.edges,
     required this.constraints,
@@ -55,6 +57,10 @@ class _RightPanel extends StatelessWidget {
   /// The garments showing their pieces.
   final Set<String> unfolded;
   final ValueChanged<Set<String>> onUnfolded;
+
+  /// The tab last chosen for the project, a garment and a piece.
+  final Map<String, String> tabs;
+  final void Function(String kind, String tab) onTab;
   final List<PickedPoint> points;
 
   /// Every edge picked, and the selected piece's constraints.
@@ -132,69 +138,94 @@ class _RightPanel extends StatelessWidget {
   /// The list's header and three of its lines.
   static const _listMin = 154.0;
 
+  /// `production.indicators`' entry for each garment.
+  List<Map<String, dynamic>> _figures() =>
+      switch (query({'type': 'production.indicators'})) {
+        final Map<String, dynamic> f =>
+          (f['garments'] as List).cast<Map<String, dynamic>>(),
+        _ => const [],
+      };
+
   Widget _settings(List<Map<String, dynamic>> garments) {
-    final figures = query({'type': 'production.indicators'});
-    final indicators = [
-      if (figures is Map<String, dynamic>)
-        for (final g in figures['garments'] as List) g as Map<String, dynamic>,
-    ];
     final garment = garments.where((g) => g['id'] == picked).firstOrNull;
-    return KeyedSubtree(
-      key: ValueKey('${selection.join(',')}|$picked'),
-      child: switch (selection.length) {
-        0 when garment != null => _GarmentSettings(
-          engine: engine,
-          garment: garment,
-          figures: indicators
-              .where((f) => f['id'] == garment['id'])
-              .firstOrNull,
-          run: run,
-        ),
-        0 => _ProjectSettings(
-          summary: summary,
-          run: run,
-          query: query,
-          showSizes: showSizes,
-          onShowSizes: onShowSizes,
-          pins: pins,
-          onUnpin: onUnpin,
-        ),
-        1 when panel != null => _PanelInspector(
-          panel: panel!,
-          trims: switch (query({'type': 'trim.list'})) {
-            final Map<String, dynamic> t => t,
-            _ => const {},
-          },
-          details: switch (query({'type': 'detail.list'})) {
-            final Map<String, dynamic> d => d,
-            _ => const {},
-          },
-          figures: [
-            for (final g in indicators)
-              for (final f in g['pieces'] as List)
-                if (f['panel'] == panel!['id']) f as Map<String, dynamic>,
-          ].firstOrNull,
-          garments: garments,
-          grading: summary['grading'] as Map<String, dynamic>?,
-          points: points,
-          edges: edges,
-          constraints: constraints,
-          constraintGroups: constraintGroups,
-          onArc: onArc,
-          edge: edge,
-          seams: seams,
-          run: run,
-        ),
-        _ => Padding(
-          padding: const EdgeInsets.all(Space.l),
-          child: _MultiInspector(count: selection.length),
-        ),
-      },
-    );
+    return switch (selection.length) {
+      0 when garment != null => _GarmentSettings(
+        key: ValueKey(garment['id']),
+        engine: engine,
+        garment: garment,
+        figures: _figures,
+        run: run,
+        tab: tabs['garment'],
+        onTab: (t) => onTab('garment', t),
+      ),
+      0 => _ProjectSettings(
+        summary: summary,
+        run: run,
+        query: query,
+        showSizes: showSizes,
+        onShowSizes: onShowSizes,
+        pins: pins,
+        onUnpin: onUnpin,
+        tab: tabs['project'],
+        onTab: (t) => onTab('project', t),
+      ),
+      1 when panel != null => _PieceSettings(
+        key: ValueKey(selection.first),
+        panel: panel!,
+        query: query,
+        figures: _figures,
+        garment: garments
+            .where((g) => g['id'] == panel!['garment'])
+            .firstOrNull,
+        onGarment: () => onPick(panel!['garment'] as String),
+        grading: summary['grading'] as Map<String, dynamic>?,
+        points: points,
+        constraints: constraints,
+        constraintGroups: constraintGroups,
+        onArc: onArc,
+        edge: edge,
+        seams: seams,
+        run: run,
+        tab: tabs['piece'],
+        onTab: (t) => onTab('piece', t),
+      ),
+      _ => _PiecesSettings(
+        key: ValueKey(selection.join(',')),
+        pieces: selection,
+        query: query,
+        figures: _figures,
+        run: run,
+      ),
+    };
   }
 }
 
-/// With nothing picked: the project's sizes, arrangement, variables and
+/// What is picked, in the settings' first line.
+class _SettingsTitle extends StatelessWidget {
+  const _SettingsTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 28,
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: ts(
+          fontSize: 14.5,
+          fontWeight: FontWeight.w600,
+          color: Tokens.of(context).text,
+        ),
+      ),
+    ),
+  );
+}
+
+/// With nothing picked: the project's sizes, variables, arrangement and
 /// pins.
 class _ProjectSettings extends StatelessWidget {
   const _ProjectSettings({
@@ -205,6 +236,8 @@ class _ProjectSettings extends StatelessWidget {
     required this.onShowSizes,
     required this.pins,
     required this.onUnpin,
+    required this.tab,
+    required this.onTab,
   });
 
   final Map<String, dynamic> summary;
@@ -214,40 +247,54 @@ class _ProjectSettings extends StatelessWidget {
   final ValueChanged<bool> onShowSizes;
   final List<dynamic> pins;
   final ValueChanged<String> onUnpin;
+  final String? tab;
+  final ValueChanged<String> onTab;
 
   @override
   Widget build(BuildContext context) {
-    final p = Tokens.of(context);
     final l = context.l;
-    return ListView(
-      padding: const EdgeInsets.all(Space.l),
-      children: [
-        _SizeRange(
-          grading: summary['grading'] as Map<String, dynamic>?,
-          run: run,
-          query: query,
-          showOnBoard: showSizes,
-          onShowOnBoard: onShowSizes,
+    return _Tabs(
+      header: _SettingsTitle(l.settingsProject),
+      current: tab,
+      onTab: onTab,
+      tabs: [
+        (
+          id: 'sizes',
+          icon: Icons.straighten_rounded,
+          label: l.sizes,
+          rows: () => [
+            _SizeRange(
+              grading: summary['grading'] as Map<String, dynamic>?,
+              run: run,
+              query: query,
+              showOnBoard: showSizes,
+              onShowOnBoard: onShowSizes,
+            ),
+          ],
         ),
-        const SizedBox(height: Space.l),
-        OutlinedButton.icon(
-          onPressed: () => run({'type': 'garment.arrange'}),
-          icon: const Icon(Icons.threesixty_rounded, size: 18),
-          label: Text(l.arrange),
+        (
+          id: 'variables',
+          icon: Icons.functions_rounded,
+          label: l.variables,
+          rows: () => [_VariablesCard(query: query, run: run)],
         ),
-        const SizedBox(height: Space.xs),
-        Text(
-          l.arrangeHint,
-          style: ts(fontSize: 12, height: 1.4, color: p.textMuted),
+        (
+          id: 'drape',
+          icon: Icons.push_pin_outlined,
+          label: l.tabDrape,
+          rows: () => [
+            Tooltip(
+              message: l.arrangeHint,
+              child: OutlinedButton.icon(
+                onPressed: () => run({'type': 'garment.arrange'}),
+                icon: const Icon(Icons.threesixty_rounded, size: 18),
+                label: Text(l.arrange),
+              ),
+            ),
+            const SizedBox(height: Space.l),
+            _PinList(pins: pins, onUnpin: onUnpin),
+          ],
         ),
-        const SizedBox(height: Space.l),
-        Divider(color: p.border, height: 1),
-        const SizedBox(height: Space.l),
-        _VariablesCard(query: query, run: run),
-        const SizedBox(height: Space.l),
-        Divider(color: p.border, height: 1),
-        const SizedBox(height: Space.l),
-        _PinList(pins: pins, onUnpin: onUnpin),
       ],
     );
   }
@@ -302,257 +349,376 @@ class _PinList extends StatelessWidget {
   }
 }
 
-class _MultiInspector extends StatelessWidget {
-  const _MultiInspector({required this.count});
+/// Several pieces selected: what they add up to, and what can be set on
+/// all of them, in one undo step.
+class _PiecesSettings extends StatelessWidget {
+  const _PiecesSettings({
+    super.key,
+    required this.pieces,
+    required this.query,
+    required this.figures,
+    required this.run,
+  });
 
-  final int count;
+  final List<String> pieces;
+  final dynamic Function(Map<String, Object?>) query;
+  final List<Map<String, dynamic>> Function() figures;
+  final ValueChanged<Map<String, Object?>> run;
 
   @override
   Widget build(BuildContext context) {
-    final p = Tokens.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l.wholeGarment,
-          style: ts(fontSize: 15, fontWeight: FontWeight.w600, color: p.text),
-        ),
-        const SizedBox(height: Space.s),
-        Text(
-          context.l.piecesSelected(count),
-          style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
+    final l = context.l;
+    final panels = [
+      for (final id in pieces)
+        if (query({'type': 'panel.get', 'panel': id})
+            case final Map<String, dynamic> panel)
+          panel,
+    ];
+    final area = panels.fold(0.0, (sum, x) => sum + (x['area_mm2'] as num));
+    final mass = [
+      for (final g in figures())
+        for (final f in g['pieces'] as List)
+          if (pieces.contains(f['panel'])) f['mass_g'] as num,
+    ].fold(0.0, (sum, g) => sum + g);
+    // A mirror copy follows its source.
+    final own = [
+      for (final x in panels)
+        if (x['mirror_of'] == null) x,
+    ];
+    // The value they share, null when they differ.
+    double? shared(String key) {
+      final all = {for (final x in own) (x[key] as num).toDouble()};
+      return all.length == 1 ? all.first : null;
+    }
+
+    void set(String command, String key, double value) => run({
+      'type': 'batch',
+      'label': command,
+      'commands': [
+        for (final x in own) {'type': command, 'panel': x['id'], key: value},
+      ],
+    });
+    return _Tabs(
+      header: _SettingsTitle(l.piecesPicked(pieces.length)),
+      current: null,
+      onTab: (_) {},
+      tabs: [
+        (
+          id: 'pieces',
+          icon: Icons.layers_outlined,
+          label: '',
+          rows: () => [
+            _SliderRow(
+              fieldKey: const Key('seam-allowance'),
+              label: l.seamAllowance,
+              value: shared('seam_allowance_mm'),
+              min: 0,
+              max: 30,
+              unit: Quantity.mm,
+              enabled: own.isNotEmpty,
+              live: false,
+              onChanged: (v) => set('panel.set_seam_allowance', 'mm', v),
+            ),
+            _SliderRow(
+              label: l.grainline,
+              value: shared('grain_angle_deg'),
+              min: 0,
+              max: 180,
+              unit: Quantity.degrees,
+              enabled: own.isNotEmpty,
+              live: false,
+              onChanged: (v) => set('panel.set_grain', 'angle_deg', v),
+            ),
+            const SizedBox(height: Space.m),
+            _GroupTitle(l.pieceFigures),
+            _ValueRow(
+              label: l.area,
+              value: context.measure(Quantity.m2, area / 1e6, 3),
+            ),
+            _ValueRow(
+              label: l.pieceMass,
+              value: '${context.number(mass, 1)} g',
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-class _PanelInspector extends StatelessWidget {
-  const _PanelInspector({
+/// The selected piece's settings.
+class _PieceSettings extends StatelessWidget {
+  const _PieceSettings({
+    super.key,
     required this.panel,
-    required this.trims,
-    required this.details,
-    required this.garments,
+    required this.query,
+    required this.figures,
+    required this.garment,
+    required this.onGarment,
     required this.grading,
     required this.points,
-    required this.edges,
     required this.constraints,
     required this.constraintGroups,
     required this.onArc,
     required this.edge,
     required this.seams,
     required this.run,
-    required this.figures,
+    required this.tab,
+    required this.onTab,
   });
 
-  /// Its `production.indicators` entry: cut area and mass.
-  final Map<String, dynamic>? figures;
-
-  /// Every button and zipper (`trim.list`).
-  final Map<String, dynamic> trims;
-
-  /// Every construction detail (`detail.list`).
-  final Map<String, dynamic> details;
-
   final Map<String, dynamic> panel;
+  final dynamic Function(Map<String, Object?>) query;
 
-  /// The project's garments, to move the piece to another.
-  final List<dynamic> garments;
+  /// `production.indicators`' garments, with each piece's cut area and
+  /// mass.
+  final List<Map<String, dynamic>> Function() figures;
+
+  /// The garment it belongs to, and how to show its settings.
+  final Map<String, dynamic>? garment;
+  final VoidCallback onGarment;
 
   /// The project's size range (`project.summary`), if any.
   final Map<String, dynamic>? grading;
   final List<PickedPoint> points;
-  final List<String> edges;
   final List<dynamic> constraints;
   final List<dynamic> constraintGroups;
   final void Function(String edge, double lengthMm) onArc;
   final String? edge;
   final List<dynamic> seams;
   final ValueChanged<Map<String, Object?>> run;
+  final String? tab;
+  final ValueChanged<String> onTab;
+
+  String get _id => panel['id'] as String;
+  bool get _linked => panel['mirror_of'] != null;
+
+  Map<String, dynamic> _list(String type) => switch (query({'type': type})) {
+    final Map<String, dynamic> found => found,
+    _ => const {},
+  };
+
+  /// `Bodice › Back left`: the garment's name leads to its settings.
+  Widget _header(BuildContext context) {
+    final p = Tokens.of(context);
+    return LayoutBuilder(
+      builder: (context, box) => Row(
+        children: [
+          if (garment case final g?) ...[
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * 0.4),
+              child: InkWell(
+                key: const Key('piece-garment'),
+                canRequestFocus: false,
+                onTap: onGarment,
+                child: Text(
+                  g['name'] as String,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: ts(fontSize: 13, color: p.textMuted),
+                ),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, size: 16, color: p.textMuted),
+          ],
+          Expanded(
+            child: _PieceName(
+              name: panel['name'] as String,
+              onRename: (name) =>
+                  run({'type': 'panel.rename', 'panel': _id, 'name': name}),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The corner or the edge picked first, then what the whole piece has.
+  List<Widget> _pieceRows(BuildContext context) {
+    final l = context.l;
+    final symmetric = panel['symmetry'] != null;
+    final f = [
+      for (final g in figures())
+        for (final f in g['pieces'] as List)
+          if (f['panel'] == _id) f as Map<String, dynamic>,
+    ].firstOrNull;
+    return [
+      if ((panel['edges'] as List).firstWhere(
+            (e) => e['id'] == edge,
+            orElse: () => null,
+          )
+          case final Map<String, dynamic> e) ...[
+        _EdgeCard(
+          edge: e,
+          seams: seams,
+          run: run,
+          // A straight edge of a whole piece can be its axis.
+          unfold: _linked || symmetric || e['curve']?['kind'] != 'line'
+              ? null
+              : () => run({
+                  'type': 'panel.unfold',
+                  'panel': _id,
+                  'edge': e['id'],
+                }),
+          onArc: e['derived'] == true || _linked
+              ? null
+              : () => onArc(
+                  e['id'] as String,
+                  (e['length_mm'] as num).toDouble(),
+                ),
+        ),
+        const SizedBox(height: Space.m),
+      ],
+      if (points.isNotEmpty) ...[
+        _PointsCard(
+          points: points,
+          run: run,
+          grading: _linked ? null : grading,
+          panel: panel,
+        ),
+        const SizedBox(height: Space.m),
+      ],
+      if (_linked || symmetric) ...[
+        _Badge(
+          icon: Icons.flip_rounded,
+          text: _linked ? l.mirrorCopy : l.symmetricPiece,
+          action: _linked ? l.unlink : l.unlinkHalves,
+          onAction: () => run({'type': 'panel.unlink', 'panel': _id}),
+        ),
+        const SizedBox(height: Space.s),
+      ],
+      _SliderRow(
+        fieldKey: const Key('seam-allowance'),
+        label: l.seamAllowance,
+        value: (panel['seam_allowance_mm'] as num).toDouble(),
+        min: 0,
+        max: 30,
+        unit: Quantity.mm,
+        enabled: !_linked,
+        onChanged: (v) =>
+            run({'type': 'panel.set_seam_allowance', 'panel': _id, 'mm': v}),
+      ),
+      _SliderRow(
+        label: l.grainline,
+        value: (panel['grain_angle_deg'] as num).toDouble().clamp(0, 180),
+        min: 0,
+        max: 180,
+        unit: Quantity.degrees,
+        enabled: !_linked,
+        onChanged: (v) => run({
+          'type': 'panel.set_grain',
+          'panel': _id,
+          'angle_deg': v.roundToDouble(),
+        }),
+      ),
+      if (!_linked) ...[
+        const SizedBox(height: Space.m),
+        _ConstraintsCard(
+          constraints: constraints,
+          groups: constraintGroups,
+          run: run,
+        ),
+      ],
+      const SizedBox(height: Space.m),
+      _GroupTitle(l.pieceFigures),
+      _ValueRow(
+        label: l.area,
+        value: context.measure(
+          Quantity.m2,
+          (panel['area_mm2'] as num) / 1e6,
+          3,
+        ),
+      ),
+      _ValueRow(
+        label: l.perimeter,
+        value: context.measure(
+          Quantity.cm,
+          (panel['perimeter_mm'] as num) / 10,
+          1,
+        ),
+      ),
+      if (f != null) ...[
+        _ValueRow(
+          label: l.cutArea,
+          value: context.measure(
+            Quantity.m2,
+            (f['cut_area_mm2'] as num) / 1e6,
+            3,
+          ),
+        ),
+        _ValueRow(
+          label: l.pieceMass,
+          value: '${context.number(f['mass_g'] as num, 1)} g',
+        ),
+      ],
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
-    final p = Tokens.of(context);
-    final id = panel['id'] as String;
-    final linked = panel['mirror_of'] != null;
-    final symmetric = panel['symmetry'] != null;
-    final area = (panel['area_mm2'] as num) / 1e6;
-    final perimeter = (panel['perimeter_mm'] as num) / 10;
-    final allowance = (panel['seam_allowance_mm'] as num).toDouble();
-    final grain = (panel['grain_angle_deg'] as num).toDouble();
     final l = context.l;
-    return ListView(
-      padding: const EdgeInsets.all(Space.l),
-      children: [
-        Text(l.piece, style: ts(fontSize: 12, color: p.textMuted)),
-        const SizedBox(height: Space.xs),
-        _PieceName(
-          key: ValueKey('piece-name-$id'),
-          name: panel['name'] as String,
-          onRename: (name) =>
-              run({'type': 'panel.rename', 'panel': id, 'name': name}),
+    final trims = _list('trim.list');
+    final details = _list('detail.list');
+    final hasTrims = _TrimsCard.on(trims, _id);
+    final hasDetails = _DetailsCard.on(details, _id);
+    return _Tabs(
+      header: _header(context),
+      current: tab,
+      onTab: onTab,
+      // The length of the edge just picked, ready to change.
+      openRow: edge == null ? null : const Key('edge-length'),
+      tabs: [
+        (
+          id: 'piece',
+          icon: Icons.dashboard_customize_outlined,
+          label: l.piece,
+          rows: () => _pieceRows(context),
         ),
-        if (linked) ...[
-          const SizedBox(height: Space.s),
-          _Badge(
-            icon: Icons.flip_rounded,
-            text: l.mirrorCopy,
-            action: l.unlink,
-            onAction: () => run({'type': 'panel.unlink', 'panel': id}),
-          ),
-        ],
-        if (symmetric) ...[
-          const SizedBox(height: Space.s),
-          _Badge(
-            icon: Icons.flip_rounded,
-            text: l.symmetricPiece,
-            action: l.unlinkHalves,
-            onAction: () => run({'type': 'panel.unlink', 'panel': id}),
-          ),
-        ],
-        if ((panel['edges'] as List).firstWhere(
-              (e) => e['id'] == edge,
-              orElse: () => null,
-            )
-            case final Map<String, dynamic> e) ...[
-          const SizedBox(height: Space.m),
-          _EdgeCard(
-            edge: e,
-            seams: seams,
-            run: run,
-            // A straight edge of a whole piece can be its axis.
-            unfold: linked || symmetric || e['curve']?['kind'] != 'line'
-                ? null
-                : () => run({
-                    'type': 'panel.unfold',
-                    'panel': id,
-                    'edge': e['id'],
-                  }),
-            onArc: e['derived'] == true || linked
-                ? null
-                : () => onArc(
-                    e['id'] as String,
-                    (e['length_mm'] as num).toDouble(),
-                  ),
-          ),
-        ],
-        if (_TrimsCard.on(trims, id)) ...[
-          const SizedBox(height: Space.m),
-          _TrimsCard(panel: id, trims: trims, run: run),
-        ],
-        if (_DetailsCard.on(details, id)) ...[
-          const SizedBox(height: Space.m),
-          _DetailsCard(panel: id, details: details, run: run),
-        ],
-        if (points.isNotEmpty) ...[
-          const SizedBox(height: Space.m),
-          _PointsCard(
-            points: points,
-            run: run,
-            grading: linked ? null : grading,
-            panel: panel,
-          ),
-        ],
-        if (!linked) ...[
-          const SizedBox(height: Space.l),
-          _ConstraintsCard(
-            constraints: constraints,
-            groups: constraintGroups,
-            run: run,
-          ),
-        ],
-        const SizedBox(height: Space.l),
-        Row(
-          children: [
-            Expanded(
-              child: _Stat(
-                label: l.area,
-                value: context.measure(Quantity.m2, area, 3),
+        if (garment case final g?)
+          (
+            id: 'fabric',
+            icon: Icons.texture_rounded,
+            label: l.fabric,
+            rows: () => [
+              // Changing it changes every piece of that garment.
+              FabricPicker(
+                title: l.fabricOfGarment(g['name'] as String),
+                current: g['fabric'] as String? ?? 'cotton',
+                onPick: (fabric) => run({
+                  'type': 'garment.set_fabric',
+                  'garment': g['id'],
+                  'fabric': fabric,
+                }),
               ),
-            ),
-            const SizedBox(width: Space.s),
-            Expanded(
-              child: _Stat(
-                label: l.perimeter,
-                value: context.measure(Quantity.cm, perimeter, 1),
-              ),
-            ),
-          ],
-        ),
-        if (figures case final f?) ...[
-          const SizedBox(height: Space.s),
-          Row(
-            children: [
-              Expanded(
-                child: _Stat(
-                  label: l.cutArea,
-                  value: context.measure(
-                    Quantity.m2,
-                    (f['cut_area_mm2'] as num) / 1e6,
-                    3,
-                  ),
-                ),
-              ),
-              const SizedBox(width: Space.s),
-              Expanded(
-                child: _Stat(
-                  label: l.pieceMass,
-                  value: '${context.number(f['mass_g'] as num, 1)} g',
-                ),
-              ),
+              if (g['print'] != null) ...[
+                const SizedBox(height: Space.l),
+                _PiecePrint(panel: panel, run: run),
+              ],
             ],
           ),
-        ],
-        const SizedBox(height: Space.xl),
-        _SliderRow(
-          fieldKey: const Key('seam-allowance'),
-          label: l.seamAllowance,
-          value: allowance,
-          min: 0,
-          max: 30,
-          unit: Quantity.mm,
-          enabled: !linked,
-          onChanged: (v) =>
-              run({'type': 'panel.set_seam_allowance', 'panel': id, 'mm': v}),
-        ),
-        const SizedBox(height: Space.l),
-        _SliderRow(
-          label: l.grainline,
-          value: grain.clamp(0, 180),
-          min: 0,
-          max: 180,
-          unit: Quantity.degrees,
-          enabled: !linked,
-          onChanged: (v) => run({
-            'type': 'panel.set_grain',
-            'panel': id,
-            'angle_deg': v.roundToDouble(),
-          }),
-        ),
-        // The fabric of the piece's garment, also shown with nothing
-        // selected: changing it changes every piece of that garment.
-        for (final g in garments)
-          if (g['id'] == panel['garment']) ...[
-            const SizedBox(height: Space.xl),
-            FabricPicker(
-              current: g['fabric'] as String? ?? 'cotton',
-              onPick: (fabric) => run({
-                'type': 'garment.set_fabric',
-                'garment': g['id'],
-                'fabric': fabric,
-              }),
+        if (hasTrims || hasDetails)
+          (
+            id: 'details',
+            icon: Icons.radio_button_checked_rounded,
+            label: l.tabDetails,
+            rows: () => [
+              if (hasTrims) _TrimsCard(panel: _id, trims: trims, run: run),
+              if (hasTrims && hasDetails) const SizedBox(height: Space.m),
+              if (hasDetails)
+                _DetailsCard(panel: _id, details: details, run: run),
+            ],
+          ),
+        (
+          id: 'placement',
+          icon: Icons.accessibility_new_rounded,
+          label: l.tabPlacement,
+          rows: () => [
+            _PlacementCard(
+              placement: panel['placement'] as Map<String, dynamic>?,
+              place: (place) =>
+                  run({'type': 'panel.place', 'panel': _id, ...place}),
             ),
           ],
-        if (garments.any(
-          (g) => g['id'] == panel['garment'] && g['print'] != null,
-        )) ...[
-          const SizedBox(height: Space.xl),
-          _PiecePrint(panel: panel, run: run),
-        ],
-        const SizedBox(height: Space.xl),
-        _PlacementCard(
-          placement: panel['placement'] as Map<String, dynamic>?,
-          place: (place) => run({'type': 'panel.place', 'panel': id, ...place}),
         ),
       ],
     );
@@ -583,10 +749,7 @@ class _PlacementCard extends StatelessWidget {
     final p = Tokens.of(context);
     final current = placement;
     final l = context.l;
-    final header = Text(
-      l.onTheBody,
-      style: ts(fontSize: 13, fontWeight: FontWeight.w600, color: p.text),
-    );
+    final header = _GroupTitle(l.onTheBody);
     if (current == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -643,7 +806,6 @@ class _PlacementCard extends StatelessWidget {
           ],
           onChanged: (to) => update(to: to),
         ),
-        const SizedBox(height: Space.l),
         _SliderRow(
           label: around.endsWith('_arm') ? l.aroundArmAngle : l.aroundAngle,
           value: angle.clamp(0, 359),
@@ -653,7 +815,6 @@ class _PlacementCard extends StatelessWidget {
           enabled: true,
           onChanged: (v) => update(angleDeg: v),
         ),
-        const SizedBox(height: Space.l),
         _SliderRow(
           label: l.topHeight,
           value: top.clamp(40, 200),
@@ -668,44 +829,10 @@ class _PlacementCard extends StatelessWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Tokens.of(context);
-    return Container(
-      padding: const EdgeInsets.all(Space.m),
-      decoration: BoxDecoration(
-        color: p.surfaceMuted,
-        borderRadius: BorderRadius.circular(Tokens.radius(context, 0.75)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: ts(fontSize: 11.5, color: p.textMuted)),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: ts(
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-              color: p.text,
-              tabular: true,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A slider whose value can also be typed, in the user's units: the
-/// value, its range and [onChanged] stay in [unit]'s own unit, rounded to
-/// what is shown.
+/// A row whose value is typed, in the user's units, or set with a slider
+/// that shows under it while it is the one being changed. The value, its
+/// range and [onChanged] stay in [unit]'s own unit, rounded to what is
+/// shown.
 class _SliderRow extends StatefulWidget {
   const _SliderRow({
     required this.label,
@@ -719,10 +846,13 @@ class _SliderRow extends StatefulWidget {
     this.typedMin,
     this.typedMax,
     this.fieldKey,
+    this.live = true,
   });
 
   final String label;
-  final double value;
+
+  /// Null: several values, none shown.
+  final double? value;
   final double min;
   final double max;
   final Quantity unit;
@@ -737,6 +867,9 @@ class _SliderRow extends StatefulWidget {
   final double? typedMax;
   final Key? fieldKey;
 
+  /// The slider applies as it moves; else only once let go.
+  final bool live;
+
   @override
   State<_SliderRow> createState() => _SliderRowState();
 }
@@ -745,7 +878,20 @@ class _SliderRowState extends State<_SliderRow> {
   final _text = TextEditingController();
   final _focus = FocusNode();
 
-  String _shown(double v) => context.fieldText(widget.unit, v, widget.digits);
+  /// The row whose slider shows, among those around this one.
+  ValueNotifier<Object?>? _open;
+
+  /// Where the slider is while it applies only once let go.
+  double? _dragged;
+
+  /// Asked for, and not back in [_SliderRow.value] yet: Enter then leaves
+  /// the field, which would ask for it twice.
+  double? _asked;
+
+  Object get _id => widget.fieldKey ?? widget.label;
+
+  String _shown(double? v) =>
+      v == null ? '' : context.fieldText(widget.unit, v, widget.digits);
 
   double _rounded(double v) =>
       context.region.rounded(widget.unit, v, widget.digits);
@@ -755,13 +901,18 @@ class _SliderRowState extends State<_SliderRow> {
     super.initState();
     // Leaving the field applies what was typed.
     _focus.addListener(() {
-      if (!_focus.hasFocus) _submit();
+      if (_focus.hasFocus) {
+        _open?.value = _id;
+      } else {
+        _submit();
+      }
     });
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _open = _Rows.of(context);
     // The units changed (or the first build).
     if (!_focus.hasFocus) _text.text = _shown(widget.value);
   }
@@ -769,6 +920,7 @@ class _SliderRowState extends State<_SliderRow> {
   @override
   void didUpdateWidget(_SliderRow old) {
     super.didUpdateWidget(old);
+    _asked = null;
     if (!_focus.hasFocus) _text.text = _shown(widget.value);
   }
 
@@ -792,49 +944,86 @@ class _SliderRowState extends State<_SliderRow> {
           .toDouble(),
     );
     _text.text = _shown(v);
-    if (v != widget.value) widget.onChanged(v);
+    if (v == widget.value || v == _asked) return;
+    _asked = v;
+    widget.onChanged(v);
   }
 
   @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                widget.label,
-                style: ts(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: p.text,
+    final open = _open;
+    final at = _dragged ?? widget.value ?? widget.min;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  canRequestFocus: false,
+                  onTap: open == null || !widget.enabled
+                      ? null
+                      : () => open.value = open.value == _id ? null : _id,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Text(
+                      widget.label,
+                      style: ts(fontSize: 13, color: p.text),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: Space.s),
+              SizedBox(
+                width: 80,
+                child: _NumberField(
+                  key: widget.fieldKey,
+                  controller: _text,
+                  focus: _focus,
+                  unit: context.unitOf(widget.unit),
+                  enabled: widget.enabled,
+                  hint: widget.value == null ? '…' : null,
+                  onSubmitted: _submit,
+                ),
+              ),
+            ],
+          ),
+          if (widget.enabled && (open == null || open.value == _id))
+            SizedBox(
+              height: 28,
+              child: SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  overlayShape: const RoundSliderOverlayShape(
+                    overlayRadius: 12,
+                  ),
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 7,
+                  ),
+                ),
+                child: Slider(
+                  value: at.clamp(widget.min, widget.max),
+                  min: widget.min,
+                  max: widget.max,
+                  onChanged: (v) {
+                    final to = _rounded(v);
+                    if (widget.live) return widget.onChanged(to);
+                    setState(() => _dragged = to);
+                    _text.text = _shown(to);
+                  },
+                  onChangeEnd: widget.live
+                      ? null
+                      : (v) {
+                          setState(() => _dragged = null);
+                          widget.onChanged(_rounded(v));
+                        },
                 ),
               ),
             ),
-            SizedBox(
-              width: 76,
-              child: _NumberField(
-                key: widget.fieldKey,
-                controller: _text,
-                focus: _focus,
-                unit: context.unitOf(widget.unit),
-                enabled: widget.enabled,
-                onSubmitted: _submit,
-              ),
-            ),
-          ],
-        ),
-        Slider(
-          value: widget.value.clamp(widget.min, widget.max),
-          min: widget.min,
-          max: widget.max,
-          onChanged: widget.enabled
-              ? (v) => widget.onChanged(_rounded(v))
-              : null,
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -931,7 +1120,7 @@ class _NumberField extends StatelessWidget {
 
 /// The piece's name; the pencil or a double click turns it into a field.
 class _PieceName extends StatefulWidget {
-  const _PieceName({super.key, required this.name, required this.onRename});
+  const _PieceName({required this.name, required this.onRename});
 
   final String name;
   final ValueChanged<String> onRename;
@@ -1018,62 +1207,91 @@ class _Badge extends StatelessWidget {
   }
 }
 
-/// The garment picked in the list: its fabric, print, relief, what it
-/// takes of fabric and its notes.
+/// The garment picked in the list: its fabric, its look, what it takes of
+/// fabric and its notes.
 class _GarmentSettings extends StatelessWidget {
   const _GarmentSettings({
+    super.key,
     required this.engine,
     required this.garment,
     required this.figures,
     required this.run,
+    required this.tab,
+    required this.onTab,
   });
 
   final Engine engine;
   final Map<String, dynamic> garment;
 
-  /// Its `production.indicators` entry: fabric details and totals.
-  final Map<String, dynamic>? figures;
+  /// `production.indicators`' garments: fabric details and totals.
+  final List<Map<String, dynamic>> Function() figures;
   final ValueChanged<Map<String, Object?>> run;
+  final String? tab;
+  final ValueChanged<String> onTab;
 
   @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
+    final l = context.l;
     final id = garment['id'] as String;
-    return ListView(
-      padding: const EdgeInsets.all(Space.l),
-      children: [
-        Text(
-          garment['name'] as String,
-          style: ts(fontSize: 16, fontWeight: FontWeight.w600, color: p.text),
-        ),
-        if (garment['source'] case final String file)
-          Text(
-            context.l.garmentSource(file.split('/').last),
-            style: ts(fontSize: 12, color: p.textMuted),
-          ),
-        const SizedBox(height: Space.m),
-        FabricPicker(
-          current: garment['fabric'] as String? ?? 'cotton',
-          onPick: (fabric) => run({
-            'type': 'garment.set_fabric',
-            'garment': id,
-            'fabric': fabric,
-          }),
-        ),
-        _MeasuredFabric(garment: garment, run: run),
-        const SizedBox(height: Space.s),
-        _PrintPicker(engine: engine, garment: garment, run: run),
-        const SizedBox(height: Space.m),
-        _ReliefPicker(engine: engine, garment: garment, run: run),
-        if (figures case final f?) ...[
-          const SizedBox(height: Space.m),
-          _FabricDetails(garment: id, figures: f, run: run),
+    return _Tabs(
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SettingsTitle(garment['name'] as String),
+          if (garment['source'] case final String file)
+            Text(
+              l.garmentSource(file.split('/').last),
+              style: ts(fontSize: 12, color: p.textMuted),
+            ),
         ],
-        const SizedBox(height: Space.m),
-        _GarmentNotes(
-          garment: id,
-          notes: garment['notes'] as String? ?? '',
-          run: run,
+      ),
+      current: tab,
+      onTab: onTab,
+      tabs: [
+        (
+          id: 'fabric',
+          icon: Icons.texture_rounded,
+          label: l.fabric,
+          rows: () => [
+            FabricPicker(
+              current: garment['fabric'] as String? ?? 'cotton',
+              onPick: (fabric) => run({
+                'type': 'garment.set_fabric',
+                'garment': id,
+                'fabric': fabric,
+              }),
+            ),
+            const SizedBox(height: Space.s),
+            _MeasuredFabric(garment: garment, run: run),
+          ],
+        ),
+        (
+          id: 'look',
+          icon: Icons.palette_outlined,
+          label: l.tabLook,
+          rows: () => [
+            _PrintPicker(engine: engine, garment: garment, run: run),
+            const SizedBox(height: Space.l),
+            _ReliefPicker(engine: engine, garment: garment, run: run),
+          ],
+        ),
+        (
+          id: 'buying',
+          icon: Icons.shopping_bag_outlined,
+          label: l.tabBuying,
+          rows: () => [
+            if (figures().where((f) => f['id'] == id).firstOrNull
+                case final f?) ...[
+              _FabricDetails(garment: id, figures: f, run: run),
+              const SizedBox(height: Space.l),
+            ],
+            _GarmentNotes(
+              garment: id,
+              notes: garment['notes'] as String? ?? '',
+              run: run,
+            ),
+          ],
         ),
       ],
     );
@@ -1140,10 +1358,7 @@ class _GarmentNotesState extends State<_GarmentNotes> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l.garmentNotes,
-          style: ts(fontSize: 13, fontWeight: FontWeight.w600, color: p.text),
-        ),
+        _GroupTitle(l.garmentNotes),
         const SizedBox(height: Space.xs),
         Focus(
           canRequestFocus: false,
@@ -1306,10 +1521,7 @@ class _FabricDetailsState extends State<_FabricDetails> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l.fabricBought,
-          style: ts(fontSize: 13, fontWeight: FontWeight.w600, color: p.text),
-        ),
+        _GroupTitle(l.fabricBought),
         const SizedBox(height: Space.xs),
         Row(
           children: [
@@ -1497,12 +1709,7 @@ class _PrintPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l.printTitle,
-          style: ts(fontSize: 13, fontWeight: FontWeight.w600, color: p.text),
-        ),
-        const SizedBox(height: Space.xs),
-        Text(l.printHint, style: ts(fontSize: 12, color: p.textMuted)),
+        _GroupTitle(l.printTitle, tip: l.printHint),
         const SizedBox(height: Space.s),
         Wrap(
           spacing: Space.s,
@@ -1591,7 +1798,6 @@ class _PrintPicker extends StatelessWidget {
             enabled: true,
             onChanged: (v) => _set(width: v * 10),
           ),
-          const SizedBox(height: Space.l),
           _SliderRow(
             label: l.printAngle,
             value: angle.clamp(-90, 90),
@@ -1712,7 +1918,6 @@ class _ReliefPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = Tokens.of(context);
     final l = context.l;
     final relief = _relief;
     final source = relief['source'] as Map<String, dynamic>?;
@@ -1732,12 +1937,7 @@ class _ReliefPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l.reliefTitle,
-          style: ts(fontSize: 13, fontWeight: FontWeight.w600, color: p.text),
-        ),
-        const SizedBox(height: Space.xs),
-        Text(l.reliefHint, style: ts(fontSize: 12, color: p.textMuted)),
+        _GroupTitle(l.reliefTitle, tip: l.reliefHint),
         const SizedBox(height: Space.s),
         Wrap(
           spacing: 6,
@@ -1790,7 +1990,6 @@ class _ReliefPicker extends StatelessWidget {
           ),
         ],
         if (_own && images && !smooth) ...[
-          const SizedBox(height: Space.l),
           _SliderRow(
             label: l.printWidth,
             fieldKey: const ValueKey('relief-width'),
@@ -1821,7 +2020,6 @@ class _PiecePrint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = Tokens.of(context);
     final l = context.l;
     final print = panel['print'] as Map<String, dynamic>? ?? const {};
     final offset = (print['offset_mm'] as List?) ?? const [0, 0];
@@ -1837,10 +2035,7 @@ class _PiecePrint extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l.piecePrint,
-          style: ts(fontSize: 13, fontWeight: FontWeight.w600, color: p.text),
-        ),
+        _GroupTitle(l.piecePrint),
         const SizedBox(height: Space.s),
         _SliderRow(
           label: l.piecePrintAcross,
@@ -1854,7 +2049,6 @@ class _PiecePrint extends StatelessWidget {
           enabled: true,
           onChanged: (v) => set(dx: v * 10),
         ),
-        const SizedBox(height: Space.l),
         _SliderRow(
           label: l.piecePrintUp,
           value: (y / 10).clamp(-20, 20),
@@ -1867,7 +2061,6 @@ class _PiecePrint extends StatelessWidget {
           enabled: true,
           onChanged: (v) => set(dy: v * 10),
         ),
-        const SizedBox(height: Space.l),
         _SliderRow(
           label: l.piecePrintTurn,
           fieldKey: const ValueKey('piece-print-turn'),
@@ -2607,16 +2800,10 @@ class _SizeRange extends StatelessWidget {
     final p = Tokens.of(context);
     final l = context.l;
     final g = grading;
-    final title = Text(
-      l.sizes,
-      style: ts(fontSize: 14, fontWeight: FontWeight.w600, color: p.text),
-    );
     if (g == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          title,
-          const SizedBox(height: Space.xs),
           Text(
             l.sizesHint,
             style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
@@ -2637,8 +2824,6 @@ class _SizeRange extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        title,
-        const SizedBox(height: Space.s),
         Wrap(
           spacing: Space.xs,
           runSpacing: Space.xs,

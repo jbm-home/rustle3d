@@ -61,13 +61,12 @@ void main() {
     // The garment picked in the list shows its settings.
     await tester.tap(find.byKey(const ValueKey('garmentLine:garment:1')));
     await settle();
+    await tester.tap(find.byKey(const ValueKey('tab_buying')));
+    await settle();
     // The price it is bought at.
     final price = find.byKey(const Key('fabric-price'));
-    await tester.scrollUntilVisible(
-      price,
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.ensureVisible(price);
+    await settle(2);
     await tester.enterText(
       find.descendant(of: price, matching: find.byType(TextField)),
       '12.5',

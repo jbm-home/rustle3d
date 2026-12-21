@@ -1102,7 +1102,7 @@ class LZh extends L {
       '纸样：拖动角点或边，单击边查看长度 · 3D：拖动以拉扯布料 · ⇧-拖动下摆或缝合线 · ⌘-拖动以移动衣片 · ⌥-单击以固定';
 
   @override
-  String get hintSelection => '在检查器中调整所选对象 · ⌫ 删除 · ⌘Z 撤销';
+  String get hintSelection => '在右侧面板中调整所选对象 · ⌫ 删除 · ⌘Z 撤销';
 
   @override
   String statsSim(int points, String backend, String stepMs, String time) {
@@ -1115,10 +1115,10 @@ class LZh extends L {
   }
 
   @override
-  String get toastSewn => '已缝合。如果看起来扭转了，可在检查器中翻转。';
+  String get toastSewn => '已缝合。如果看起来扭转了，可在右侧面板中翻转。';
 
   @override
-  String get toastPinned => '已固定。可在检查器中移除。';
+  String get toastPinned => '已固定。可在项目的“悬垂”选项卡中移除。';
 
   @override
   String get toastLineAdded => '已在纸样上添加线条。';
@@ -1228,23 +1228,6 @@ class LZh extends L {
   String get arrangeA4Landscape => '按 A4 纸形状排列，横向';
 
   @override
-  String get inspector => '检查器';
-
-  @override
-  String get selectPanel => '选择衣片';
-
-  @override
-  String selectPanelHint(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count 个衣片',
-      one: '1 个衣片',
-    );
-    return '在纸样或服装上单击一个衣片，即可在这里调整。此项目中有 $_temp0。';
-  }
-
-  @override
   String get arrange => '围绕人体排列';
 
   @override
@@ -1261,9 +1244,6 @@ class LZh extends L {
 
   @override
   String get removePin => '移除此固定针';
-
-  @override
-  String get wholeGarment => '整件服装';
 
   @override
   String piecesSelected(int count) {
@@ -1346,12 +1326,6 @@ class LZh extends L {
   String get garmentsHint => '由内向外排列：每件服装都穿在列表中其上方服装的外面。';
 
   @override
-  String get garmentNextToBody => '贴身穿着';
-
-  @override
-  String get garmentOver => '穿在上一件外面';
-
-  @override
   String get garmentMoveIn => '穿在里面';
 
   @override
@@ -1382,9 +1356,6 @@ class LZh extends L {
   String garmentNewName(int number) {
     return '服装$number';
   }
-
-  @override
-  String get pieceGarment => '服装';
 
   @override
   String get fabricCotton => '棉布';
@@ -1589,7 +1560,7 @@ class LZh extends L {
   String get learnFabric => '换一种面料';
 
   @override
-  String get learnFabricHow => '在未选择任何对象时，在**面料**下选择一个布样。面料会改变服装的垂感。';
+  String get learnFabricHow => '在右侧列表中单击服装，然后在**面料**选项卡中选择一个布样。面料会改变服装的垂感。';
 
   @override
   String get learnLength => '修改长度';
@@ -1620,7 +1591,7 @@ class LZh extends L {
   String get learnMove => '围绕人体移动衣片';
 
   @override
-  String get learnMoveHow => '按住 **⌘** 在服装上拖动衣片，或在检查器中设置。';
+  String get learnMoveHow => '按住 **⌘** 在服装上拖动衣片，或在右侧的**位置**选项卡中设置。';
 
   @override
   String get learnPin => '拉扯并固定布料';
@@ -1653,7 +1624,7 @@ class LZh extends L {
 
   @override
   String get learnFabricStopText =>
-      '未选择任何对象时，右侧面板显示服装：在**面料**下选择一个布样。悬垂效果随之改变。';
+      '列表中选中的服装在此显示其设置：在**面料**选项卡中选择一个布样。悬垂效果随之改变。';
 
   @override
   String get learnPickEdge => '选择一条边';
@@ -1715,7 +1686,7 @@ class LZh extends L {
   String get learnSetPlacement => '或在这里设置';
 
   @override
-  String get learnSetPlacementText => '选择衣片：**在人体上**中有相同的设置，可直接输入数值。';
+  String get learnSetPlacementText => '选择衣片：其**位置**选项卡中有相同的设置，可直接输入数值。';
 
   @override
   String get learnPullPin => '拉扯并固定';
@@ -1727,7 +1698,7 @@ class LZh extends L {
   String get learnYourPins => '你的固定针';
 
   @override
-  String get learnYourPinsText => '未选择任何对象时，固定针列在**固定针**下；**×** 可移除。';
+  String get learnYourPinsText => '未选择任何对象时，固定针列在**悬垂**选项卡中；**×** 可移除。';
 
   @override
   String get learnViews => '视图';
@@ -2886,7 +2857,7 @@ class LZh extends L {
   String get markerCost => '成本';
 
   @override
-  String get markerNoPrice => '为面料设置每米价格（在检查器中，未选择任何对象时，位于服装下方）即可查看成本。';
+  String get markerNoPrice => '为面料设置每米价格（服装的“采购”选项卡）即可查看成本。';
 
   @override
   String get markerSaveSvg => '保存 SVG';
@@ -4053,13 +4024,13 @@ class LZh extends L {
 
   @override
   String get libraryManageSubtitle =>
-      '你自己的纸样：重命名、导出、删除或导入。在项目中从服装卡片将服装保存到这里，再从这里将纸样添加到项目。';
+      '你自己的纸样：重命名、导出、删除或导入。在项目中从服装的 ⋯ 菜单将服装保存到这里，再从项目中添加纸样。';
 
   @override
   String get libraryTitle => '纸样库';
 
   @override
-  String get librarySubtitle => '单击纸样即可添加到此项目，并按其人体制版。可从服装卡片将你自己的服装保存到这里。';
+  String get librarySubtitle => '单击纸样即可添加到此项目，并按其人体制版。可从服装的 ⋯ 菜单将你自己的服装保存到这里。';
 
   @override
   String get libraryKindTops => '上装';
@@ -4077,7 +4048,7 @@ class LZh extends L {
   String get libraryMine => '我的纸样';
 
   @override
-  String get libraryMineEmpty => '暂无：从服装卡片保存服装（书签按钮），即可添加到其他项目。';
+  String get libraryMineEmpty => '暂无：在服装列表的 ⋯ 菜单中保存服装，即可添加到其他项目。';
 
   @override
   String get libraryImport => '导入…';
@@ -4574,5 +4545,36 @@ class LZh extends L {
   @override
   String pieceMoveTo(String garment) {
     return '移到$garment';
+  }
+
+  @override
+  String get settingsProject => '项目';
+
+  @override
+  String get tabDrape => '悬垂';
+
+  @override
+  String get tabLook => '外观';
+
+  @override
+  String get tabBuying => '采购';
+
+  @override
+  String get tabDetails => '细节';
+
+  @override
+  String get tabPlacement => '位置';
+
+  @override
+  String get pieceFigures => '数据';
+
+  @override
+  String fabricOfGarment(String garment) {
+    return '整件服装的面料：$garment';
+  }
+
+  @override
+  String piecesPicked(int count) {
+    return '$count 个衣片';
   }
 }

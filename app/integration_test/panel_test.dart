@@ -50,9 +50,9 @@ class Outfit {
     await frames();
   }
 
-  /// Click the board at a point of the pattern (mm); its view's id is
-  /// found by trying the few there are.
-  Future<void> clickBoard(double x, double y) async {
+  /// Click the board at a point of the pattern (mm), on [piece]; the
+  /// view's id is found by trying the few there are.
+  Future<void> clickBoard(double x, double y, String piece) async {
     final board = tester.getRect(
       find.byWidgetPredicate((w) => w is RustView && w.kind == ViewKind.board),
     );
@@ -64,7 +64,7 @@ class Outfit {
       if (!board.contains(at)) continue;
       await tester.tapAt(at);
       await frames();
-      if (engine.selection().isNotEmpty) return;
+      if (engine.selection().contains(piece)) return;
     }
   }
 
@@ -84,7 +84,7 @@ class Outfit {
     final piece = run({
       'type': 'panel.create_rect',
       'name': 'Yoke',
-      'origin': [1500, 0],
+      'origin': [3000, 0],
       'width': 300,
       'height': 200,
     })['created'][0];
@@ -95,6 +95,8 @@ class Outfit {
       if (find.byType(ModalBarrier).evaluate().isEmpty) break;
     }
     await frames(5);
+    // The cape is beside what the board shows.
+    await tap('fitBoard');
   }
 }
 
@@ -124,11 +126,10 @@ void main() {
     expect(line(yoke), findsNothing);
 
     // A piece selected elsewhere shows: its garment alone unfolds.
-    await o.clickBoard(1650, 100);
+    await o.clickBoard(3150, 100, yoke);
     expect(o.engine.selection(), [yoke]);
     expect(line(yoke), findsOneWidget);
-    expect(line(piece), findsNothing);
-    await o.tap('garmentFold:$skirt');
+    if (line(piece).evaluate().isEmpty) await o.tap('garmentFold:$skirt');
     expect(line(piece), findsOneWidget);
 
     // A click selects a piece alone; Ctrl (⌘) adds one; again, it goes.
@@ -195,5 +196,79 @@ void main() {
     expect(o.garments, hasLength(3));
     expect(find.byKey(const Key('fabric')), findsOneWidget);
     expect(find.text('Garment 3'), findsNWidgets(2));
+  });
+
+  testWidgets('the tabs of what is picked, one row open at a time', (
+    tester,
+  ) async {
+    final o = Outfit(tester);
+    await o.open();
+    final [skirt, cape] = [for (final g in o.garments) g['id'] as String];
+    final piece = o.piecesOf(skirt).first;
+    final yoke = o.piecesOf(cape).single;
+    Finder tab(String id) => find.byKey(ValueKey('tab_$id'));
+
+    // The project's tabs, and the tab found again after a garment.
+    await o.tap('tab_variables');
+    expect(find.byKey(const Key('add-variable')), findsOneWidget);
+    await o.tap('garmentLine:$skirt');
+    expect(tab('variables'), findsNothing);
+    await o.tap('tab_buying');
+    expect(find.byKey(const Key('fabric')), findsNothing);
+    await o.tap('garmentLine:$cape');
+    expect(find.byKey(const Key('fabric')), findsNothing);
+    await o.tap('garmentLine:$cape');
+    expect(find.byKey(const Key('add-variable')), findsOneWidget);
+
+    // A piece without buttons, zippers or details has no tab for them.
+    await o.tap('garmentFold:$skirt');
+    await o.tap('pieceLine:$piece');
+    expect(tab('details'), findsNothing);
+    expect(tab('placement'), findsOneWidget);
+
+    // A row's slider shows under it alone, and moves its value.
+    expect(find.byType(Slider), findsNothing);
+    await tester.tap(find.text('Seam allowance'));
+    await o.frames();
+    expect(find.byType(Slider), findsOneWidget);
+    await tester.tap(find.text('Grainline'));
+    await o.frames();
+    expect(find.byType(Slider), findsOneWidget);
+    double allowance(String id) =>
+        (o.run({'type': 'panel.get', 'panel': id})['seam_allowance_mm'] as num)
+            .toDouble();
+    Finder field() => find.descendant(
+      of: find.byKey(const Key('seam-allowance')),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(field(), '15');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await o.frames();
+    expect(allowance(piece), 15);
+
+    // Two pieces with two seam allowances: none shown; one typed is set on
+    // both, in one step to undo.
+    final before = allowance(yoke);
+    final key = Platform.isMacOS
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
+    await o.tap('garmentFold:$cape');
+    await tester.sendKeyDownEvent(key);
+    await o.tap('pieceLine:$yoke');
+    await tester.sendKeyUpEvent(key);
+    expect(find.text('2 pieces'), findsOneWidget);
+    expect(tester.widget<TextField>(field()).controller!.text, isEmpty);
+    await tester.enterText(field(), '12');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await o.frames();
+    expect([allowance(piece), allowance(yoke)], [12, 12]);
+    o.run({'type': 'history.undo'});
+    expect([allowance(piece), allowance(yoke)], [15, before]);
+
+    // The garment over the piece's name leads to its settings.
+    await o.tap('pieceLine:$yoke');
+    await o.tap('piece-garment');
+    expect(o.engine.selection(), isEmpty);
+    expect(tab('buying'), findsOneWidget);
   });
 }

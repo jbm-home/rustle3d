@@ -175,9 +175,7 @@ void main() {
     expect(mine.first['online']['id'], 'online-skirt');
   });
 
-  testWidgets('a catalogue that cannot be reached is said so', (
-    tester,
-  ) async {
+  testWidgets('a catalogue that cannot be reached is said so', (tester) async {
     final dir = Directory.systemTemp.createTempSync('r3d').path;
     final engine = await skirtProject(tester, dir);
     final user = '$dir/user';

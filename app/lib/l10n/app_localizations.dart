@@ -2098,7 +2098,7 @@ abstract class L {
   /// No description provided for @hintSelection.
   ///
   /// In en, this message translates to:
-  /// **'Adjust the selection in the inspector · ⌫ deletes · ⌘Z undoes'**
+  /// **'Adjust the selection in the right panel · ⌫ deletes · ⌘Z undoes'**
   String get hintSelection;
 
   /// No description provided for @statsSim.
@@ -2116,13 +2116,13 @@ abstract class L {
   /// No description provided for @toastSewn.
   ///
   /// In en, this message translates to:
-  /// **'Sewn. Flip it in the inspector if it looks twisted.'**
+  /// **'Sewn. Flip it in the right panel if it looks twisted.'**
   String get toastSewn;
 
   /// No description provided for @toastPinned.
   ///
   /// In en, this message translates to:
-  /// **'Pinned. Remove it in the inspector.'**
+  /// **'Pinned. Remove it in the project\'s Drape tab.'**
   String get toastPinned;
 
   /// No description provided for @toastLineAdded.
@@ -2335,24 +2335,6 @@ abstract class L {
   /// **'In an A4 page\'s shape, landscape'**
   String get arrangeA4Landscape;
 
-  /// No description provided for @inspector.
-  ///
-  /// In en, this message translates to:
-  /// **'Inspector'**
-  String get inspector;
-
-  /// No description provided for @selectPanel.
-  ///
-  /// In en, this message translates to:
-  /// **'Select a piece'**
-  String get selectPanel;
-
-  /// No description provided for @selectPanelHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Click a piece on the pattern or the garment to adjust it here. {count, plural, =1{1 piece} other{{count} pieces}} in this project.'**
-  String selectPanelHint(int count);
-
   /// No description provided for @arrange.
   ///
   /// In en, this message translates to:
@@ -2388,12 +2370,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Remove this pin'**
   String get removePin;
-
-  /// No description provided for @wholeGarment.
-  ///
-  /// In en, this message translates to:
-  /// **'Whole garment'**
-  String get wholeGarment;
 
   /// No description provided for @piecesSelected.
   ///
@@ -2551,18 +2527,6 @@ abstract class L {
   /// **'Worn from the body out: a garment drapes over the ones above it in the list.'**
   String get garmentsHint;
 
-  /// No description provided for @garmentNextToBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Next to the body'**
-  String get garmentNextToBody;
-
-  /// No description provided for @garmentOver.
-  ///
-  /// In en, this message translates to:
-  /// **'Worn over the one above'**
-  String get garmentOver;
-
   /// No description provided for @garmentMoveIn.
   ///
   /// In en, this message translates to:
@@ -2622,12 +2586,6 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Garment {number}'**
   String garmentNewName(int number);
-
-  /// No description provided for @pieceGarment.
-  ///
-  /// In en, this message translates to:
-  /// **'Garment'**
-  String get pieceGarment;
 
   /// No description provided for @fabricCotton.
   ///
@@ -3004,7 +2962,7 @@ abstract class L {
   /// No description provided for @learnFabricHow.
   ///
   /// In en, this message translates to:
-  /// **'With nothing selected, pick a swatch under **Fabric**. Fabric changes how the garment hangs.'**
+  /// **'Click the garment in the list on the right, then pick a swatch in its **Fabric** tab. Fabric changes how the garment hangs.'**
   String get learnFabricHow;
 
   /// No description provided for @learnLength.
@@ -3064,7 +3022,7 @@ abstract class L {
   /// No description provided for @learnMoveHow.
   ///
   /// In en, this message translates to:
-  /// **'Hold **⌘** and drag a piece on the garment, or set it in the inspector.'**
+  /// **'Hold **⌘** and drag a piece on the garment, or set it in its **Placement** tab on the right.'**
   String get learnMoveHow;
 
   /// No description provided for @learnPin.
@@ -3124,7 +3082,7 @@ abstract class L {
   /// No description provided for @learnFabricStopText.
   ///
   /// In en, this message translates to:
-  /// **'With nothing selected, the panel on the right shows the garment: pick a swatch under **Fabric**. The drape follows.'**
+  /// **'The garment picked in the list shows its settings here: pick a swatch in the **Fabric** tab. The drape follows.'**
   String get learnFabricStopText;
 
   /// No description provided for @learnPickEdge.
@@ -3244,7 +3202,7 @@ abstract class L {
   /// No description provided for @learnSetPlacementText.
   ///
   /// In en, this message translates to:
-  /// **'Select the piece: **On the body** has the same settings, as numbers you can type.'**
+  /// **'Select the piece: its **Placement** tab has the same settings, as numbers you can type.'**
   String get learnSetPlacementText;
 
   /// No description provided for @learnPullPin.
@@ -3268,7 +3226,7 @@ abstract class L {
   /// No description provided for @learnYourPinsText.
   ///
   /// In en, this message translates to:
-  /// **'With nothing selected, pins are listed under **Pins**; **×** removes one.'**
+  /// **'With nothing picked, your pins are listed in the **Drape** tab; **×** removes one.'**
   String get learnYourPinsText;
 
   /// No description provided for @learnViews.
@@ -5134,7 +5092,7 @@ abstract class L {
   /// No description provided for @markerNoPrice.
   ///
   /// In en, this message translates to:
-  /// **'Give the fabric a price per metre (inspector, with nothing selected, under the garment) to see the cost.'**
+  /// **'Give the fabric a price per metre (the garment\'s Buying tab) to see the cost.'**
   String get markerNoPrice;
 
   /// No description provided for @markerSaveSvg.
@@ -7282,7 +7240,7 @@ abstract class L {
   /// No description provided for @libraryManageSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Your own patterns: rename, export or delete them, or import one. Save a garment here from its card in a project, and add a pattern to a project from there.'**
+  /// **'Your own patterns: rename, export or delete them, or import one. Save a garment here from its ⋯ menu in a project, and add a pattern to a project from there.'**
   String get libraryManageSubtitle;
 
   /// No description provided for @libraryTitle.
@@ -7294,7 +7252,7 @@ abstract class L {
   /// No description provided for @librarySubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Click a pattern to add it to this project, drafted for its body. Save your own garments here from their card.'**
+  /// **'Click a pattern to add it to this project, drafted for its body. Save your own garments here from their ⋯ menu.'**
   String get librarySubtitle;
 
   /// No description provided for @libraryKindTops.
@@ -7330,7 +7288,7 @@ abstract class L {
   /// No description provided for @libraryMineEmpty.
   ///
   /// In en, this message translates to:
-  /// **'None yet: save a garment from its card (the bookmark button) to add it to other projects.'**
+  /// **'None yet: save a garment from its ⋯ menu in the list of garments to add it to other projects.'**
   String get libraryMineEmpty;
 
   /// No description provided for @libraryImport.
@@ -8232,6 +8190,60 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Move to {garment}'**
   String pieceMoveTo(String garment);
+
+  /// No description provided for @settingsProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Project'**
+  String get settingsProject;
+
+  /// No description provided for @tabDrape.
+  ///
+  /// In en, this message translates to:
+  /// **'Drape'**
+  String get tabDrape;
+
+  /// No description provided for @tabLook.
+  ///
+  /// In en, this message translates to:
+  /// **'Look'**
+  String get tabLook;
+
+  /// No description provided for @tabBuying.
+  ///
+  /// In en, this message translates to:
+  /// **'Buying'**
+  String get tabBuying;
+
+  /// No description provided for @tabDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get tabDetails;
+
+  /// No description provided for @tabPlacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Placement'**
+  String get tabPlacement;
+
+  /// No description provided for @pieceFigures.
+  ///
+  /// In en, this message translates to:
+  /// **'Figures'**
+  String get pieceFigures;
+
+  /// No description provided for @fabricOfGarment.
+  ///
+  /// In en, this message translates to:
+  /// **'Fabric of the whole garment: {garment}'**
+  String fabricOfGarment(String garment);
+
+  /// No description provided for @piecesPicked.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pieces'**
+  String piecesPicked(int count);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

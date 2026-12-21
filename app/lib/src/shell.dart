@@ -44,6 +44,7 @@ part 'action_bar.dart';
 part 'measured_fabric.dart';
 part 'garment_list.dart';
 part 'right_panel.dart';
+part 'settings_tabs.dart';
 
 class Shell extends StatefulWidget {
   const Shell({
@@ -96,6 +97,12 @@ class _ShellState extends State<Shell> {
   /// selected; and the garments that show their pieces there.
   String? _garment;
   Set<String> _unfolded = const {};
+
+  /// The tab last chosen for the project, a garment and a piece.
+  Map<String, String> _tabs = const {};
+
+  void _showTab(String kind, String tab) =>
+      setState(() => _tabs = {..._tabs, kind: tab});
   Map<String, dynamic>? _panel;
   List<dynamic> _pins = const [];
   List<dynamic> _seams = const [];
@@ -479,12 +486,17 @@ class _ShellState extends State<Shell> {
     ]);
   }
 
-  /// A Learn card's coach marks. Only the selection may change: the
-  /// garment's own settings (fabric, pins) show with nothing selected.
+  /// A Learn card's coach marks. Only what is picked may change, for the
+  /// settings it points at to show.
   void _showLearn(List<LearnStop> stops) {
-    if (stops.any((s) => s.$1 == Spot.garmentInspector)) {
-      _guard(() => widget.engine.select(panels: const []));
-      _refresh();
+    bool points(Spot spot) => stops.any((s) => s.$1 == spot);
+    if (points(Spot.fabric)) {
+      final first = ((_summary['garments'] as List?) ?? const []).firstOrNull;
+      _tabs = {..._tabs, 'garment': 'fabric'};
+      _pickGarment(first?['id'] as String?);
+    } else if (points(Spot.pins)) {
+      _tabs = {..._tabs, 'project': 'drape'};
+      _pickGarment(null);
     }
     // The marks point at both views.
     if (_maximized != null) {
@@ -500,7 +512,7 @@ class _ShellState extends State<Shell> {
           switch (spot) {
             Spot.pattern => _tourPattern,
             Spot.garment => _tourGarment,
-            Spot.inspector || Spot.garmentInspector => _spotInspector,
+            Spot.inspector || Spot.fabric || Spot.pins => _spotInspector,
             Spot.simulate => _spotSimulate,
             Spot.cameras => _spotCameras,
             Spot.body => _spotBody,
@@ -620,11 +632,18 @@ class _ShellState extends State<Shell> {
           : null;
       _pins = (_run({'type': 'pin.list'}) as List<dynamic>?) ?? const [];
       _seams = (_run({'type': 'seam.list'}) as List<dynamic>?) ?? const [];
-      _edge = _guard<String?>(widget.engine.selectedEdge);
+      final edge = _guard<String?>(widget.engine.selectedEdge);
+      final corners = _guard(widget.engine.selectedPoints) ?? const [];
+      // Its card is in the Piece tab.
+      if ((edge != null && edge != _edge) ||
+          corners.any((c) => !_points.any((p) => p.id == c.id))) {
+        _tabs = {..._tabs, 'piece': 'piece'};
+      }
+      _edge = edge;
+      _points = corners;
       _edges = _guard(widget.engine.selectedEdges) ?? const [];
       _guides = _guard(widget.engine.selectedGuides) ?? const [];
       _notches = _guard(widget.engine.selectedNotches) ?? const [];
-      _points = _guard(widget.engine.selectedPoints) ?? const [];
       _guideList = (_run({'type': 'guide.list'}) as List?) ?? const [];
       final constraints =
           _run({'type': 'constraint.list'}) as Map<String, dynamic>?;
@@ -3551,6 +3570,8 @@ class _ShellState extends State<Shell> {
                                 unfolded: _unfolded,
                                 onUnfolded: (now) =>
                                     setState(() => _unfolded = now),
+                                tabs: _tabs,
+                                onTab: _showTab,
                                 onBlank: _addBlankGarment,
                                 onKeys: _keys.requestFocus,
                                 points: _points,

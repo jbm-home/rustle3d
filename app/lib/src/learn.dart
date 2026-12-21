@@ -14,11 +14,12 @@ enum Spot {
   pattern,
   garment,
 
-  /// The inspector, showing the selection.
+  /// The right panel, showing the selection's settings.
   inspector,
 
-  /// The inspector with nothing selected: fabric, arrangement, pins.
-  garmentInspector,
+  /// The right panel, on a garment's fabric or on the pins.
+  fabric,
+  pins,
   simulate,
   cameras,
   body,
@@ -45,7 +46,7 @@ List<_Card> _cards(L l) => [
     (Spot.simulate, l.learnDrapeStop, l.learnDrapeStopText),
   ]),
   _Card(Icons.texture_rounded, l.learnFabric, l.learnFabricHow, [
-    (Spot.garmentInspector, l.learnFabricStop, l.learnFabricStopText),
+    (Spot.fabric, l.learnFabricStop, l.learnFabricStopText),
   ]),
   _Card(Icons.height_rounded, l.learnLength, l.learnLengthHow, [
     (Spot.pattern, l.learnPickEdge, l.learnPickEdgeText),
@@ -69,7 +70,7 @@ List<_Card> _cards(L l) => [
   ]),
   _Card(Icons.push_pin_outlined, l.learnPin, l.learnPinHow, [
     (Spot.garment, l.learnPullPin, l.learnPullPinText),
-    (Spot.garmentInspector, l.learnYourPins, l.learnYourPinsText),
+    (Spot.pins, l.learnYourPins, l.learnYourPinsText),
   ]),
   _Card(Icons.threesixty_rounded, l.learnLook, l.learnLookHow, [
     (Spot.cameras, l.learnViews, l.learnViewsText),

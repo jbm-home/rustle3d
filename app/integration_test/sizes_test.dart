@@ -50,15 +50,17 @@ void main() {
 
     // Nothing selected: the inspector offers a size range.
     final add = find.text('Add a size range');
-    await tester.scrollUntilVisible(
-      add,
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.ensureVisible(add);
+    await settle();
     await tester.tap(add);
     await settle();
     expect(find.text('Women'), findsOneWidget);
     await tester.tap(find.text('Apply'));
+    // Drafted size by size, off the UI thread.
+    final onBoard = find.byKey(const Key('sizes-on-board'));
+    for (var i = 0; i < 300 && onBoard.evaluate().isEmpty; i++) {
+      await settle();
+    }
     await settle();
     final grading = run({'type': 'grading.get'}) as Map<String, dynamic>;
     final sizes = [for (final s in grading['sizes'] as List) s['name']];
@@ -69,7 +71,10 @@ void main() {
 
     // Another size on its own body.
     final shown = sizes.last as String;
-    await tester.tap(find.text(grading['shown'] as String).last);
+    final sizeShown = find.text(grading['shown'] as String).last;
+    await tester.ensureVisible(sizeShown);
+    await settle();
+    await tester.tap(sizeShown);
     await settle();
     await tester.tap(find.text(shown).last);
     await settle();
@@ -77,7 +82,9 @@ void main() {
 
     // The other sizes' outlines can be hidden on the board.
     expect(engine.showSizes(), isTrue);
-    await tester.tap(find.byKey(const Key('sizes-on-board')));
+    await tester.ensureVisible(onBoard);
+    await settle();
+    await tester.tap(onBoard);
     await settle();
     expect(engine.showSizes(), isFalse);
 
@@ -108,11 +115,8 @@ void main() {
     }
     expect(engine.selectedPoints().map((p) => p.id), contains(corner['id']));
     final x = find.byKey(const Key('grade-x'));
-    await tester.scrollUntilVisible(
-      x,
-      100,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.ensureVisible(x);
+    await settle();
     await tester.enterText(
       find.descendant(of: x, matching: find.byType(TextField)),
       '-7',

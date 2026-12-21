@@ -446,3 +446,38 @@ class _MarkerPainter extends CustomPainter {
   bool shouldRepaint(_MarkerPainter old) =>
       old.marker != marker || old.scale != scale || old.fabric != fabric;
 }
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    return Container(
+      padding: const EdgeInsets.all(Space.m),
+      decoration: BoxDecoration(
+        color: p.surfaceMuted,
+        borderRadius: BorderRadius.circular(Tokens.radius(context, 0.75)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: ts(fontSize: 11.5, color: p.textMuted)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            style: ts(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: p.text,
+              tabular: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

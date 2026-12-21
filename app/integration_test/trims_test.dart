@@ -103,6 +103,8 @@ void main() {
     expect(button['closed'], true);
 
     // The right piece is selected: its card unbuttons the button.
+    await tester.tap(find.byKey(const ValueKey('tab_details')));
+    await frames();
     final buttoned = find.byKey(ValueKey('buttoned-${button['id']}'));
     await tester.ensureVisible(buttoned);
     await frames();

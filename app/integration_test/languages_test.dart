@@ -158,6 +158,27 @@ void main() {
       }
       await check('editor');
 
+      // Every tab of the right panel, on what is picked.
+      Future<void> tabs(String screen, List<String> ids) async {
+        for (final id in ids) {
+          final tab = find.byKey(ValueKey('tab_$id'));
+          if (tab.evaluate().isEmpty) {
+            problems.add('$screen: no tab $id');
+            continue;
+          }
+          await tester.tap(tab);
+          await check('$screen-$id');
+        }
+      }
+
+      await tabs('project', ['variables', 'drape', 'sizes']);
+      final line = find.byKey(const ValueKey('garmentLine:garment:1'));
+      await tester.tap(line);
+      await frames(3);
+      await tabs('garment', ['look', 'buying', 'fabric']);
+      await tester.tap(line);
+      await frames(3);
+
       // Clicks on the board, at pattern points (mm).
       final board = tester.getRect(
         find.byWidgetPredicate(
@@ -192,6 +213,7 @@ void main() {
       await click(midX, (at(min, 1) + at(max, 1)) / 2);
       expect(engine.selection(), isNotEmpty);
       await check('piece');
+      await tabs('piece', ['fabric', 'placement', 'piece']);
 
       // The hem: the bottom of the piece, whichever way the board's y runs.
       await click(midX, at(min, 1) + 1);

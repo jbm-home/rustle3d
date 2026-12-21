@@ -57,7 +57,15 @@ Future<Map<String, Uint8List>> _pictures() => _drawn ??= () async {
 }();
 
 class FabricPicker extends StatefulWidget {
-  const FabricPicker({super.key, required this.current, required this.onPick});
+  const FabricPicker({
+    super.key,
+    required this.current,
+    required this.onPick,
+    this.title,
+  });
+
+  /// Whose fabric it is, over the button; else "Fabric".
+  final String? title;
 
   final String current;
   final ValueChanged<String> onPick;
@@ -150,7 +158,7 @@ class _FabricPickerState extends State<FabricPicker> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          l.fabric,
+          widget.title ?? l.fabric,
           style: ts(fontSize: 14, fontWeight: FontWeight.w600, color: p.text),
         ),
         const SizedBox(height: Space.s),

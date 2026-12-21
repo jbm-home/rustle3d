@@ -45,10 +45,7 @@ class _ConstraintsCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          l.constraints,
-          style: ts(fontSize: 14, fontWeight: FontWeight.w600, color: p.text),
-        ),
+        _GroupTitle(l.constraints),
         const SizedBox(height: Space.xs),
         Text(
           constraints.isEmpty
@@ -1097,31 +1094,22 @@ class _VariablesCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l.variables,
-                style: ts(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: p.text,
-                ),
-              ),
-            ),
-            _IconAction(
-              key: const Key('add-variable'),
-              icon: Icons.add_rounded,
-              tip: l.variableAdd,
-              onTap: edit,
-            ),
-          ],
+        _GroupTitle(
+          l.variables,
+          // Written out below while there are none.
+          tip: variables.isEmpty ? null : l.variablesHint,
+          trailing: _IconAction(
+            key: const Key('add-variable'),
+            icon: Icons.add_rounded,
+            tip: l.variableAdd,
+            onTap: edit,
+          ),
         ),
-        const SizedBox(height: Space.xs),
-        Text(
-          l.variablesHint,
-          style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-        ),
+        if (variables.isEmpty)
+          Text(
+            l.variablesHint,
+            style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
+          ),
         for (final v in variables.cast<Map<String, dynamic>>())
           Padding(
             padding: const EdgeInsets.only(top: Space.s),

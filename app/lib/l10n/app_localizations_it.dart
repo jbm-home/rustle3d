@@ -1157,7 +1157,7 @@ class LIt extends L {
 
   @override
   String get hintSelection =>
-      'Regola la selezione nell’ispettore · ⌫ elimina · ⌘Z annulla';
+      'Regola la selezione nel pannello di destra · ⌫ elimina · ⌘Z annulla';
 
   @override
   String statsSim(int points, String backend, String stepMs, String time) {
@@ -1171,10 +1171,11 @@ class LIt extends L {
 
   @override
   String get toastSewn =>
-      'Cucito. Invertilo nell’ispettore se sembra attorcigliato.';
+      'Cucito. Invertilo nel pannello di destra se sembra attorcigliato.';
 
   @override
-  String get toastPinned => 'Appuntato. Rimuovi lo spillo nell’ispettore.';
+  String get toastPinned =>
+      'Appuntato. Rimuovi lo spillo nella scheda Drappeggio del progetto.';
 
   @override
   String get toastLineAdded => 'Linea aggiunta al cartamodello.';
@@ -1285,23 +1286,6 @@ class LIt extends L {
   String get arrangeA4Landscape => 'Nella forma di una pagina A4, orizzontale';
 
   @override
-  String get inspector => 'Ispettore';
-
-  @override
-  String get selectPanel => 'Seleziona un pezzo';
-
-  @override
-  String selectPanelHint(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count pezzi',
-      one: '1 pezzo',
-    );
-    return 'Clicca un pezzo sul cartamodello o sul capo per regolarlo qui. $_temp0 in questo progetto.';
-  }
-
-  @override
   String get arrange => 'Disponi intorno al corpo';
 
   @override
@@ -1319,9 +1303,6 @@ class LIt extends L {
 
   @override
   String get removePin => 'Rimuovi questo spillo';
-
-  @override
-  String get wholeGarment => 'Capo intero';
 
   @override
   String piecesSelected(int count) {
@@ -1406,12 +1387,6 @@ class LIt extends L {
       'Indossati dal corpo verso l’esterno: un capo cade sopra quelli che lo precedono nell’elenco.';
 
   @override
-  String get garmentNextToBody => 'A contatto col corpo';
-
-  @override
-  String get garmentOver => 'Sopra il precedente';
-
-  @override
   String get garmentMoveIn => 'Indossa sotto';
 
   @override
@@ -1442,9 +1417,6 @@ class LIt extends L {
   String garmentNewName(int number) {
     return 'Capo $number';
   }
-
-  @override
-  String get pieceGarment => 'Capo';
 
   @override
   String get fabricCotton => 'Cotone';
@@ -1653,7 +1625,7 @@ class LIt extends L {
 
   @override
   String get learnFabricHow =>
-      'Senza nulla selezionato, scegli un campione sotto **Tessuto**. Il tessuto cambia come cade il capo.';
+      'Clicca il capo nell’elenco a destra, poi scegli un campione nella scheda **Tessuto**. Il tessuto cambia come cade il capo.';
 
   @override
   String get learnLength => 'Cambia una lunghezza';
@@ -1688,7 +1660,7 @@ class LIt extends L {
 
   @override
   String get learnMoveHow =>
-      'Tieni premuto **⌘** e trascina un pezzo sul capo, o impostalo nell’ispettore.';
+      'Tieni premuto **⌘** e trascina un pezzo sul capo, o impostalo a destra, nella scheda **Posizione**.';
 
   @override
   String get learnPin => 'Tira e appunta il tessuto';
@@ -1723,7 +1695,7 @@ class LIt extends L {
 
   @override
   String get learnFabricStopText =>
-      'Senza nulla selezionato, il pannello a destra mostra il capo: scegli un campione sotto **Tessuto**. Il drappeggio segue.';
+      'Il capo scelto nell’elenco mostra qui le sue impostazioni: scegli un campione nella scheda **Tessuto**. Il drappeggio segue.';
 
   @override
   String get learnPickEdge => 'Scegli un bordo';
@@ -1791,7 +1763,7 @@ class LIt extends L {
 
   @override
   String get learnSetPlacementText =>
-      'Seleziona il pezzo: **Sul corpo** ha le stesse impostazioni, come numeri da digitare.';
+      'Seleziona il pezzo: la scheda **Posizione** ha le stesse impostazioni, come numeri da digitare.';
 
   @override
   String get learnPullPin => 'Tira e appunta';
@@ -1805,7 +1777,7 @@ class LIt extends L {
 
   @override
   String get learnYourPinsText =>
-      'Senza nulla selezionato, gli spilli sono elencati sotto **Spilli**; **×** ne rimuove uno.';
+      'Senza nulla di scelto, gli spilli sono elencati nella scheda **Drappeggio**; **×** ne rimuove uno.';
 
   @override
   String get learnViews => 'Viste';
@@ -3051,7 +3023,7 @@ class LIt extends L {
 
   @override
   String get markerNoPrice =>
-      'Dai al tessuto un prezzo al metro (ispettore, senza nulla selezionato, sotto il capo) per vedere il costo.';
+      'Dai al tessuto un prezzo al metro (scheda Acquisto del capo) per vedere il costo.';
 
   @override
   String get markerSaveSvg => 'Salva SVG';
@@ -4270,14 +4242,14 @@ class LIt extends L {
 
   @override
   String get libraryManageSubtitle =>
-      'I tuoi cartamodelli: rinominali, esportali o eliminali, o importane uno. Salva qui un capo dalla sua scheda in un progetto, e da qui aggiungi un cartamodello a un progetto.';
+      'I tuoi cartamodelli: rinominali, esportali o eliminali, o importane uno. Salva qui un capo dal suo menu ⋯ in un progetto, e aggiungi un cartamodello a un progetto da lì.';
 
   @override
   String get libraryTitle => 'Libreria cartamodelli';
 
   @override
   String get librarySubtitle =>
-      'Clicca un cartamodello per aggiungerlo a questo progetto, tracciato per il suo corpo. Salva qui i tuoi capi dalla loro scheda.';
+      'Clicca un cartamodello per aggiungerlo a questo progetto, tracciato per il suo corpo. Salva qui i tuoi capi dal loro menu ⋯.';
 
   @override
   String get libraryKindTops => 'Top';
@@ -4296,7 +4268,7 @@ class LIt extends L {
 
   @override
   String get libraryMineEmpty =>
-      'Ancora nessuno: salva un capo dalla sua scheda (il pulsante segnalibro) per aggiungerlo ad altri progetti.';
+      'Ancora nessuno: salva un capo dal suo menu ⋯ nell’elenco dei capi per aggiungerlo ad altri progetti.';
 
   @override
   String get libraryImport => 'Importa…';
@@ -4815,5 +4787,36 @@ class LIt extends L {
   @override
   String pieceMoveTo(String garment) {
     return 'Sposta in $garment';
+  }
+
+  @override
+  String get settingsProject => 'Progetto';
+
+  @override
+  String get tabDrape => 'Drappeggio';
+
+  @override
+  String get tabLook => 'Aspetto';
+
+  @override
+  String get tabBuying => 'Acquisto';
+
+  @override
+  String get tabDetails => 'Dettagli';
+
+  @override
+  String get tabPlacement => 'Posizione';
+
+  @override
+  String get pieceFigures => 'Dati';
+
+  @override
+  String fabricOfGarment(String garment) {
+    return 'Tessuto di tutto il capo: $garment';
+  }
+
+  @override
+  String piecesPicked(int count) {
+    return '$count pezzi';
   }
 }

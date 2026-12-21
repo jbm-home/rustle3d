@@ -51,7 +51,9 @@ void main() {
     await expectLater(
       () => engine.exportGame(
         path: '$dir/bad.glb',
-        optionsJson: jsonEncode({'lods': [0.5]}),
+        optionsJson: jsonEncode({
+          'lods': [0.5],
+        }),
       ),
       throwsA(isA<ApiError>().having((e) => e.code, 'code', 'invalid.lods')),
     );

@@ -60,6 +60,8 @@ void main() {
     // The garment picked in the list shows its settings.
     await tester.tap(find.byKey(const ValueKey('garmentLine:garment:1')));
     await frames();
+    await tester.tap(find.byKey(const ValueKey('tab_look')));
+    await frames();
     // Stripes from there.
     final stripes = find.byKey(const ValueKey('print-stripes'));
     await tester.ensureVisible(stripes);

@@ -1157,7 +1157,7 @@ class LEs extends L {
 
   @override
   String get hintSelection =>
-      'Ajusta la selección en el inspector · ⌫ elimina · ⌘Z deshace';
+      'Ajusta la selección en el panel derecho · ⌫ elimina · ⌘Z deshace';
 
   @override
   String statsSim(int points, String backend, String stepMs, String time) {
@@ -1171,10 +1171,11 @@ class LEs extends L {
 
   @override
   String get toastSewn =>
-      'Cosido. Inviértelo en el inspector si parece torcido.';
+      'Cosido. Inviértelo en el panel derecho si parece torcido.';
 
   @override
-  String get toastPinned => 'Fijado. Quítalo en el inspector.';
+  String get toastPinned =>
+      'Fijado. Quítalo en la pestaña Drapeado del proyecto.';
 
   @override
   String get toastLineAdded => 'Línea añadida al patrón.';
@@ -1284,23 +1285,6 @@ class LEs extends L {
   String get arrangeA4Landscape => 'Con forma de página A4, horizontal';
 
   @override
-  String get inspector => 'Inspector';
-
-  @override
-  String get selectPanel => 'Selecciona una pieza';
-
-  @override
-  String selectPanelHint(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count piezas',
-      one: '1 pieza',
-    );
-    return 'Haz clic en una pieza del patrón o de la prenda para ajustarla aquí. $_temp0 en este proyecto.';
-  }
-
-  @override
   String get arrange => 'Colocar alrededor del cuerpo';
 
   @override
@@ -1318,9 +1302,6 @@ class LEs extends L {
 
   @override
   String get removePin => 'Quitar este alfiler';
-
-  @override
-  String get wholeGarment => 'Toda la prenda';
 
   @override
   String piecesSelected(int count) {
@@ -1404,12 +1385,6 @@ class LEs extends L {
       'Del cuerpo hacia fuera: una prenda se drapea sobre las que están encima en la lista.';
 
   @override
-  String get garmentNextToBody => 'Junto al cuerpo';
-
-  @override
-  String get garmentOver => 'Sobre la de arriba';
-
-  @override
   String get garmentMoveIn => 'Ponerla debajo';
 
   @override
@@ -1440,9 +1415,6 @@ class LEs extends L {
   String garmentNewName(int number) {
     return 'Prenda $number';
   }
-
-  @override
-  String get pieceGarment => 'Prenda';
 
   @override
   String get fabricCotton => 'Algodón';
@@ -1651,7 +1623,7 @@ class LEs extends L {
 
   @override
   String get learnFabricHow =>
-      'Sin nada seleccionado, elige una muestra en **Tela**. La tela cambia la caída de la prenda.';
+      'Haz clic en la prenda en la lista de la derecha y elige una muestra en su pestaña **Tela**. La tela cambia la caída de la prenda.';
 
   @override
   String get learnLength => 'Cambiar un largo';
@@ -1686,7 +1658,7 @@ class LEs extends L {
 
   @override
   String get learnMoveHow =>
-      'Mantén **⌘** y arrastra una pieza en la prenda, o ajústala en el inspector.';
+      'Mantén **⌘** y arrastra una pieza en la prenda, o ajústala a la derecha, en su pestaña **Posición**.';
 
   @override
   String get learnPin => 'Tirar de la tela y fijarla';
@@ -1721,7 +1693,7 @@ class LEs extends L {
 
   @override
   String get learnFabricStopText =>
-      'Sin nada seleccionado, el panel de la derecha muestra la prenda: elige una muestra en **Tela**. El drapeado se actualiza.';
+      'La prenda elegida en la lista muestra aquí sus ajustes: elige una muestra en la pestaña **Tela**. El drapeado se actualiza.';
 
   @override
   String get learnPickEdge => 'Elige un borde';
@@ -1789,7 +1761,7 @@ class LEs extends L {
 
   @override
   String get learnSetPlacementText =>
-      'Selecciona la pieza: **En el cuerpo** tiene los mismos ajustes, como números que puedes escribir.';
+      'Selecciona la pieza: su pestaña **Posición** tiene los mismos ajustes, como números que puedes escribir.';
 
   @override
   String get learnPullPin => 'Tirar y fijar';
@@ -1803,7 +1775,7 @@ class LEs extends L {
 
   @override
   String get learnYourPinsText =>
-      'Sin nada seleccionado, los alfileres aparecen en **Alfileres**; **×** quita uno.';
+      'Sin nada elegido, los alfileres aparecen en la pestaña **Drapeado**; **×** quita uno.';
 
   @override
   String get learnViews => 'Vistas';
@@ -3056,7 +3028,7 @@ class LEs extends L {
 
   @override
   String get markerNoPrice =>
-      'Pon a la tela un precio por metro (inspector, sin nada seleccionado, bajo la prenda) para ver el coste.';
+      'Pon a la tela un precio por metro (pestaña Compra de la prenda) para ver el coste.';
 
   @override
   String get markerSaveSvg => 'Guardar SVG';
@@ -4277,14 +4249,14 @@ class LEs extends L {
 
   @override
   String get libraryManageSubtitle =>
-      'Tus propios patrones: renómbralos, expórtalos o elimínalos, o importa uno. Guarda aquí una prenda desde su tarjeta en un proyecto, y añade desde aquí un patrón a un proyecto.';
+      'Tus propios patrones: renómbralos, expórtalos o elimínalos, o importa uno. Guarda aquí una prenda desde su menú ⋯ en un proyecto, y añade un patrón a un proyecto desde este.';
 
   @override
   String get libraryTitle => 'Biblioteca de patrones';
 
   @override
   String get librarySubtitle =>
-      'Haz clic en un patrón para añadirlo a este proyecto, trazado para su cuerpo. Guarda aquí tus propias prendas desde su tarjeta.';
+      'Haz clic en un patrón para añadirlo a este proyecto, trazado para su cuerpo. Guarda aquí tus propias prendas desde su menú ⋯.';
 
   @override
   String get libraryKindTops => 'Partes de arriba';
@@ -4303,7 +4275,7 @@ class LEs extends L {
 
   @override
   String get libraryMineEmpty =>
-      'Aún ninguno: guarda una prenda desde su tarjeta (el botón del marcador) para añadirla a otros proyectos.';
+      'Aún ninguno: guarda una prenda desde su menú ⋯ en la lista de prendas para añadirla a otros proyectos.';
 
   @override
   String get libraryImport => 'Importar…';
@@ -4820,5 +4792,36 @@ class LEs extends L {
   @override
   String pieceMoveTo(String garment) {
     return 'Mover a $garment';
+  }
+
+  @override
+  String get settingsProject => 'Proyecto';
+
+  @override
+  String get tabDrape => 'Drapeado';
+
+  @override
+  String get tabLook => 'Aspecto';
+
+  @override
+  String get tabBuying => 'Compra';
+
+  @override
+  String get tabDetails => 'Detalles';
+
+  @override
+  String get tabPlacement => 'Posición';
+
+  @override
+  String get pieceFigures => 'Datos';
+
+  @override
+  String fabricOfGarment(String garment) {
+    return 'Tela de toda la prenda: $garment';
+  }
+
+  @override
+  String piecesPicked(int count) {
+    return '$count piezas';
   }
 }

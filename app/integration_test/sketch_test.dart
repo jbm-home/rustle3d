@@ -145,7 +145,10 @@ void main() {
     expect(edge['length_mm'], closeTo(120, 0.01));
 
     // The same length from a formula of the body's waist.
-    await tester.tap(find.byKey(ValueKey('formula-${length['id']}')));
+    final formula = find.byKey(ValueKey('formula-${length['id']}'));
+    await tester.ensureVisible(formula);
+    await frames();
+    await tester.tap(formula);
     await frames();
     await tester.enterText(find.byKey(const Key('formula')), 'waist / 6');
     await tester.tap(find.widgetWithText(FilledButton, 'Apply'));

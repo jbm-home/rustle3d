@@ -55,13 +55,12 @@ void main() {
     // The garment picked in the list shows its settings.
     await tester.tap(find.byKey(const ValueKey('garmentLine:garment:1')));
     await settle();
+    await tester.tap(find.byKey(const ValueKey('tab_buying')));
+    await settle();
     // Its notes, saved when the field is left.
     final notes = find.byKey(const Key('garment-notes'));
-    await tester.scrollUntilVisible(
-      notes,
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.ensureVisible(notes);
+    await settle(2);
     await tester.enterText(notes, 'Press the darts towards the middle.');
     await settle(2);
     FocusManager.instance.primaryFocus?.unfocus();

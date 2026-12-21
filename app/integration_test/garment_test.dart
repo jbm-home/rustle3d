@@ -98,11 +98,8 @@ void main() {
     expect(pins, hasLength(1));
     expect(engine.selection(), isEmpty);
     // Listed among the project's settings.
-    await tester.scrollUntilVisible(
-      find.text('Pins'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.tap(find.byKey(const ValueKey('tab_drape')));
+    await tester.pump();
     expect(find.text('Pins'), findsOneWidget);
 
     engine.unpin(pin: pins.first['id'] as String);

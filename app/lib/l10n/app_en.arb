@@ -583,7 +583,7 @@
   "hintSewRun": "Sew: ⌘-click the next edges, then click the last one or press Enter · Esc starts again",
   "hintDraw": "Draw: drag on the 3D garment; the line goes on the pattern · V to stop",
   "hintIdle": "Pattern: drag a corner or an edge, click an edge for its length · 3D: drag to pull the cloth · ⇧-drag a hem or a seam · ⌘-drag to move a piece · ⌥-click to pin",
-  "hintSelection": "Adjust the selection in the inspector · ⌫ deletes · ⌘Z undoes",
+  "hintSelection": "Adjust the selection in the right panel · ⌫ deletes · ⌘Z undoes",
   "statsSim": "Cloth {points} points · {backend} step {stepMs} ms · {time} s · ",
   "@statsSim": {
     "placeholders": {
@@ -615,8 +615,8 @@
       }
     }
   },
-  "toastSewn": "Sewn. Flip it in the inspector if it looks twisted.",
-  "toastPinned": "Pinned. Remove it in the inspector.",
+  "toastSewn": "Sewn. Flip it in the right panel if it looks twisted.",
+  "toastPinned": "Pinned. Remove it in the project's Drape tab.",
   "toastLineAdded": "Line added to the pattern.",
   "deleteTitle": "Delete “{name}”?",
   "@deleteTitle": {
@@ -659,23 +659,12 @@
   "arrangeWindow": "In the window's shape",
   "arrangeA4Portrait": "In an A4 page's shape, portrait",
   "arrangeA4Landscape": "In an A4 page's shape, landscape",
-  "inspector": "Inspector",
-  "selectPanel": "Select a piece",
-  "selectPanelHint": "Click a piece on the pattern or the garment to adjust it here. {count, plural, =1{1 piece} other{{count} pieces}} in this project.",
-  "@selectPanelHint": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "arrange": "Arrange around the body",
   "arrangeHint": "Places every piece around the body in seam order, at the waist.",
   "pins": "Pins",
   "pinsEmpty": "⌥-click the cloth in 3D to hold it in place.",
   "pinsAdd": "⌥-click the cloth in 3D to add one.",
   "removePin": "Remove this pin",
-  "wholeGarment": "Whole garment",
   "piecesSelected": "{count} pieces selected. Click one piece on the pattern to edit it.",
   "@piecesSelected": {
     "placeholders": {
@@ -709,8 +698,6 @@
   "fabric": "Fabric",
   "garments": "Garments",
   "garmentsHint": "Worn from the body out: a garment drapes over the ones above it in the list.",
-  "garmentNextToBody": "Next to the body",
-  "garmentOver": "Worn over the one above",
   "garmentMoveIn": "Wear it under",
   "garmentMoveOut": "Wear it over",
   "garmentTakeOut": "Take it out of the drape",
@@ -728,7 +715,6 @@
       }
     }
   },
-  "pieceGarment": "Garment",
   "fabricCotton": "Cotton",
   "fabricCottonBlurb": "Crisp and breathable",
   "fabricDenim": "Denim",
@@ -850,7 +836,7 @@
   "learnDrape": "Drape the garment",
   "learnDrapeHow": "Press **Simulate** (**Space**): the pieces close their seams and fall onto the body.",
   "learnFabric": "Try another fabric",
-  "learnFabricHow": "With nothing selected, pick a swatch under **Fabric**. Fabric changes how the garment hangs.",
+  "learnFabricHow": "Click the garment in the list on the right, then pick a swatch in its **Fabric** tab. Fabric changes how the garment hangs.",
   "learnLength": "Change a length",
   "learnLengthHow": "Click an edge (a side seam to lengthen, a hem to widen), then type its **Length** or drag the slider. Or hold **⇧** and drag the hem on the garment.",
   "learnFit": "Take in a seam",
@@ -860,7 +846,7 @@
   "learnDraw": "Draw a style line",
   "learnDrawHow": "With **Draw** (**D**), drag across the 3D garment: the line lands on the pattern.",
   "learnMove": "Move a piece around the body",
-  "learnMoveHow": "Hold **⌘** and drag a piece on the garment, or set it in the inspector.",
+  "learnMoveHow": "Hold **⌘** and drag a piece on the garment, or set it in its **Placement** tab on the right.",
   "learnPin": "Pull and pin the cloth",
   "learnPinHow": "Drag the cloth in 3D to pull it. **⌥-click** pins it where it is.",
   "learnLook": "Look around",
@@ -870,7 +856,7 @@
   "learnDrapeStop": "Simulate",
   "learnDrapeStopText": "Press **Simulate** (**Space**) to drape the garment, again to pause. The arrow next to it starts again from the pattern.",
   "learnFabricStop": "Fabric",
-  "learnFabricStopText": "With nothing selected, the panel on the right shows the garment: pick a swatch under **Fabric**. The drape follows.",
+  "learnFabricStopText": "The garment picked in the list shows its settings here: pick a swatch in the **Fabric** tab. The drape follows.",
   "learnPickEdge": "Pick an edge",
   "learnPickEdgeText": "Click an edge on the pattern, or on the garment.",
   "learnEdgeLength": "Its length",
@@ -890,11 +876,11 @@
   "learnDragPiece": "Drag a piece",
   "learnDragPieceText": "Hold **⌘** and drag a piece: sideways turns it around the body, up and down changes its height.",
   "learnSetPlacement": "Or set it here",
-  "learnSetPlacementText": "Select the piece: **On the body** has the same settings, as numbers you can type.",
+  "learnSetPlacementText": "Select the piece: its **Placement** tab has the same settings, as numbers you can type.",
   "learnPullPin": "Pull and pin",
   "learnPullPinText": "Drag the cloth to pull it. **⌥-click** pins it where it is.",
   "learnYourPins": "Your pins",
-  "learnYourPinsText": "With nothing selected, pins are listed under **Pins**; **×** removes one.",
+  "learnYourPinsText": "With nothing picked, your pins are listed in the **Drape** tab; **×** removes one.",
   "learnViews": "Views",
   "learnViewsText": "**Front**, **Side**, **Back** and **¾**, or the keys **1**–**4**.",
   "learnTurnZoom": "Turn and zoom",
@@ -1433,7 +1419,7 @@
   "markerEfficiency": "Fabric used",
   "markerYardage": "To buy",
   "markerCost": "Cost",
-  "markerNoPrice": "Give the fabric a price per metre (inspector, with nothing selected, under the garment) to see the cost.",
+  "markerNoPrice": "Give the fabric a price per metre (the garment's Buying tab) to see the cost.",
   "markerSaveSvg": "Save SVG",
   "markerSavePdf": "Save PDF",
   "tpDecimal": ".",
@@ -2123,15 +2109,15 @@
   "templateShortsBlurb": "The trousers' block, ending a hand above the knee.",
   "libraryOpen": "From the library…",
   "libraryManage": "Library",
-  "libraryManageSubtitle": "Your own patterns: rename, export or delete them, or import one. Save a garment here from its card in a project, and add a pattern to a project from there.",
+  "libraryManageSubtitle": "Your own patterns: rename, export or delete them, or import one. Save a garment here from its ⋯ menu in a project, and add a pattern to a project from there.",
   "libraryTitle": "Pattern library",
-  "librarySubtitle": "Click a pattern to add it to this project, drafted for its body. Save your own garments here from their card.",
+  "librarySubtitle": "Click a pattern to add it to this project, drafted for its body. Save your own garments here from their ⋯ menu.",
   "libraryKindTops": "Tops",
   "libraryKindBottoms": "Bottoms",
   "libraryKindDresses": "Dresses and skirts",
   "libraryKindAccessories": "Accessories",
   "libraryMine": "My patterns",
-  "libraryMineEmpty": "None yet: save a garment from its card (the bookmark button) to add it to other projects.",
+  "libraryMineEmpty": "None yet: save a garment from its ⋯ menu in the list of garments to add it to other projects.",
   "libraryImport": "Import…",
   "libraryTabMine": "Library",
   "libraryTabOnline": "Online",
@@ -2442,6 +2428,29 @@
     "placeholders": {
       "garment": {
         "type": "String"
+      }
+    }
+  },
+  "settingsProject": "Project",
+  "tabDrape": "Drape",
+  "tabLook": "Look",
+  "tabBuying": "Buying",
+  "tabDetails": "Details",
+  "tabPlacement": "Placement",
+  "pieceFigures": "Figures",
+  "fabricOfGarment": "Fabric of the whole garment: {garment}",
+  "@fabricOfGarment": {
+    "placeholders": {
+      "garment": {
+        "type": "String"
+      }
+    }
+  },
+  "piecesPicked": "{count} pieces",
+  "@piecesPicked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   }
