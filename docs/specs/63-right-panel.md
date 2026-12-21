@@ -1,0 +1,123 @@
+# 63 — The right panel
+
+Provenance: maintainer's functional brief (2026-12-21: the panel is badly
+sorted, its sections are unclear, one must scroll or fold every garment
+to reach an option, garments cannot be folded all at once; the list of
+garments and every available action stay; layout chosen among three
+proposals: the list fixed on top, the settings of what is picked under
+it); general conventions of desktop applications (a tree list, tabs, a
+draggable divider, a row's menu); our own app and its code.
+
+## Status (2026-12-21)
+
+Spec and mock-up written, to be approved by the maintainer. No code.
+
+## User story
+
+A designer works on an outfit of five garments. The list on the right
+shows the five on five lines. They unfold the bodice, click its left
+back: the list stays where it is, and the settings under it are those of
+that piece. They click the skirt's line and change its fabric, without
+scrolling past the other garments.
+
+## Layout
+
+Two parts, each scrolling on its own, with a divider to drag between:
+
+- **Garments**, on top: always there, whatever is picked.
+- **Settings**, under it: one set, of what is picked. Its first line says
+  of what: `Bodice › Back left`, `Bodice`, or `Project`.
+
+The panel is 300 px wide (264 today) and its left edge drags from 264 to
+420. Width, divider and folded garments are kept for the next session.
+In a low window, the list keeps at least three lines. The photo scene's
+panel still takes the whole place while it is open.
+
+## Garments
+
+- Header: **Garments**, **+** (from the library, blank garment), **Fold
+  all** (**Unfold all** once every garment is folded).
+- One line per garment, from the body out: a fold arrow, a swatch of its
+  fabric and colour, its name, the eye (spec 60), **⋯**. Garments come
+  folded. A garment out of the drape is greyed, with its icon.
+- Unfolded, its pieces, one line each: name, and a sign on a linked
+  mirror copy.
+- **⋯**, also on a right click: Rename, Wear under, Wear over, Save to
+  library, Take out of the drape / Put back, Draft again for the avatar
+  (a garment with a source), Delete.
+- **Dragging a garment's line** changes its layer (`garment.set_layer`);
+  dragging a piece onto another garment moves it there
+  (`panel.set_garment`). The menu does the same without dragging.
+- Clicking a piece selects it, as on the board; ⌘-click (Ctrl) adds or
+  takes away. A piece picked on the board or in 3D is shown in the list:
+  its garment unfolds and the list scrolls to it.
+- Clicking a garment shows its settings and deselects the pieces. The
+  Delete key never deletes a garment: only its menu does.
+- Clicking the picked line again, or an empty spot of the list, goes back
+  to the project.
+
+## Settings
+
+Tabs, an icon with its name under it as in the action bar. The tab stays
+the same from one piece to the next. A tab with nothing to set is not
+shown.
+
+| Picked | Tab | Holds |
+|---|---|---|
+| Project | Sizes | Size range, size shown in 3D, sizes on the board |
+| | Variables | Variables and formulas |
+| | Drape | Arrange around the body, pins |
+| Garment | Fabric | Fabric, Measure my fabric |
+| | Look | Print, relief (and the colour, M78) |
+| | Buying | Weight, width, price, totals, notes |
+| Piece | Piece | Seam allowance, grainline, constraints, figures (area, perimeter, cut area, mass), mirror link |
+| | Fabric | The garment's fabric, print on this piece |
+| | Details | Buttons, zippers, elastics, topstitching, interfacing, quilting |
+| | Placement | Around what, angle, height |
+
+- **A corner or an edge picked** opens the Piece tab, with its card first
+  (length, seam, ease, grade).
+- **Several pieces**: how many, their total area and mass, and the
+  settings that apply to all (seam allowance, grainline), as one undo
+  step.
+- **Scope said in words**: until M78, a piece's Fabric tab reads "Fabric
+  of the whole garment: Bodice". With M78 it offers "As the garment" or
+  "Its own".
+- **Compact rows**: name on the left, value on the right, on one line;
+  the slider shows under the row being changed. Help texts go to
+  tooltips; the large icon and text of the empty panel go away.
+- Nothing available today is lost; the table above and the garment's
+  menu hold all of it.
+
+## Room for what comes
+
+M78 (colour, fabric per piece): Look and Fabric. M79 (layers on an
+edge): the edge's card. M81 (image on a piece): the piece's Fabric tab.
+M83 (freeze): an icon on the piece's line and its menu.
+
+## Steps
+
+1. The panel leaves `shell.dart` for a file of its own, unchanged on
+   screen.
+2. The garments list, with folding, menu and both-way selection.
+3. The settings by tabs, compact rows, several pieces.
+4. Dragging lines, resizing, what is remembered.
+
+Each step leaves the app usable. No new command is expected, except if
+the settings of several pieces need more than a `batch`.
+
+## Tests
+
+- App integration tests: fold and unfold all; a piece picked on the board
+  is shown in the list; the list stays when a piece is picked; layer
+  changed by the menu and by dragging, then undone; the Delete key with a
+  garment picked deletes nothing; the existing panel tests, moved to the
+  new places.
+- In five languages and both themes, at 264 px: no label cut off.
+- The user guide (English and French) says "in the panel on the right" in
+  many places: each is read again.
+
+## Open questions
+
+- Should a garment picked in the list be lit on the board and in 3D?
+  Useful, but it touches both renderers: proposed as a later step.

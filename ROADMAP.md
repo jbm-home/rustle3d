@@ -93,11 +93,16 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M81 | An image placed on a piece | A logo is put on a T-shirt's chest, moved and scaled on the board, and shows in 3D, in photos and in the exports |
 | M82 | Small drafting tools | Cut without sewing, duplicate, a row of pleats, an offset line, a plain grey 3D view |
 | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a skirt panel is slashed and spread into a flare |
-| M84 | The right panel, redesigned (spec to write) | To set with the maintainer in the spec |
+| M84 | The right panel, redesigned, spec 63 (written 2026-12-21, to approve) | In an outfit of five garments, the list stays in view while a piece is set; any option is reached without scrolling past the other garments |
+| M85 | Bustier template, with boning | A strapless sweetheart bustier drapes and stays up without straps or pins |
+| M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt away from the legs, at rest and walking |
+| M87 | Flounces, straps, bias bindings | A flounce, a strap or a binding is made from the edge it goes on, already sewn and placed |
+| M88 | Necklines in the templates | A T-shirt or a dress is made with a round, V, square or sweetheart neckline, at the depth given |
+| M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos |
 
 Next: the 2026-12-15 test report's small fixes, M68 (the
 skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), then M52.
-M77 to M84 (2026-12-21) are planned below; where they go against M68 and
+M77 to M89 (2026-12-21) are planned below; where they go against M68 and
 M52 is to decide.
 
 ## Planned milestones (proposed 2026-11-26)
@@ -745,9 +750,23 @@ garment-making knowledge and open standards:
 - **M83 — Freeze a piece, slash and spread**: a frozen piece keeps its
   drape and still holds the others; then slash and spread, a piece cut
   along a line and opened by an angle or a width.
-- **M84 — The right panel, redesigned**: spec to write with the
-  maintainer. M78, M81 and M83 add controls to that panel, so its spec
-  is best settled before their interface.
+- **M84 — The right panel, redesigned** (spec 63): the garments listed on
+  top, always in view, the settings of what is picked under them. M78,
+  M81 and M83 add controls to that panel: it comes before their
+  interface.
+
+All to be done too (maintainer, 2026-12-21), from the wishes of the
+2026-12-15 report; each needs its spec:
+
+- **M85 — Bustier template, with boning**: strapless, sweetheart or
+  straight, darts or princess seams; bones along seams or lines, stiff
+  along their length, so that it holds by itself.
+- **M86 — Volume under a skirt**: petticoat, crinoline, hoops.
+- **M87 — Flounces, straps, bias bindings**: made from an edge, sewn and
+  placed; tiered skirts.
+- **M88 — Necklines in the templates**: shape and depth as parameters.
+- **M89 — Lace**: a cut-out motif, not the even openness of the sheer
+  fabrics.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
