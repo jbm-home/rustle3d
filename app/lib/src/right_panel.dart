@@ -2790,13 +2790,15 @@ class _EdgeCard extends StatelessWidget {
     final l = context.l;
     final id = edge['id'] as String;
     final length = (edge['length_mm'] as num) / 10;
-    final seam = seams.firstWhere(
-      (s) => s['a']['edge'] == id || s['b']['edge'] == id,
-      orElse: () => null,
-    );
-    final other = seam == null
-        ? null
-        : (seam['a']['edge'] == id ? seam['b'] : seam['a']);
+    final sewn = [
+      for (final s in seams)
+        if (s['a']['edge'] == id || s['b']['edge'] == id) s,
+    ];
+    String other(dynamic seam) {
+      final side = seam['a']['edge'] == id ? seam['b'] : seam['a'];
+      return '${side['panel_name'] ?? side['panel']}';
+    }
+
     return Container(
       padding: const EdgeInsets.all(Space.m),
       decoration: BoxDecoration(
@@ -2823,16 +2825,19 @@ class _EdgeCard extends StatelessWidget {
           const SizedBox(height: Space.xs),
           Text(
             context.keys(
-              other == null
+              sewn.isEmpty
                   ? l.edgeOpen
-                  : l.edgeSewn(
-                      '${other['panel_name'] ?? other['panel']}',
-                      context.measure(
-                        Quantity.mm,
-                        seam['mismatch_mm'] as num,
-                        1,
-                      ),
-                    ),
+                  : [
+                      for (final seam in sewn)
+                        l.edgeSewn(
+                          other(seam),
+                          context.measure(
+                            Quantity.mm,
+                            seam['mismatch_mm'] as num,
+                            1,
+                          ),
+                        ),
+                    ].join('\n'),
             ),
             style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
           ),
@@ -2874,7 +2879,11 @@ class _EdgeCard extends StatelessWidget {
                 ),
             ],
           ),
-          if (seam != null)
+          for (final seam in sewn) ...[
+            if (sewn.length > 1) ...[
+              const SizedBox(height: Space.s),
+              _GroupTitle(other(seam)),
+            ],
             Row(
               children: [
                 Expanded(
@@ -2905,22 +2914,19 @@ class _EdgeCard extends StatelessWidget {
                 ),
               ],
             ),
-          if (seam != null &&
-              seam['gathered'] != true &&
-              (seam['mismatch_mm'] as num) >= 0.5)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.xs),
-              child: OutlinedButton.icon(
-                onPressed: () => run({
-                  'type': 'seam.match_length',
-                  'seam': seam['id'],
-                  'keep': id,
-                }),
-                icon: const Icon(Icons.straighten_rounded, size: 16),
-                label: Text(l.matchOtherSide),
+            if (seam['gathered'] != true && (seam['mismatch_mm'] as num) >= 0.5)
+              Padding(
+                padding: const EdgeInsets.only(top: Space.xs),
+                child: OutlinedButton.icon(
+                  onPressed: () => run({
+                    'type': 'seam.match_length',
+                    'seam': seam['id'],
+                    'keep': id,
+                  }),
+                  icon: const Icon(Icons.straighten_rounded, size: 16),
+                  label: Text(l.matchOtherSide),
+                ),
               ),
-            ),
-          if (seam != null)
             _SliderRow(
               label: l.ease,
               value: ((seam['ease_mm'] as num?) ?? 0).toDouble() / 10,
@@ -2935,7 +2941,6 @@ class _EdgeCard extends StatelessWidget {
                 'mm': (cm * 100).roundToDouble() / 10,
               }),
             ),
-          if (seam != null)
             Wrap(
               children: [
                 TextButton(
@@ -2950,6 +2955,7 @@ class _EdgeCard extends StatelessWidget {
                 ),
               ],
             ),
+          ],
         ],
       ),
     );

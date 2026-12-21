@@ -463,6 +463,10 @@ class LFr extends L {
       'Cette pièce se trouverait entre un bouton et sa boutonnière : des devants boutonnés ne peuvent pas encore avoir de parementure à cet endroit.';
 
   @override
+  String get errSharedLayer =>
+      'Une autre pièce cousue au même bord est déjà à ce niveau : mettez celle-ci dessous ou dessus.';
+
+  @override
   String get pieceFront => 'Devant';
 
   @override
@@ -1899,6 +1903,17 @@ class LFr extends L {
   @override
   String get errSewn =>
       'Ce bord est cousu ou fermé par une fermeture éclair : décousez d’abord la couture ou retirez la fermeture.';
+
+  @override
+  String get errAlreadySewn =>
+      'Ce bord est déjà cousu. Décousez la couture, ou mettez cette pièce sous ou sur celles qui y sont.';
+
+  @override
+  String get sewLayerTitle => 'Ce bord est déjà cousu';
+
+  @override
+  String get sewLayerText =>
+      'Plusieurs pièces peuvent partager une couture quand elles se superposent : une parementure et une doublure, la doublure d’une jupe et sa ceinture. Où va cette pièce ?';
 
   @override
   String get errNothingToUndo => 'Rien à annuler.';

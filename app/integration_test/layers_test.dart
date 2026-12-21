@@ -1,10 +1,12 @@
 // Pieces under and over others (spec 68): a facing sewn to a neckline is put
 // under the dress from the action bar, once its seam is picked, and back;
-// then over it from the right panel, the piece picked.
+// then over it from the right panel, the piece picked; a third piece is sewn
+// to the same edge, under.
 
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +40,7 @@ void main() {
             as String;
     final body = rect('Body', 0, 400);
     final facing = rect('Facing', 400, 80);
+    final lining = rect('Lining', 800, 300);
     Map edgeAt(String panel, num y) =>
         (run({'type': 'panel.get', 'panel': panel})['edges'] as List)
                 .firstWhere(
@@ -104,5 +107,26 @@ void main() {
     expect(layer(), 'over');
     run({'type': 'history.undo'});
     expect(layer(), isNull);
+    run({
+      'type': 'panel.set_layer',
+      'panels': [facing],
+      'under': body,
+    });
+
+    // Sewn to the edge taken: asked where it goes.
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+    await frames(2);
+    await tester.tapAt(onBoard(950, 300));
+    await frames(3);
+    await tester.tapAt(onBoard(150, 400));
+    await frames(10);
+    await press(find.byKey(const ValueKey('sew-under')));
+    expect((run({'type': 'seam.list'}) as List).length, 2);
+    expect(run({'type': 'panel.get', 'panel': lining})['from_main'], 'under');
+    expect(run({'type': 'panel.get', 'panel': body})['from_main'], isNull);
+    expect(
+      (run({'type': 'seam.list'}) as List).every((s) => s['b_goes'] == 'under'),
+      isTrue,
+    );
   });
 }

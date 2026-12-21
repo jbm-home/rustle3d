@@ -2715,6 +2715,7 @@ fn sample_tracks(project: &Project, spacing: f64) -> BTreeMap<Track, Vec<f64>> {
             .is_some_and(|p| p.placement.is_some())
     };
     let mut fixed: BTreeMap<Track, Vec<(f64, f64, usize)>> = BTreeMap::new();
+    let mut met: Vec<[Vec<Span>; 2]> = Vec::new();
     // Seams and zippers: their two sides meet point for point.
     let joins = project
         .seams()
@@ -2732,11 +2733,42 @@ fn sample_tracks(project: &Project, spacing: f64) -> BTreeMap<Track, Vec<f64>> {
         let n = need(&a).max(need(&b));
         for side in [&a, &b] {
             for (span, k) in side.iter().zip(split(n, side)) {
-                fixed
-                    .entry(span.track)
-                    .or_default()
-                    .push((span.from, span.to, k));
+                match stretch(&mut fixed, span) {
+                    Some(had) => *had = k.max(*had),
+                    None => fixed
+                        .entry(span.track)
+                        .or_default()
+                        .push((span.from, span.to, k)),
+                }
             }
+        }
+        met.push([a, b]);
+    }
+    // A stretch several seams share has one count, the most any of them
+    // needs: the others' sides follow, until all meet point for point.
+    // Counts only grow, each time to one asked by another seam.
+    for _ in 0..met.len() {
+        let mut settled = true;
+        for sides in &met {
+            let [a, b] = sides.each_ref().map(|side| -> usize {
+                side.iter()
+                    .filter_map(|s| stretch(&mut fixed, s).copied())
+                    .sum()
+            });
+            let short = if a < b { &sides[0] } else { &sides[1] };
+            if a == b {
+                continue;
+            }
+            settled = false;
+            let longest = short
+                .iter()
+                .max_by(|x, y| x.length().total_cmp(&y.length()));
+            if let Some(count) = longest.and_then(|s| stretch(&mut fixed, s)) {
+                *count += a.abs_diff(b);
+            }
+        }
+        if settled {
+            break;
         }
     }
     // Elastics where seams have not set the samples already.
@@ -2789,6 +2821,18 @@ fn sample_tracks(project: &Project, spacing: f64) -> BTreeMap<Track, Vec<f64>> {
         out.insert(track, positions);
     }
     out
+}
+
+/// The segments of a stretch among those `fixed`.
+fn stretch<'a>(
+    fixed: &'a mut BTreeMap<Track, Vec<(f64, f64, usize)>>,
+    span: &Span,
+) -> Option<&'a mut usize> {
+    fixed
+        .get_mut(&span.track)?
+        .iter_mut()
+        .find(|(from, to, _)| (from - span.from).abs() < 1e-6 && (to - span.to).abs() < 1e-6)
+        .map(|(.., k)| k)
 }
 
 /// The index of `s` among sorted sample positions.

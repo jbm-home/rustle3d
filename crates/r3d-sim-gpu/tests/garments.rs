@@ -96,6 +96,40 @@ fn a_facing_and_a_lining_drape_inside_the_dress_on_the_gpu() {
     }
 }
 
+/// A facing and a lining in one neckline seam, over 8 starts moved by
+/// 10 µm. A few small pinches come as they settle, depending on the start:
+/// the facing's free lower corner, a shoulder, a side seam (6 crossings at
+/// most between two layers).
+#[test]
+fn a_facing_and_a_lining_share_a_seam_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    let s = faced::lined_neckline(faced::Drawn::Elsewhere);
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+    for start in 0..8 {
+        let mut scene = drape.scene.clone();
+        for (i, p) in scene.particles.iter_mut().enumerate() {
+            p.position.x += ((i * 7919 + start * 31) % 21) as f32 * 1e-6 - 1e-5;
+        }
+        let mut solver = GpuSolver::new(gpu, scene).unwrap();
+        for _ in 0..180 {
+            solver.step(1.0 / 60.0).unwrap();
+        }
+        let x = solver.positions();
+        let stats = solver.stats();
+        let through = faced::crossings_by_pair(&drape, x);
+        let wrong = faced::wrong_side(&drape, x);
+        eprintln!("shared, start {start}: {through:?} crossings, {wrong} wrong");
+        assert!(stats.max_seam_gap < 0.005, "seams open: {stats:?}");
+        assert!(
+            through.values().all(|n| *n <= 10) && wrong == 0,
+            "{through:?}, {wrong}"
+        );
+    }
+}
+
 /// Lowest and highest point after `frames` frames, after the checks.
 fn drape(solver: &mut dyn Solver, scene: &SimScene, frames: u32) -> (f32, f32) {
     for _ in 0..frames {

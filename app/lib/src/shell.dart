@@ -2763,10 +2763,69 @@ class _ShellState extends State<Shell> {
       _sewFirst = first == null ? side : null;
     });
     if (first == null) return;
-    final out = _run({'type': 'seam.add', 'a': first, 'b': side});
+    _sew(first, side);
+  }
+
+  /// Sew side `b` to side `a`. To a whole edge sewn already, the new piece
+  /// goes under or over the ones there, or level with the first when they
+  /// all lie elsewhere: asked, then sewn.
+  Future<void> _sew(Map<String, Object> a, Map<String, Object> b) async {
+    List<dynamic> there(Map<String, Object> side) => [
+      for (final s in _seams)
+        if (side['edge'] != null &&
+            (s['a']['edge'] == side['edge'] || s['b']['edge'] == side['edge']))
+          s,
+    ];
+    final (onA, onB) = (there(a), there(b));
+    // The new piece is the one not sewn there yet.
+    final (on, piece) = onA.isEmpty && onB.isNotEmpty ? (b, a) : (a, b);
+    final sewn = onA.isEmpty ? onB : onA;
+    String? goes;
+    if (sewn.isNotEmpty) {
+      goes = await _askLayer(level: sewn.every((s) => s['b_goes'] != null));
+      if (goes == null || !mounted) return;
+    }
+    final out = _run({
+      'type': 'seam.add',
+      'a': on,
+      'b': piece,
+      if (goes != 'level') 'b_goes': ?goes,
+    });
     _refresh();
     if (out != null) _toast(context.l.toastSewn);
   }
+
+  /// Under or over the pieces sewn there, or `level` when it can be
+  /// (`under`, `over`; null: not sewn after all).
+  Future<String?> _askLayer({required bool level}) => showDialog<String>(
+    context: context,
+    builder: (context) {
+      final l = context.l;
+      return AlertDialog(
+        title: Text(l.sewLayerTitle),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Text(l.sewLayerText),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+          for (final (goes, name) in [
+            ('under', l.layerUnder),
+            if (level) ('level', l.layerMain),
+            ('over', l.layerOver),
+          ])
+            FilledButton(
+              key: ValueKey('sew-$goes'),
+              onPressed: () => Navigator.pop(context, goes),
+              child: Text(name),
+            ),
+        ],
+      );
+    },
+  );
 
   /// Where a seam side runs on the board (mm).
   List<Offset> _sidePoints(Map<String, Object> side) {

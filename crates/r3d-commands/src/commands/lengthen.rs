@@ -39,7 +39,7 @@ fn neighbour(p: &Project, panel: PanelId, point: PointId, not: EdgeId) -> Option
 /// Across the seam of `side` (an edge at `point`): the matching point on
 /// the other edge, and that edge.
 fn across(p: &Project, side: EdgeId, point: PointId) -> Option<(PointId, EdgeId)> {
-    let seam = p.seams().values().find(|s| s.touches(side))?;
+    let seam = p.seams().get(&p.seam_of(side)?)?;
     let ((_, mine_reversed), (other, other_reversed)) = seam.across(side)?;
     let edge = p.edge(side)?;
     // Seams pair the two sides walked from their starts (or ends if

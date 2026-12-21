@@ -2510,7 +2510,7 @@ Remove an internal line.
 
 ### `seam.add`
 
-Sew two sides together. A side is a whole `edge`, a run of consecutive outline `edges` of one piece (in order around it), or an internal `line`, each optionally only `from_mm`/`to_mm` along it (a seam between two notches, a pocket sewn on its placement line, the two halves of a pleat on one edge). Points are matched along the sides, start to start unless a side is reversed; leave b.reversed out to have it chosen (an edge and its linked mirror image meet mirrored point to mirrored point; other sides are walked both the same way on the pattern), and use seam.flip if the seam looks twisted. Stretches already sewn cannot be sewn again (invalid.overlaps). `ease_mm` is how much longer side a is meant to be. With `b_goes`, side b's piece also goes `under` side a's (a facing on a neckline, a lining) or `over` it, and starts on it when it drapes: draw it anywhere, no placement needed. Returns the seam.
+Sew two sides together. A side is a whole `edge`, a run of consecutive outline `edges` of one piece (in order around it), or an internal `line`, each optionally only `from_mm`/`to_mm` along it (a seam between two notches, a pocket sewn on its placement line, the two halves of a pleat on one edge). Points are matched along the sides, start to start unless a side is reversed; leave b.reversed out to have it chosen (an edge and its linked mirror image meet mirrored point to mirrored point; other sides are walked both the same way on the pattern), and use seam.flip if the seam looks twisted. `ease_mm` is how much longer side a is meant to be. With `b_goes`, side b's piece also goes `under` side a's (a facing on a neckline, a lining) or `over` it, and starts on it when it drapes: draw it anywhere, no placement needed. Returns the seam. A stretch already sewn takes another piece, the very same stretch, when that piece lies under or over the ones there (a facing and a lining on one neckline; a skirt, its lining and its waistband): say so with `b_goes`.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -2621,7 +2621,7 @@ Sew two sides together. A side is a whole `edge`, a run of consecutive outline `
           "type": "null"
         }
       ],
-      "description": "Side `b`'s piece goes under side `a`'s (a facing, a lining sewn to\nfinish an edge) or over it (a band), as panel.set_layer puts it.\nOmitted: it keeps its place."
+      "description": "Side `b`'s piece goes under side `a`'s (a facing, a lining sewn to\nfinish an edge) or over it (a band), as panel.set_layer puts it, and\nunder or over all that is sewn there already.\nOmitted: it keeps its place."
     },
     "ease_mm": {
       "description": "How much longer side `a` is meant to be than `b` (mm, negative:\nshorter), eased in: not reported as a mismatch.",
@@ -6771,7 +6771,7 @@ Cut pieces in one of their garment's contrast cloths (made by garment.add_cloth)
 
 ### `panel.set_layer`
 
-Put pieces `under` another piece of their garment (a facing, a lining) or `over` it (a band, a trim); with neither, back with the main cloth. Sewn to that piece, they start on it when the garment drapes, wherever they are drawn (mirrored or not), and stay on their side of it; no panel.place is needed. Linked mirror copies follow. seam.add does the same in one step with `b_goes`. Garments worn over each other are ordered by garment.set_layer.
+Put pieces `under` another piece of their garment (a facing, a lining) or `over` it (a band, a trim); with neither, back with the main cloth. Pieces sewn to the same edge lie on different layers: it takes the nearest free one on that side. Sewn to that piece, they start on it when the garment drapes, wherever they are drawn (mirrored or not), and stay on their side of it; no panel.place is needed. Linked mirror copies follow. seam.add does the same in one step with `b_goes`. Garments worn over each other are ordered by garment.set_layer.
 
 <details><summary>Parameters (JSON schema)</summary>
 

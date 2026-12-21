@@ -32,10 +32,11 @@ fn source(p: &Project, edge: EdgeId) -> EdgeId {
     mirrored_source(p, edge).map_or(edge, |(src, _)| src)
 }
 
-/// The other side of the seam `edge` is on, if it is sewn.
-fn partner(p: &Project, edge: EdgeId) -> Option<EdgeId> {
-    let seam = p.seams().get(&p.seam_of(edge)?)?;
-    seam.across(edge).map(|(_, (other, _))| other)
+/// The other sides of the seams `edge` is on.
+fn partners(p: &Project, edge: EdgeId) -> impl Iterator<Item = EdgeId> {
+    p.seams_of(edge)
+        .filter_map(move |id| p.seams().get(&id)?.across(edge))
+        .map(|(_, (other, _))| other)
 }
 
 /// The source edges to scale with `start` so that every seam stays
@@ -53,7 +54,7 @@ fn linked_edges(p: &Project, start: EdgeId) -> BTreeSet<EdgeId> {
             [Some(edge), twin]
                 .into_iter()
                 .flatten()
-                .filter_map(|e| partner(p, e)),
+                .flat_map(|e| partners(p, e)),
         );
     }
     found

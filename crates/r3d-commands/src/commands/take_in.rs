@@ -102,6 +102,34 @@ fn seam_moves(
     Ok((moves, panels))
 }
 
+/// [`seam_moves`], with the other pieces sewn to the same edges (a lining
+/// in a side seam).
+fn seams_moves(
+    p: &Project,
+    seam_id: SeamId,
+    at: Option<PointId>,
+    mm: f64,
+) -> Result<(BTreeMap<PointId, DVec2>, BTreeSet<PanelId>), CommandError> {
+    let (mut moves, mut panels) = seam_moves(p, seam_id, at, mm)?;
+    let ends = at.and_then(|at| matched_ends(p, seam_id, at));
+    let seam = p.seams().get(&seam_id);
+    let edges = seam.map(|s| [s.a.whole_edge(), s.b.whole_edge()]);
+    for (k, edge) in edges.into_iter().flatten().enumerate() {
+        let Some(edge) = edge else {
+            continue;
+        };
+        for other in p.seams_of(edge).filter(|id| *id != seam_id) {
+            if p.seams().get(&other).and_then(|s| s.across(edge)).is_none() {
+                continue;
+            }
+            let (more, touched) = seam_moves(p, other, ends.map(|e| e[k]), mm)?;
+            moves.extend(more);
+            panels.extend(touched);
+        }
+    }
+    Ok((moves, panels))
+}
+
 /// The seam mirroring `seam` across a linked mirror (e.g. the left side
 /// seam for the right one), and the point matching `at` on it.
 fn mirror_seam(
@@ -115,7 +143,14 @@ fn mirror_seam(
         let Some((twin, map)) = mirror_twin(p, side) else {
             continue;
         };
-        let Some(other) = p.seam_of(twin) else {
+        // Among several there, the one whose other side mirrors this one's.
+        let across = seam.across(side).map(|(_, (edge, _))| edge);
+        let mirrored = across.and_then(|e| mirror_twin(p, e)).map(|(e, _)| e);
+        let Some(other) = p
+            .seams_of(twin)
+            .find(|id| mirrored.is_some_and(|e| p.seams().get(id).is_some_and(|s| s.touches(e))))
+            .or_else(|| p.seam_of(twin))
+        else {
             continue;
         };
         if other == seam_id {
@@ -140,11 +175,11 @@ impl CommandSpec for SeamTakeIn {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
         finite("mm", &[self.mm])?;
         let p = tx.project();
-        let (mut moves, mut panels) = seam_moves(p, self.seam, self.at, self.mm)?;
+        let (mut moves, mut panels) = seams_moves(p, self.seam, self.at, self.mm)?;
         // With a linked mirror the symmetric seam changes as well, on both
         // sides, so every seam stays matched.
         if let Some((twin, at)) = mirror_seam(p, self.seam, self.at) {
-            let (more, touched) = seam_moves(p, twin, at, self.mm)?;
+            let (more, touched) = seams_moves(p, twin, at, self.mm)?;
             moves.extend(more);
             panels.extend(touched);
         }

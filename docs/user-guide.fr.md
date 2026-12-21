@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 75aae561f0256370
+source-sha256: 57ac26f586aab09c
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -722,7 +722,16 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   plan, en miroir ou non. Pour doubler une robe, cousez la doublure à
   l’autre bord de la parementure et mettez-la dessous aussi. Une
   parementure ne peut pas encore aller derrière les boutonnières d’un
-  devant boutonné, et un bord ne prend qu’une couture.
+  devant boutonné.
+- **Plusieurs pièces dans une couture** (une parementure et une doublure
+  sur une encolure ; une jupe, sa doublure et sa ceinture) : cousez la
+  pièce suivante au bord déjà cousu. L’application demande si elle va
+  **Dessous** ou **Dessus** celles qui y sont, ou au **Même niveau** que le
+  vêtement quand la place est libre (une ceinture cousue après la
+  doublure). Les coutures sont dessinées
+  côte à côte sur le plan, et la fiche du bord montre chacune d’elles. La
+  nouvelle pièce doit être cousue sur la même longueur du bord que les
+  autres, et un bord à fermeture éclair ne prend pas d’autre pièce.
 
 ## Boutons et fermetures éclair
 - **Bouton** (dans le menu **Fournitures** de la barre d’outils) : cliquez

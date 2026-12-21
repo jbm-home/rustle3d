@@ -265,6 +265,7 @@
   "errOwnLayer": "A piece cannot go under or over itself.",
   "errTooManyLayers": "Too many pieces are under or over each other here.",
   "errBetweenButtons": "This piece would lie between a button and its buttonhole: buttoned fronts cannot be faced there yet.",
+  "errSharedLayer": "Another piece sewn to the same edge is already on that level: put this one under or over it.",
   "pieceFront": "Front",
   "pieceBack": "Back",
   "pieceBackLeft": "Back left",
@@ -961,6 +962,9 @@
     }
   },
   "errSewn": "This edge is sewn or zipped: unpick the seam or remove the zipper first.",
+  "errAlreadySewn": "This edge is already sewn. Unpick the seam, or put this piece under or over the ones there.",
+  "sewLayerTitle": "This edge is already sewn",
+  "sewLayerText": "Several pieces can share a seam when they lie over each other: a facing and a lining, a skirt’s lining and its waistband. Where does this piece go?",
   "errNothingToUndo": "Nothing to undo.",
   "errNothingToRedo": "Nothing to redo.",
   "errNothingToSimulate": "Nothing to simulate: place at least one piece on the body.",

@@ -459,6 +459,10 @@ class LEn extends L {
       'This piece would lie between a button and its buttonhole: buttoned fronts cannot be faced there yet.';
 
   @override
+  String get errSharedLayer =>
+      'Another piece sewn to the same edge is already on that level: put this one under or over it.';
+
+  @override
   String get pieceFront => 'Front';
 
   @override
@@ -1886,6 +1890,17 @@ class LEn extends L {
   @override
   String get errSewn =>
       'This edge is sewn or zipped: unpick the seam or remove the zipper first.';
+
+  @override
+  String get errAlreadySewn =>
+      'This edge is already sewn. Unpick the seam, or put this piece under or over the ones there.';
+
+  @override
+  String get sewLayerTitle => 'This edge is already sewn';
+
+  @override
+  String get sewLayerText =>
+      'Several pieces can share a seam when they lie over each other: a facing and a lining, a skirt’s lining and its waistband. Where does this piece go?';
 
   @override
   String get errNothingToUndo => 'Nothing to undo.';

@@ -583,7 +583,7 @@ extension _Bar on _ShellState {
                 (side['edges'] as List?)?.contains(edge) == true,
           ),
         )
-        .firstOrNull;
+        .lastOrNull; // the last piece sewn there
     if (seam == null || seam['a']['panel'] == seam['b']['panel']) {
       return const [];
     }

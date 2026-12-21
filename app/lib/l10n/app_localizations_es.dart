@@ -461,6 +461,10 @@ class LEs extends L {
       'Esta pieza quedaría entre un botón y su ojal: los delanteros abotonados aún no pueden llevar vista ahí.';
 
   @override
+  String get errSharedLayer =>
+      'Otra pieza cosida al mismo borde ya está en ese nivel: pon esta debajo o encima.';
+
+  @override
   String get pieceFront => 'Delantero';
 
   @override
@@ -1892,6 +1896,17 @@ class LEs extends L {
   @override
   String get errSewn =>
       'Este borde está cosido o con cremallera: descose la costura o quita la cremallera antes.';
+
+  @override
+  String get errAlreadySewn =>
+      'Este borde ya está cosido. Descose la costura o pon esta pieza debajo o encima de las que hay.';
+
+  @override
+  String get sewLayerTitle => 'Este borde ya está cosido';
+
+  @override
+  String get sewLayerText =>
+      'Varias piezas pueden compartir una costura si se superponen: una vista y un forro, el forro de una falda y su cinturilla. ¿Dónde va esta pieza?';
 
   @override
   String get errNothingToUndo => 'Nada que deshacer.';

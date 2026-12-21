@@ -142,6 +142,7 @@ impl Session {
             }
         }
         let was_between = crate::commands::between_buttons(&self.project);
+        let was_shared = crate::commands::one_layer_shared(&self.project);
         let mut tx = Transaction::begin(&mut self.project);
         let mut outputs = Vec::with_capacity(cmds.len());
         for (i, cmd) in cmds.iter().enumerate() {
@@ -161,6 +162,9 @@ impl Session {
         // Whatever brought it there: a seam, a button, a piece reshaped.
         if was_between.is_none() && crate::commands::between_buttons(tx.project()).is_some() {
             return Err(CommandError::invalid("panel", Invalid::BetweenButtons));
+        }
+        if was_shared.is_none() && crate::commands::one_layer_shared(tx.project()).is_some() {
+            return Err(CommandError::invalid("panel", Invalid::SharedLayer));
         }
         // Never commit a document that breaks an invariant: that would be a
         // bug in a command, and the transaction is rolled back on return.

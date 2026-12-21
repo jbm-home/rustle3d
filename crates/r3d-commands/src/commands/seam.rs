@@ -1,5 +1,9 @@
+use std::collections::BTreeMap;
+
 use r3d_core::seam::{Span, Track};
-use r3d_core::{AnyId, EdgeId, InternalLineId, Project, Seam, SeamId, SeamSide, Transaction};
+use r3d_core::{
+    AnyId, EdgeId, InternalLineId, PanelId, Project, Seam, SeamId, SeamSide, Transaction,
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -135,14 +139,15 @@ pub struct SeamAdd {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ease_mm: Option<f64>,
     /// Side `b`'s piece goes under side `a`'s (a facing, a lining sewn to
-    /// finish an edge) or over it (a band), as panel.set_layer puts it.
+    /// finish an edge) or over it (a band), as panel.set_layer puts it, and
+    /// under or over all that is sewn there already.
     /// Omitted: it keeps its place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub b_goes: Option<Goes>,
 }
 
 impl Described for SeamAdd {
-    const SUMMARY: &'static str = "Sew two sides together. A side is a whole `edge`, a run of consecutive outline `edges` of one piece (in order around it), or an internal `line`, each optionally only `from_mm`/`to_mm` along it (a seam between two notches, a pocket sewn on its placement line, the two halves of a pleat on one edge). Points are matched along the sides, start to start unless a side is reversed; leave b.reversed out to have it chosen (an edge and its linked mirror image meet mirrored point to mirrored point; other sides are walked both the same way on the pattern), and use seam.flip if the seam looks twisted. Stretches already sewn cannot be sewn again (invalid.overlaps). `ease_mm` is how much longer side a is meant to be. With `b_goes`, side b's piece also goes `under` side a's (a facing on a neckline, a lining) or `over` it, and starts on it when it drapes: draw it anywhere, no placement needed. Returns the seam.";
+    const SUMMARY: &'static str = "Sew two sides together. A side is a whole `edge`, a run of consecutive outline `edges` of one piece (in order around it), or an internal `line`, each optionally only `from_mm`/`to_mm` along it (a seam between two notches, a pocket sewn on its placement line, the two halves of a pleat on one edge). Points are matched along the sides, start to start unless a side is reversed; leave b.reversed out to have it chosen (an edge and its linked mirror image meet mirrored point to mirrored point; other sides are walked both the same way on the pattern), and use seam.flip if the seam looks twisted. `ease_mm` is how much longer side a is meant to be. With `b_goes`, side b's piece also goes `under` side a's (a facing on a neckline, a lining) or `over` it, and starts on it when it drapes: draw it anywhere, no placement needed. Returns the seam. A stretch already sewn takes another piece, the very same stretch, when that piece lies under or over the ones there (a facing and a lining on one neckline; a skirt, its lining and its waistband): say so with `b_goes`.";
 }
 
 impl CommandSpec for SeamAdd {
@@ -152,13 +157,11 @@ impl CommandSpec for SeamAdd {
         let mut b = self.b.side("b", p)?;
         let ease = self.ease_mm.unwrap_or(0.0);
         finite("ease_mm", &[ease])?;
-        // Nothing sewn twice: not against another seam, nor a side on
-        // itself.
         let (sa, sb) = (
             p.side_spans(&a).unwrap_or_default(),
             p.side_spans(&b).unwrap_or_default(),
         );
-        free_to_join(p, &sa, &sb)?;
+        itself(&sa, &sb)?;
         a.reversed = self.a.reversed.unwrap_or(false);
         b.reversed = self
             .b
@@ -167,8 +170,11 @@ impl CommandSpec for SeamAdd {
         if let Some(goes) = self.b_goes
             && let (Some(on), Some(piece)) = (p.side_panel(&a), p.side_panel(&b))
         {
-            put_beside(tx, &[piece], goes, on)?;
+            let there = sewn_there(p, &sa);
+            put_beside(tx, &[piece], goes, on, &there)?;
         }
+        free_beside(tx.project(), "a", &sa, tx.project().side_panel(&b))?;
+        free_beside(tx.project(), "b", &sb, tx.project().side_panel(&a))?;
         let id = tx.new_seam_id();
         tx.put_seam(
             id,
@@ -226,8 +232,118 @@ pub(crate) fn free_to_join(p: &Project, sa: &[Span], sb: &[Span]) -> Result<(), 
             }
         }
     }
+    itself(sa, sb)
+}
+
+/// Refuse a side joined to itself.
+fn itself(sa: &[Span], sb: &[Span]) -> Result<(), CommandError> {
     if sa.iter().any(|x| sb.iter().any(|y| overlap(x, y))) {
         return Err(CommandError::invalid("b", Invalid::SamePoint));
+    }
+    Ok(())
+}
+
+/// Whether two stretches are one and the same.
+fn same(x: &Span, y: &Span) -> bool {
+    const EPS_MM: f64 = 1e-6;
+    x.track == y.track && (x.from - y.from).abs() < EPS_MM && (x.to - y.to).abs() < EPS_MM
+}
+
+/// The pieces sewn to a stretch of `side`.
+fn sewn_there(p: &Project, side: &[Span]) -> Vec<PanelId> {
+    sides(p)
+        .filter(|(mine, _)| mine.iter().any(|y| side.iter().any(|x| overlap(x, y))))
+        .map(|(_, other)| other)
+        .collect()
+}
+
+/// Each side of each seam, with the piece on the other.
+fn sides(p: &Project) -> impl Iterator<Item = (Vec<Span>, PanelId)> {
+    p.seams()
+        .values()
+        .flat_map(|s| [(&s.a, &s.b), (&s.b, &s.a)])
+        .filter_map(|(mine, other)| Some((p.side_spans(mine)?, p.side_panel(other)?)))
+}
+
+/// The pieces that share a stretch of another piece with one of `panels`,
+/// sewn there with it.
+pub(super) fn sharers(p: &Project, panels: &[PanelId]) -> Vec<PanelId> {
+    sides(p)
+        .filter(|(_, piece)| panels.contains(piece))
+        .flat_map(|(side, _)| sewn_there(p, &side))
+        .filter(|id| !panels.contains(id))
+        .collect()
+}
+
+/// Two pieces of one layer sewn to the same stretch of another, if any:
+/// nothing would say which lies over which.
+pub(crate) fn one_layer_shared(p: &Project) -> Option<PanelId> {
+    let mut on: BTreeMap<Track, Vec<(Span, PanelId)>> = BTreeMap::new();
+    for (side, piece) in sides(p) {
+        for span in side {
+            on.entry(span.track).or_default().push((span, piece));
+        }
+    }
+    let tier = |id: PanelId| p.panel(id).map(|x| x.tier);
+    on.values().find_map(|list| {
+        list.iter().enumerate().find_map(|(k, (x, piece))| {
+            let twin = list.iter().skip(k + 1);
+            twin.filter(|(y, _)| overlap(x, y))
+                .any(|(_, other)| tier(*other) == tier(*piece))
+                .then_some(*piece)
+        })
+    })
+}
+
+/// Whether `piece` can be sewn to the stretches `side`: free, or sewn
+/// already, the very same stretch, to pieces that all lie on other layers
+/// than it does (a facing and a lining on one neckline, a skirt's lining
+/// and its waistband).
+fn free_beside(
+    p: &Project,
+    field: &'static str,
+    side: &[Span],
+    piece: Option<PanelId>,
+) -> Result<(), CommandError> {
+    let tier = |id: Option<PanelId>| id.and_then(|id| p.panel(id)).map(|x| x.tier);
+    for x in side {
+        for (by, y) in joined(p) {
+            if !overlap(x, &y) {
+                continue;
+            }
+            // The pieces that seam brings to this very stretch.
+            let there: Vec<Option<PanelId>> = match by {
+                AnyId::Seam(id) => p
+                    .seams()
+                    .get(&id)
+                    .into_iter()
+                    .flat_map(|s| [(&s.a, &s.b), (&s.b, &s.a)])
+                    .filter(|(mine, _)| {
+                        let spans = p.side_spans(mine).unwrap_or_default();
+                        spans.iter().any(|z| same(z, x))
+                    })
+                    .map(|(_, other)| p.side_panel(other))
+                    .collect(),
+                _ => Vec::new(),
+            };
+            if !there.is_empty() && there.iter().all(|id| tier(*id) != tier(piece)) {
+                continue;
+            }
+            return Err(match y.track {
+                // Another layer would do.
+                Track::Edge(edge) if !there.is_empty() && !there.contains(&piece) => {
+                    CommandError::AlreadySewn {
+                        edge: edge.into(),
+                        seam: by,
+                    }
+                }
+                Track::Edge(edge) => CommandError::Sewn {
+                    edge: edge.into(),
+                    seam: by,
+                },
+                Track::Line(_) => CommandError::invalid(field, Invalid::Overlaps),
+            });
+        }
     }
     Ok(())
 }

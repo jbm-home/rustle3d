@@ -145,18 +145,19 @@ impl Project {
                 });
             }
         }
-        // Whole edges sewn twice; partial sides may share an edge (a pleat
-        // sews one edge to itself), seam.add checks they do not overlap.
+        // Two whole edges sewn together twice; an edge may be sewn to
+        // several (a facing and a lining), and partial sides may share one
+        // (a pleat sews one edge to itself): seam.add checks these.
         let mut sewn = std::collections::BTreeSet::new();
         for (id, seam) in &self.seams {
             let ok = self.side_ok(&seam.a)
                 && self.side_ok(&seam.b)
                 && seam.a != seam.b
                 && seam.ease_mm.is_finite()
-                && [&seam.a, &seam.b]
-                    .iter()
-                    .filter_map(|s| s.whole_edge())
-                    .all(|e| sewn.insert(e));
+                && match (seam.a.whole_edge(), seam.b.whole_edge()) {
+                    (Some(a), Some(b)) => sewn.insert((a.min(b), a.max(b))),
+                    _ => true,
+                };
             if !ok {
                 return Err(E::BadSeam { seam: (*id).into() });
             }

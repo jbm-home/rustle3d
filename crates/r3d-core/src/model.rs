@@ -1326,12 +1326,21 @@ impl Project {
         &self.details
     }
 
-    /// The seam an edge belongs to, if any.
-    pub fn seam_of(&self, edge: EdgeId) -> Option<SeamId> {
+    /// The seams an edge belongs to: several where pieces under or over
+    /// others share it.
+    pub fn seams_of(&self, edge: EdgeId) -> impl Iterator<Item = SeamId> {
         self.seams
             .iter()
-            .find(|(_, s)| s.touches(edge))
+            .filter(move |(_, s)| s.touches(edge))
             .map(|(id, _)| *id)
+    }
+
+    /// The seam an edge belongs to, if any; among several, the one to a
+    /// piece of its own layer (the skirt's waistband, not its lining).
+    pub fn seam_of(&self, edge: EdgeId) -> Option<SeamId> {
+        let tier = |side| self.panel(self.side_panel(side)?).map(|p| p.tier);
+        self.seams_of(edge)
+            .min_by_key(|id| self.seams.get(id).is_some_and(|s| tier(&s.a) != tier(&s.b)))
     }
 
     pub fn avatar(&self) -> Option<&Avatar> {

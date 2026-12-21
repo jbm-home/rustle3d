@@ -883,6 +883,12 @@ abstract class L {
   /// **'This piece would lie between a button and its buttonhole: buttoned fronts cannot be faced there yet.'**
   String get errBetweenButtons;
 
+  /// No description provided for @errSharedLayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Another piece sewn to the same edge is already on that level: put this one under or over it.'**
+  String get errSharedLayer;
+
   /// No description provided for @pieceFront.
   ///
   /// In en, this message translates to:
@@ -3414,6 +3420,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This edge is sewn or zipped: unpick the seam or remove the zipper first.'**
   String get errSewn;
+
+  /// No description provided for @errAlreadySewn.
+  ///
+  /// In en, this message translates to:
+  /// **'This edge is already sewn. Unpick the seam, or put this piece under or over the ones there.'**
+  String get errAlreadySewn;
+
+  /// No description provided for @sewLayerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This edge is already sewn'**
+  String get sewLayerTitle;
+
+  /// No description provided for @sewLayerText.
+  ///
+  /// In en, this message translates to:
+  /// **'Several pieces can share a seam when they lie over each other: a facing and a lining, a skirt’s lining and its waistband. Where does this piece go?'**
+  String get sewLayerText;
 
   /// No description provided for @errNothingToUndo.
   ///

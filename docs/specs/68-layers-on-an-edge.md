@@ -10,7 +10,8 @@ its facing do); our own trial drapes (below).
 
 ## Status
 
-Approved by the maintainer, 2026-12-21. Step 1 done; step 2 to do.
+Approved by the maintainer, 2026-12-21. Both steps done, to be
+tried in the app by the maintainer.
 
 ## User story
 
@@ -51,6 +52,10 @@ Refused, each with a reason in plain words: a piece of another garment
 (that is the garments' order); a piece between a button and its
 buttonhole (see Limits).
 
+No two pieces sewn to the same stretch lie on the same layer: a piece put
+under or over takes the nearest free layer on that side, and a step that
+would leave two on one is refused, whatever the command.
+
 Step 2: `seam.add` accepts a stretch already sewn when it is exactly the
 same stretch and the new piece is on another layer than the pieces
 already there or is said to go under or over. Otherwise it is refused as
@@ -63,8 +68,9 @@ still refuses a sewn edge.
   **Under** and **Over** for its smaller piece (the facing, whichever was
   picked first); a picked piece has the same
   choice in the right panel. No window, no number.
-- Step 2: several seams on one edge are drawn side by side; clicking
-  again on the edge picks the next one.
+- Step 2: several seams on one edge are drawn side by side, and the edge's
+  card shows the settings of each. Sewing to an edge already sewn asks
+  whether the new piece goes under or over the ones there.
 
 ## Start of the drape
 
@@ -103,10 +109,9 @@ The last one held over 8 starts nudged by 10 µm, four necklines, cotton,
 silk and jersey: at most 5 crossings per pair. The dress alone: 8.6 ms,
 its neckline ripples; faced, it lies flat.
 
-To put right in step 2: `sample_tracks` samples an edge for its first
-seam only, and the second seam's extra points are dropped silently; the
-seams of one stretch must share one count. The callers of
-`Project::seam_of`, which knows one seam per edge, must handle several.
+Several seams on one stretch share one count of points
+(`sample_tracks`), so that all meet point for point. An edge resized takes
+the pieces on all its seams with it, and one cut is cut on all of them.
 
 ## Limits of this version
 
@@ -135,4 +140,7 @@ Step 1
 Step 2
 - Facing and lining in the neckline seam: at most 5 crossings per pair
   over 8 nudged starts; every pair of points matched, all welded.
+  Measured: none on the CPU (one start), up to 6 on the GPU, so just over
+  the aim: small pinches at the facing's free lower corner, a shoulder or
+  a side seam, depending on the start. Nothing on the wrong side.
 - Skirt, lining and waistband in one seam, the lining gathered.

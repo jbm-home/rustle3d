@@ -1,5 +1,7 @@
 //! Cutting a panel in two along a line (docs/specs/16-cut.md).
 
+use std::collections::BTreeSet;
+
 use r3d_core::measure::{EdgeGeometry, FLATTEN_TOLERANCE_MM, LENGTH_TOLERANCE_MM};
 use r3d_core::{
     AnyId, Detail, Edge, EdgeCurve, EdgeId, InternalLine, Notch, Panel, PanelId, PathSegment, Pin,
@@ -483,12 +485,8 @@ fn split_outline(
                 Ok((pa, split_edge(tx, eb, tb)?))
             }
         }
-        (At::Edge(ea, _), At::Edge(eb, _))
-            if tx.project().seam_of(ea).is_some()
-                && tx.project().seam_of(ea) == tx.project().seam_of(eb) =>
-        {
-            // Both sides of one seam: splitting one would split the other.
-            let seam = tx.project().seam_of(ea).ok_or_else(not_across)?;
+        (At::Edge(ea, _), At::Edge(eb, _)) if let Some(seam) = sewn_along(tx.project(), ea, eb) => {
+            // Splitting one would split the other.
             Err(CommandError::Sewn {
                 edge: eb.into(),
                 seam: seam.into(),
@@ -496,6 +494,27 @@ fn split_outline(
         }
         _ => Ok((at_point(tx, a)?, at_point(tx, b)?)),
     }
+}
+
+/// The seam by which splitting edge `from` would split `to`, across the
+/// pieces between them, if any.
+fn sewn_along(p: &r3d_core::Project, from: EdgeId, to: EdgeId) -> Option<SeamId> {
+    let mut seen = BTreeSet::from([from]);
+    let mut todo = vec![from];
+    while let Some(edge) = todo.pop() {
+        for id in p.seams_of(edge) {
+            let Some((_, (other, _))) = p.seams().get(&id).and_then(|s| s.across(edge)) else {
+                continue;
+            };
+            if other == to {
+                return Some(id);
+            }
+            if seen.insert(other) {
+                todo.push(other);
+            }
+        }
+    }
+    None
 }
 
 fn at_point(tx: &mut Transaction<'_>, at: At) -> Result<PointId, CommandError> {
@@ -589,96 +608,147 @@ fn split_details(tx: &mut Transaction<'_>, edge: EdgeId, second: EdgeId, first_l
 }
 
 /// Split an edge at parameter `t`. A seam of the whole edge with a whole
-/// edge: the partner is split at the same fraction of the seam, and the
-/// seam in two. Seams on part of the edge go to the half they lie on (a
+/// edge: the partner is split at the same fraction of the seam, with what
+/// else is sewn to it (the skirt's lining with its waistband), and the
+/// seam in two. Seams on part of an edge go to the half they lie on (a
 /// hood sewn to each half of a neckline, cut at the centre front); one
 /// across the split, or on more than this edge, is refused. Elastics and
 /// topstitching along it follow their half. Returns the new point.
 fn split_edge(tx: &mut Transaction<'_>, edge: EdgeId, t: f64) -> Result<PointId, CommandError> {
-    let geom = geometry(tx, edge)?;
-    let len = geom.length();
+    let len = geometry(tx, edge)?.length();
     let (point, second, first_len) = split_at(tx, edge, t)?;
     split_details(tx, edge, second, first_len, len);
-    let sewn: Vec<(SeamId, Seam)> = tx
+    let mut split = vec![Split {
+        edge,
+        second,
+        first_len,
+        len,
+    }];
+    // From edge to edge across whole seams; the list grows as it goes.
+    let mut whole: BTreeSet<SeamId> = BTreeSet::new();
+    let mut next = 0;
+    while let Some(at) = split.get(next).copied() {
+        next += 1;
+        // How far along the seams the cut is, then where on each partner.
+        let along = if at.len > 0.0 {
+            at.first_len / at.len
+        } else {
+            0.5
+        };
+        let seams: Vec<(SeamId, Seam)> = tx
+            .project()
+            .seams_of(at.edge)
+            .filter_map(|id| Some((id, tx.project().seams().get(&id)?.clone())))
+            .collect();
+        for (id, seam) in seams {
+            let Some(((_, mine_reversed), (partner, theirs_reversed))) = seam.across(at.edge)
+            else {
+                continue;
+            };
+            if !whole.insert(id) || split.iter().any(|s| s.edge == partner) {
+                continue;
+            }
+            super::editable_edge_panel(tx, partner)?;
+            let there = if mine_reversed == theirs_reversed {
+                along
+            } else {
+                1.0 - along
+            };
+            let geom = geometry(tx, partner)?;
+            let len = geom.length();
+            let u = match geom {
+                EdgeGeometry::Line(..) => there,
+                EdgeGeometry::Cubic(c) => c.param_at_length(there * len, LENGTH_TOLERANCE_MM),
+            };
+            let (_, second, first_len) = split_at(tx, partner, u)?;
+            split_details(tx, partner, second, first_len, len);
+            split.push(Split {
+                edge: partner,
+                second,
+                first_len,
+                len,
+            });
+        }
+    }
+    for id in &whole {
+        halve_seam(tx, *id, &split);
+    }
+    for at in &split {
+        part_seams(tx, *at, &whole)?;
+    }
+    Ok(point)
+}
+
+/// An edge split `first_len` along its `len` (mm): it keeps the first
+/// half, `second` is the other.
+#[derive(Clone, Copy)]
+struct Split {
+    edge: EdgeId,
+    second: EdgeId,
+    first_len: f64,
+    len: f64,
+}
+
+/// Seam `id` between two whole edges of `split`: one seam per pair of
+/// halves, in walking order.
+fn halve_seam(tx: &mut Transaction<'_>, id: SeamId, split: &[Split]) {
+    let Some(seam) = tx.project().seams().get(&id).cloned() else {
+        return;
+    };
+    let walk = |side: &SeamSide| {
+        let edge = side.whole_edge()?;
+        let second = split.iter().find(|s| s.edge == edge)?.second;
+        Some(if side.reversed {
+            [second, edge]
+        } else {
+            [edge, second]
+        })
+    };
+    let (Some([a0, a1]), Some([b0, b1])) = (walk(&seam.a), walk(&seam.b)) else {
+        return;
+    };
+    let make = |a: EdgeId, b: EdgeId| Seam {
+        a: SeamSide::edge(a, seam.a.reversed),
+        b: SeamSide::edge(b, seam.b.reversed),
+        gathered: seam.gathered,
+        ease_mm: seam.ease_mm / 2.0,
+    };
+    tx.put_seam(id, make(a0, b0));
+    let more = tx.new_seam_id();
+    tx.put_seam(more, make(a1, b1));
+}
+
+/// The seams on part of a split edge, but those of `done`, go to the half
+/// they lie on.
+fn part_seams(
+    tx: &mut Transaction<'_>,
+    at: Split,
+    done: &BTreeSet<SeamId>,
+) -> Result<(), CommandError> {
+    let on: Vec<(SeamId, Seam)> = tx
         .project()
         .seams()
         .iter()
-        .filter(|(_, s)| s.touches(edge))
+        .filter(|(id, s)| s.touches(at.edge) && s.across(at.edge).is_none() && !done.contains(id))
         .map(|(id, s)| (*id, s.clone()))
         .collect();
-    let Some((seam_id, seam)) = sewn.first().cloned() else {
-        return Ok(point);
-    };
-    let refused = |seam: SeamId| CommandError::Sewn {
-        edge: edge.into(),
-        seam: seam.into(),
-    };
-    let Some(((_, mine_reversed), (partner, theirs_reversed))) = seam.across(edge) else {
-        for (id, s) in sewn {
-            let moved = |side: &SeamSide| -> Result<SeamSide, CommandError> {
-                if !side.edges.contains(&edge) {
-                    return Ok(side.clone());
-                }
-                match halves(side, edge, second, first_len, len) {
-                    Some(Halves::First(h) | Halves::Second(h)) => Ok(h),
-                    _ => Err(refused(id)),
-                }
-            };
-            let (a, b) = (moved(&s.a)?, moved(&s.b)?);
-            tx.put_seam(id, Seam { a, b, ..s });
-        }
-        return Ok(point);
-    };
-    // How far along the seam the cut is, then where that is on the partner.
-    let along = if len > 0.0 { first_len / len } else { 0.5 };
-    let walked = if mine_reversed { 1.0 - along } else { along };
-    let partner_frac = if theirs_reversed {
-        1.0 - walked
-    } else {
-        walked
-    };
-    super::editable_edge_panel(tx, partner)?;
-    let pg = geometry(tx, partner)?;
-    let u = match pg {
-        EdgeGeometry::Line(..) => partner_frac,
-        EdgeGeometry::Cubic(c) => c.param_at_length(
-            partner_frac * c.arc_length(LENGTH_TOLERANCE_MM),
-            LENGTH_TOLERANCE_MM,
-        ),
-    };
-    let (_, partner_second, _) = split_at(tx, partner, u)?;
-    // Each side's halves in walking order, then one seam per pair.
-    let walk = |reversed: bool, first: EdgeId, second: EdgeId| {
-        if reversed {
-            [second, first]
-        } else {
-            [first, second]
-        }
-    };
-    let m = walk(mine_reversed, edge, second);
-    let o = walk(theirs_reversed, partner, partner_second);
-    let mine_is_a = seam.a.whole_edge() == Some(edge);
-    let make = |k: usize| {
-        let (mine, theirs) = (
-            SeamSide::edge(m[k], mine_reversed),
-            SeamSide::edge(o[k], theirs_reversed),
-        );
-        let (a, b) = if mine_is_a {
-            (mine, theirs)
-        } else {
-            (theirs, mine)
+    for (id, s) in on {
+        let moved = |side: &SeamSide| -> Result<SeamSide, CommandError> {
+            if !side.edges.contains(&at.edge) {
+                return Ok(side.clone());
+            }
+            match halves(side, at.edge, at.second, at.first_len, at.len) {
+                Some(Halves::First(h) | Halves::Second(h)) => Ok(h),
+                _ => Err(CommandError::Sewn {
+                    edge: at.edge.into(),
+                    seam: id.into(),
+                }),
+            }
         };
-        Seam {
-            a,
-            b,
-            gathered: seam.gathered,
-            ease_mm: seam.ease_mm / 2.0,
-        }
-    };
-    tx.put_seam(seam_id, make(0));
-    let more = tx.new_seam_id();
-    tx.put_seam(more, make(1));
-    Ok(point)
+        let (a, b) = (moved(&s.a)?, moved(&s.b)?);
+        tx.put_seam(id, Seam { a, b, ..s });
+    }
+    Ok(())
 }
 
 /// Split an edge at parameter `t` (the shape is kept): returns the new

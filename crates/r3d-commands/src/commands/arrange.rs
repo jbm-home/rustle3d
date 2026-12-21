@@ -71,12 +71,13 @@ fn ring(p: &Project) -> Vec<PanelId> {
         let mid_x = centre(p, panel).x;
         let right_neighbour = p.panel(panel).and_then(|pn| {
             pn.contour.iter().find_map(|e| {
-                let seam = p.seams().get(&p.seam_of(*e)?)?;
-                let (_, (other, _)) = seam.across(*e)?;
-                let other_panel = p.edge(other)?.panel;
                 let line = p.edge_polyline(*e)?;
                 let x = line.iter().map(|v| v.x).sum::<f64>() / line.len().max(1) as f64;
-                (x > mid_x && left.contains(&other_panel)).then_some(other_panel)
+                p.seams_of(*e).find_map(|seam| {
+                    let (_, (other, _)) = p.seams().get(&seam)?.across(*e)?;
+                    let other_panel = p.edge(other)?.panel;
+                    (x > mid_x && left.contains(&other_panel)).then_some(other_panel)
+                })
             })
         });
         current = right_neighbour.or_else(|| left.first().copied());

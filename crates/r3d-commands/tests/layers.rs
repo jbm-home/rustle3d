@@ -5,7 +5,7 @@ mod common;
 #[path = "common/faced.rs"]
 mod faced;
 
-use faced::{Drawn, crossings, faced_dress, faced_shirt, run, wrong_side};
+use faced::{Drawn, crossings, faced_dress, faced_shirt, lined_neckline, run, wrong_side};
 use r3d_commands::drape::{DEFAULT_SPACING_MM, Form, build, carry_over};
 use r3d_commands::{Session, Step};
 use r3d_core::{PanelId, Project};
@@ -166,6 +166,185 @@ fn a_gathered_strip_starts_along_its_seam() {
             assert!(gap < 0.006, "the strip starts {gap} m from its seam");
         }
     }
+}
+
+/// A facing and a lining in the dress's neckline seam: three layers, all
+/// their points matched, and in order.
+#[test]
+fn a_facing_and_a_lining_share_the_neckline_seam() {
+    let s = lined_neckline(Drawn::Elsewhere);
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+    for (id, pairs) in &drape.seams {
+        let seam = &s.project().seams()[id];
+        let n = drape.edges[&seam.a.edges[0]].len();
+        assert_eq!(n, drape.edges[&seam.b.edges[0]].len());
+        assert_eq!(pairs.len(), n, "{id}: points left out");
+    }
+    let mut solver = CpuSolver::new(drape.scene.clone());
+    for _ in 0..240 {
+        solver.step(1.0 / 60.0).unwrap();
+    }
+    let x = solver.positions();
+    let (through, wrong) = (crossings(&drape, x), wrong_side(&drape, x));
+    let stats = solver.stats();
+    eprintln!("three layers: {through} crossings, {wrong} on the wrong side, {stats:?}");
+    assert!(stats.max_seam_gap < 0.005, "seams open: {stats:?}");
+    assert!(through <= 10 && wrong == 0, "{through} crossings, {wrong}");
+}
+
+/// A skirt, its lining gathered and its waistband meet in one seam.
+#[test]
+fn a_skirt_its_gathered_lining_and_its_waistband_share_a_seam() {
+    let mut s = Session::new(Project::new("Skirt"));
+    common::women_m(&mut s);
+    let rect = |s: &mut Session, name: &str, x: f64, w: f64, h: f64| {
+        run(
+            s,
+            json!({"type": "panel.create_rect", "name": name, "origin": [x, 0],
+                   "width": w, "height": h}),
+        );
+        common::piece(s, name)
+    };
+    // Bottom, right, top, left.
+    let p: Vec<[common::Piece; 3]> = [("Front", 0.0), ("Back", 3000.0)]
+        .map(|(n, x)| {
+            [
+                rect(&mut s, n, x, 520.0, 500.0),
+                rect(&mut s, &format!("Band {n}"), x + 1000.0, 520.0, 40.0),
+                rect(&mut s, &format!("Lining {n}"), x + 2000.0, 700.0, 450.0),
+            ]
+        })
+        .into();
+    let sew = |s: &mut Session, a: &Value, b: &Value, goes: Option<&str>| {
+        run(
+            s,
+            json!({"type": "seam.add", "a": {"edge": a}, "b": {"edge": b}, "b_goes": goes}),
+        )["created"][0]
+            .clone()
+    };
+    for [skirt, band, lining] in &p {
+        sew(&mut s, &skirt.edges[2], &band.edges[0], None);
+        let seam = sew(&mut s, &skirt.edges[2], &lining.edges[2], Some("under"));
+        run(
+            &mut s,
+            json!({"type": "seam.set_gathered", "seam": seam, "gathered": true}),
+        );
+    }
+    for k in 0..3 {
+        sew(&mut s, &p[0][k].edges[1], &p[1][k].edges[3], None);
+        sew(&mut s, &p[0][k].edges[3], &p[1][k].edges[1], None);
+    }
+    // The bands above the skirt; the linings where they are sewn.
+    for ([skirt, band, _], angle) in p.iter().zip([0, 180]) {
+        for (piece, top) in [(skirt, 105), (band, 109)] {
+            run(
+                &mut s,
+                json!({"type": "panel.place", "panel": piece.panel, "angle_deg": angle,
+                       "top_cm": top}),
+            );
+        }
+    }
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+    assert_eq!(drape.seats.len(), 2);
+    let mut solver = CpuSolver::new(drape.scene.clone());
+    for _ in 0..240 {
+        solver.step(1.0 / 60.0).unwrap();
+    }
+    let x = solver.positions();
+    let (through, wrong) = (crossings(&drape, x), wrong_side(&drape, x));
+    let stats = solver.stats();
+    eprintln!("skirt: {through} crossings, {wrong} on the wrong side, {stats:?}");
+    assert!(stats.max_seam_gap < 0.005, "seams open: {stats:?}");
+    assert!(through <= 10 && wrong == 0, "{through} crossings, {wrong}");
+}
+
+/// Several pieces on one edge: only on several layers; the edge resized
+/// or cut, they follow.
+#[test]
+fn the_pieces_on_one_edge_stay_matched() {
+    let mut s = Session::new(Project::new("t"));
+    let edges = ["Skirt", "Band", "Lining"].map(|name| {
+        let x = 1000.0 * name.len() as f64;
+        run(
+            &mut s,
+            json!({"type": "panel.create_rect", "name": name, "origin": [x, 0],
+                   "width": 400, "height": 300}),
+        );
+        common::piece(&s, name).edges[2].clone()
+    });
+    let [skirt, band, lining] = &edges;
+    let sew = |b: &Value, goes: Option<&str>| json!({"type": "seam.add", "a": {"edge": skirt}, "b": {"edge": b}, "b_goes": goes});
+    run(&mut s, sew(band, None));
+    assert!(refused(&mut s, sew(lining, None)).contains("under or over"));
+    run(&mut s, sew(lining, Some("under")));
+    let twice = refused(&mut s, sew(lining, Some("under")));
+    assert!(twice.contains("remove the seam first"), "{twice}");
+    // Back with the band, or set where it is already.
+    let of = |s: &Session, n: &str| common::piece(s, n).panel;
+    let (skirt_id, lining_id) = (of(&s, "Skirt"), of(&s, "Lining"));
+    let level = json!({"type": "panel.set_layer", "panels": [lining_id]});
+    assert!(refused(&mut s, level).contains("same edge"));
+    let again = json!({"type": "panel.set_layer", "panels": [lining_id], "under": skirt_id});
+    run(&mut s, again);
+    let tier = |s: &Session, n: &str| {
+        let id: PanelId = of(s, n).as_str().unwrap().parse().unwrap();
+        s.project().panel(id).unwrap().tier
+    };
+    assert_eq!(tier(&s, "Lining"), -1);
+    // A band put under too goes past the lining.
+    let band_id = of(&s, "Band");
+    let under = json!({"type": "panel.set_layer", "panels": [band_id], "under": skirt_id});
+    run(&mut s, under);
+    assert_eq!((tier(&s, "Band"), tier(&s, "Lining")), (-2, -1));
+    run(
+        &mut s,
+        json!({"type": "panel.set_layer", "panels": [band_id]}),
+    );
+    // Part of the edge is another stretch.
+    let mut part = sew(&common::piece(&s, "Band").edges[0], Some("over"));
+    part["a"] = json!({"edge": skirt, "from_mm": 0, "to_mm": 200});
+    let part = refused(&mut s, part);
+    assert!(part.contains("remove the seam first"), "{part}");
+    // The lining sewn the other way round.
+    let last = run(&mut s, json!({"type": "seam.list"}))[1]["id"].clone();
+    run(&mut s, json!({"type": "seam.flip", "seam": last}));
+
+    run(
+        &mut s,
+        json!({"type": "edge.set_length", "edge": skirt, "length_mm": 500}),
+    );
+    let id = |e: &Value| e.as_str().unwrap().parse().unwrap();
+    for e in &edges {
+        assert!((s.project().edge_length(id(e)).unwrap() - 500.0).abs() < 1e-6);
+    }
+    // Cut at 30 %: every piece's edge in two, four seams of two like
+    // halves.
+    let piece = common::piece(&s, "Skirt");
+    let pos = |s: &Session, e: &Value| {
+        let l = s.project().edge_polyline(id(e)).unwrap();
+        l[0].lerp(l[l.len() - 1], 0.3)
+    };
+    let top = pos(&s, &piece.edges[2]);
+    let bottom = glam::DVec2::new(
+        top.x,
+        s.project().edge_polyline(id(&piece.edges[0])).unwrap()[0].y,
+    );
+    run(
+        &mut s,
+        json!({"type": "panel.cut", "panel": piece.panel, "start": [top.x, top.y + 50.0],
+               "segments": [{"kind": "line", "to": [bottom.x, bottom.y - 50.0]}], "sew": false}),
+    );
+    assert_eq!(s.project().seams().len(), 4);
+    let mut lengths: Vec<f64> = Vec::new();
+    for seam in s.project().seams().values() {
+        let [a, b] = [&seam.a, &seam.b].map(|x| s.project().side_length(x).unwrap());
+        assert!((a - b).abs() < 1e-3, "halves {a} and {b} sewn together");
+        lengths.push(a.round());
+    }
+    lengths.sort_by(f64::total_cmp);
+    assert_eq!(lengths, [150.0, 150.0, 350.0, 350.0]);
 }
 
 /// Under or over pieces take no share of the turn around the body, and

@@ -459,6 +459,10 @@ class LIt extends L {
       'Questo pezzo finirebbe tra un bottone e la sua asola: i davanti abbottonati non possono ancora avere una paramontura lì.';
 
   @override
+  String get errSharedLayer =>
+      'Un altro pezzo cucito allo stesso bordo è già a quel livello: metti questo sotto o sopra.';
+
+  @override
   String get pieceFront => 'Davanti';
 
   @override
@@ -1892,6 +1896,17 @@ class LIt extends L {
   @override
   String get errSewn =>
       'Questo bordo è cucito o ha una cerniera: prima scuci la cucitura o rimuovi la cerniera.';
+
+  @override
+  String get errAlreadySewn =>
+      'Questo bordo è già cucito. Scuci la cucitura o metti questo pezzo sotto o sopra quelli presenti.';
+
+  @override
+  String get sewLayerTitle => 'Questo bordo è già cucito';
+
+  @override
+  String get sewLayerText =>
+      'Più pezzi possono condividere una cucitura se si sovrappongono: una paramontura e una fodera, la fodera di una gonna e la sua cintura. Dove va questo pezzo?';
 
   @override
   String get errNothingToUndo => 'Niente da annullare.';

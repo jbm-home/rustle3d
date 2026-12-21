@@ -1,10 +1,13 @@
 //! Which pieces of a garment lie under or over the others (spec 68): a
 //! facing or a lining under the main cloth, a band over it.
 
+use std::collections::BTreeSet;
+
 use r3d_core::{MAX_TIER, Panel, PanelId, Placement, Project, Transaction};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use super::seam::sharers;
 use super::{get_panel, mirror_family};
 use crate::drape::seats;
 use crate::error::{CommandError, Invalid};
@@ -33,34 +36,42 @@ impl Goes {
 }
 
 /// Put `panels`, with the pieces they mirror and their copies, under or
-/// over `other`. A piece not placed yet goes where `other` is: it drapes
-/// with it.
+/// over `other`: on the nearest layer there that none of `there`, nor a
+/// piece sewn to the same stretch as one of them, lies on.
 pub(super) fn put_beside(
     tx: &mut Transaction<'_>,
     panels: &[PanelId],
     goes: Goes,
     other: PanelId,
+    there: &[PanelId],
 ) -> Result<(), CommandError> {
-    let field = match goes {
-        Goes::Under => "under",
-        Goes::Over => "over",
+    let (field, step) = match goes {
+        Goes::Under => ("under", -1),
+        Goes::Over => ("over", 1),
     };
-    let on = get_panel(tx.project(), other)?;
-    let tier = match goes {
-        Goes::Under => on.tier - 1,
-        Goes::Over => on.tier + 1,
-    };
-    if !(-MAX_TIER..=MAX_TIER).contains(&tier) {
-        return Err(CommandError::invalid(field, Invalid::TooManyLayers));
-    }
-    let moved = families(tx.project(), panels)?;
+    let p = tx.project();
+    let on = get_panel(p, other)?;
+    let moved = families(p, panels)?;
     for id in &moved {
         if *id == other {
             return Err(CommandError::invalid(field, Invalid::OwnLayer));
         }
-        if get_panel(tx.project(), *id)?.garment != on.garment {
+        if get_panel(p, *id)?.garment != on.garment {
             return Err(CommandError::invalid(field, Invalid::OtherGarment));
         }
+    }
+    let taken: BTreeSet<i8> = sharers(p, &moved)
+        .iter()
+        .chain(there)
+        .filter(|id| !moved.contains(id))
+        .filter_map(|id| Some(p.panel(*id)?.tier))
+        .collect();
+    let mut tier = on.tier + step;
+    while taken.contains(&tier) {
+        tier += step;
+    }
+    if !(-MAX_TIER..=MAX_TIER).contains(&tier) {
+        return Err(CommandError::invalid(field, Invalid::TooManyLayers));
     }
     for id in moved {
         let panel = get_panel(tx.project(), id)?;
@@ -162,7 +173,7 @@ pub struct PanelSetLayer {
 }
 
 impl Described for PanelSetLayer {
-    const SUMMARY: &'static str = "Put pieces `under` another piece of their garment (a facing, a lining) or `over` it (a band, a trim); with neither, back with the main cloth. Sewn to that piece, they start on it when the garment drapes, wherever they are drawn (mirrored or not), and stay on their side of it; no panel.place is needed. Linked mirror copies follow. seam.add does the same in one step with `b_goes`. Garments worn over each other are ordered by garment.set_layer.";
+    const SUMMARY: &'static str = "Put pieces `under` another piece of their garment (a facing, a lining) or `over` it (a band, a trim); with neither, back with the main cloth. Pieces sewn to the same edge lie on different layers: it takes the nearest free one on that side. Sewn to that piece, they start on it when the garment drapes, wherever they are drawn (mirrored or not), and stay on their side of it; no panel.place is needed. Linked mirror copies follow. seam.add does the same in one step with `b_goes`. Garments worn over each other are ordered by garment.set_layer.";
 }
 
 impl CommandSpec for PanelSetLayer {
@@ -171,8 +182,8 @@ impl CommandSpec for PanelSetLayer {
             return Err(CommandError::invalid("panels", Invalid::Empty));
         }
         match (self.under, self.over) {
-            (Some(other), None) => put_beside(tx, &self.panels, Goes::Under, other)?,
-            (None, Some(other)) => put_beside(tx, &self.panels, Goes::Over, other)?,
+            (Some(other), None) => put_beside(tx, &self.panels, Goes::Under, other, &[])?,
+            (None, Some(other)) => put_beside(tx, &self.panels, Goes::Over, other, &[])?,
             (None, None) => {
                 for id in families(tx.project(), &self.panels)? {
                     let panel = get_panel(tx.project(), id)?;

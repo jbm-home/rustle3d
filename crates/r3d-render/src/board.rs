@@ -145,6 +145,40 @@ pub struct BoardSeamSide {
     /// The two sides differ in length by more than [`SEAM_TOLERANCE_MM`]
     /// beyond the seam's ease.
     pub mismatch: bool,
+    /// How many seams drawn before it run along the same line.
+    pub beside: usize,
+}
+
+/// How far apart seams along the same line are drawn (px).
+const SEAM_STEP_PX: f64 = 5.0;
+
+impl BoardSeamSide {
+    /// Whether both run along the same line, either way.
+    fn same_line(&self, other: &Self) -> bool {
+        let meet = |a: Option<&DVec2>, b: Option<&DVec2>| matches!((a, b), (Some(a), Some(b)) if a.distance(*b) < 1e-6);
+        let (a, b) = (&self.points, &other.points);
+        a.len() == b.len()
+            && ((meet(a.first(), b.first()) && meet(a.last(), b.last()))
+                || (meet(a.first(), b.last()) && meet(a.last(), b.first())))
+    }
+
+    /// Its line, moved `step` (mm) aside per seam before it there.
+    fn drawn(&self, step: f64) -> Vec<DVec2> {
+        let (Some(first), Some(last)) = (self.points.first(), self.points.last()) else {
+            return Vec::new();
+        };
+        // The same side whichever way each seam runs.
+        let ahead = (first.x, first.y) < (last.x, last.y);
+        let by = self.beside as f64 * if ahead { step } else { -step };
+        let at = |i: usize| self.points.get(i).copied();
+        (0..self.points.len())
+            .filter_map(|i| {
+                let p = at(i)?;
+                let along = at(i + 1).unwrap_or(p) - i.checked_sub(1).and_then(at).unwrap_or(p);
+                Some(p + along.normalize_or_zero().perp() * by)
+            })
+            .collect()
+    }
 }
 
 /// Seam sides whose lengths differ by more than this are flagged (mm).
@@ -210,7 +244,7 @@ impl BoardScene {
                 })
             })
             .collect();
-        let seam_sides = project
+        let mut seam_sides: Vec<BoardSeamSide> = project
             .seams()
             .values()
             .enumerate()
@@ -226,11 +260,19 @@ impl BoardScene {
                             index,
                             points: project.side_polyline(side)?,
                             mismatch,
+                            beside: 0,
                         })
                     })
                     .collect::<Vec<_>>()
             })
             .collect();
+        // Seams along the same line are drawn side by side.
+        for i in 1..seam_sides.len() {
+            let (before, rest) = seam_sides.split_at_mut(i);
+            if let Some(side) = rest.first_mut() {
+                side.beside = before.iter().filter(|b| b.same_line(side)).count();
+            }
+        }
         let pos = |p| project.point(p).map(|p| p.pos);
         let axes = project
             .panels()
@@ -913,8 +955,9 @@ impl BoardRenderer {
             } else {
                 SEAM_COLORS[seam.index % SEAM_COLORS.len()]
             };
-            batch.polyline(&seam.points, false, 2.5 * px, color);
-            if let Some((mid, dir)) = midpoint(&seam.points) {
+            let points = seam.drawn(SEAM_STEP_PX * px);
+            batch.polyline(&points, false, 2.5 * px, color);
+            if let Some((mid, dir)) = midpoint(&points) {
                 let side = DVec2::new(-dir.y, dir.x);
                 let size = 7.0 * px;
                 let tip = mid + dir * size * 0.5;

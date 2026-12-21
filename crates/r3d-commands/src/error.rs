@@ -36,6 +36,8 @@ pub enum Invalid {
     OwnLayer,
     #[error("would lie too many pieces away from the main cloth")]
     TooManyLayers,
+    #[error("would lie on the layer of another piece sewn to the same edge")]
+    SharedLayer,
     #[error("cannot lie between a button and its buttonhole")]
     BetweenButtons,
     #[error("must be on the same panel")]
@@ -144,6 +146,7 @@ impl Invalid {
             Invalid::OtherGarment => "invalid.other_garment",
             Invalid::OwnLayer => "invalid.own_layer",
             Invalid::TooManyLayers => "invalid.too_many_layers",
+            Invalid::SharedLayer => "invalid.shared_layer",
             Invalid::BetweenButtons => "invalid.between_buttons",
             Invalid::OffsetTooFar => "invalid.offset_too_far",
             Invalid::NotLinked => "invalid.not_linked",
@@ -222,6 +225,10 @@ pub enum CommandError {
     Unsolvable { constraints: Vec<AnyId> },
     #[error("{edge} is sewn ({seam}): remove the seam first")]
     Sewn { edge: AnyId, seam: AnyId },
+    #[error(
+        "{edge} is already sewn ({seam}): remove that seam, or put this piece under or over the ones there"
+    )]
+    AlreadySewn { edge: AnyId, seam: AnyId },
     #[error("nothing to undo")]
     NothingToUndo,
     #[error("nothing to redo")]
@@ -343,6 +350,9 @@ impl Localizable for CommandError {
                 Message::new("constraints_unsolvable", text).arg("constraints", list(constraints))
             }
             Self::Sewn { edge, seam } => Message::new("sewn", text)
+                .arg("edge", edge)
+                .arg("seam", seam),
+            Self::AlreadySewn { edge, seam } => Message::new("already_sewn", text)
                 .arg("edge", edge)
                 .arg("seam", seam),
             Self::NothingToUndo => Message::new("nothing_to_undo", text),

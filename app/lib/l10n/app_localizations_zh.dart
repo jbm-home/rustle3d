@@ -438,6 +438,9 @@ class LZh extends L {
   String get errBetweenButtons => '此衣片会夹在纽扣和扣眼之间：扣合的前片在此处暂时不能加贴边。';
 
   @override
+  String get errSharedLayer => '缝在同一条边上的另一衣片已在该层：请将此衣片放到其下层或上层。';
+
+  @override
   String get pieceFront => '前片';
 
   @override
@@ -1807,6 +1810,15 @@ class LZh extends L {
 
   @override
   String get errSewn => '此边已缝合或装有拉链：请先拆线或移除拉链。';
+
+  @override
+  String get errAlreadySewn => '此边已缝合。请先拆线，或将此衣片放到已有衣片的下层或上层。';
+
+  @override
+  String get sewLayerTitle => '此边已缝合';
+
+  @override
+  String get sewLayerText => '衣片上下重叠时可以共用一条缝：贴边与里布，裙子的里布与腰头。此衣片放在哪里？';
 
   @override
   String get errNothingToUndo => '没有可撤销的操作。';

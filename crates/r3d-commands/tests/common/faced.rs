@@ -2,7 +2,7 @@
 //! facing's other edge (docs/specs/68), for the CPU and the GPU.
 #![allow(dead_code, clippy::unwrap_used, clippy::indexing_slicing)]
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use glam::{DVec2, Vec3};
 use r3d_commands::drape::Drape;
@@ -113,20 +113,7 @@ pub fn faced_dress(drawn: Drawn, lined: bool) -> Session {
     let mut sides = Vec::new();
     for name in ["Front", "Back"] {
         let base = piece(&s, name);
-        let outline: Vec<(DVec2, Option<[DVec2; 2]>)> = {
-            let p = s.project();
-            base.edges
-                .iter()
-                .map(|e| {
-                    let e = p.edge(e.as_str().unwrap().parse().unwrap()).unwrap();
-                    let curve = match e.curve {
-                        EdgeCurve::Line => None,
-                        EdgeCurve::Cubic { c1, c2 } => Some([c1, c2]),
-                    };
-                    (p.point(e.start).unwrap().pos, curve)
-                })
-                .collect()
-        };
+        let outline = outline(&s, &base);
         // Edges: 0 hem, 1–2 a side, 3 armhole, 4 shoulder, 5.. neckline,
         // shoulder, armhole, side.
         let m = outline.len() - 10;
@@ -212,6 +199,62 @@ pub fn faced_dress(drawn: Drawn, lined: bool) -> Session {
     s
 }
 
+/// The dress, its neckline sewn to a facing and to a whole lining, in one
+/// seam, each put under what is there already.
+pub fn lined_neckline(drawn: Drawn) -> Session {
+    let mut s = faced_dress(drawn, false);
+    let mut linings = Vec::new();
+    for name in ["Front", "Back"] {
+        let base = piece(&s, name);
+        let outline = outline(&s, &base);
+        let m = outline.len() - 10;
+        let mut pts = outline.clone();
+        pts[0].0.y += 30.0;
+        pts[1].0.y += 30.0;
+        let lining = drawn.draw(&mut s, &format!("Lining {name}"), &pts);
+        for k in 5..=5 + m {
+            sew(
+                &mut s,
+                &base.edges[k],
+                &lining.edges[k],
+                drawn,
+                Some("under"),
+            );
+        }
+        linings.push(lining);
+    }
+    let [f, b] = &linings[..] else {
+        panic!("two sides")
+    };
+    let (n, m) = (f.edges.len(), b.edges.len());
+    for k in [1, 2, 4] {
+        for (x, y) in [(k, m - k), (n - k, k)] {
+            run(
+                &mut s,
+                json!({"type": "seam.add", "a": {"edge": f.edges[x]},
+                       "b": {"edge": b.edges[y], "reversed": true}}),
+            );
+        }
+    }
+    s
+}
+
+/// A piece's corners, and the curve leaving each.
+fn outline(s: &Session, base: &Piece) -> Vec<(DVec2, Option<[DVec2; 2]>)> {
+    let p = s.project();
+    base.edges
+        .iter()
+        .map(|e| {
+            let e = p.edge(e.as_str().unwrap().parse().unwrap()).unwrap();
+            let curve = match e.curve {
+                EdgeCurve::Line => None,
+                EdgeCurve::Cubic { c1, c2 } => Some([c1, c2]),
+            };
+            (p.point(e.start).unwrap().pos, curve)
+        })
+        .collect()
+}
+
 /// The shirt template, a facing drawn on one of its fronts, the button's
 /// or (`hole`) the buttonhole's, and the step that sews it under.
 pub fn faced_shirt(hole: bool) -> (Session, Value) {
@@ -274,6 +317,11 @@ pub fn faced_shirt(hole: bool) -> (Session, Value) {
 /// The edges of the pieces under the dress through its cloth, and the
 /// other way round, but next to their seams, the cloth being at `x`.
 pub fn crossings(drape: &Drape, x: &[Vec3]) -> usize {
+    crossings_by_pair(drape, x).values().sum()
+}
+
+/// [`crossings`] between each two layers.
+pub fn crossings_by_pair(drape: &Drape, x: &[Vec3]) -> BTreeMap<[i8; 2], usize> {
     let mut tier = vec![0i8; x.len()];
     for p in &drape.pieces {
         for i in p.particles.clone() {
@@ -292,22 +340,22 @@ pub fn crossings(drape: &Drape, x: &[Vec3]) -> usize {
         .flat_map(|t| [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]])
         .map(|[a, b]| [a.min(b), a.max(b)])
         .collect();
-    edges
-        .iter()
-        .map(|[p, q]| {
-            let (lo, hi) = (x[*p].min(x[*q]), x[*p].max(x[*q]));
-            tris.iter()
-                .filter(|t| tier[t[0]] != tier[*p])
-                .filter(|t| {
-                    let c = t.map(|i| x[i]);
-                    c[0].min(c[1]).min(c[2]).cmple(hi).all()
-                        && c[0].max(c[1]).max(c[2]).cmpge(lo).all()
-                        && !t.iter().any(|i| near(*i, *p) || near(*i, *q))
-                        && crosses(x[*p], x[*q], c)
-                })
-                .count()
-        })
-        .sum()
+    let mut out = BTreeMap::new();
+    for [p, q] in &edges {
+        let (lo, hi) = (x[*p].min(x[*q]), x[*p].max(x[*q]));
+        let through = tris.iter().filter(|t| tier[t[0]] != tier[*p]).filter(|t| {
+            let c = t.map(|i| x[i]);
+            c[0].min(c[1]).min(c[2]).cmple(hi).all()
+                && c[0].max(c[1]).max(c[2]).cmpge(lo).all()
+                && !t.iter().any(|i| near(*i, *p) || near(*i, *q))
+                && crosses(x[*p], x[*q], c)
+        });
+        for t in through {
+            let (a, b) = (tier[t[0]], tier[*p]);
+            *out.entry([a.min(b), a.max(b)]).or_default() += 1;
+        }
+    }
+    out
 }
 
 /// How many points of the pieces under or over the dress are on the wrong
