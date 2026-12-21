@@ -35,6 +35,12 @@ turn the cloth grey to judge the volume without the print.
   `panel.paste`: no new command), but leaves the clipboard alone.
 - As with paste, a copy made beside its original is not placed around
   the body. One undo step. D alone is still the Draw tool.
+- What is on the pieces comes and moves with the copy: buttons and
+  buttonholes, zippers, notches, lines, details, seams between the
+  copied pieces. A button or zipper that joins a piece left out cannot
+  come: it stays the original's, and the message counts them.
+- The copy of a template's piece is a piece of its own: it is not
+  drafted again with the template.
 - Also a **Duplicate** button in the action bar, for one or more pieces.
 
 ### 3. A row of pleats

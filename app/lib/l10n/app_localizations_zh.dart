@@ -2227,6 +2227,25 @@ class LZh extends L {
   String get selectToCopy => '请选择要复制的衣片。';
 
   @override
+  String get selectToDuplicate => '请选择要复制的衣片。';
+
+  @override
+  String get duplicate => '复制一份';
+
+  @override
+  String get barDuplicateHint => '在纸样旁复制一份，包括衣片上的内容和所复制衣片之间的缝线（⌘D）';
+
+  @override
+  String duplicated(num count) {
+    return '已在纸样旁复制 $count 个衣片。';
+  }
+
+  @override
+  String duplicatedTrims(num count) {
+    return '有 $count 个纽扣或拉链连接未复制的衣片，未随之复制。';
+  }
+
+  @override
   String get errCancelled => '已停止：未做任何修改。';
 
   @override

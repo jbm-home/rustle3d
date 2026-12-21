@@ -2344,6 +2344,38 @@ class LFr extends L {
   String get selectToCopy => 'Sélectionnez les pièces à copier.';
 
   @override
+  String get selectToDuplicate => 'Sélectionnez les pièces à dupliquer.';
+
+  @override
+  String get duplicate => 'Dupliquer';
+
+  @override
+  String get barDuplicateHint =>
+      'Copie à côté du patron, avec ce qui est sur la pièce et les coutures entre les pièces copiées (⌘D)';
+
+  @override
+  String duplicated(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pièces dupliquées',
+      one: '1 pièce dupliquée',
+    );
+    return '$_temp0, à côté du patron.';
+  }
+
+  @override
+  String duplicatedTrims(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count boutons ou fermetures éclair reliés',
+      one: '1 bouton ou fermeture éclair relié',
+    );
+    return '$_temp0 à une pièce non copiée : non copié.';
+  }
+
+  @override
   String get errCancelled => 'Arrêté : rien n’a été modifié.';
 
   @override

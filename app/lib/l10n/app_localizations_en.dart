@@ -2329,6 +2329,38 @@ class LEn extends L {
   String get selectToCopy => 'Select pieces to copy.';
 
   @override
+  String get selectToDuplicate => 'Select the pieces to duplicate.';
+
+  @override
+  String get duplicate => 'Duplicate';
+
+  @override
+  String get barDuplicateHint =>
+      'Copy beside the pattern, with what is on the piece and the seams between the copied pieces (⌘D)';
+
+  @override
+  String duplicated(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces duplicated',
+      one: '1 piece duplicated',
+    );
+    return '$_temp0, beside the pattern.';
+  }
+
+  @override
+  String duplicatedTrims(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count buttons or zippers that join',
+      one: '1 button or zipper that joins',
+    );
+    return '$_temp0 a piece left out did not come.';
+  }
+
+  @override
   String get errCancelled => 'Stopped: nothing was changed.';
 
   @override

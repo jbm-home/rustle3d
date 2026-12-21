@@ -3006,15 +3006,54 @@ class _ShellState extends State<Shell> {
     if (clip is! Map || clip['format'] != 'rustle3d.clip') {
       return _toast(context.keys(l.nothingToPaste));
     }
+    final panels = _pasteClip(clip);
+    if (panels != null) _toast(l.pasted(panels.length));
+  }
+
+  /// Copies of the selected pieces beside the pattern, selected; the
+  /// clipboard is left alone (spec 64).
+  void _duplicate() {
+    final l = context.l;
+    if (_selection.isEmpty) return _toast(l.selectToDuplicate);
+    final from = _selection.toSet();
+    final clip = _run({'type': 'panel.copy', 'panels': _selection});
+    if (clip == null) return;
+    final alone = _trimsAcross(from);
+    final panels = _pasteClip(clip);
+    if (panels == null) return;
+    _toast(
+      [
+        l.duplicated(panels.length),
+        if (alone > 0) l.duplicatedTrims(alone),
+      ].join(' '),
+    );
+  }
+
+  /// How many buttons and zippers join one of `pieces` to a piece left
+  /// out: they cannot come with a copy.
+  int _trimsAcross(Set<String> pieces) {
+    final trims = _run({'type': 'trim.list'}) as Map<String, dynamic>?;
+    bool across(Object? a, Object? b) =>
+        pieces.contains(a) != pieces.contains(b);
+    return [
+      for (final b in trims?['buttons'] as List? ?? const [])
+        if (across(b['panel'], b['hole_panel'])) b,
+      for (final z in trims?['zippers'] as List? ?? const [])
+        if (across(z['panel_a'], z['panel_b'])) z,
+    ].length;
+  }
+
+  /// Paste `clip` and select its pieces: their IDs, or null if refused.
+  List<String>? _pasteClip(Object clip) {
     final out = _run({'type': 'panel.paste', 'clip': clip});
-    if (out == null) return;
+    if (out == null) return null;
     final panels = [
       for (final id in (out['created'] as List<dynamic>))
         if ((id as String).startsWith('panel:')) id,
     ];
     _guard(() => widget.engine.select(panels: panels));
     _refresh();
-    _toast(l.pasted(panels.length));
+    return panels;
   }
 
   /// The project's versions; after going back to one, the views show it.
@@ -3103,6 +3142,8 @@ class _ShellState extends State<Shell> {
             _copy,
         SingleActivator(LogicalKeyboardKey.keyV, meta: isMac, control: !isMac):
             _paste,
+        SingleActivator(LogicalKeyboardKey.keyD, meta: isMac, control: !isMac):
+            _duplicate,
         const SingleActivator(LogicalKeyboardKey.keyR): _addRectangle,
         const SingleActivator(LogicalKeyboardKey.keyV): () =>
             _setTool('select'),

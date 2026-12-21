@@ -11,8 +11,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use r3d_core::file::SCHEMA_VERSION;
 use r3d_core::{
     AnyId, Button, Constraint, Detail, Edge, EdgeCurve, EdgeId, GarmentId, Guide, GuideId,
-    InternalLine, InternalLineId, Notch, NotchId, Panel, PanelId, PathSegment, Pin, Point, PointId,
-    Project, Remap, Seam, Symmetry, Transaction, Zipper,
+    InternalLine, InternalLineId, Notch, NotchId, Panel, PanelId, PathSegment, Pin, Placement,
+    Point, PointId, Project, Remap, Seam, Symmetry, Transaction, Zipper,
 };
 use r3d_geom::DVec2;
 use schemars::JsonSchema;
@@ -337,6 +337,36 @@ pub(crate) struct Pasted {
     pub panels: BTreeMap<PanelId, PanelId>,
 }
 
+/// Where a piece starts around the body, wherever it is on the board: its
+/// placement and the piece's left end, which `centre_x_mm` counts from.
+struct Start {
+    place: Placement,
+    left: f64,
+}
+
+impl Start {
+    fn of<'a>(place: Placement, panel: PanelId, points: impl Iterator<Item = &'a Point>) -> Self {
+        let left = points
+            .filter(|q| q.panel == panel)
+            .map(|q| q.pos.x)
+            .fold(f64::INFINITY, f64::min);
+        Start { place, left }
+    }
+
+    fn same(&self, other: &Start) -> bool {
+        let around = |s: &Start| Placement {
+            centre_x_mm: None,
+            ..s.place
+        };
+        let centre = |s: &Start| s.place.centre_x_mm.map(|x| x - s.left);
+        around(self) == around(other)
+            && match (centre(self), centre(other)) {
+                (Some(a), Some(b)) => (a - b).abs() < 1e-3,
+                (a, b) => a.is_none() && b.is_none(),
+            }
+    }
+}
+
 /// Paste `clip` into the project under fresh IDs.
 pub(crate) fn paste(
     tx: &mut Transaction<'_>,
@@ -352,10 +382,13 @@ pub(crate) fn paste(
         clip.sizes.is_some() && clip.sizes == p.grading().map(|g| (g.sizes.len(), g.base));
     // A piece pasted where another already starts (beside its original)
     // would start inside it: leave it unplaced.
-    let taken: Vec<_> = if how.keep_places {
+    let taken: Vec<Start> = if how.keep_places {
         Vec::new()
     } else {
-        p.panels().values().filter_map(|pn| pn.placement).collect()
+        p.panels()
+            .iter()
+            .filter_map(|(id, pn)| Some(Start::of(pn.placement?, *id, p.points().values())))
+            .collect()
     };
     let mut names: BTreeSet<String> = p
         .constraints()
@@ -379,7 +412,17 @@ pub(crate) fn paste(
 
     let mut unplaced = Vec::new();
     for (id, pn) in &clip.panels {
-        let placement = pn.placement.filter(|place| !taken.contains(place));
+        let placement = pn
+            .placement
+            .filter(|place| {
+                let start = Start::of(*place, *id, clip.points.values());
+                !taken.iter().any(|t| t.same(&start))
+            })
+            // The pattern abscissa it is placed by moves with the piece.
+            .map(|place| Placement {
+                centre_x_mm: place.centre_x_mm.map(|x| x + d.x),
+                ..place
+            });
         if placement.is_none() {
             unplaced.push(*id);
         }
@@ -432,6 +475,9 @@ pub(crate) fn paste(
                 placement,
                 symmetry,
                 holes,
+                // A garment's pieces stay its template's; a piece pasted
+                // alone is one of its own, not drafted as its original.
+                template_piece: pn.template_piece.filter(|_| how.keep_places),
                 ..pn.clone()
             },
         );

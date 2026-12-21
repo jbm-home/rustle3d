@@ -46,7 +46,8 @@ do anything the UI can do, through the same typed commands.
   template added (one command), a batch (named by its `label`).
 - Undo, redo and go-to select the panels the steps changed.
 - ⌘C copies the selected pieces as a clip on the system clipboard, ⌘V
-  pastes it and selects what was pasted.
+  pastes it and selects what was pasted. ⌘D duplicates the selected
+  pieces the same way without touching the clipboard (spec 64).
 - **The app never looks frozen** (maintainer, 2026-11-18): opening a
   project, adding a template, setting a size range or new measurements,
   importing, exporting and starting the drape run off the UI thread.

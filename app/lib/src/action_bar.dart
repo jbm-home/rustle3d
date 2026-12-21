@@ -529,6 +529,14 @@ extension _Bar on _ShellState {
         ],
       [
         (
+          id: 'duplicate',
+          icon: Icons.copy_all_rounded,
+          label: l.duplicate,
+          name: l.duplicate,
+          hint: context.keys(l.barDuplicateHint),
+          onTap: (_) => _duplicate(),
+        ),
+        (
           id: 'delete',
           icon: Icons.delete_outline_rounded,
           label: l.delete,
@@ -567,6 +575,13 @@ extension _Bar on _ShellState {
         final panel? when _selection.length == 1 => _pieceActions(l, panel),
         _ when _selection.length > 1 => [
           [
+            act(
+              'duplicate',
+              Icons.copy_all_rounded,
+              l.duplicate,
+              context.keys(l.barDuplicateHint),
+              _duplicate,
+            ),
             act(
               'delete',
               Icons.delete_outline_rounded,

@@ -4021,6 +4021,36 @@ abstract class L {
   /// **'Select pieces to copy.'**
   String get selectToCopy;
 
+  /// No description provided for @selectToDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the pieces to duplicate.'**
+  String get selectToDuplicate;
+
+  /// No description provided for @duplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get duplicate;
+
+  /// No description provided for @barDuplicateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy beside the pattern, with what is on the piece and the seams between the copied pieces (⌘D)'**
+  String get barDuplicateHint;
+
+  /// No description provided for @duplicated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 piece duplicated} other{{count} pieces duplicated}}, beside the pattern.'**
+  String duplicated(num count);
+
+  /// No description provided for @duplicatedTrims.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 button or zipper that joins} other{{count} buttons or zippers that join}} a piece left out did not come.'**
+  String duplicatedTrims(num count);
+
   /// No description provided for @errCancelled.
   ///
   /// In en, this message translates to:

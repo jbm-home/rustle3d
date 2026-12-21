@@ -2341,6 +2341,32 @@ class LEs extends L {
   String get selectToCopy => 'Selecciona piezas para copiar.';
 
   @override
+  String get selectToDuplicate => 'Selecciona las piezas que quieres duplicar.';
+
+  @override
+  String get duplicate => 'Duplicar';
+
+  @override
+  String get barDuplicateHint =>
+      'Copia al lado del patrón, con lo que lleva la pieza y las costuras entre las piezas copiadas (⌘D)';
+
+  @override
+  String duplicated(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count piezas duplicadas',
+      one: '1 pieza duplicada',
+    );
+    return '$_temp0, al lado del patrón.';
+  }
+
+  @override
+  String duplicatedTrims(num count) {
+    return 'Botones o cremalleras unidos a una pieza no copiada, sin copiar: $count.';
+  }
+
+  @override
   String get errCancelled => 'Detenido: no se cambió nada.';
 
   @override

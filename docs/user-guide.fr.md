@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 2ff4837cd2605c49
+source-sha256: fcd25fd26201998e
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -508,6 +508,13 @@ sélectionnées. Collées dans un autre projet, elles gardent leur place
 autour du corps, prêtes à draper ; collées à côté de leurs originaux, elles
 restent hors du corps jusqu’à ce que vous les placiez sous **Placement** dans le panneau,
 pour ne pas commencer à l’intérieur de ceux-ci.
+
+**Dupliquer** : **⌘D**, ou **Dupliquer** dans la barre d’actions, copie
+d’un coup les pièces sélectionnées à côté du patron, avec ce qui leur
+appartient, sans toucher au presse-papiers. Un bouton ou une fermeture
+éclair qui relie la pièce à une autre non sélectionnée reste à
+l’original, et l’application le dit : sélectionnez les deux pièces pour
+le copier aussi.
 
 **Annuler et l’historique** : survolez la flèche annuler ou rétablir pour
 voir ce qu’elle annulera ou rétablira (« Annuler Déplacer le point »). Un

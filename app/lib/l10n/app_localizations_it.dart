@@ -2341,6 +2341,32 @@ class LIt extends L {
   String get selectToCopy => 'Seleziona i pezzi da copiare.';
 
   @override
+  String get selectToDuplicate => 'Seleziona i pezzi da duplicare.';
+
+  @override
+  String get duplicate => 'Duplica';
+
+  @override
+  String get barDuplicateHint =>
+      'Copia accanto al cartamodello, con ciò che è sul pezzo e le cuciture tra i pezzi copiati (⌘D)';
+
+  @override
+  String duplicated(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pezzi duplicati',
+      one: '1 pezzo duplicato',
+    );
+    return '$_temp0, accanto al cartamodello.';
+  }
+
+  @override
+  String duplicatedTrims(num count) {
+    return 'Bottoni o cerniere uniti a un pezzo non copiato, non copiati: $count.';
+  }
+
+  @override
   String get errCancelled => 'Interrotto: non è stato modificato nulla.';
 
   @override

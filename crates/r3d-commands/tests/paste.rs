@@ -197,3 +197,103 @@ fn a_mirror_link_pastes_when_its_source_comes_too() {
     assert_eq!(linked(s.project()), 2);
     s.project().check_integrity().unwrap();
 }
+
+/// A front placed by a line of the pattern, with a pocket's button and its
+/// hole on it, and another button closing on a second piece.
+fn buttoned() -> (Session, String, String) {
+    let mut s = Session::new(Project::new("t"));
+    let mut rect = |name: &str, x: f64| {
+        let out = run(
+            &mut s,
+            json!({"type": "panel.create_rect", "name": name, "origin": [x, 0], "width": 100, "height": 200}),
+        )
+        .unwrap();
+        out["created"][0].as_str().unwrap().to_owned()
+    };
+    let (front, other) = (rect("Front", 0.0), rect("Other", 200.0));
+    for step in [
+        json!({"type": "panel.place", "panel": front, "angle_deg": 0, "top_cm": 100, "centre_x_mm": 90}),
+        json!({"type": "button.add", "panel": front, "at": [20, 50], "hole_panel": front, "hole_at": [60, 50]}),
+        json!({"type": "button.add", "panel": front, "at": [20, 90], "hole_panel": other, "hole_at": [220, 90]}),
+    ] {
+        run(&mut s, step).unwrap();
+    }
+    (s, front, other)
+}
+
+#[test]
+fn a_copy_carries_its_buttons_and_leaves_the_original_alone() {
+    let (mut s, front, other) = buttoned();
+    let before = s.project().clone();
+    let clip = run(&mut s, json!({"type": "panel.copy", "panels": [front]})).unwrap();
+    let out = run(&mut s, json!({"type": "panel.paste", "clip": clip})).unwrap();
+    let new: r3d_core::PanelId = ids(&out["created"], "panel:")[0].parse().unwrap();
+    let p = s.project();
+    let source: r3d_core::PanelId = front.parse().unwrap();
+    let dx = p.panel_bounding_box(new).unwrap().min.x - p.panel_bounding_box(source).unwrap().min.x;
+    assert!(dx > 100.0);
+    // The button whose hole is on the piece too: both moved with the copy.
+    // The one that closes on the other piece stays the original's alone.
+    let copied: Vec<_> = p
+        .buttons()
+        .iter()
+        .filter(|(id, _)| !before.buttons().contains_key(id))
+        .map(|(_, b)| b.clone())
+        .collect();
+    assert_eq!(copied.len(), 1);
+    assert_eq!((copied[0].panel, copied[0].hole.panel), (new, new));
+    assert!((copied[0].at.x - (20.0 + dx)).abs() < 1e-9);
+    assert!((copied[0].hole.at.x - (60.0 + dx)).abs() < 1e-9);
+    for (id, b) in before.buttons() {
+        assert_eq!(p.buttons().get(id), Some(b));
+    }
+    // Both pieces copied: both buttons come, each to its own copy.
+    let clip = run(
+        &mut s,
+        json!({"type": "panel.copy", "panels": [front, other]}),
+    )
+    .unwrap();
+    let count = s.project().buttons().len();
+    run(&mut s, json!({"type": "panel.paste", "clip": clip})).unwrap();
+    assert_eq!(s.project().buttons().len(), count + 2);
+}
+
+#[test]
+fn a_pasted_piece_keeps_the_line_it_is_placed_by() {
+    let (mut s, front, _) = buttoned();
+    let clip = run(&mut s, json!({"type": "panel.copy", "panels": [front]})).unwrap();
+    let mut dst = Session::new(Project::new("other"));
+    let out = run(
+        &mut dst,
+        json!({"type": "panel.paste", "clip": clip, "offset": [500, 30]}),
+    )
+    .unwrap();
+    let new: r3d_core::PanelId = ids(&out["created"], "panel:")[0].parse().unwrap();
+    let place = dst.project().panel(new).unwrap().placement.unwrap();
+    assert_eq!(place.centre_x_mm, Some(590.0));
+    // The original moved on the board still starts at the same place: a
+    // copy beside it is left unplaced.
+    run(
+        &mut s,
+        json!({"type": "panel.translate", "panel": front, "delta": [-300, 0]}),
+    )
+    .unwrap();
+    let out = run(&mut s, json!({"type": "panel.paste", "clip": clip})).unwrap();
+    let new: r3d_core::PanelId = ids(&out["created"], "panel:")[0].parse().unwrap();
+    assert!(s.project().panel(new).unwrap().placement.is_none());
+}
+
+#[test]
+fn a_copied_template_piece_is_one_of_its_own() {
+    let mut s = t_shirt();
+    let front = *s.project().panels().keys().next().unwrap();
+    assert!(s.project().panel(front).unwrap().template_piece.is_some());
+    let clip = run(
+        &mut s,
+        json!({"type": "panel.copy", "panels": [front.to_string()]}),
+    )
+    .unwrap();
+    let out = run(&mut s, json!({"type": "panel.paste", "clip": clip})).unwrap();
+    let new: r3d_core::PanelId = ids(&out["created"], "panel:")[0].parse().unwrap();
+    assert_eq!(s.project().panel(new).unwrap().template_piece, None);
+}
