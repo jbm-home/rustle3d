@@ -4,10 +4,11 @@
 use std::collections::BTreeSet;
 
 use glam::Vec3;
-use r3d_commands::fit::FitMap;
 use r3d_core::{EdgeId, GarmentId, PanelId};
 use r3d_render::board::BoardView;
 use r3d_render::{OrbitCamera, Theme};
+
+use crate::cloth::ClothView;
 
 /// Every input of a frame: the same key, the same picture.
 #[derive(Debug, Clone, PartialEq)]
@@ -40,7 +41,7 @@ pub(crate) enum Shown {
         sim: u64,
         /// The fitted avatar drawn (`FormKey::id`), `None` while fitting.
         avatar: Option<u64>,
-        fit_map: Option<FitMap>,
+        cloth_view: ClothView,
         tape: Option<Vec<(Vec3, Vec3)>>,
         /// The garments hidden in the view (spec 60).
         hidden: BTreeSet<GarmentId>,

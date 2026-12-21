@@ -5608,7 +5608,7 @@ abstract class L {
   /// No description provided for @fitTip.
   ///
   /// In en, this message translates to:
-  /// **'Show where the garment is tight'**
+  /// **'Show the garment in plain grey, or where it is tight'**
   String get fitTip;
 
   /// No description provided for @fitOff.
@@ -5616,6 +5616,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Fabric colours'**
   String get fitOff;
+
+  /// No description provided for @viewGrey.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain grey'**
+  String get viewGrey;
 
   /// No description provided for @fitStrain.
   ///

@@ -3325,10 +3325,13 @@ class LFr extends L {
   }
 
   @override
-  String get fitTip => 'Voir où le vêtement serre';
+  String get fitTip => 'Voir le vêtement en gris uni, ou où il serre';
 
   @override
   String get fitOff => 'Couleurs du tissu';
+
+  @override
+  String get viewGrey => 'Gris uni';
 
   @override
   String get fitStrain => 'Allongement';

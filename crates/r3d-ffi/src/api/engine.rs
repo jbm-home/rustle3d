@@ -26,8 +26,9 @@ use r3d_sim_gpu::{GpuContext, GpuSolver};
 
 use crate::agent_drape::{AgentDrape, News};
 use crate::cloth::{
-    Adjust, CORNER_PICK_PX, ClothHit, ClothPiece, EDGE_PICK_MM, EDGE_PICK_PX, Held, Hit, LiveBody,
-    MarksFor, PICK_PX, RESYNC_EVERY, SEAM_END, SNAP_PX, STROKE_STEP_MM, Sync, Tool, ray_triangle,
+    Adjust, CORNER_PICK_PX, ClothHit, ClothPiece, ClothView, EDGE_PICK_MM, EDGE_PICK_PX, Held, Hit,
+    LiveBody, MarksFor, PICK_PX, RESYNC_EVERY, SEAM_END, SNAP_PX, STROKE_STEP_MM, Sync, Tool,
+    ray_triangle,
 };
 use crate::forms::{FormKey, Forms};
 use crate::frame::{FrameKey, Shown};
@@ -808,8 +809,8 @@ pub struct Engine {
     photo: Mutex<Option<PhotoJob>>,
     /// The photo scene, while open.
     scene: Mutex<Option<OpenScene>>,
-    /// The fit map the 3D view colours the cloth by, if any.
-    fit_map: Mutex<Option<FitMap>>,
+    /// What the 3D view shows of the cloth's surface.
+    cloth_view: Mutex<ClothView>,
     /// The last tape measure taken on the drape (a loop or the way
     /// between two points), as a band: each point (m) and its outward
     /// direction.
@@ -950,7 +951,7 @@ impl Engine {
             stroke: Mutex::new(None),
             photo: Mutex::new(None),
             scene: Mutex::new(None),
-            fit_map: Mutex::new(None),
+            cloth_view: Mutex::default(),
             tape: Mutex::new(None),
             prints: Mutex::new(Prints::default()),
             reliefs: Mutex::new(Reliefs::default()),
@@ -2639,7 +2640,7 @@ impl Engine {
                     camera: g.camera,
                     sim: self.sim()?.as_ref().map_or(0, SimThread::serial),
                     avatar: g.avatar.as_ref().map(|(id, _)| *id),
-                    fit_map: *self.fit_map.lock().map_err(|_| poisoned())?,
+                    cloth_view: *self.cloth_view.lock().map_err(|_| poisoned())?,
                     tape: self.tape.lock().map_err(|_| poisoned())?.clone(),
                     hidden: self.hidden.lock().map_err(|_| poisoned())?.clone(),
                     photo,
@@ -2961,8 +2962,8 @@ impl Engine {
             }
             _ => Default::default(),
         };
-        let fit_map = *self.fit_map.lock().map_err(|_| poisoned())?;
-        let paint = match (fit_map, cloth.as_ref()) {
+        let cloth_view = *self.cloth_view.lock().map_err(|_| poisoned())?;
+        let paint = match (cloth_view.fit_map(), cloth.as_ref()) {
             (Some(map), Some(d)) => {
                 let body = match map {
                     FitMap::Gap => self.live_body(project, published.time)?,
@@ -3025,37 +3026,10 @@ impl Engine {
                 relief: None,
             }
         }));
-        for piece in &pieces {
-            let (material, print, relief) = if !piece.mesh.colors.is_empty() {
-                // A fit map: its colours, no sheen, print nor relief over
-                // them.
-                let plain = ClothPiece {
-                    print: None,
-                    relief: None,
-                    mesh: Mesh::default(),
-                    panel: piece.panel,
-                };
-                let material = Material {
-                    sheen_amount: 0.0,
-                    ..plain.material(project)
-                };
-                (material, None, None)
-            } else if selected.contains(&piece.panel) {
-                (
-                    piece.material(project).tinted(theme.selection, 0.45),
-                    piece.printed(),
-                    piece.relief_map(),
-                )
-            } else {
-                (piece.material(project), piece.printed(), piece.relief_map())
-            };
-            draws.push(Draw {
-                mesh: &piece.mesh,
-                material,
-                print,
-                relief,
-            });
-        }
+        draws.extend(pieces.iter().map(|piece| {
+            let tint = selected.contains(&piece.panel).then_some(theme.selection);
+            piece.drawn(project, cloth_view, tint)
+        }));
         let ink = |base: [f32; 4]| Material::matte(base, base, 0.0);
         draws.extend(lines.iter().map(|mesh| Draw {
             mesh,
@@ -3101,22 +3075,20 @@ impl Engine {
         Ok(Some((surface, form)))
     }
 
-    /// Colour the cloth in the 3D view by a fit map: `strain` (stretch
-    /// beyond the pattern) or `gap` (distance to the body); `None` for
-    /// its fabric again.
+    /// What the 3D view shows of the cloth's surface: its `fabric`, one
+    /// plain `grey` for every garment, or a fit map, `strain` (stretch
+    /// beyond the pattern) or `gap` (distance to the body). Not saved in
+    /// the project; photos and exports always show the fabric.
     #[frb(sync)]
-    pub fn set_fit_map(&self, map: Option<String>) -> Result<(), ApiError> {
-        let map = match map {
-            None => None,
-            Some(name) => Some(FitMap::from_name(&name).ok_or_else(|| {
-                ApiError::from(
-                    Message::new("malformed", format!("malformed `map`: {name}"))
-                        .arg("name", "map")
-                        .arg("detail", name),
-                )
-            })?),
-        };
-        *self.fit_map.lock().map_err(|_| poisoned())? = map;
+    pub fn set_cloth_view(&self, view: String) -> Result<(), ApiError> {
+        let shown = ClothView::from_name(&view).ok_or_else(|| {
+            ApiError::from(
+                Message::new("malformed", format!("malformed `view`: {view}"))
+                    .arg("name", "view")
+                    .arg("detail", view),
+            )
+        })?;
+        *self.cloth_view.lock().map_err(|_| poisoned())? = shown;
         Ok(())
     }
 
@@ -3124,7 +3096,7 @@ impl Engine {
     /// tightest value on the cloth now, with its piece.
     #[frb(sync)]
     pub fn fit_legend(&self) -> Result<Option<FitLegend>, ApiError> {
-        let Some(map) = *self.fit_map.lock().map_err(|_| poisoned())? else {
+        let Some(map) = self.cloth_view.lock().map_err(|_| poisoned())?.fit_map() else {
             return Ok(None);
         };
         let positions = self
@@ -5463,6 +5435,18 @@ mod tests {
             .unwrap();
         assert!(engine.render_view(view).unwrap().is_some());
         assert!(engine.render_view(view).unwrap().is_none());
+
+        // Plain grey draws it again, once; no fit map's legend.
+        engine.set_cloth_view("grey".into()).unwrap();
+        assert!(engine.render_view(view).unwrap().is_some());
+        assert!(engine.render_view(view).unwrap().is_none());
+        assert!(engine.fit_legend().unwrap().is_none());
+        engine.set_cloth_view("fabric".into()).unwrap();
+        assert!(engine.render_view(view).unwrap().is_some());
+        assert_eq!(
+            engine.set_cloth_view("blue".into()).err().unwrap().code,
+            "malformed"
+        );
 
         engine.set_garment_hidden(garment.clone(), true).unwrap();
         assert!(engine.garment_hidden(garment.clone()).unwrap());

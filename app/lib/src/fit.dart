@@ -5,41 +5,41 @@
 
 part of 'shell.dart';
 
-/// Off, Strain or Gap: what the cloth in the 3D view is coloured by.
+/// Fabric, plain grey, Strain or Gap: what the 3D view shows of the cloth.
 class _FitButton extends StatelessWidget {
-  const _FitButton({required this.map, required this.onMap});
+  const _FitButton({required this.view, required this.onView});
 
-  /// `strain`, `gap`, or `null` for the fabric.
-  final String? map;
-  final ValueChanged<String?> onMap;
+  /// `fabric`, `grey`, `strain` or `gap`.
+  final String view;
+  final ValueChanged<String> onView;
 
   @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
     final l = context.l;
     final choices = [
-      (null, l.fitOff),
+      ('fabric', l.fitOff),
+      ('grey', l.viewGrey),
       ('strain', l.fitStrain),
       ('gap', l.fitGap),
     ];
-    // Menu values cannot be null: '' stands for the fabric.
     return _Pill(
       child: PopupMenuButton<String>(
         key: const ValueKey('fitButton'),
         tooltip: l.fitTip,
-        onSelected: (choice) => onMap(choice.isEmpty ? null : choice),
+        onSelected: onView,
         itemBuilder: (_) => [
           for (final (value, label) in choices)
             CheckedPopupMenuItem(
-              value: value ?? '',
-              checked: value == map,
+              value: value,
+              checked: value == view,
               child: Text(label),
             ),
         ],
         icon: Icon(
           Icons.thermostat_rounded,
           size: 19,
-          color: map == null ? p.textMuted : p.accent,
+          color: view == 'fabric' ? p.textMuted : p.accent,
         ),
       ),
     );

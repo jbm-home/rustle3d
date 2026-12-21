@@ -9,8 +9,8 @@ are drawn parallel to an edge).
 
 ## Status
 
-Proposed 2026-12-21, to be approved. Five tools, each its own commit, in
-the order below. No schema change: everything they make already exists in
+Approved and done 2026-12-21, not tried in the app by the maintainer yet.
+Five tools, each its own commit, in the order below. No schema change: everything they make already exists in
 the document.
 
 ## User story
@@ -66,7 +66,8 @@ turn the cloth grey to judge the volume without the print.
 ### 5. A plain grey 3D view
 - **Plain grey** joins Fabric colours, Strain and Gap in the 3D view's
   menu: every garment in one matt grey, without colour, print, relief or
-  sheerness. The body, buttons and zippers keep theirs.
+  sheerness, and without the selection's tint, as on a fit map. The
+  body, buttons and zippers keep theirs.
 - A view setting for the session: not saved, not undone, and ignored by
   photos and exports, like the eye (spec 60).
 

@@ -238,7 +238,7 @@ class _ShellState extends State<Shell> {
 
   /// The fit map colouring the cloth (`strain`, `gap`), its legend, and
   /// the timer that refreshes the legend's tightest value.
-  String? _fitMap;
+  String _clothView = 'fabric';
   FitLegend? _fitLegend;
   Timer? _fitPoll;
 
@@ -1136,23 +1136,24 @@ class _ShellState extends State<Shell> {
   /// The construction line's first point, once clicked.
   Offset? _guideStart;
 
-  /// Colour the cloth by a fit map (`strain`, `gap`) or by its fabric
-  /// (`null`); the legend follows the drape once a second.
-  void _setFitMap(String? map) {
+  /// Show the cloth by its `fabric`, in plain `grey`, or by a fit map
+  /// (`strain`, `gap`), whose legend follows the drape once a second.
+  void _setClothView(String view) {
     final set = _guard(() {
-      widget.engine.setFitMap(map: map);
+      widget.engine.setClothView(view: view);
       return true;
     });
     if (set == null) return;
     _fitPoll?.cancel();
-    _fitPoll = map == null
+    final legend = _legend();
+    _fitPoll = legend == null
         ? null
         : Timer.periodic(const Duration(seconds: 1), (_) {
             if (mounted) setState(() => _fitLegend = _legend());
           });
     setState(() {
-      _fitMap = map;
-      _fitLegend = map == null ? null : _legend();
+      _clothView = view;
+      _fitLegend = legend;
     });
   }
 
@@ -3563,8 +3564,8 @@ class _ShellState extends State<Shell> {
                                           onMotionLibrary: _showMotionLibrary,
                                         ),
                                         _FitButton(
-                                          map: _fitMap,
-                                          onMap: _setFitMap,
+                                          view: _clothView,
+                                          onView: _setClothView,
                                         ),
                                         ?_underwearToggle(l),
                                         _Pill(

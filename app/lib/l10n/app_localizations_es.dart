@@ -3316,10 +3316,13 @@ class LEs extends L {
   }
 
   @override
-  String get fitTip => 'Mostrar dónde aprieta la prenda';
+  String get fitTip => 'Mostrar la prenda en gris liso, o dónde aprieta';
 
   @override
   String get fitOff => 'Colores de la tela';
+
+  @override
+  String get viewGrey => 'Gris liso';
 
   @override
   String get fitStrain => 'Tensión';

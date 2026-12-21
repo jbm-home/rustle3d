@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 89c2e44f74161baf
+source-sha256: 14dfa807cf691645
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1122,8 +1122,11 @@ rend le corps).
     reste donc sombre sauf là où il tire.
   - **Écart au corps** : à quelle distance le tissu se tient du corps, de
     5 cm et plus jusqu’au contact (jaune).
+  - **Gris uni** montre tous les vêtements dans un même gris mat, sans
+    leur couleur, leur imprimé ni leur transparence, pour juger la forme
+    seule. Les photos et les exports gardent les tissus.
   - **Couleurs du tissu** montre de nouveau le vêtement tel qu’il est. Les
-    couleurs sont choisies pour rester lisibles par les daltoniens et en
+    couleurs des cartes sont choisies pour rester lisibles par les daltoniens et en
     niveaux de gris.
 - **Mètre ruban** (avec les outils de mesure). Sa carte a deux modes :
   - **Tour** : cliquez sur le vêtement drapé. Le ruban fait le tour du

@@ -62,6 +62,14 @@ void main() {
     expect(find.byKey(const ValueKey('fitLegend')), findsOneWidget);
     expect(find.text('Strain: stretch beyond the pattern'), findsOneWidget);
 
+    // Plain grey: no legend either.
+    await tester.tap(find.byKey(const ValueKey('fitButton')));
+    await frames();
+    await tester.tap(find.text('Plain grey').last);
+    await frames();
+    expect(engine.fitLegend(), isNull);
+    expect(find.byKey(const ValueKey('fitLegend')), findsNothing);
+
     // Back to the fabric: no legend.
     await tester.tap(find.byKey(const ValueKey('fitButton')));
     await frames();

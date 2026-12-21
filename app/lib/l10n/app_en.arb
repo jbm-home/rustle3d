@@ -1532,8 +1532,9 @@
       }
     }
   },
-  "fitTip": "Show where the garment is tight",
+  "fitTip": "Show the garment in plain grey, or where it is tight",
   "fitOff": "Fabric colours",
+  "viewGrey": "Plain grey",
   "fitStrain": "Strain",
   "fitGap": "Gap to the body",
   "fitStrainTitle": "Strain: stretch beyond the pattern",

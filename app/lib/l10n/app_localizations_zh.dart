@@ -3130,10 +3130,13 @@ class LZh extends L {
   }
 
   @override
-  String get fitTip => '显示服装紧绷的部位';
+  String get fitTip => '以纯灰色显示服装，或显示紧绷的部位';
 
   @override
   String get fitOff => '面料颜色';
+
+  @override
+  String get viewGrey => '纯灰色';
 
   @override
   String get fitStrain => '拉伸';

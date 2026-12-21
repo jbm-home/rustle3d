@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1933250271;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1345621610;
 
 // Section: executor
 
@@ -3826,14 +3826,14 @@ fn wire__crate__api__engine__Engine_set_canvas_impl(
         },
     )
 }
-fn wire__crate__api__engine__Engine_set_fit_map_impl(
+fn wire__crate__api__engine__Engine_set_cloth_view_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
     data_len_: i32,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
         flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "Engine_set_fit_map",
+            debug_name: "Engine_set_cloth_view",
             port: None,
             mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
         },
@@ -3850,7 +3850,7 @@ fn wire__crate__api__engine__Engine_set_fit_map_impl(
             let api_that = <RustOpaqueMoi<
                 flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Engine>,
             >>::sse_decode(&mut deserializer);
-            let api_map = <Option<String>>::sse_decode(&mut deserializer);
+            let api_view = <String>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, crate::api::engine::ApiError>((move || {
                 let mut api_that_guard = None;
@@ -3867,7 +3867,8 @@ fn wire__crate__api__engine__Engine_set_fit_map_impl(
                     }
                 }
                 let api_that_guard = api_that_guard.unwrap();
-                let output_ok = crate::api::engine::Engine::set_fit_map(&*api_that_guard, api_map)?;
+                let output_ok =
+                    crate::api::engine::Engine::set_cloth_view(&*api_that_guard, api_view)?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -7206,7 +7207,7 @@ fn pde_ffi_dispatcher_sync_impl(
         75 => wire__crate__api__engine__Engine_selected_points_impl(ptr, rust_vec_len, data_len),
         76 => wire__crate__api__engine__Engine_selection_impl(ptr, rust_vec_len, data_len),
         77 => wire__crate__api__engine__Engine_set_canvas_impl(ptr, rust_vec_len, data_len),
-        78 => wire__crate__api__engine__Engine_set_fit_map_impl(ptr, rust_vec_len, data_len),
+        78 => wire__crate__api__engine__Engine_set_cloth_view_impl(ptr, rust_vec_len, data_len),
         79 => wire__crate__api__engine__Engine_set_garment_hidden_impl(ptr, rust_vec_len, data_len),
         82 => wire__crate__api__engine__Engine_set_scene_impl(ptr, rust_vec_len, data_len),
         83 => wire__crate__api__engine__Engine_set_show_sizes_impl(ptr, rust_vec_len, data_len),

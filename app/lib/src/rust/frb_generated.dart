@@ -70,7 +70,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1933250271;
+  int get rustContentHash => -1345621610;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -430,7 +430,10 @@ abstract class RustLibApi extends BaseApi {
     required CanvasColors colors,
   });
 
-  void crateApiEngineEngineSetFitMap({required Engine that, String? map});
+  void crateApiEngineEngineSetClothView({
+    required Engine that,
+    required String view,
+  });
 
   void crateApiEngineEngineSetGarmentHidden({
     required Engine that,
@@ -3265,7 +3268,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  void crateApiEngineEngineSetFitMap({required Engine that, String? map}) {
+  void crateApiEngineEngineSetClothView({
+    required Engine that,
+    required String view,
+  }) {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
@@ -3274,24 +3280,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          sse_encode_opt_String(map, serializer);
+          sse_encode_String(view, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 78)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: sse_decode_api_error,
         ),
-        constMeta: kCrateApiEngineEngineSetFitMapConstMeta,
-        argValues: [that, map],
+        constMeta: kCrateApiEngineEngineSetClothViewConstMeta,
+        argValues: [that, view],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiEngineEngineSetFitMapConstMeta =>
+  TaskConstMeta get kCrateApiEngineEngineSetClothViewConstMeta =>
       const TaskConstMeta(
-        debugName: "Engine_set_fit_map",
-        argNames: ["that", "map"],
+        debugName: "Engine_set_cloth_view",
+        argNames: ["that", "view"],
       );
 
   @override
@@ -8380,11 +8386,12 @@ class EngineImpl extends RustOpaque implements Engine {
   void setCanvas({required CanvasColors colors}) => RustLib.instance.api
       .crateApiEngineEngineSetCanvas(that: this, colors: colors);
 
-  /// Colour the cloth in the 3D view by a fit map: `strain` (stretch
-  /// beyond the pattern) or `gap` (distance to the body); `None` for
-  /// its fabric again.
-  void setFitMap({String? map}) =>
-      RustLib.instance.api.crateApiEngineEngineSetFitMap(that: this, map: map);
+  /// What the 3D view shows of the cloth's surface: its `fabric`, one
+  /// plain `grey` for every garment, or a fit map, `strain` (stretch
+  /// beyond the pattern) or `gap` (distance to the body). Not saved in
+  /// the project; photos and exports always show the fabric.
+  void setClothView({required String view}) => RustLib.instance.api
+      .crateApiEngineEngineSetClothView(that: this, view: view);
 
   /// Hide `garment` in the 3D view, or show it again (spec 60): a hidden
   /// garment is not drawn nor picked there, and keeps draping and

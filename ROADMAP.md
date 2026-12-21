@@ -91,7 +91,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M79 | Several layers sewn on one edge | A neckline sewn with its facing and its lining in the same seam, draped closed |
 | M80 | Grade rule tables (`.rul`) with DXF-AAMA | A graded shirt goes out as a DXF and its `.rul` and comes back with the same sizes |
 | M81 | An image placed on a piece | A logo is put on a T-shirt's chest, moved and scaled on the board, and shows in 3D, in photos and in the exports |
-| M82 | Small drafting tools | Cut without sewing, duplicate, a row of pleats, an offset line, a plain grey 3D view |
+| M82 | Small drafting tools, spec 64 (2026-12-21: done, to be tried in the app by the maintainer) | Cut without sewing, duplicate, a row of pleats, an offset line, a plain grey 3D view |
 | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a skirt panel is slashed and spread into a flare |
 | M84 | The right panel, redesigned, spec 63 (2026-12-21: done and tuned after the maintainer's first try; lighting up the picked garment in 3D left for later) | In an outfit of five garments, the list stays in view while a piece is set; any option is reached without scrolling past the other garments |
 | M85 | Bustier template, with boning | A strapless sweetheart bustier drapes and stays up without straps or pins |
@@ -100,8 +100,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M88 | Necklines in the templates | A T-shirt or a dress is made with a round, V, square or sweetheart neckline, at the depth given |
 | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos |
 
-Next (maintainer, 2026-12-21): M82, one tool at a time, then M78. After
-them, to decide: the 2026-12-15 test report's small fixes, M68 (the
+Next (maintainer, 2026-12-21): M78, now that M82 is done. After it, to decide: the 2026-12-15 test report's small fixes, M68 (the
 skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), M52 and
 the rest of M77 to M89, planned below.
 

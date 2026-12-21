@@ -3302,10 +3302,13 @@ class LEn extends L {
   }
 
   @override
-  String get fitTip => 'Show where the garment is tight';
+  String get fitTip => 'Show the garment in plain grey, or where it is tight';
 
   @override
   String get fitOff => 'Fabric colours';
+
+  @override
+  String get viewGrey => 'Plain grey';
 
   @override
   String get fitStrain => 'Strain';

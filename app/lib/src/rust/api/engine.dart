@@ -482,10 +482,11 @@ abstract class Engine implements RustOpaqueInterface {
   /// the 3D view match the app theme.
   void setCanvas({required CanvasColors colors});
 
-  /// Colour the cloth in the 3D view by a fit map: `strain` (stretch
-  /// beyond the pattern) or `gap` (distance to the body); `None` for
-  /// its fabric again.
-  void setFitMap({String? map});
+  /// What the 3D view shows of the cloth's surface: its `fabric`, one
+  /// plain `grey` for every garment, or a fit map, `strain` (stretch
+  /// beyond the pattern) or `gap` (distance to the body). Not saved in
+  /// the project; photos and exports always show the fabric.
+  void setClothView({required String view});
 
   /// Hide `garment` in the 3D view, or show it again (spec 60): a hidden
   /// garment is not drawn nor picked there, and keeps draping and

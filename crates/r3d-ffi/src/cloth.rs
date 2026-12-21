@@ -3,6 +3,7 @@
 
 use std::time::{Duration, Instant};
 
+use r3d_commands::fit::FitMap;
 use r3d_core::{EdgeId, PanelId, PointId, SeamId};
 use r3d_geom::DVec2;
 
@@ -164,6 +165,38 @@ mod tests {
     use glam::Vec3;
 
     #[test]
+    fn plain_grey_hides_the_colour_the_print_and_the_sheerness() {
+        let mut session = r3d_commands::Session::new(r3d_core::Project::new("t"));
+        for step in [
+            serde_json::json!({"type": "panel.create_rect", "width": 100, "height": 100}),
+            serde_json::json!({"type": "garment.set_fabric", "fabric": "tulle"}),
+            serde_json::json!({"type": "garment.set_color", "color": "#FF0000"}),
+        ] {
+            let step = r3d_commands::Step::from_value(step).unwrap_or_else(|e| panic!("{e}"));
+            session.run_step(&step).unwrap_or_else(|e| panic!("{e}"));
+        }
+        let project = session.project();
+        let pieces = project.panels().keys().map(|panel| ClothPiece {
+            panel: *panel,
+            mesh: r3d_render::Mesh::default(),
+            print: None,
+            relief: None,
+        });
+        for piece in pieces {
+            let fabric = piece.drawn(project, ClothView::Fabric, None).material;
+            assert!(fabric.opacity < 1.0 && fabric.base[1] < 0.1);
+            // Selected or not.
+            for tint in [None, Some([0.0, 0.0, 1.0, 1.0])] {
+                let grey = piece.drawn(project, ClothView::Grey, tint);
+                assert_eq!(grey.material.base, PLAIN_GREY);
+                assert_eq!(grey.material.opacity, 1.0);
+                assert_eq!(grey.material.sheen_amount, 0.0);
+                assert!(grey.print.is_none() && grey.relief.is_none());
+            }
+        }
+    }
+
+    #[test]
     fn rays_hit_triangles_with_barycentric_weights() {
         let (a, b, c) = (Vec3::ZERO, Vec3::X, Vec3::Y);
         let hit = ray_triangle(Vec3::new(0.25, 0.5, 1.0), -Vec3::Z, a, b, c);
@@ -171,6 +204,39 @@ mod tests {
         assert!((t - 1.0).abs() < 1e-6 && (u - 0.25).abs() < 1e-6 && (w - 0.5).abs() < 1e-6);
         assert!(ray_triangle(Vec3::new(0.8, 0.8, 1.0), -Vec3::Z, a, b, c).is_none());
         assert!(ray_triangle(Vec3::new(0.2, 0.2, 1.0), Vec3::Z, a, b, c).is_none());
+    }
+}
+
+/// What the 3D view shows of the cloth's surface.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum ClothView {
+    /// Its fabric: colour, print, relief, sheen.
+    #[default]
+    Fabric,
+    /// One matt grey for every garment, to judge the shape (spec 64).
+    Grey,
+    /// The colours of a fit map (spec 24).
+    Fit(FitMap),
+}
+
+/// The plain grey of [`ClothView::Grey`] (sRGB).
+const PLAIN_GREY: [f32; 4] = [0.72, 0.72, 0.72, 1.0];
+
+impl ClothView {
+    /// `fabric`, `grey`, or a fit map's name.
+    pub(crate) fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "fabric" => Some(ClothView::Fabric),
+            "grey" => Some(ClothView::Grey),
+            _ => FitMap::from_name(name).map(ClothView::Fit),
+        }
+    }
+
+    pub(crate) fn fit_map(self) -> Option<FitMap> {
+        match self {
+            ClothView::Fit(map) => Some(map),
+            ClothView::Fabric | ClothView::Grey => None,
+        }
     }
 }
 
@@ -197,16 +263,64 @@ impl ClothPiece {
         relief_map(self.relief.as_ref())
     }
 
-    /// Its fabric's look in the 3D view, the print over it.
-    pub(crate) fn material(&self, project: &r3d_core::Project) -> r3d_render::Material {
+    /// Its fabric's look in the 3D view, without its print.
+    fn fabric(&self, project: &r3d_core::Project) -> r3d_render::Material {
         let garment = project.garment_of(self.panel);
-        let material = r3d_render::Material::fabric(
+        r3d_render::Material::fabric(
             garment.map(|g| g.fabric).unwrap_or_default(),
             garment.and_then(|g| g.color.as_deref()),
-        );
+        )
+    }
+
+    /// Its fabric's look in the 3D view, the print over it.
+    pub(crate) fn material(&self, project: &r3d_core::Project) -> r3d_render::Material {
+        let material = self.fabric(project);
         match &self.print {
             Some(p) => material.printed(p.mean_rgb),
             None => material,
+        }
+    }
+
+    /// How the 3D view draws it. `tint`: the selection's colour, when the
+    /// piece is selected; a fit map and the plain grey keep theirs.
+    pub(crate) fn drawn(
+        &self,
+        project: &r3d_core::Project,
+        view: ClothView,
+        tint: Option<[f32; 4]>,
+    ) -> r3d_render::Draw<'_> {
+        let (material, print, relief) = match view {
+            ClothView::Fabric => {
+                let material = self.material(project);
+                (
+                    match tint {
+                        Some(colour) => material.tinted(colour, 0.45),
+                        None => material,
+                    },
+                    self.printed(),
+                    self.relief_map(),
+                )
+            }
+            ClothView::Grey => (
+                r3d_render::Material::matte(PLAIN_GREY, PLAIN_GREY, 0.0),
+                None,
+                None,
+            ),
+            // Its colours, no sheen, print nor relief over them.
+            ClothView::Fit(_) => (
+                r3d_render::Material {
+                    sheen_amount: 0.0,
+                    ..self.fabric(project)
+                },
+                None,
+                None,
+            ),
+        };
+        r3d_render::Draw {
+            mesh: &self.mesh,
+            material,
+            print,
+            relief,
         }
     }
 

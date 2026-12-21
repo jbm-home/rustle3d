@@ -3311,10 +3311,13 @@ class LIt extends L {
   }
 
   @override
-  String get fitTip => 'Mostra dove il capo stringe';
+  String get fitTip => 'Mostra il capo in grigio uniforme, o dove stringe';
 
   @override
   String get fitOff => 'Colori del tessuto';
+
+  @override
+  String get viewGrey => 'Grigio uniforme';
 
   @override
   String get fitStrain => 'Allungamento';
