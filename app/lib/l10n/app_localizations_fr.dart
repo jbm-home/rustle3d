@@ -416,6 +416,21 @@ class LFr extends L {
       'Seuls le T-shirt et la robe laissent choisir leur encolure.';
 
   @override
+  String get tiers => 'Étages';
+
+  @override
+  String get tiersHint =>
+      '1 : une jupe simple. À partir de 2, la longueur de la jupe est partagée entre son haut et les étages du dessous, chacun froncé sur celui du dessus. Ampleur : combien chaque étage est plus long que celui du dessus.';
+
+  @override
+  String get errNoTiers =>
+      'Seules la jupe droite et la jupe trapèze peuvent être coupées en étages.';
+
+  @override
+  String get errTiersTooShort =>
+      'Les étages seraient trop courts : le haut descend à 5 cm sous les hanches. Choisissez moins d’étages ou une jupe plus longue.';
+
+  @override
   String get layerTitle => 'Couche';
 
   @override

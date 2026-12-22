@@ -184,6 +184,8 @@ extension Messages on BuildContext {
       'invalid.not_whole_edges' => l.errNotWholeEdges,
       'invalid.apart' => l.errApart,
       'invalid.no_neckline' => l.errNoNeckline,
+      'invalid.no_tiers' => l.errNoTiers,
+      'invalid.tiers_too_short' => l.errTiersTooShort,
       'invalid.other_garment' => l.errOtherGarment,
       'invalid.own_layer' => l.errOwnLayer,
       'invalid.too_many_layers' => l.errTooManyLayers,

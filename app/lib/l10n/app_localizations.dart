@@ -811,6 +811,30 @@ abstract class L {
   /// **'Only a T-shirt or a dress lets you choose its neckline.'**
   String get errNoNeckline;
 
+  /// No description provided for @tiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Tiers'**
+  String get tiers;
+
+  /// No description provided for @tiersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'1: a plain skirt. From 2, the skirt’s length is shared between its top and the tiers under it, each gathered onto the one above. Fullness: how much longer each tier is than the one above.'**
+  String get tiersHint;
+
+  /// No description provided for @errNoTiers.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a straight skirt or an A-line skirt can be cut in tiers.'**
+  String get errNoTiers;
+
+  /// No description provided for @errTiersTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The tiers would be too short: the top reaches 5 cm under the hips. Choose fewer tiers or a longer skirt.'**
+  String get errTiersTooShort;
+
   /// No description provided for @layerTitle.
   ///
   /// In en, this message translates to:

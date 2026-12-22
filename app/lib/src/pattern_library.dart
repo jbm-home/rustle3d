@@ -20,6 +20,7 @@ import 'rust/api/engine.dart';
 import 'rust/api/library.dart';
 import 'rust/api/templates.dart';
 import 'start_screen.dart' show templateText;
+import 'tiers.dart';
 
 /// The kinds the library sorts patterns by, in order.
 const _kinds = [
@@ -176,18 +177,17 @@ class _PatternLibraryState extends State<_PatternLibrary>
   }
 
   /// What a click on a built-in pattern does: a T-shirt or a dress asks
-  /// for its neckline first.
+  /// for its neckline first, a straight or an A-line skirt for its tiers.
   VoidCallback? _builtinAdder(Map<String, dynamic> t, String title) {
     final step = {'type': 'template.apply', 'template': t['template']};
     final necklines = t['necklines'];
     final add = _adder(step);
-    if (add == null || necklines == null) return add;
+    final tiers = t['tiers'] == true;
+    if (add == null || (necklines == null && !tiers)) return add;
     return () async {
-      final chosen = await askNeckline(
-        context,
-        title: title,
-        necklines: necklines,
-      );
+      final chosen = tiers
+          ? await askTiers(context, title: title)
+          : await askNeckline(context, title: title, necklines: necklines);
       if (chosen == null || !mounted) return;
       _adder({...step, ...chosen})?.call();
     };

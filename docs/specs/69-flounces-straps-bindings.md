@@ -32,10 +32,10 @@ again, bindings).
 
 Step 1 done (2026-12-22): `flounce.add`, `flounce.set`, `flounce.get`;
 the action bar's **Flounce** and the flounce card of the right panel.
-Step 2 under way: `template.apply` takes `tiers` and `tier_ratio`
+Step 2 done (2026-12-22): `template.apply` takes `tiers` and `tier_ratio`
 (the garment remembers the top's length as its `length_cm`, so it keeps
-it drafted again or graded, as its flounces keep theirs); the library's
-dialog is still to do.
+it drafted again or graded, as its flounces keep theirs); the
+library asks for them. Step 3, straps, is next.
 
 ## User story
 

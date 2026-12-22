@@ -219,6 +219,10 @@
   "errNeckDepth": "The neckline's depth must be between {min} and {max} {unit} on this body.",
   "@errNeckDepth": {"placeholders": {"min": {"type": "String"}, "max": {"type": "String"}, "unit": {"type": "String"}}},
   "errNoNeckline": "Only a T-shirt or a dress lets you choose its neckline.",
+  "tiers": "Tiers",
+  "tiersHint": "1: a plain skirt. From 2, the skirt’s length is shared between its top and the tiers under it, each gathered onto the one above. Fullness: how much longer each tier is than the one above.",
+  "errNoTiers": "Only a straight skirt or an A-line skirt can be cut in tiers.",
+  "errTiersTooShort": "The tiers would be too short: the top reaches 5 cm under the hips. Choose fewer tiers or a longer skirt.",
   "layerTitle": "Layer",
   "layerHint": "Where the piece lies from {piece}, which it is sewn to. Under, nearer the body: a facing, a lining. Over: a band, a trim. It drapes on that side by itself, wherever you drew it.",
   "@layerHint": {

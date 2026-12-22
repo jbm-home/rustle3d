@@ -96,7 +96,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M84 | The right panel, redesigned, spec 63 (2026-12-21: done and tuned after the maintainer's first try; lighting up the picked garment in 3D left for later) | In an outfit of five garments, the list stays in view while a piece is set; any option is reached without scrolling past the other garments |
 | M85 | Bustier template, with boning | A strapless sweetheart bustier drapes and stays up without straps or pins |
 | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt away from the legs, at rest and walking |
-| M87 | Flounces, straps, bias bindings, spec 69 (approved 2026-12-22, revised after a critical review; step 1, flounces, done 2026-12-22) | A flounce, a strap or a binding is made from the edge it goes on, already sewn and placed |
+| M87 | Flounces, straps, bias bindings, spec 69 (approved 2026-12-22, revised after a critical review; steps 1 and 2, flounces and tiered skirts, done 2026-12-22) | A flounce, a strap or a binding is made from the edge it goes on, already sewn and placed |
 | M88 | Necklines in the templates, spec 67 (done 2026-12-21, tried by the maintainer 2026-12-22) | A T-shirt or a dress is made with a round, V, square or sweetheart neckline, at the depth given |
 | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos |
 

@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 4600656c791df014
+source-sha256: e73f9d8f10ab39be
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -790,6 +790,8 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   est très ample ; un volant circulaire reste à plat, comme une petite
   pèlerine.
 - Un volant ajouté au bord inférieur d’un volant forme l’étage suivant.
+  Les jupes droite et trapèze de la bibliothèque viennent en étages si
+  vous le demandez.
 - Le volant est une pièce comme une autre, nommée Volant (Flounce dans le
   projet), dans le tissu de la pièce où il va : vous pouvez changer son
   tissu, le couper ou le supprimer. Choisissez-le pour régler à nouveau
@@ -1036,7 +1038,12 @@ avez enregistrés. Cliquez sur l’un d’eux pour l’ajouter au projet : il
 arrive comme un nouveau vêtement, porté par-dessus les autres, tracé pour
 l’avatar (et gradué dans chaque taille d’une gamme de tailles). Un T-shirt
 ou une robe demande d’abord son **Encolure** et sa profondeur, comme dans
-un nouveau projet.
+un nouveau projet. Une jupe droite ou trapèze demande ses **Étages**, de 1
+(une jupe simple) à 4, et à partir de deux étages leur **Ampleur** :
+combien chaque étage est plus long que celui du dessus (150 % sauf si vous
+la changez). La longueur de la jupe est partagée entre son haut, qui
+descend au moins à 5 cm sous les hanches, et les étages ; ce sont ensuite
+des volants comme ceux que vous ajoutez vous-même (voir Volants).
 
 **Bibliothèque** sur l’écran d’accueil, à côté de Nouveau, ouvre vos
 propres patrons sans projet : renommez-les, exportez-les, supprimez-les

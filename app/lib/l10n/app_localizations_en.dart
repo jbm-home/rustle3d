@@ -413,6 +413,21 @@ class LEn extends L {
       'Only a T-shirt or a dress lets you choose its neckline.';
 
   @override
+  String get tiers => 'Tiers';
+
+  @override
+  String get tiersHint =>
+      '1: a plain skirt. From 2, the skirt’s length is shared between its top and the tiers under it, each gathered onto the one above. Fullness: how much longer each tier is than the one above.';
+
+  @override
+  String get errNoTiers =>
+      'Only a straight skirt or an A-line skirt can be cut in tiers.';
+
+  @override
+  String get errTiersTooShort =>
+      'The tiers would be too short: the top reaches 5 cm under the hips. Choose fewer tiers or a longer skirt.';
+
+  @override
   String get layerTitle => 'Layer';
 
   @override

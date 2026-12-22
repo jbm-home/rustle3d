@@ -161,6 +161,45 @@ void main() {
     }
     final saved = File('$dir/Skirt.r3d/project.json').readAsStringSync();
     expect(saved, contains('"shape": "sweetheart"'));
+    for (
+      var i = 0;
+      i < 300 && find.byType(ModalBarrier).evaluate().isNotEmpty;
+      i++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
+
+    // A straight skirt asks for its tiers and their fullness.
+    await tester.tap(find.byKey(const ValueKey('addGarment')));
+    await frames();
+    await tester.tap(open);
+    await frames();
+    final skirt = find.byKey(const ValueKey('libraryBuiltin:straight_skirt'));
+    await tester.ensureVisible(skirt);
+    await frames(2);
+    await tester.tap(skirt);
+    await frames();
+    await tester.tap(
+      find.descendant(
+        of: find.byKey(const Key('tiers')),
+        matching: find.text('3'),
+      ),
+    );
+    await frames(2);
+    await tester.enterText(find.byKey(const Key('tierFullness')), '180');
+    await tester.tap(find.byKey(const Key('tiersAdd')));
+    for (var i = 0; i < 200 && garments().length < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await tester.pump();
+    }
+    expect(garments(), hasLength(5));
+    final tiered = File('$dir/Skirt.r3d/project.json').readAsStringSync();
+    expect('"name": "Flounce'.allMatches(tiered), hasLength(6));
   });
 
   testWidgets('the start screen opens the library to manage it', (

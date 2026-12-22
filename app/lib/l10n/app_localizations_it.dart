@@ -414,6 +414,21 @@ class LIt extends L {
       'Solo la T-shirt e il vestito permettono di scegliere la scollatura.';
 
   @override
+  String get tiers => 'Balze';
+
+  @override
+  String get tiersHint =>
+      '1: una gonna semplice. Da 2 in su, la lunghezza della gonna è divisa tra la parte alta e le balze sotto, ognuna arricciata su quella sopra. Ampiezza: quanto ogni balza è più lunga di quella sopra.';
+
+  @override
+  String get errNoTiers =>
+      'Solo la gonna dritta e la gonna svasata si possono tagliare a balze.';
+
+  @override
+  String get errTiersTooShort =>
+      'Le balze sarebbero troppo corte: la parte alta arriva 5 cm sotto i fianchi. Scegli meno balze o una gonna più lunga.';
+
+  @override
   String get layerTitle => 'Strato';
 
   @override

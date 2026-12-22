@@ -394,6 +394,19 @@ class LZh extends L {
   String get errNoNeckline => '只有 T 恤和连衣裙可以选择领口。';
 
   @override
+  String get tiers => '层数';
+
+  @override
+  String get tiersHint =>
+      '1：普通半裙。2 层及以上时，裙长由上部和下面各层平分，每层抽褶缝在上一层上。褶量：每层比上一层长多少。';
+
+  @override
+  String get errNoTiers => '只有直筒裙和A字裙可以分层裁剪。';
+
+  @override
+  String get errTiersTooShort => '各层会太短：上部要到臀围下 5 厘米。请减少层数或加长裙子。';
+
+  @override
   String get layerTitle => '层次';
 
   @override

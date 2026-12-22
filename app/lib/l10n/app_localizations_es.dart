@@ -414,6 +414,21 @@ class LEs extends L {
       'Solo la camiseta y el vestido permiten elegir el escote.';
 
   @override
+  String get tiers => 'Niveles';
+
+  @override
+  String get tiersHint =>
+      '1: una falda sencilla. A partir de 2, el largo de la falda se reparte entre la parte de arriba y los niveles de debajo, cada uno fruncido sobre el de encima. Vuelo: cuánto más largo es cada nivel que el de encima.';
+
+  @override
+  String get errNoTiers =>
+      'Solo la falda recta y la falda en A se pueden cortar en niveles.';
+
+  @override
+  String get errTiersTooShort =>
+      'Los niveles quedarían demasiado cortos: la parte de arriba llega a 5 cm bajo las caderas. Elige menos niveles o una falda más larga.';
+
+  @override
   String get layerTitle => 'Capa';
 
   @override

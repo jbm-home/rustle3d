@@ -201,6 +201,44 @@ fn starter_garments_drape_on_the_gpu_as_on_the_cpu() {
     }
 }
 
+/// Skirts cut in three gathered tiers (spec 69) come to rest closed and
+/// not through themselves on the GPU too (`r3d-commands`
+/// `tests/flounces.rs`), at the CPU's height.
+#[test]
+fn tiered_skirts_come_to_rest_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    for template in ["straight_skirt", "a_line_skirt"] {
+        let mut s = Session::new(Project::new("Untitled"));
+        common::women_m(&mut s);
+        s.run_step(
+            &Step::from_value(json!({"type": "template.apply", "template": template,
+                "sizes": {"length_cm": 60}, "tiers": 3}))
+            .unwrap(),
+        )
+        .unwrap();
+        let form = Form::of_project(s.project()).unwrap().unwrap();
+        let scene = build(s.project(), Some(&form), DEFAULT_SPACING_MM)
+            .unwrap()
+            .scene;
+        let mut solver = GpuSolver::new(gpu, scene.clone()).unwrap();
+        let on_gpu = drape(&mut solver, &scene, 240);
+        let (speed, through) = (solver.stats().max_speed, solver.crossings());
+        let on_cpu = drape(&mut CpuSolver::new(scene.clone()), &scene, 240);
+        eprintln!(
+            "{template}, 3 tiers: gpu {on_gpu:.3?}, cpu {on_cpu:.3?}, \
+             {speed:.3} m/s, {through} crossings"
+        );
+        assert!(speed < 0.3, "still moving at 4 s: {speed} m/s");
+        assert_eq!(through, 0, "cloth through itself");
+        assert!(
+            (on_gpu.0 - on_cpu.0).abs() < 0.02 && (on_gpu.1 - on_cpu.1).abs() < 0.02,
+            "gpu {on_gpu:?} vs cpu {on_cpu:?}"
+        );
+    }
+}
+
 #[test]
 fn a_t_shirt_drapes_on_an_imported_body_on_the_gpu() {
     let Some(gpu) = gpu::context() else {
