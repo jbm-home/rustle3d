@@ -73,7 +73,7 @@ pub struct EdgeSplit {
 }
 
 impl Described for EdgeSplit {
-    const SUMMARY: &'static str = "Insert a point on an edge at a distance (mm) along it; the curve shape is kept. Returns the new point, then the new edge (the second half).";
+    const SUMMARY: &'static str = "Insert a point on an edge at a distance (mm) along it; the curve shape is kept, and so are the elastics, topstitching and bias bindings along it. Returns the new point, then the new edge (the second half).";
 }
 
 impl CommandSpec for EdgeSplit {
@@ -134,6 +134,8 @@ impl CommandSpec for EdgeSplit {
             .unwrap_or(contour.len());
         contour.insert((at + 1).min(contour.len()), new_edge);
         tx.put_panel(edge.panel, Panel { contour, ..panel });
+
+        super::cut::split_details(tx, self.edge, new_edge, self.at_mm, len);
 
         // Notches past the split point move to the second half.
         let moved: Vec<_> = tx

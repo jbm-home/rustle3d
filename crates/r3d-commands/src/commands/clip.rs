@@ -179,6 +179,20 @@ pub(crate) fn copy(p: &Project, panels: &[PanelId]) -> Result<Clip, CommandError
             _ => true,
         })
         .collect();
+    // The cloths the bindings are cut in, when no piece is.
+    for (_, b) in p.bindings() {
+        let on_ours = b.sides.iter().filter_map(|s| p.side_panel(s));
+        if let Some(at) = p.binding_cloth(b)
+            && let Some(id) = at.cloth
+            && let Some(contrast) = p
+                .garments()
+                .get(&at.garment)
+                .and_then(|g| g.contrasts.get(&id))
+            && on_ours.into_iter().any(|panel| panels.contains(&panel))
+        {
+            clip.cloths.insert(id, contrast.clone());
+        }
+    }
     clip.seams = seams;
     clip.details = details;
     clip.buttons = buttons;
@@ -206,7 +220,7 @@ pub struct PanelCopy {
 }
 
 impl Described for PanelCopy {
-    const SUMMARY: &'static str = "Copy pieces into a clip (JSON) for panel.paste, in this project or another one: the pieces with their points, curves, notches, internal lines, pins, grade rules, construction details (elastics, topstitching, interfacing, quilting, placed images), buttons and zippers, the seams between them, their constraints with the construction lines these use, and the mirror links among them. Seams, trims and links to pieces left out are not copied.";
+    const SUMMARY: &'static str = "Copy pieces into a clip (JSON) for panel.paste, in this project or another one: the pieces with their points, curves, notches, internal lines, pins, grade rules, construction details (elastics, topstitching, interfacing, quilting, placed images, bias bindings along their edges), buttons and zippers, the seams between them, their constraints with the construction lines these use, and the mirror links among them. Seams, trims and links to pieces left out are not copied.";
 }
 
 impl QuerySpec for PanelCopy {
@@ -645,8 +659,12 @@ pub(crate) fn paste(
         let mut detail = detail
             .remapped(&ids)
             .ok_or_else(|| missing("a construction detail"))?;
-        if let r3d_core::Detail::Image(image) = &mut detail {
-            image.at += d;
+        match &mut detail {
+            r3d_core::Detail::Image(image) => image.at += d,
+            r3d_core::Detail::Binding(b) => {
+                b.cloth = b.cloth.and_then(|c| cloths.get(&c).copied());
+            }
+            _ => {}
         }
         tx.put_detail(id, detail);
     }

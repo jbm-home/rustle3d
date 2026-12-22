@@ -4295,6 +4295,63 @@ class LEs extends L {
   String get strapLength => 'Largo';
 
   @override
+  String get barBinding => 'Bies';
+
+  @override
+  String get barBindingHint =>
+      'Rematar este borde libre con un bies doblado sobre él, en el tejido que elijas; un solo borde basta para todo un escote o una sisa.';
+
+  @override
+  String get bindingTitle => 'Bies';
+
+  @override
+  String get bindingDouble => 'A caballo';
+
+  @override
+  String get bindingSingle => 'Vuelto';
+
+  @override
+  String get bindingWidth => 'Ancho acabado';
+
+  @override
+  String get bindingLength => 'Largo de la tira';
+
+  @override
+  String get bindingFollow => 'Seguir el contorno más allá de las costuras';
+
+  @override
+  String get bindingHint =>
+      'A caballo: se ve por las dos caras. Vuelto: queda por dentro y por fuera se ve una línea de puntadas. Una tira más corta que el borde lo recoge: un escote queda plano.';
+
+  @override
+  String get bindingStrip => 'Tira para cortar, al bies';
+
+  @override
+  String get bindingAdd => 'Añadir';
+
+  @override
+  String get errHasBinding => 'Este tramo ya tiene un bies: quítalo primero.';
+
+  @override
+  String get errNotAContour =>
+      'Estos bordes no se siguen: elige bordes que se toquen, en una pieza o a través de una costura.';
+
+  @override
+  String get tpBindings => 'Bieses (cortados a 45° del hilo)';
+
+  @override
+  String get tpBindingFold => 'Doblado';
+
+  @override
+  String get tpFoldDouble => 'a caballo';
+
+  @override
+  String get tpFoldSingle => 'vuelto';
+
+  @override
+  String get tpStripLength => 'Tira (cm)';
+
+  @override
   String get elasticTitle => 'Elástico';
 
   @override

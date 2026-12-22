@@ -1711,7 +1711,7 @@ Delete a panel with its points, edges, notches and internal lines. Linked mirror
 
 ### `panel.cut`
 
-Cut a panel in two along an open path of straight and cubic segments (mm) that crosses its outline exactly twice, its ends outside the panel (without `panel`, the one panel it crosses). The two pieces are sewn together along the cut, unless `sew` is false. The larger piece keeps the panel's ID, its seams and pins; the other is a new panel with the same garment, grain and seam allowance, moved 20 mm away on the board and placed where it was around the body. Notches, internal lines and pins go to the piece they are on; a sewn edge that is cut is split with its partner, and the seam with them; seams on part of a cut edge go to the half they lie on (refused when one runs across the cut); elastics and topstitching along a cut edge follow their half, one across the cut becoming one on each. Returns the new panel, then the seams along the cut, if sewn.
+Cut a panel in two along an open path of straight and cubic segments (mm) that crosses its outline exactly twice, its ends outside the panel (without `panel`, the one panel it crosses). The two pieces are sewn together along the cut, unless `sew` is false. The larger piece keeps the panel's ID, its seams and pins; the other is a new panel with the same garment, grain and seam allowance, moved 20 mm away on the board and placed where it was around the body. Notches, internal lines and pins go to the piece they are on; a sewn edge that is cut is split with its partner, and the seam with them; seams on part of a cut edge go to the half they lie on (refused when one runs across the cut); elastics and topstitching along a cut edge follow their half, one across the cut becoming one on each; a bias binding goes on across the cut. Returns the new panel, then the seams along the cut, if sewn.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -2121,7 +2121,7 @@ Make an edge a straight line or a cubic Bézier curve (absolute control points i
 
 ### `edge.split`
 
-Insert a point on an edge at a distance (mm) along it; the curve shape is kept. Returns the new point, then the new edge (the second half).
+Insert a point on an edge at a distance (mm) along it; the curve shape is kept, and so are the elastics, topstitching and bias bindings along it. Returns the new point, then the new edge (the second half).
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -4304,6 +4304,333 @@ Remove a zipper: its sides are free again.
     "zipper"
   ],
   "title": "ZipperRemove",
+  "type": "object"
+}
+```
+
+</details>
+
+### `binding.add`
+
+Bind free edges with a bias strip folded over them, a finish and not a piece: `sides` are stretches of outline that follow each other around the garment, on one piece or across its seams (a neckline's front and back, an armhole, a hem), in any order; with `follow`, one edge is enough: the binding goes on along the outline as far as it stays free. `width_mm` is the finished width (3 to 40, default 12); `fold` `double` (default) shows it on both faces, `single` turns it inside with a row of stitches outside; `length_pct` below 100 (down to 90) cuts the strip shorter than the edge, which it pulls in (a neckline that lies flat). Cut in the cloth of the piece it starts on unless `cloth` says `main` or names a contrast cloth. The edge bends a little harder, carries the strip's weight and loses its seam allowance. Refused on a sewn edge, one with an elastic or a binding, or on sides that make no single contour. Returns the binding (a detail); binding.list gives its strip.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "BindingFold": {
+      "description": "How a binding's strip is folded over the edge.",
+      "oneOf": [
+        {
+          "const": "double",
+          "description": "Folded in four, the finished width on each face.",
+          "type": "string"
+        },
+        {
+          "const": "single",
+          "description": "Turned to the inside, its two sides turned in: a row of stitches\nshows outside.",
+          "type": "string"
+        }
+      ]
+    },
+    "ClothChoice": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MainCloth",
+          "description": "`\"main\"`: the garment's main cloth."
+        },
+        {
+          "$ref": "#/$defs/ClothId",
+          "description": "One of its contrast cloths."
+        }
+      ],
+      "description": "One of a garment's cloths."
+    },
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "EdgeId": {
+      "description": "Identifier of a edge, e.g. `edge:1`.",
+      "pattern": "^edge:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "InternalLineId": {
+      "description": "Identifier of a line, e.g. `line:1`.",
+      "pattern": "^line:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "MainCloth": {
+      "description": "The word for a garment's main cloth.",
+      "enum": [
+        "main"
+      ],
+      "type": "string"
+    },
+    "SeamSideSpec": {
+      "additionalProperties": false,
+      "description": "One side of a new seam: a whole edge, a run of edges, or an internal\nline; all of it or part of it.",
+      "properties": {
+        "edge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EdgeId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One edge."
+        },
+        "edges": {
+          "description": "Or consecutive outline edges of one piece, in their order around it\n(e.g. a pocket's sides and bottom).",
+          "items": {
+            "$ref": "#/$defs/EdgeId"
+          },
+          "type": "array"
+        },
+        "from_mm": {
+          "description": "Only from here along the path (mm from its start). Omitted: its\nstart.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalLineId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Or an internal line (a pocket's placement line, a tuck's line)."
+        },
+        "reversed": {
+          "description": "Walk the side from its end instead of its start. Omitted: `false`\nfor side `a`; for side `b`, an edge sewn to its linked mirror image\nmeets it mirrored point to mirrored point (a centre seam), other\nsides are walked both the same way on the pattern (what sewing two\npanels laid side by side needs).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "to_mm": {
+          "description": "Only to here (mm from the path's start). Omitted: its end.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Bind free edges.",
+  "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothChoice"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`\"main\"` or one of the garment's contrast cloths. Omitted: the\ncloth of the piece it starts on."
+    },
+    "fold": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BindingFold"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`double` (default) or `single`."
+    },
+    "follow": {
+      "description": "Go on from both ends along the free outline, across the seams, as\nfar as it stays free: one edge gives the whole neckline.",
+      "type": "boolean"
+    },
+    "length_pct": {
+      "description": "The strip's length over the contour's (%, 90 to 100; default 100):\nbelow 100 it pulls the edge in.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "sides": {
+      "description": "The stretches of outline it goes over, as `seam.add` takes a side\n(no internal line), in any order: each must end where another\nstarts, on the same piece or across a seam.",
+      "items": {
+        "$ref": "#/$defs/SeamSideSpec"
+      },
+      "type": "array"
+    },
+    "width_mm": {
+      "description": "Finished width (mm, 3 to 40; default 12).",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "sides"
+  ],
+  "title": "BindingAdd",
+  "type": "object"
+}
+```
+
+</details>
+
+### `binding.set`
+
+Change a bias binding: its `cloth` (`main` or a contrast cloth), finished `width_mm` (3 to 40), `fold` (`double` or `single`) and `length_pct` (90 to 100, its strip's length over the edge's); what is omitted stays. To move it, remove it and add another.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "BindingFold": {
+      "description": "How a binding's strip is folded over the edge.",
+      "oneOf": [
+        {
+          "const": "double",
+          "description": "Folded in four, the finished width on each face.",
+          "type": "string"
+        },
+        {
+          "const": "single",
+          "description": "Turned to the inside, its two sides turned in: a row of stitches\nshows outside.",
+          "type": "string"
+        }
+      ]
+    },
+    "ClothChoice": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MainCloth",
+          "description": "`\"main\"`: the garment's main cloth."
+        },
+        {
+          "$ref": "#/$defs/ClothId",
+          "description": "One of its contrast cloths."
+        }
+      ],
+      "description": "One of a garment's cloths."
+    },
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "DetailId": {
+      "description": "Identifier of a detail, e.g. `detail:1`.",
+      "pattern": "^detail:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "MainCloth": {
+      "description": "The word for a garment's main cloth.",
+      "enum": [
+        "main"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Change a binding.",
+  "properties": {
+    "binding": {
+      "$ref": "#/$defs/DetailId"
+    },
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothChoice"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`\"main\"` or one of the garment's contrast cloths."
+    },
+    "fold": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BindingFold"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`double` or `single`."
+    },
+    "length_pct": {
+      "description": "The strip's length over the contour's (%, 90 to 100).",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "width_mm": {
+      "description": "Finished width (mm, 3 to 40).",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "binding"
+  ],
+  "title": "BindingSet",
+  "type": "object"
+}
+```
+
+</details>
+
+### `binding.remove`
+
+Remove a bias binding: its edges are bare again, with their seam allowance.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "DetailId": {
+      "description": "Identifier of a detail, e.g. `detail:1`.",
+      "pattern": "^detail:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Remove a binding.",
+  "properties": {
+    "binding": {
+      "$ref": "#/$defs/DetailId"
+    }
+  },
+  "required": [
+    "binding"
+  ],
+  "title": "BindingRemove",
   "type": "object"
 }
 ```
@@ -7175,7 +7502,7 @@ Rename a contrast cloth of a garment.
 
 ### `garment.remove_cloth`
 
-Remove a contrast cloth from its garment: the pieces cut in it go back to the garment's main cloth.
+Remove a contrast cloth from its garment: the pieces and bias bindings cut in it go back to the garment's main cloth.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -9904,7 +10231,7 @@ Full geometry of a panel: its edges in contour order with point IDs, positions, 
 
 ### `panel.copy`
 
-Copy pieces into a clip (JSON) for panel.paste, in this project or another one: the pieces with their points, curves, notches, internal lines, pins, grade rules, construction details (elastics, topstitching, interfacing, quilting, placed images), buttons and zippers, the seams between them, their constraints with the construction lines these use, and the mirror links among them. Seams, trims and links to pieces left out are not copied.
+Copy pieces into a clip (JSON) for panel.paste, in this project or another one: the pieces with their points, curves, notches, internal lines, pins, grade rules, construction details (elastics, topstitching, interfacing, quilting, placed images, bias bindings along their edges), buttons and zippers, the seams between them, their constraints with the construction lines these use, and the mirror links among them. Seams, trims and links to pieces left out are not copied.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -10324,6 +10651,24 @@ Whether a piece is a strap (recognised as strap.set recognises one) and its valu
 
 </details>
 
+### `binding.list`
+
+Every bias binding: its sides in order, the pieces it runs along, its garment, its cloth (null: the main one) and that cloth's name, `width_mm` (finished), `fold`, `length_pct`, `contour_mm` (the edge it covers), and its `strip`: `length_mm` (rounded up to the centimetre, 20 mm more to finish the ends unless it is `closed`), `width_mm` (unfolded) and `description`, the same in words.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Every bias binding.",
+  "title": "BindingList",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `template.list`
 
 The starter garments template.apply can draft, each with the sizes it reads (cm), filled in from the avatar's measurements (or a standard size without one), and for a T-shirt and a dress the `necklines` it can have, each at its usual depth.
@@ -10482,7 +10827,7 @@ List the named variables, each with its formula and its value in the size drawn 
 
 ### `production.indicators`
 
-Production indicators, per garment (next to the body first): the weight in use (g/m²) and the fabric details as set (weight_gsm, width_mm, price_per_m), each piece's area (sewing line, holes left out, mm²), cut area (with its seam allowance), perimeter (mm) and mass (cut area × weight, g), and the garment's totals; each contrast cloth's figures under `contrasts`. In one size of the range with `size`.
+Production indicators, per garment (next to the body first): the weight in use (g/m²) and the fabric details as set (weight_gsm, width_mm, price_per_m), each piece's area (sewing line, holes left out, mm²), cut area (with its seam allowance), perimeter (mm) and mass (cut area × weight, g), and the garment's totals; the strips of its bias bindings under `bindings` (counted in the totals' cut area and mass); each contrast cloth's figures under `contrasts`. In one size of the range with `size`.
 
 <details><summary>Parameters (JSON schema)</summary>
 

@@ -344,6 +344,42 @@ extension _Bar on _ShellState {
     _refresh();
   }
 
+  /// Bind `edges` with a bias strip (spec 69), its cloth and values asked.
+  Future<void> _addBinding(List<String> edges) async {
+    final panel = _pieceOf(edges[0]);
+    final garment = ((_summary['garments'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>()
+        .where((g) => g['id'] == panel?['garment'])
+        .firstOrNull;
+    if (panel == null || garment == null) return;
+    final picked = await showDialog<Map<String, Object?>>(
+      context: context,
+      builder: (_) =>
+          _BindingDialog(garment: garment, cloth: panel['cloth'] as String?),
+    );
+    if (picked == null || !mounted) return;
+    _run({
+      'type': 'binding.add',
+      'sides': [
+        for (final e in edges) {'edge': e},
+      ],
+      ...picked,
+    });
+    _refresh();
+  }
+
+  /// The piece `edge` is on: the picked one, or another.
+  Map<String, dynamic>? _pieceOf(String edge) {
+    bool has(Map<String, dynamic>? p) =>
+        (p?['edges'] as List? ?? const []).any((e) => e['id'] == edge);
+    if (has(_panel)) return _panel;
+    for (final p in _run({'type': 'panel.list'}) as List? ?? const []) {
+      final panel = _run({'type': 'panel.get', 'panel': p['id']});
+      if (panel is Map<String, dynamic> && has(panel)) return panel;
+    }
+    return null;
+  }
+
   /// The depth flounce.add gives `edges` when none is given (cm): 15, at
   /// most a third of their length, hanging from hems; 5 over the cloth.
   double _flounceDepthCm(List<String> edges) {
@@ -876,6 +912,13 @@ extension _Bar on _ShellState {
             () => _addFlounce(edges),
           ),
           act(
+            'binding',
+            Icons.border_outer_rounded,
+            l.barBinding,
+            l.barBindingHint,
+            () => _addBinding(edges),
+          ),
+          act(
             'strap',
             Icons.link_rounded,
             l.barStrap,
@@ -928,6 +971,13 @@ extension _Bar on _ShellState {
             l.barFlounce,
             l.barFlounceHint,
             () => _addFlounce(edges),
+          ),
+          act(
+            'binding',
+            Icons.border_outer_rounded,
+            l.barBinding,
+            l.barBindingHint,
+            () => _addBinding(edges),
           ),
         ],
         [
@@ -985,6 +1035,13 @@ extension _Bar on _ShellState {
             l.barFlounce,
             l.barFlounceHint,
             () => _addFlounce(edges),
+          ),
+          act(
+            'binding',
+            Icons.border_outer_rounded,
+            l.barBinding,
+            l.barBindingHint,
+            () => _addBinding(edges),
           ),
         ],
         [

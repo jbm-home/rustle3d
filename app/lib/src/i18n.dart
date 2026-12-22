@@ -199,6 +199,8 @@ extension Messages on BuildContext {
       'invalid.constrained' => l.errConstrained,
       'invalid.outside_piece' => l.errOutsidePiece,
       'invalid.has_elastic' => l.errHasElastic,
+      'invalid.has_binding' => l.errHasBinding,
+      'invalid.not_a_contour' => l.errNotAContour,
       'invalid.other_kind' => l.errOtherKind,
       'invalid.not_closed' => l.errNotClosed,
       'invalid.not_stretched' => l.errNotStretched,

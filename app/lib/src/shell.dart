@@ -49,6 +49,7 @@ part 'layer_settings.dart';
 part 'measured_fabric.dart';
 part 'colour_picker.dart';
 part 'cloth_settings.dart';
+part 'binding.dart';
 part 'garment_list.dart';
 part 'placed_images.dart';
 part 'right_panel.dart';

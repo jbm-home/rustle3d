@@ -93,7 +93,7 @@ fn overlap(a: &[Span], b: &[Span]) -> bool {
     })
 }
 
-/// No other elastic on any stretch of `side`.
+/// No other elastic, and no binding, on any stretch of `side`.
 fn free_of_elastics(
     p: &Project,
     side: &SeamSide,
@@ -106,7 +106,7 @@ fn free_of_elastics(
     if taken {
         Err(CommandError::invalid("side", Invalid::HasElastic))
     } else {
-        Ok(())
+        super::binding::unbound(p, "side", &spans)
     }
 }
 
@@ -239,7 +239,8 @@ fn line_in_use(p: &Project, line: InternalLineId) -> bool {
                 matches!(i.area, InterfacingArea::Inside { line: l } if l == line)
             }
             Detail::Quilting(q) => q.line == Some(line),
-            Detail::Image(_) => false,
+            // On outline edges only.
+            Detail::Image(_) | Detail::Binding(_) => false,
         })
 }
 
@@ -482,12 +483,15 @@ pub(crate) fn settle_details(tx: &mut Transaction<'_>) {
             Detail::Interfacing(i) => p.interfacing_outline(i).is_none(),
             Detail::Quilting(q) => p.quilting_outline(q).is_none(),
             Detail::Image(i) => p.panel(i.panel).is_none(),
+            // Kept in part: below.
+            Detail::Binding(_) => false,
         })
         .map(|(id, _)| *id)
         .collect();
     for id in gone {
         tx.remove_detail(id);
     }
+    super::binding::settle_bindings(tx);
 }
 
 /// Each elastic's relaxed length (mm) in each size of the range (its

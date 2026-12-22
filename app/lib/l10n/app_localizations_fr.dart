@@ -4301,6 +4301,64 @@ class LFr extends L {
   String get strapLength => 'Longueur';
 
   @override
+  String get barBinding => 'Biais';
+
+  @override
+  String get barBindingHint =>
+      'Finir ce bord libre avec un biais plié par-dessus, dans le tissu de votre choix ; un seul bord suffit pour toute une encolure ou une emmanchure.';
+
+  @override
+  String get bindingTitle => 'Biais';
+
+  @override
+  String get bindingDouble => 'À cheval';
+
+  @override
+  String get bindingSingle => 'Rabattu';
+
+  @override
+  String get bindingWidth => 'Largeur finie';
+
+  @override
+  String get bindingLength => 'Longueur de la bande';
+
+  @override
+  String get bindingFollow => 'Suivre le contour au-delà des coutures';
+
+  @override
+  String get bindingHint =>
+      'À cheval : il se voit sur les deux faces. Rabattu : tourné vers l’intérieur, une ligne de points se voit dehors. Une bande plus courte que le bord le resserre : une encolure plaque.';
+
+  @override
+  String get bindingStrip => 'Bande à couper, dans le biais';
+
+  @override
+  String get bindingAdd => 'Ajouter';
+
+  @override
+  String get errHasBinding =>
+      'Ce tronçon a déjà un biais : retirez-le d’abord.';
+
+  @override
+  String get errNotAContour =>
+      'Ces bords ne se suivent pas : choisissez des bords qui se touchent, sur une pièce ou de part et d’autre d’une couture.';
+
+  @override
+  String get tpBindings => 'Biais (coupés à 45° du droit-fil)';
+
+  @override
+  String get tpBindingFold => 'Pliage';
+
+  @override
+  String get tpFoldDouble => 'à cheval';
+
+  @override
+  String get tpFoldSingle => 'rabattu';
+
+  @override
+  String get tpStripLength => 'Bande (cm)';
+
+  @override
   String get elasticTitle => 'Élastique';
 
   @override

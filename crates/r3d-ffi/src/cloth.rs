@@ -178,6 +178,7 @@ mod tests {
         let project = session.project();
         let pieces = project.panels().keys().map(|panel| ClothPiece {
             panel: *panel,
+            cloth: project.cloth_ref(*panel),
             mesh: r3d_render::Mesh::default(),
             print: None,
             relief: None,
@@ -241,12 +242,15 @@ impl ClothView {
     }
 }
 
-/// One piece of the cloth as the views draw it: its panel, its mesh (with
+/// One piece of the cloth, or a bias binding on it, as the views draw it:
+/// its panel, its mesh (with
 /// texture coordinates when its cloth has a print or a relief, or it has
 /// images), that print and relief, and the images on it.
 #[derive(Debug)]
 pub(crate) struct ClothPiece {
     pub panel: PanelId,
+    /// The cloth it is cut in: its panel's, or its binding's.
+    pub cloth: Option<r3d_core::ClothRef>,
     pub mesh: r3d_render::Mesh,
     pub print: Option<std::sync::Arc<r3d_commands::prints::PrintImage>>,
     pub relief: Option<r3d_commands::reliefs::ClothRelief>,
@@ -267,7 +271,7 @@ impl ClothPiece {
 
     /// Its fabric's look in the 3D view, without its print.
     fn fabric(&self, project: &r3d_core::Project) -> r3d_render::Material {
-        let cloth = project.cloth_of(self.panel);
+        let cloth = self.cloth.and_then(|at| project.cloth(at));
         r3d_render::Material::fabric(
             cloth.map(|c| c.fabric).unwrap_or_default(),
             cloth.and_then(|c| c.color.as_deref()),
@@ -332,7 +336,7 @@ impl ClothPiece {
 
     /// Its fabric's surface in photos, coloured as the print on average.
     pub(crate) fn surface(&self, project: &r3d_core::Project) -> r3d_render::photo::Surface {
-        let cloth = project.cloth_of(self.panel);
+        let cloth = self.cloth.and_then(|at| project.cloth(at));
         let mean = self.print.as_ref().map(|p| format!("#{:06X}", p.mean_rgb));
         r3d_render::photo::Surface::fabric(
             cloth.map(|c| c.fabric).unwrap_or_default(),

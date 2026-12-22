@@ -203,6 +203,13 @@ impl Project {
                 crate::detail::Detail::Quilting(q) => {
                     q.valid() && self.quilting_outline(q).is_some()
                 }
+                crate::detail::Detail::Binding(b) => {
+                    b.valid()
+                        && b.sides.iter().all(|s| s.line.is_none() && self.side_ok(s))
+                        && self
+                            .binding_cloth(b)
+                            .is_some_and(|at| self.cloth(at).is_some())
+                }
                 crate::detail::Detail::Image(i) => i.valid() && self.panels.contains_key(&i.panel),
             };
             if !ok {

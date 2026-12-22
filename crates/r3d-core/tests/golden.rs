@@ -615,6 +615,21 @@ fn sample() -> Project {
             angle_deg: -15.0,
         }),
     );
+    // The left side bound in the contrast cloth, a little short (v45).
+    let binding = tx.new_detail_id();
+    tx.put_detail(
+        binding,
+        Detail::Binding(r3d_core::Binding {
+            sides: vec![SeamSide {
+                from_mm: Some(200.0),
+                ..SeamSide::edge(contour[3], false)
+            }],
+            cloth: Some(contrast),
+            width_mm: 12.0,
+            fold: r3d_core::BindingFold::Double,
+            length_pct: 95.0,
+        }),
+    );
     tx.commit();
     p
 }

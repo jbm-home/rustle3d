@@ -1741,6 +1741,20 @@ height: the garment starts a few centimetres off the body, and measured
 from there straps came 6 cm too long, the dress dropping 47 mm. A strap
 narrower than two cells gets a mesh line down its middle.
 
+**Bias bindings** (spec 69). A strip folded over an edge is no cloth of its
+own in the solver. The triangles within its finished width bend 1.5 times
+harder (as under topstitching; both together count once) and carry its
+weight: the strip's own mass (its length, unfolded width and cloth's
+weight), spread over the triangles it covers, so the garment's mass is
+exact whatever the mesh. The band's inner border is a mesh line when the
+band is at least 0.4 of the mesh spacing wide; narrower, its triangles
+would be slivers, and those touching the edge stand for it. A strip shorter
+than its edge is a tie along it (an elastic's constraint) resting at the
+strip's length, 4 N per millimetre of finished width. Measured on a
+T-shirt's neckline (women's M, 4 s, CPU, 2026-12-22): 1.045 of its contour
+bound at 100 %, 0.974 at 95 %. It already lay on the body unbound, so its
+distance to the body (4 to 5 mm) does not change.
+
 ### Pieces under and over others (M79)
 
 A facing or a lining is a layer of its garment (`Panel::tier`,

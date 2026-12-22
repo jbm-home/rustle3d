@@ -4049,6 +4049,60 @@ class LZh extends L {
   String get strapLength => '长度';
 
   @override
+  String get barBinding => '滚边';
+
+  @override
+  String get barBindingHint => '用折叠的斜裁布条包住这条自由边，面料可自选；选一条边即可包住整个领口或袖窿。';
+
+  @override
+  String get bindingTitle => '斜裁滚边';
+
+  @override
+  String get bindingDouble => '双折';
+
+  @override
+  String get bindingSingle => '单折';
+
+  @override
+  String get bindingWidth => '成品宽度';
+
+  @override
+  String get bindingLength => '布条长度';
+
+  @override
+  String get bindingFollow => '越过缝线沿轮廓继续';
+
+  @override
+  String get bindingHint => '双折：两面都可见。单折：折向里侧，外面露出一行线迹。布条比边短时会把边收紧，使领口服帖。';
+
+  @override
+  String get bindingStrip => '待裁布条（斜裁）';
+
+  @override
+  String get bindingAdd => '添加';
+
+  @override
+  String get errHasBinding => '这一段已有滚边：请先移除。';
+
+  @override
+  String get errNotAContour => '这些边不相连：请选择在同一衣片上或隔着缝线相接的边。';
+
+  @override
+  String get tpBindings => '斜裁滚边（与布纹成 45° 裁剪）';
+
+  @override
+  String get tpBindingFold => '折法';
+
+  @override
+  String get tpFoldDouble => '双折';
+
+  @override
+  String get tpFoldSingle => '单折';
+
+  @override
+  String get tpStripLength => '布条（cm）';
+
+  @override
   String get elasticTitle => '松紧带';
 
   @override

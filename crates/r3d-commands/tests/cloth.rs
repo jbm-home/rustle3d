@@ -343,7 +343,10 @@ fn each_cloth_has_its_marker_and_holds_each_piece_once() {
         .pieces
         .iter()
         .chain(&contrast.pieces)
-        .map(|m| m.panel)
+        .filter_map(|m| match m.what {
+            r3d_commands::production::Marked::Panel(id) => Some(id),
+            _ => None,
+        })
         .collect();
     laid.sort_unstable();
     let all: Vec<PanelId> = p.panels().keys().copied().collect();

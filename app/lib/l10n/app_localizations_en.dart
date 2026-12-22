@@ -4273,6 +4273,64 @@ class LEn extends L {
   String get strapLength => 'Length';
 
   @override
+  String get barBinding => 'Binding';
+
+  @override
+  String get barBindingHint =>
+      'Finish this free edge with a bias strip folded over it, in the fabric you choose; one edge is enough for a whole neckline or armhole.';
+
+  @override
+  String get bindingTitle => 'Bias binding';
+
+  @override
+  String get bindingDouble => 'Double fold';
+
+  @override
+  String get bindingSingle => 'Single fold';
+
+  @override
+  String get bindingWidth => 'Finished width';
+
+  @override
+  String get bindingLength => 'Strip’s length';
+
+  @override
+  String get bindingFollow => 'Follow the outline over the seams';
+
+  @override
+  String get bindingHint =>
+      'Double fold: it shows on both faces. Single fold: turned inside, a row of stitches shows outside. A strip shorter than the edge pulls it in, so that a neckline lies flat.';
+
+  @override
+  String get bindingStrip => 'Strip to cut, on the bias';
+
+  @override
+  String get bindingAdd => 'Add';
+
+  @override
+  String get errHasBinding =>
+      'This stretch already has a bias binding: remove it first.';
+
+  @override
+  String get errNotAContour =>
+      'These edges do not follow each other: pick edges that meet, on one piece or across a seam.';
+
+  @override
+  String get tpBindings => 'Bias bindings (cut at 45° to the grain)';
+
+  @override
+  String get tpBindingFold => 'Fold';
+
+  @override
+  String get tpFoldDouble => 'double';
+
+  @override
+  String get tpFoldSingle => 'single';
+
+  @override
+  String get tpStripLength => 'Strip (cm)';
+
+  @override
   String get elasticTitle => 'Elastic';
 
   @override

@@ -136,6 +136,12 @@ pub enum Invalid {
     MissingMeasurement,
     #[error("already has an elastic there")]
     HasElastic,
+    #[error("already has a bias binding there: remove it first (binding.remove)")]
+    HasBinding,
+    #[error(
+        "must be edges that follow each other around the garment, each ending where the next starts"
+    )]
+    NotAContour,
     #[error("is another kind of detail")]
     OtherKind,
     #[error("must be a closed line (its ends together) on the piece")]
@@ -214,6 +220,8 @@ impl Invalid {
             Invalid::Object => "invalid.object",
             Invalid::MissingMeasurement => "invalid.missing_measurement",
             Invalid::HasElastic => "invalid.has_elastic",
+            Invalid::HasBinding => "invalid.has_binding",
+            Invalid::NotAContour => "invalid.not_a_contour",
             Invalid::OtherKind => "invalid.other_kind",
             Invalid::NotClosed => "invalid.not_closed",
             Invalid::NotStretched => "invalid.not_stretched",

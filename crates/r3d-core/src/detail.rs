@@ -6,6 +6,7 @@ use glam::DVec2;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::binding::Binding;
 use crate::cloth::Cloth;
 use crate::id::{EdgeId, InternalLineId, PanelId};
 use crate::model::{Project, SeamSide};
@@ -47,6 +48,8 @@ pub enum Detail {
     Quilting(Quilting),
     /// An image on the piece (spec 66); the cloth stays the same.
     Image(PlacedImage),
+    /// A bias binding over free edges, maybe of several pieces (spec 69).
+    Binding(Binding),
 }
 
 /// Quilting: the closest and widest spacing of its lines (mm).
@@ -245,7 +248,7 @@ pub fn parse_hex(c: &str) -> Option<u32> {
 }
 
 /// `rgb` darkened: a thread a shade darker than its cloth.
-fn darker(rgb: u32) -> u32 {
+pub(crate) fn darker(rgb: u32) -> u32 {
     let ch = |s: u32| (((rgb >> s) & 0xFF) as f64 * 0.6).round() as u32;
     (ch(16) << 16) | (ch(8) << 8) | ch(0)
 }
@@ -303,7 +306,7 @@ fn with_crossings(lines: &[Vec<DVec2>]) -> Vec<Vec<DVec2>> {
 }
 
 /// `line` with points added so none are more than `step` apart.
-fn densified(line: &[DVec2], step: f64) -> Vec<DVec2> {
+pub(crate) fn densified(line: &[DVec2], step: f64) -> Vec<DVec2> {
     let mut out = Vec::new();
     for w in line.windows(2) {
         if let [a, b] = w {
@@ -316,7 +319,7 @@ fn densified(line: &[DVec2], step: f64) -> Vec<DVec2> {
 }
 
 /// The parts of `run` farther than `clear` from the loop `outline`.
-fn split_near(run: &[DVec2], outline: &[DVec2], clear: f64) -> Vec<Vec<DVec2>> {
+pub(crate) fn split_near(run: &[DVec2], outline: &[DVec2], clear: f64) -> Vec<Vec<DVec2>> {
     let far = |p: DVec2| r3d_geom::polygon::distance_to_loop(outline, p) > clear;
     let mut out = Vec::new();
     let mut part: Vec<DVec2> = Vec::new();
@@ -340,7 +343,7 @@ const ROW_MARGIN_MM: f64 = 0.5;
 
 /// The parts of `line` inside the first loop and outside the others
 /// (even–odd), each shortened by [`ROW_MARGIN_MM`] at its ends.
-fn clip_inside(line: &[DVec2], loops: &[Vec<DVec2>]) -> Vec<Vec<DVec2>> {
+pub(crate) fn clip_inside(line: &[DVec2], loops: &[Vec<DVec2>]) -> Vec<Vec<DVec2>> {
     let inside = |q: DVec2| {
         loops
             .iter()
@@ -410,7 +413,7 @@ fn clip_inside(line: &[DVec2], loops: &[Vec<DVec2>]) -> Vec<Vec<DVec2>> {
 
 /// `line` moved `by` mm to its left (negative: its right), corners
 /// mitred (at most twice `by` out).
-fn offset_polyline(line: &[DVec2], by: f64) -> Vec<DVec2> {
+pub(crate) fn offset_polyline(line: &[DVec2], by: f64) -> Vec<DVec2> {
     let n = line.len();
     (0..n)
         .filter_map(|i| {
@@ -465,7 +468,7 @@ impl Elastic {
 }
 
 impl Detail {
-    /// The piece it is on.
+    /// The piece it is on (a binding: where it starts).
     pub fn panel(&self, p: &Project) -> Option<PanelId> {
         match self {
             Detail::Elastic(e) => p.side_panel(&e.side),
@@ -473,6 +476,7 @@ impl Detail {
             Detail::Interfacing(i) => Some(i.panel),
             Detail::Quilting(q) => Some(q.panel),
             Detail::Image(i) => Some(i.panel),
+            Detail::Binding(b) => p.side_panel(b.sides.first()?),
         }
     }
 }

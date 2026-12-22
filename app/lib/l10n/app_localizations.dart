@@ -7249,6 +7249,114 @@ abstract class L {
   /// **'Length'**
   String get strapLength;
 
+  /// No description provided for @barBinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Binding'**
+  String get barBinding;
+
+  /// No description provided for @barBindingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish this free edge with a bias strip folded over it, in the fabric you choose; one edge is enough for a whole neckline or armhole.'**
+  String get barBindingHint;
+
+  /// No description provided for @bindingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bias binding'**
+  String get bindingTitle;
+
+  /// No description provided for @bindingDouble.
+  ///
+  /// In en, this message translates to:
+  /// **'Double fold'**
+  String get bindingDouble;
+
+  /// No description provided for @bindingSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'Single fold'**
+  String get bindingSingle;
+
+  /// No description provided for @bindingWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished width'**
+  String get bindingWidth;
+
+  /// No description provided for @bindingLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strip’s length'**
+  String get bindingLength;
+
+  /// No description provided for @bindingFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the outline over the seams'**
+  String get bindingFollow;
+
+  /// No description provided for @bindingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Double fold: it shows on both faces. Single fold: turned inside, a row of stitches shows outside. A strip shorter than the edge pulls it in, so that a neckline lies flat.'**
+  String get bindingHint;
+
+  /// No description provided for @bindingStrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Strip to cut, on the bias'**
+  String get bindingStrip;
+
+  /// No description provided for @bindingAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get bindingAdd;
+
+  /// No description provided for @errHasBinding.
+  ///
+  /// In en, this message translates to:
+  /// **'This stretch already has a bias binding: remove it first.'**
+  String get errHasBinding;
+
+  /// No description provided for @errNotAContour.
+  ///
+  /// In en, this message translates to:
+  /// **'These edges do not follow each other: pick edges that meet, on one piece or across a seam.'**
+  String get errNotAContour;
+
+  /// No description provided for @tpBindings.
+  ///
+  /// In en, this message translates to:
+  /// **'Bias bindings (cut at 45° to the grain)'**
+  String get tpBindings;
+
+  /// No description provided for @tpBindingFold.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold'**
+  String get tpBindingFold;
+
+  /// No description provided for @tpFoldDouble.
+  ///
+  /// In en, this message translates to:
+  /// **'double'**
+  String get tpFoldDouble;
+
+  /// No description provided for @tpFoldSingle.
+  ///
+  /// In en, this message translates to:
+  /// **'single'**
+  String get tpFoldSingle;
+
+  /// No description provided for @tpStripLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Strip (cm)'**
+  String get tpStripLength;
+
   /// No description provided for @elasticTitle.
   ///
   /// In en, this message translates to:

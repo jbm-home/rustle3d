@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use glam::DVec2;
-use r3d_core::{PanelId, Project, Texture, UvFrame};
+use r3d_core::{ClothRef, PanelId, Project, Texture, UvFrame};
 
 use crate::prints::{Looks, PrintImage};
 
@@ -63,6 +63,22 @@ impl Ink {
             plain: [r, g, b, 255],
             print,
             images,
+        }
+    }
+
+    /// The colours of a bias strip cut in `cloth`, at a point along it,
+    /// then across (mm).
+    pub(crate) fn strip(project: &Project, cloth: ClothRef, looks: &Looks, density: f64) -> Self {
+        let rgb = project.cloth(cloth).map_or(0x80_8080, |c| c.rgb());
+        let [_, r, g, b] = rgb.to_be_bytes();
+        let print = looks.prints.get(&cloth).and_then(|p| {
+            let frame = project.strip_print_frame(cloth, p.aspect)?;
+            Some(Laid::new(p, frame, density))
+        });
+        Self {
+            plain: [r, g, b, 255],
+            print,
+            images: Vec::new(),
         }
     }
 

@@ -179,3 +179,54 @@ pub fn crossings_between(scene: &r3d_sim::SimScene, x: &[glam::Vec3]) -> usize {
         })
         .sum()
 }
+
+/// A T-shirt on the women's M body, its neckline bound in a red contrast
+/// cloth, the strip `length_pct` of the neckline (none: unbound); the
+/// binding.
+pub fn bound_t_shirt(length_pct: Option<f64>) -> Session {
+    let mut s = Session::new(r3d_core::Project::new("t"));
+    women_m(&mut s);
+    s.run_step(
+        &Step::from_value(json!({"type": "template.apply", "template": "t_shirt"})).unwrap(),
+    )
+    .unwrap();
+    let garment = json!(piece_garment(&s, "Front").to_string());
+    let mut step = |v: Value| s.run_step(&Step::from_value(v).unwrap()).unwrap();
+    let cloth = step(
+        json!({"type": "garment.add_cloth", "garment": garment, "name": "Trim",
+        "panels": []}),
+    )["created"][0]
+        .clone();
+    step(
+        json!({"type": "garment.set_color", "garment": garment, "cloth": cloth,
+        "color": "#C81E1E"}),
+    );
+    let neck = json!(neckline(&s).to_string());
+    if let Some(pct) = length_pct {
+        s.run_step(
+            &Step::from_value(json!({"type": "binding.add", "sides": [{"edge": neck}],
+                "follow": true, "cloth": cloth, "length_pct": pct}))
+            .unwrap(),
+        )
+        .unwrap();
+    }
+    s
+}
+
+fn piece_garment(s: &Session, name: &str) -> r3d_core::GarmentId {
+    let mut panels = s.project().panels().values();
+    panels.find(|p| p.name == name).unwrap().garment
+}
+
+/// The front's free edge highest on the board: a neckline.
+pub fn neckline(s: &Session) -> r3d_core::EdgeId {
+    let p = s.project();
+    let front = p.panels().values().find(|p| p.name == "Front").unwrap();
+    let height = |e: &r3d_core::EdgeId| p.edge_geometry(*e).unwrap().point_at_length(1.0).0.y;
+    *front
+        .contour
+        .iter()
+        .filter(|e| p.seams_of(**e).next().is_none())
+        .max_by(|a, b| height(a).total_cmp(&height(b)))
+        .unwrap()
+}

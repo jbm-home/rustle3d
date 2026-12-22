@@ -5,7 +5,8 @@
 use std::borrow::Cow;
 use std::f64::consts::PI;
 
-use r3d_core::{ClothId, ClothRef, GarmentId, PanelId, Project};
+use r3d_core::binding::Strip;
+use r3d_core::{ClothId, ClothRef, DetailId, GarmentId, PanelId, Project};
 use r3d_geom::nest::{self, NestError, Orientation};
 use r3d_geom::{DVec2, polygon};
 use r3d_io::marker::{Sheet, SheetPiece, marker_drawing};
@@ -65,17 +66,11 @@ impl Cut {
         if polygon::signed_area(&sew) < 0.0 {
             sew.reverse();
         }
-        let sa = panel.seam_allowance_mm;
-        let cut = if sa > 0.0 {
-            polygon::offset_outward(&sew, sa)
-        } else {
-            sew.clone()
-        };
         Some(Cut {
             sew,
-            cut,
+            cut: project.cutting_line(id)?,
             holes: project.hole_outlines(id),
-            allowance: sa > 0.0,
+            allowance: panel.seam_allowance_mm > 0.0,
         })
     }
 
@@ -113,7 +108,7 @@ pub struct ProductionIndicators {
 }
 
 impl Described for ProductionIndicators {
-    const SUMMARY: &'static str = "Production indicators, per garment (next to the body first): the weight in use (g/m²) and the fabric details as set (weight_gsm, width_mm, price_per_m), each piece's area (sewing line, holes left out, mm²), cut area (with its seam allowance), perimeter (mm) and mass (cut area × weight, g), and the garment's totals; each contrast cloth's figures under `contrasts`. In one size of the range with `size`.";
+    const SUMMARY: &'static str = "Production indicators, per garment (next to the body first): the weight in use (g/m²) and the fabric details as set (weight_gsm, width_mm, price_per_m), each piece's area (sewing line, holes left out, mm²), cut area (with its seam allowance), perimeter (mm) and mass (cut area × weight, g), and the garment's totals; the strips of its bias bindings under `bindings` (counted in the totals' cut area and mass); each contrast cloth's figures under `contrasts`. In one size of the range with `size`.";
 }
 
 #[derive(Serialize)]
@@ -125,6 +120,17 @@ struct PieceFigures {
     area_mm2: f64,
     cut_area_mm2: f64,
     perimeter_mm: f64,
+    mass_g: f64,
+}
+
+#[derive(Serialize)]
+struct StripFigures {
+    binding: DetailId,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cloth: Option<ClothId>,
+    length_mm: f64,
+    width_mm: f64,
+    area_mm2: f64,
     mass_g: f64,
 }
 
@@ -155,14 +161,33 @@ impl QuerySpec for ProductionIndicators {
                     })
                     .collect();
                 let area: f64 = pieces.iter().map(|f| f.area_mm2).sum();
-                let cut_area: f64 = pieces.iter().map(|f| f.cut_area_mm2).sum();
+                let strips: Vec<StripFigures> = p
+                    .bindings()
+                    .filter_map(|(id, b)| {
+                        let at = p.binding_cloth(b).filter(|at| at.garment == gid)?;
+                        let strip = p.binding_strip(b);
+                        let area = strip.length_mm * strip.width_mm;
+                        Some(StripFigures {
+                            binding: id,
+                            cloth: at.cloth,
+                            length_mm: strip.length_mm,
+                            width_mm: strip.width_mm,
+                            area_mm2: r3(area),
+                            mass_g: r2(mass_g(area, p.cloth(at)?.weight_gsm())),
+                        })
+                    })
+                    .collect();
+                let cut_area: f64 = pieces.iter().map(|f| f.cut_area_mm2).sum::<f64>()
+                    + strips.iter().map(|s| s.area_mm2).sum::<f64>();
                 // What each cloth weighs, the main one first.
                 let mut mass = 0.0;
                 let mut contrasts = Vec::new();
                 for (id, c) in g.cloths() {
                     let own = || pieces.iter().filter(|f| f.cloth == id);
                     let gsm = c.weight_gsm();
-                    let cut_area: f64 = own().map(|f| f.cut_area_mm2).sum();
+                    let bound = strips.iter().filter(|s| s.cloth == id);
+                    let cut_area: f64 = own().map(|f| f.cut_area_mm2).sum::<f64>()
+                        + bound.map(|s| s.area_mm2).sum::<f64>();
                     let weighs = mass_g(cut_area, gsm);
                     mass += weighs;
                     let Some(id) = id else { continue };
@@ -188,6 +213,7 @@ impl QuerySpec for ProductionIndicators {
                     "fabric_details": g.cloth.fabric_details,
                     "contrasts": contrasts,
                     "pieces": pieces,
+                    "bindings": strips,
                     "totals": {
                         "pieces": pieces.len(),
                         "area_mm2": r3(area),
@@ -253,11 +279,30 @@ pub struct MarkerSpec {
     pub step_mm: Option<f64>,
 }
 
+/// What is cut there.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Marked {
+    Panel(PanelId),
+    /// A length of a binding's strip, on the bias.
+    Binding(DetailId),
+}
+
+/// A binding's strip as cut on a marker.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MarkedStrip {
+    pub binding: DetailId,
+    /// Which of the marker's sizes (0 = the first).
+    pub size_rank: usize,
+    pub strip: Strip,
+    /// How many lengths it is cut in: one join fewer.
+    pub lengths: u32,
+}
+
 /// One piece where it lies on the marker (marker mm: x along the length,
 /// y across the width from the bottom selvedge).
 #[derive(Clone, Debug, PartialEq)]
 pub struct MarkedPiece {
-    pub panel: PanelId,
+    pub what: Marked,
     pub name: String,
     /// The size's name; `None` without a range.
     pub size: Option<String>,
@@ -296,6 +341,7 @@ pub struct Marker {
     pub price_per_m: Option<f64>,
     pub cost: Option<f64>,
     pub pieces: Vec<MarkedPiece>,
+    pub strips: Vec<MarkedStrip>,
 }
 
 impl Marker {
@@ -308,7 +354,8 @@ impl Marker {
             .iter()
             .map(|m| {
                 let mut v = json!({
-                    "panel": m.panel,
+                    "panel": match m.what { Marked::Panel(id) => Some(id), _ => None },
+                    "binding": match m.what { Marked::Binding(id) => Some(id), _ => None },
                     "name": m.name,
                     "size": m.size,
                     "copy": m.copy,
@@ -337,6 +384,14 @@ impl Marker {
             "price_per_m": self.price_per_m,
             "cost": self.cost,
             "pieces": pieces,
+            "bindings": self.strips.iter().map(|s| json!({
+                "binding": s.binding,
+                "size": self.sizes.get(s.size_rank),
+                "length_mm": s.strip.length_mm,
+                "width_mm": s.strip.width_mm,
+                "lengths": s.lengths,
+                "joins": s.lengths - 1,
+            })).collect::<Vec<_>>(),
         })
     }
 
@@ -388,6 +443,27 @@ impl Marker {
             caption,
         }
     }
+}
+
+/// A binding's name on a marker (English default; i18n:
+/// docs/architecture.md §7.7).
+const BINDING_NAME: &str = "Binding";
+
+/// The lengths a strip is cut in on a fabric `width` mm wide: laid at 45°,
+/// each fits between the selvedges, and each join takes the strip's width
+/// more.
+fn strip_lengths(strip: Strip, width: f64) -> Vec<f64> {
+    let longest = (width * std::f64::consts::SQRT_2 - strip.width_mm - 1.0).floor();
+    let mut left = strip.length_mm;
+    let mut out = Vec::new();
+    // A width of 300 mm at least leaves a strip of 160 mm at most room to
+    // go on.
+    while left > longest && longest > 2.0 * strip.width_mm {
+        out.push(longest);
+        left -= longest - strip.width_mm;
+    }
+    out.push(left.max(strip.width_mm));
+    out
 }
 
 /// The cloth a marker is for.
@@ -472,7 +548,7 @@ pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandEr
 
     // Every copy to place, with what it is.
     struct Copy {
-        panel: PanelId,
+        what: Marked,
         name: String,
         size: Option<String>,
         size_rank: usize,
@@ -482,6 +558,7 @@ pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandEr
     }
     let mut copies: Vec<Copy> = Vec::new();
     let mut pieces: Vec<nest::Piece> = Vec::new();
+    let mut strips: Vec<MarkedStrip> = Vec::new();
     for (rank, size) in sizes.iter().enumerate() {
         let sized = match size {
             Some((k, _)) => Cow::Owned(project.at_size(*k)),
@@ -511,7 +588,7 @@ pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandEr
                         .collect(),
                 });
                 copies.push(Copy {
-                    panel: *id,
+                    what: Marked::Panel(*id),
                     name: panel.name.clone(),
                     size: size.as_ref().map(|(_, n)| n.clone()),
                     size_rank: rank,
@@ -521,6 +598,52 @@ pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandEr
                 });
             }
         }
+        // Each binding's strip in this cloth, at 45° to the grain either way.
+        for (id, b) in sized
+            .bindings()
+            .filter(|(_, b)| sized.binding_cloth(b) == Some(at))
+        {
+            let strip = sized.binding_strip(b);
+            let lengths = strip_lengths(strip, width);
+            for (copy, length) in lengths.iter().enumerate() {
+                let outline = vec![
+                    DVec2::ZERO,
+                    DVec2::new(*length, 0.0),
+                    DVec2::new(*length, strip.width_mm),
+                    DVec2::new(0.0, strip.width_mm),
+                ];
+                pieces.push(nest::Piece {
+                    outline: outline.clone(),
+                    orientations: [-PI / 4.0, PI / 4.0]
+                        .into_iter()
+                        .map(|angle| Orientation {
+                            angle,
+                            mirrored: false,
+                        })
+                        .collect(),
+                });
+                copies.push(Copy {
+                    what: Marked::Binding(id),
+                    name: BINDING_NAME.into(),
+                    size: size.as_ref().map(|(_, n)| n.clone()),
+                    size_rank: rank,
+                    copy: copy as u32,
+                    grain_deg: 45.0,
+                    cut: Cut {
+                        sew: outline.clone(),
+                        cut: outline,
+                        holes: Vec::new(),
+                        allowance: false,
+                    },
+                });
+            }
+            strips.push(MarkedStrip {
+                binding: id,
+                size_rank: rank,
+                strip,
+                lengths: lengths.len() as u32,
+            });
+        }
     }
     if pieces.is_empty() {
         return Err(CommandError::invalid("garment", Invalid::Empty));
@@ -528,7 +651,10 @@ pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandEr
     let layout = nest::nest(&pieces, width, step).map_err(|e| match e {
         NestError::TooWide(i) => match copies.get(i) {
             Some(c) => CommandError::MarkerTooNarrow {
-                panel: c.panel.into(),
+                panel: match c.what {
+                    Marked::Panel(id) => id.into(),
+                    Marked::Binding(id) => id.into(),
+                },
                 width_mm: width,
             },
             None => CommandError::Internal {
@@ -552,9 +678,13 @@ pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandEr
             |v: &[DVec2]| -> Vec<DVec2> { v.iter().map(|p| o.apply(*p) + at.offset).collect() };
         let area = c.cut.cut_area();
         used += area;
-        let turned = (c.grain_deg + o.angle.to_degrees()).rem_euclid(360.0);
+        // A strip lies at 45° either way: the grain runs along the fabric.
+        let turned = match c.what {
+            Marked::Panel(_) => (c.grain_deg + o.angle.to_degrees()).rem_euclid(360.0),
+            Marked::Binding(_) => 0.0,
+        };
         marked.push(MarkedPiece {
-            panel: c.panel,
+            what: c.what,
             name: c.name,
             size: c.size,
             size_rank: c.size_rank,
@@ -593,6 +723,7 @@ pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandEr
         price_per_m: price,
         cost: price.map(|p| r2(p * yardage_m)),
         pieces: marked,
+        strips,
     })
 }
 

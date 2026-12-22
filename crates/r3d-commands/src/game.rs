@@ -32,7 +32,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::actions::{ActionSpec, export_stem};
-use crate::drape::{Animation, Drape, Form, Latest};
+use crate::drape::band::Bands;
+use crate::drape::{Animation, ClothAt, Drape, Form, Latest};
 use crate::error::{CommandError, Invalid};
 use crate::ink::Ink;
 use crate::prints::Looks;
@@ -277,8 +278,9 @@ struct Merged {
     side_mm: f64,
     /// Where each vertex is on the pattern (mm).
     flat: Vec<Vec2>,
-    /// Each piece and its first vertex, in order.
-    pieces: Vec<(u32, PanelId)>,
+    /// Each piece, or bias strip (`None`), and its first vertex, in
+    /// order.
+    pieces: Vec<(u32, Option<PanelId>)>,
     triangles: Vec<[u32; 3]>,
     /// Four bones and weights per vertex, when skinned.
     skin: Vec<Influences>,
@@ -419,7 +421,9 @@ fn merge(d: &Dressed<'_>) -> Vec<Merged> {
     let project = d.project;
     let particles = &d.drape.scene.particles;
     // Quilted cloth with its puffs.
-    let draped = d.drape.puffed(d.positions);
+    let at = ClothAt::new(d.drape, d.positions);
+    let draped = &at.positions;
+    let bands = Bands::new(d.drape, project).on(&at);
     project
         .cloths()
         .into_iter()
@@ -430,7 +434,8 @@ fn merge(d: &Dressed<'_>) -> Vec<Merged> {
                 .iter()
                 .filter(|p| project.cloth_ref(p.panel) == Some(cloth))
                 .collect();
-            if pieces.is_empty() {
+            let strips = || bands.iter().filter(|b| b.cloth == cloth);
+            if pieces.is_empty() && strips().next().is_none() {
                 return None;
             }
             let mut m = Merged {
@@ -459,7 +464,7 @@ fn merge(d: &Dressed<'_>) -> Vec<Merged> {
                     rest.iter().map(|p| p.rest).collect(),
                 ));
                 m.flat.extend(rest.iter().map(|p| p.rest * 1000.0));
-                m.pieces.push((base, piece.panel));
+                m.pieces.push((base, Some(piece.panel)));
                 m.triangles.extend(
                     piece
                         .indices
@@ -469,6 +474,17 @@ fn merge(d: &Dressed<'_>) -> Vec<Merged> {
                         .filter(|t| t.iter().all(|i| (*i as usize) < at.len()))
                         .map(|t| t.map(|i| i + base)),
                 );
+            }
+            for band in strips() {
+                let base = m.positions.len() as u32;
+                m.positions.extend_from_slice(&band.positions);
+                let flat = band.strip.iter().map(|p| p.as_vec2());
+                flats.push((base as usize, flat.clone().map(|p| p / 1000.0).collect()));
+                m.flat.extend(flat);
+                m.pieces.push((base, None));
+                let corners = band.indices.as_chunks::<3>().0;
+                m.triangles
+                    .extend(corners.iter().map(|t| t.map(|i| i + base)));
             }
             let side;
             (m.atlas, side) = pack(&flats, m.positions.len());
@@ -838,7 +854,7 @@ fn add_garment(
     };
     let print = d.looks.prints.get(&g.cloth);
     let placed = d.project.placed_images().any(|(id, i)| {
-        d.looks.images.contains_key(&id) && g.pieces.iter().any(|(_, p)| *p == i.panel)
+        d.looks.images.contains_key(&id) && g.pieces.iter().any(|(_, p)| *p == Some(i.panel))
     });
     let look = cloth.fabric.look();
     let full = Surface::of(
@@ -856,7 +872,13 @@ fn add_garment(
         let inks: Vec<(u32, Ink)> = g
             .pieces
             .iter()
-            .map(|(first, p)| (*first, Ink::of(d.project, *p, d.looks, density)))
+            .map(|(first, p)| {
+                let ink = match p {
+                    Some(p) => Ink::of(d.project, *p, d.looks, density),
+                    None => Ink::strip(d.project, g.cloth, d.looks, density),
+                };
+                (*first, ink)
+            })
             .collect();
         let rgba = bake_colour(
             &g.atlas,

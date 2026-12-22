@@ -142,14 +142,9 @@ pub fn cut_boxes(project: &Project) -> Vec<(PanelId, Aabb)> {
 /// `nest` adds to the drawn one.
 fn piece_boxes(project: &Project, nest: &[Nested]) -> Vec<(PanelId, Aabb)> {
     let mut boxes: BTreeMap<PanelId, Vec<DVec2>> = BTreeMap::new();
-    for (id, panel) in project.panels() {
-        let Some(outline) = project.panel_outline(*id) else {
+    for id in project.panels().keys() {
+        let Some(cut) = project.cutting_line(*id) else {
             continue;
-        };
-        let cut = if panel.seam_allowance_mm > 0.0 {
-            polygon::offset_outward(&outline, panel.seam_allowance_mm)
-        } else {
-            outline
         };
         boxes.entry(*id).or_default().extend(cut);
     }
@@ -248,19 +243,9 @@ fn nested_drawing(
         let sized = project.at_size(*k);
         let outlines = sized
             .panels()
-            .iter()
-            .filter(|(id, _)| panels.is_none_or(|only| only.contains(id)))
-            .filter_map(|(id, panel)| {
-                let outline = sized.panel_outline(*id)?;
-                Some((
-                    *id,
-                    if panel.seam_allowance_mm > 0.0 {
-                        polygon::offset_outward(&outline, panel.seam_allowance_mm)
-                    } else {
-                        outline
-                    },
-                ))
-            })
+            .keys()
+            .filter(|id| panels.is_none_or(|only| only.contains(id)))
+            .filter_map(|id| Some((*id, sized.cutting_line(*id)?)))
             .collect();
         nest.push(Nested {
             name: name(*k),
@@ -305,7 +290,7 @@ fn draw(
         let sa = panel.seam_allowance_mm;
         if sa > 0.0 {
             d.lines.push(Polyline {
-                points: polygon::offset_outward(&outline, sa),
+                points: project.cutting_line(*id).unwrap_or_default(),
                 closed: true,
                 stroke: Stroke::Cut,
             });
@@ -336,7 +321,7 @@ fn draw(
             }
             if let Some(at) = project.notch_placement(*nid) {
                 let outward = DVec2::new(at.tangent.y, -at.tangent.x);
-                let start = at.pos + outward * sa;
+                let start = at.pos + outward * project.notch_allowance(*nid).unwrap_or(sa);
                 d.lines.push(Polyline {
                     points: vec![start, start - outward * NOTCH_MM],
                     closed: false,

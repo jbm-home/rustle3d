@@ -173,17 +173,34 @@ const MITER_LIMIT: f64 = 4.0;
 /// allowances on garment panels, where radii are much larger than the
 /// allowance.
 pub fn offset_outward(pts: &[DVec2], distance: f64) -> Vec<DVec2> {
+    offset_outward_by(pts, &vec![distance; pts.len()])
+}
+
+/// [`offset_outward`] with a distance of its own for each segment: `by[i]`
+/// for the one from `pts[i]` to the next point (a missing one: 0). Where
+/// it changes, the two offset lines meet, or are joined by a step when
+/// they run almost the same way.
+pub fn offset_outward_by(pts: &[DVec2], by: &[f64]) -> Vec<DVec2> {
     let mut ring: Vec<DVec2> = Vec::with_capacity(pts.len());
-    for p in pts {
-        if ring.last() != Some(p) {
+    let mut out_by: Vec<f64> = Vec::with_capacity(pts.len());
+    for (i, p) in pts.iter().enumerate() {
+        let d = by.get(i).copied().unwrap_or(0.0);
+        if ring.last() == Some(p) {
+            // The segment to a repeated point has no length.
+            if let Some(last) = out_by.last_mut() {
+                *last = d;
+            }
+        } else {
             ring.push(*p);
+            out_by.push(d);
         }
     }
     while ring.len() > 1 && ring.first() == ring.last() {
         ring.pop();
+        out_by.pop();
     }
     let n = ring.len();
-    if n < 3 || distance == 0.0 {
+    if n < 3 || out_by.iter().all(|d| *d == 0.0) {
         return ring;
     }
     // Outward normal of a CCW edge is its right-hand normal.
@@ -198,6 +215,22 @@ pub fn offset_outward(pts: &[DVec2], distance: f64) -> Vec<DVec2> {
         let next = ring[(i + 1) % n];
         let n1 = normal(prev, cur);
         let n2 = normal(cur, next);
+        let (before, distance) = (out_by[(i + n - 1) % n], out_by[i]);
+        if before != distance {
+            // Where the two offset lines meet: o·n1 = before, o·n2 = distance.
+            let det = n1.perp_dot(n2);
+            let o = DVec2::new(
+                before * n2.y - distance * n1.y,
+                distance * n1.x - before * n2.x,
+            ) / det;
+            if det.abs() > 1e-6 && o.length() <= MITER_LIMIT * before.max(distance) {
+                out.push(cur + o);
+            } else {
+                out.push(cur + n1 * before);
+                out.push(cur + n2 * distance);
+            }
+            continue;
+        }
         let bisector = n1 + n2;
         let cos_half = bisector.length() * 0.5; // cos of half the turn angle
         if cos_half > 1.0 / MITER_LIMIT {
@@ -222,6 +255,26 @@ mod tests {
             DVec2::new(100.0, 100.0),
             DVec2::new(0.0, 100.0),
         ]
+    }
+
+    #[test]
+    fn a_side_without_allowance_keeps_its_line() {
+        // The top (its third segment) bound: 10 mm out everywhere else.
+        let cut = offset_outward_by(&square(), &[10.0, 10.0, 0.0, 10.0]);
+        let expected = [
+            DVec2::new(-10.0, -10.0),
+            DVec2::new(110.0, -10.0),
+            DVec2::new(110.0, 100.0),
+            DVec2::new(-10.0, 100.0),
+        ];
+        for (p, q) in cut.iter().zip(expected) {
+            assert!(p.distance(q) < 1e-9, "{p} {q}");
+        }
+        // Changing along a straight side: a step.
+        let mut pts = square();
+        pts.insert(1, DVec2::new(50.0, 0.0));
+        let cut = offset_outward_by(&pts, &[10.0, 0.0, 10.0, 10.0, 10.0]);
+        assert!(cut.contains(&DVec2::new(50.0, -10.0)) && cut.contains(&DVec2::new(50.0, 0.0)));
     }
 
     #[test]

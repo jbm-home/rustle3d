@@ -88,12 +88,23 @@ pub struct BoardScene {
     pub prints: Vec<BoardPrint>,
     pub buttons: Vec<BoardButton>,
     pub zippers: Vec<BoardZipper>,
+    /// Bias bindings' bands.
+    pub bindings: Vec<BoardBinding>,
     /// Where each elastic runs (mm).
     pub elastics: Vec<Vec<DVec2>>,
     /// Topstitches, then quiltings' stitched lines.
     pub topstitches: Vec<BoardTopstitch>,
     /// Each interfacing's outline (mm), hatched.
     pub interfacings: Vec<Vec<DVec2>>,
+}
+
+/// A bias binding on one piece: its band between the edge and its inner
+/// border, point for point (mm), in its cloth's colour (`0xRRGGBB`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct BoardBinding {
+    pub outer: Vec<DVec2>,
+    pub inner: Vec<DVec2>,
+    pub rgb: u32,
 }
 
 /// A topstitch on the board: its rows (mm), its stitch length (mm), its
@@ -304,6 +315,21 @@ impl BoardScene {
                 })
             })
             .collect();
+        let bindings = project
+            .bindings()
+            .flat_map(|(_, b)| {
+                let cloth = project.binding_cloth(b).and_then(|at| project.cloth(at));
+                let rgb = cloth.map_or(0x80_8080, r3d_core::Cloth::rgb);
+                project
+                    .binding_runs(b)
+                    .into_iter()
+                    .map(move |run| BoardBinding {
+                        outer: run.outer,
+                        inner: run.inner,
+                        rgb,
+                    })
+            })
+            .collect();
         let elastics = project
             .elastics()
             .filter_map(|(_, e)| project.side_polyline(&e.side))
@@ -338,6 +364,7 @@ impl BoardScene {
             prints: Vec::new(),
             buttons,
             zippers,
+            bindings,
             elastics,
             topstitches,
             interfacings,
@@ -992,6 +1019,19 @@ impl BoardRenderer {
                     batch.segment(*a - across, *a + across, 2.5 * px, ZIPPER);
                 }
             }
+        }
+        // Bindings: a band of their cloth inside the edge, its inner
+        // border drawn.
+        for b in &scene.bindings {
+            let color = crate::theme::hex(b.rgb);
+            for (o, i) in b.outer.windows(2).zip(b.inner.windows(2)) {
+                if let ([a, b], [c, d]) = (o, i) {
+                    batch.tri(*a, *b, *d, color);
+                    batch.tri(*a, *d, *c, color);
+                }
+            }
+            batch.polyline(&b.inner, false, 1.0 * px, theme.panel_line);
+            batch.polyline(&b.outer, false, 1.5 * px, theme.panel_line);
         }
         // Elastics: a zigzag along their side, as a few pixels on screen.
         for line in &scene.elastics {

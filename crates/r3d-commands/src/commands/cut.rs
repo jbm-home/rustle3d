@@ -52,7 +52,7 @@ fn is_sewn(sew: &bool) -> bool {
 }
 
 impl Described for PanelCut {
-    const SUMMARY: &'static str = "Cut a panel in two along an open path of straight and cubic segments (mm) that crosses its outline exactly twice, its ends outside the panel (without `panel`, the one panel it crosses). The two pieces are sewn together along the cut, unless `sew` is false. The larger piece keeps the panel's ID, its seams and pins; the other is a new panel with the same garment, grain and seam allowance, moved 20 mm away on the board and placed where it was around the body. Notches, internal lines and pins go to the piece they are on; a sewn edge that is cut is split with its partner, and the seam with them; seams on part of a cut edge go to the half they lie on (refused when one runs across the cut); elastics and topstitching along a cut edge follow their half, one across the cut becoming one on each. Returns the new panel, then the seams along the cut, if sewn.";
+    const SUMMARY: &'static str = "Cut a panel in two along an open path of straight and cubic segments (mm) that crosses its outline exactly twice, its ends outside the panel (without `panel`, the one panel it crosses). The two pieces are sewn together along the cut, unless `sew` is false. The larger piece keeps the panel's ID, its seams and pins; the other is a new panel with the same garment, grain and seam allowance, moved 20 mm away on the board and placed where it was around the body. Notches, internal lines and pins go to the piece they are on; a sewn edge that is cut is split with its partner, and the seam with them; seams on part of a cut edge go to the half they lie on (refused when one runs across the cut); elastics and topstitching along a cut edge follow their half, one across the cut becoming one on each; a bias binding goes on across the cut. Returns the new panel, then the seams along the cut, if sewn.";
 }
 
 /// Where the cut line crosses the outline.
@@ -568,11 +568,17 @@ fn halves(
     })
 }
 
-/// The elastics and topstitching along `edge`, split `first_len` along
+/// The elastics, topstitching and bindings along `edge`, split `first_len` along
 /// its `len` into `edge` and `second`, follow the half they lie on; one
 /// across the split becomes one on each half (as the cut's two pieces
 /// each have theirs).
-fn split_details(tx: &mut Transaction<'_>, edge: EdgeId, second: EdgeId, first_len: f64, len: f64) {
+pub(super) fn split_details(
+    tx: &mut Transaction<'_>,
+    edge: EdgeId,
+    second: EdgeId,
+    first_len: f64,
+    len: f64,
+) {
     let on_edge: Vec<_> = tx
         .project()
         .details()
@@ -593,6 +599,26 @@ fn split_details(tx: &mut Transaction<'_>, edge: EdgeId, second: EdgeId, first_l
         }
         other => other.clone(),
     };
+    // A binding across the split goes on, onto the second half.
+    let bound: Vec<_> =
+        tx.project()
+            .bindings()
+            .filter(|(_, b)| b.sides.iter().any(|s| s.edges.contains(&edge)))
+            .map(|(id, b)| {
+                let sides = b.sides.iter().flat_map(|side| {
+                    match halves(side, edge, second, first_len, len) {
+                        Some(Halves::First(s) | Halves::Second(s)) => vec![s],
+                        Some(Halves::Both(a, b)) => vec![a, b],
+                        None => vec![side.clone()],
+                    }
+                });
+                let sides = sides.collect();
+                (id, r3d_core::Binding { sides, ..b.clone() })
+            })
+            .collect();
+    for (id, b) in bound {
+        tx.put_detail(id, Detail::Binding(b));
+    }
     for (id, detail, split) in on_edge {
         match split {
             Halves::First(side) | Halves::Second(side) => {

@@ -123,6 +123,11 @@ pub const LABELS: &[(&str, &str)] = &[
     ("relaxed", "Relaxed (cm)"),
     ("straps", "Straps"),
     ("strap_cut", "Cut width (mm)"),
+    ("bindings", "Bias bindings (cut at 45° to the grain)"),
+    ("binding_fold", "Fold"),
+    ("fold_double", "double"),
+    ("fold_single", "single"),
+    ("strip_length", "Strip (cm)"),
     ("side_a", "Side A"),
     ("side_b", "Side B"),
     ("length_a", "Length A (mm)"),
@@ -241,11 +246,14 @@ impl Writer<'_> {
         self.project.garments_by_layer()
     }
 
-    /// The cloths to buy: those pieces are cut in, and the main cloth of a
+    /// The cloths to buy: those pieces or bias strips are cut in, and the main cloth of a
     /// garment still without pieces.
     fn cloths(&self) -> Vec<ClothRef> {
         let p = self.project;
-        let used = |at: ClothRef| p.panels().keys().any(|id| p.cloth_ref(*id) == Some(at));
+        let used = |at: ClothRef| {
+            p.panels().keys().any(|id| p.cloth_ref(*id) == Some(at))
+                || p.bindings().any(|(_, b)| p.binding_cloth(b) == Some(at))
+        };
         let empty = |g: GarmentId| p.panels().values().all(|panel| panel.garment != g);
         p.cloths()
             .into_iter()
@@ -638,6 +646,22 @@ impl Writer<'_> {
                 rows: straps,
             });
         }
+        let bindings = self.bindings();
+        if !bindings.is_empty() {
+            blocks.push(Block::Subheading(self.t("bindings")));
+            blocks.push(Block::Table {
+                columns: vec![
+                    Column::text(self.t("garment"), 1.4),
+                    Column::text(self.t("pieces"), 2.0),
+                    Column::number(self.t("elastic_width"), 1.0),
+                    Column::text(self.t("binding_fold"), 0.8),
+                    Column::number(self.t("strip_length"), 1.0),
+                    Column::number(self.t("strap_cut"), 1.2),
+                    Column::text(self.t("fabric"), 1.4),
+                ],
+                rows: bindings,
+            });
+        }
         let images: Vec<Vec<String>> = p
             .placed_images()
             .filter_map(|(id, i)| {
@@ -764,6 +788,36 @@ impl Writer<'_> {
                     self.num(strap.middles[0].distance(strap.middles[1]), 0),
                     widths(&|w| w),
                     widths(&|w| 2.0 * w + 2.0 * STRAP_ALLOWANCE_MM),
+                ])
+            })
+            .collect()
+    }
+
+    /// Each bias binding, with the strip to cut for it.
+    fn bindings(&self) -> Vec<Vec<String>> {
+        let p = self.project;
+        p.bindings()
+            .filter_map(|(_, b)| {
+                let at = p.binding_cloth(b)?;
+                let strip = p.binding_strip(b);
+                let mut pieces: Vec<String> = Vec::new();
+                for panel in b.sides.iter().filter_map(|s| p.side_panel(s)) {
+                    let name = self.piece_name(p, panel);
+                    if !pieces.contains(&name) {
+                        pieces.push(name);
+                    }
+                }
+                Some(vec![
+                    self.garment_name(at.garment),
+                    pieces.join(", "),
+                    self.num(b.width_mm, 0),
+                    self.t(match b.fold {
+                        r3d_core::BindingFold::Double => "fold_double",
+                        r3d_core::BindingFold::Single => "fold_single",
+                    }),
+                    self.num(strip.length_mm / 10.0, 0),
+                    self.num(strip.width_mm, 0),
+                    p.cloth_name(at),
                 ])
             })
             .collect()

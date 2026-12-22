@@ -288,6 +288,8 @@ impl ActionSpec for Simulate {
             .drape
             .elastic_lengths(&out.positions)
             .into_iter()
+            // Not the short bindings, held the same way.
+            .filter(|(id, ..)| project.elastics().any(|(e, _)| e == *id))
             .map(|(id, on, rest)| {
                 json!({
                     "elastic": id,

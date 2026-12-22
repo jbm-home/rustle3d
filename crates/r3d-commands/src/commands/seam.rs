@@ -7,6 +7,7 @@ use r3d_core::{
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use super::binding::unbound;
 use super::layer::{Goes, put_beside};
 use super::mirror::mirror_twin;
 use crate::error::{CommandError, Invalid, finite};
@@ -209,7 +210,7 @@ pub(super) fn replace(
 
 /// Every stretch already joined, by a seam or a zipper, with what joins
 /// it.
-fn joined(p: &Project) -> Vec<(AnyId, Span)> {
+pub(super) fn joined(p: &Project) -> Vec<(AnyId, Span)> {
     let seams = p
         .seams()
         .iter()
@@ -235,6 +236,7 @@ fn joined(p: &Project) -> Vec<(AnyId, Span)> {
 pub(crate) fn free_to_join(p: &Project, sa: &[Span], sb: &[Span]) -> Result<(), CommandError> {
     let taken = joined(p);
     for (field, mine) in [("a", sa), ("b", sb)] {
+        unbound(p, field, mine)?;
         for x in mine.iter() {
             if let Some((by, y)) = taken.iter().find(|(_, y)| overlap(x, y)) {
                 // An edge already joined there: say by what.
@@ -321,6 +323,7 @@ fn free_beside(
     side: &[Span],
     piece: Option<PanelId>,
 ) -> Result<(), CommandError> {
+    unbound(p, field, side)?;
     let tier = |id: Option<PanelId>| id.and_then(|id| p.panel(id)).map(|x| x.tier);
     for x in side {
         for (by, y) in joined(p) {

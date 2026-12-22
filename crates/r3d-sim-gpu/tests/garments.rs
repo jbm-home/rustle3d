@@ -539,3 +539,35 @@ fn layers_worn_over_each_other_do_not_go_through_one_another_on_the_gpu() {
     let crossings = common::crossings_between(&scene, solver.positions());
     assert!(crossings < 400, "{crossings} crossings");
 }
+
+/// A neckline bound at 95 % drapes on the GPU as on the CPU
+/// (`r3d-commands` `tests/bindings.rs`).
+#[test]
+fn a_bound_neckline_drapes_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    let s = common::bound_t_shirt(Some(95.0));
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let laid = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+    let scene = laid.scene.clone();
+    let mut solver = GpuSolver::new(gpu, scene.clone()).unwrap();
+    let on_gpu = drape(&mut solver, &scene, 240);
+    let speed = solver.stats().max_speed;
+    let mut cpu = CpuSolver::new(scene.clone());
+    let on_cpu = drape(&mut cpu, &scene, 240);
+    // How long the neckline is on the cloth, against its strip.
+    let length = |x: &[Vec3]| -> f32 { laid.elastic_lengths(x).iter().map(|l| l.1).sum() };
+    let strip: f32 = laid
+        .elastic_lengths(cpu.positions())
+        .iter()
+        .map(|l| l.2)
+        .sum();
+    let (a, b) = (length(solver.positions()), length(cpu.positions()));
+    eprintln!(
+        "gpu {on_gpu:.4?} neck {a:.4}, cpu {on_cpu:.4?} neck {b:.4}, strip {strip:.4}, {speed:.3} m/s"
+    );
+    assert!(speed < 0.3, "still moving at 4 s: {speed} m/s");
+    assert!((on_gpu.0 - on_cpu.0).abs() < 0.01 && (on_gpu.1 - on_cpu.1).abs() < 0.01);
+    assert!((a - b).abs() < 0.01 && a < 1.04 * strip);
+}

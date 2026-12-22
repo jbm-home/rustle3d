@@ -37,8 +37,9 @@ Step 2 done (2026-12-22): `template.apply` takes `tiers` and `tier_ratio`
 it drafted again or graded, as its flounces keep theirs); the
 library asks for them. Step 3 done (2026-12-22): `strap.add`,
 `strap.set`, `strap.get`, the straps' start, the action bar's **Strap**,
-the strap card and the tech pack's Straps table. Step 4, bias bindings,
-is next.
+the strap card and the tech pack's Straps table. Step 4 done
+(2026-12-22): bias bindings, schema v45, in the document, the drape, the
+board, 3D, exports, tech pack, marker and app.
 
 ## User story
 
@@ -186,10 +187,11 @@ circle skirt takes no tiers in this version.
   the same band, the stiffer of the two, not both) and carries the
   strip's weight (its area times its cloth's weight, spread over that
   band). The band's inner border is a mesh line, so the change is
-  crisp. A binding shorter than its edge pulls it in: a tie along the
+  crisp (narrower than 0.4 of the mesh spacing, the triangles along the
+  edge stand for the band). A binding shorter than its edge pulls it in: a tie along the
   edge at the strip's length, which stretches little (a bias strip
   gives a little, an elastic much more), so a neckline bound at 95 %
-  lies closer to the body.
+  is held shorter.
 - **Seam allowance**: a bound edge has none: exports and the marker
   draw the piece's allowance at 0 along it.
 - **3D view, photos, 3D exports**: a band of the binding's cloth over
@@ -218,7 +220,7 @@ circle skirt takes no tiers in this version.
   mirrored?, cloth? }`: the same for a strap or a pair. Returns the
   pieces and their seams; `strap.get` gives the length used and the
   pair. `strap.set` as above.
-- `binding.add { sides, cloth?, width_mm?, fold?, length_pct? }`,
+- `binding.add { sides, follow?, cloth?, width_mm?, fold?, length_pct? }`,
   `binding.set`, `binding.remove`; `binding.list` gives each one with
   its strip (length, unfolded width) in words and numbers.
 - `template.apply` (and the library's dialog) takes `tiers` and
@@ -234,7 +236,8 @@ side already flounced goes over the first (a double flounce, spec 68).
 Removing a piece removes the bindings on its edges as it removes their
 seams; a binding over several pieces keeps the rest of its contour.
 Cutting a bound edge cuts the binding with it; a binding cannot be
-added together with an elastic on the same stretch (refused).
+added together with an elastic on the same stretch, nor a seam or an
+elastic on a bound one (refused).
 
 ## App
 
@@ -251,8 +254,8 @@ added together with an elastic on the same stretch (refused).
   front's; the bar then asks for a point on the back edge, as the Sew
   tool asks for side B; Esc cancels. The pair appears at 10 mm, its
   width in the right panel.
-- A picked binding (on the board or in the edge's card) has its values
-  in the right panel, and Remove.
+- A piece with a binding has its values and Remove in the right panel's
+  Details tab.
 - The library's dialog for a straight or A-line skirt has **Tiers**
   (1 to 4) and **Fullness** (shown once there are two tiers or more).
 
@@ -325,7 +328,10 @@ body.
   back, in a contrast cloth: the band's triangles in the 3D view, a
   photo and the glTF export carry that cloth's material; the tech pack
   gives its strip (the contour rounded up to the centimetre, cut 48 mm,
-  at 45°); the marker places it at 45°; at 95 %, the neckline's
-  distance to the body at the centre front is smaller than at 100 %.
+  at 45°); the marker places it at 45°; at 95 %, the neckline
+  is held under 0.985 of its contour, against over 1 at 100 %
+  (2026-12-22: 0.974 and 1.045 on the CPU. The first criterion, closer
+  to the body at the centre front, tells nothing: the neckline lies on
+  the body, 4 to 5 mm off, bound or not).
 - Projects without these drape bit for bit as before.
 - Each command: apply, undo, redo; a golden file for v45.

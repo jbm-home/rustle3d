@@ -370,6 +370,45 @@ pub fn overlays(images: Vec<r3d_commands::prints::MeshImage>) -> Vec<Overlay> {
         .collect()
 }
 
+/// A bias binding on a piece, in its own cloth.
+fn band(project: &r3d_core::Project, looks: &Looks, b: drape::band::Band) -> DressedPiece {
+    let (mesh, print, relief) = band_mesh(project, looks, &b);
+    let cloth = project.cloth(b.cloth);
+    DressedPiece {
+        mesh,
+        fabric: cloth.map(|c| c.fabric).unwrap_or_default(),
+        color: cloth.and_then(|c| c.color.clone()),
+        print,
+        relief,
+        overlays: Vec::new(),
+    }
+}
+
+/// The mesh of a binding's band as the renderers draw it, with its
+/// cloth's print and relief.
+pub fn band_mesh(
+    project: &r3d_core::Project,
+    looks: &Looks,
+    b: &drape::band::Band,
+) -> (Mesh, Option<Arc<PrintImage>>, Option<ClothRelief>) {
+    let print = looks.prints.get(&b.cloth).cloned();
+    let relief = looks.reliefs.get(&b.cloth).cloned();
+    let uvs = |frame: Option<r3d_core::UvFrame>| frame.map(|f| b.uvs(&f)).unwrap_or_default();
+    let mesh = Mesh {
+        positions: b.positions.clone(),
+        normals: b.normals.clone(),
+        indices: b.indices.clone(),
+        uvs: uvs(print
+            .as_ref()
+            .and_then(|p| project.strip_print_frame(b.cloth, p.aspect))),
+        relief_uvs: uvs(relief
+            .as_ref()
+            .and_then(|r| project.strip_relief_frame(b.cloth, r.image.aspect))),
+        ..Default::default()
+    };
+    (mesh, print, relief)
+}
+
 impl DressedPiece {
     fn printed(&self) -> Option<Printed<'_>> {
         self.print.as_ref().map(|p| Printed {
@@ -454,7 +493,7 @@ impl Dressed {
         let values = fit_map.map(|m| (m, m.values(&latest.drape, positions, body)));
         let looks = Looks::read(project, Some(ws.dir()));
         let at = drape::ClothAt::new(&latest.drape, positions);
-        let pieces: Vec<DressedPiece> = latest
+        let mut pieces: Vec<DressedPiece> = latest
             .drape
             .pieces
             .iter()
@@ -499,6 +538,15 @@ impl Dressed {
             })
             .collect();
         let marks = drape::ClothMarks::new(&latest.drape, project);
+        // Nothing over a fit map: the bindings would hide the edge's.
+        if values.is_none() {
+            pieces.extend(
+                marks
+                    .bands(&at)
+                    .into_iter()
+                    .map(|b| band(project, &looks, b)),
+            );
+        }
         let lines = marks
             .internal_lines(&at)
             .iter()

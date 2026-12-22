@@ -4285,6 +4285,64 @@ class LIt extends L {
   String get strapLength => 'Lunghezza';
 
   @override
+  String get barBinding => 'Sbieco';
+
+  @override
+  String get barBindingHint =>
+      'Rifinisci questo bordo libero con uno sbieco piegato sopra, nel tessuto che scegli; un solo bordo basta per tutta una scollatura o un giromanica.';
+
+  @override
+  String get bindingTitle => 'Sbieco';
+
+  @override
+  String get bindingDouble => 'A cavallo';
+
+  @override
+  String get bindingSingle => 'Rivoltato';
+
+  @override
+  String get bindingWidth => 'Larghezza finita';
+
+  @override
+  String get bindingLength => 'Lunghezza della striscia';
+
+  @override
+  String get bindingFollow => 'Segui il contorno oltre le cuciture';
+
+  @override
+  String get bindingHint =>
+      'A cavallo: si vede su entrambi i lati. Rivoltato: resta all’interno e fuori si vede una riga di punti. Una striscia più corta del bordo lo stringe: una scollatura resta piatta.';
+
+  @override
+  String get bindingStrip => 'Striscia da tagliare, in sbieco';
+
+  @override
+  String get bindingAdd => 'Aggiungi';
+
+  @override
+  String get errHasBinding =>
+      'Questo tratto ha già uno sbieco: rimuovilo prima.';
+
+  @override
+  String get errNotAContour =>
+      'Questi bordi non si susseguono: scegli bordi che si toccano, su un pezzo o attraverso una cucitura.';
+
+  @override
+  String get tpBindings => 'Sbiechi (tagliati a 45° dal drittofilo)';
+
+  @override
+  String get tpBindingFold => 'Piega';
+
+  @override
+  String get tpFoldDouble => 'a cavallo';
+
+  @override
+  String get tpFoldSingle => 'rivoltato';
+
+  @override
+  String get tpStripLength => 'Striscia (cm)';
+
+  @override
   String get elasticTitle => 'Elastico';
 
   @override

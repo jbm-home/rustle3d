@@ -13,6 +13,7 @@ macro_rules! put_if_changed {
 
 mod arrange;
 mod avatar;
+mod binding;
 mod clip;
 mod cloth;
 mod constraint;
@@ -57,6 +58,7 @@ mod trim;
 
 pub use arrange::*;
 pub use avatar::*;
+pub use binding::*;
 pub use clip::*;
 pub use cloth::*;
 pub use constraint::*;

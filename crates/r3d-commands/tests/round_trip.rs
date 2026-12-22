@@ -306,6 +306,14 @@ fn every_command_round_trips() {
         "length_mm": 300, "mirrored": false}));
     let strap = strap.created[0].to_string();
     h.round_trip(json!({"type": "strap.set", "panels": [strap], "width_mm": 14}));
+    let bound = free(&h.session, &panel);
+    let binding = h.round_trip(json!({"type": "binding.add", "sides": [{"edge": bound}]}));
+    let binding = binding.created[0].to_string();
+    h.round_trip(
+        json!({"type": "binding.set", "binding": binding, "fold": "single",
+        "width_mm": 8, "length_pct": 96}),
+    );
+    h.round_trip(json!({"type": "binding.remove", "binding": binding}));
     h.round_trip(json!({"type": "panel.delete", "panel": copy, "confirm": true}));
     // The jacket's piece goes with it.
     h.round_trip(json!({"type": "garment.remove", "garment": jacket, "confirm": true}));

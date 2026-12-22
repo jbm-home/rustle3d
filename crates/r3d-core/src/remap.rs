@@ -57,6 +57,13 @@ impl Detail {
                 }
             }
             Detail::Image(i) => i.panel = m.panel(i.panel)?,
+            // The part of its contour that is carried over.
+            Detail::Binding(b) => {
+                b.sides = b.sides.iter().filter_map(|s| s.remapped(m)).collect();
+                if b.sides.is_empty() {
+                    return None;
+                }
+            }
         }
         Some(d)
     }

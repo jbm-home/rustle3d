@@ -27,6 +27,7 @@ use r3d_avatar::fit::{add_face, fitted_body, fitted_body_with_face, fitted_posit
 use r3d_avatar::motion::{EASE_IN_S, Motion, ease};
 use r3d_avatar::pack::Influences;
 use r3d_avatar::skeleton::{Pose, Skeleton, skin};
+use r3d_core::binding::BINDING_STITCH_MM;
 use r3d_core::seam::{Span, Track};
 use r3d_core::{
     Around, ButtonId, DetailId, EdgeId, Fabric, Face, GarmentId, PanelId, PinId, PointId, Project,
@@ -42,6 +43,7 @@ use r3d_sim::{
     CpuSolver, ElasticLine, FabricParams, FabricPreset, SUBSTEPS, SimScene, Solver, StepStats,
 };
 
+pub mod band;
 mod clearance;
 mod seat;
 pub(crate) mod strap;
@@ -85,7 +87,8 @@ pub struct Drape {
     pub edges: BTreeMap<EdgeId, Vec<usize>>,
     /// Each seam's sewn pairs in `scene.seams`.
     pub seams: Vec<(SeamId, Range<usize>)>,
-    /// The elastic of each of `scene.elastics`, in its order.
+    /// The elastic, or the bias binding, of each of `scene.elastics`, in
+    /// its order.
     pub elastics: Vec<DetailId>,
     /// How far each particle stands out of the cloth where it is quilted
     /// (m): the padding's puff between stitched lines, drawn, not
@@ -2535,6 +2538,8 @@ const TOPSTITCH_BAND_EXTRA_MM: f64 = 2.0;
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 struct Covers {
     topstitched: bool,
+    /// What the strips of the bias bindings there weigh (0.01 g/m²).
+    bound: Option<u32>,
     interfacing: Option<(r3d_sim::InterfacingMake, r3d_sim::InterfacingWeight)>,
     /// A quilting's loft (0.1 mm) and padding (g/m²).
     quilted: Option<(u32, u32)>,
@@ -2551,7 +2556,11 @@ impl Covers {
         if let Some((make, weight)) = self.interfacing {
             out = out.fused(r3d_sim::fabric::interfacing(make, weight));
         }
-        if self.topstitched {
+        if let Some(weight) = self.bound {
+            out.density += weight as f32 * 1e-5;
+        }
+        // Topstitched, bound, or both: the stiffer of the two.
+        if self.topstitched || self.bound.is_some() {
             out = out.topstitched();
         }
         out
@@ -2587,10 +2596,53 @@ struct PieceCovers {
     )>,
     /// Each quilting's outline and its padding.
     quilted: Vec<(Vec<DVec2>, (u32, u32))>,
+    bound: Vec<BoundBand>,
+}
+
+/// A binding's band on a piece.
+struct BoundBand {
+    /// Around the band and along its edge (mm).
+    outline: Vec<DVec2>,
+    edge: Vec<DVec2>,
+    /// Its inner border is a mesh line; otherwise the triangles along the
+    /// edge stand for it.
+    meshed: bool,
+    /// What the strip weighs there (g).
+    mass_g: f64,
+    /// The same over the triangles it covers (0.01 g/m²).
+    weight: u32,
+}
+
+impl BoundBand {
+    fn covers(&self, corners: [DVec2; 3]) -> bool {
+        if self.meshed {
+            let centroid = (corners[0] + corners[1] + corners[2]) / 3.0;
+            return r3d_geom::polygon::contains(&self.outline, centroid);
+        }
+        corners.iter().any(|p| {
+            self.edge.windows(2).any(|w| match w {
+                [a, b] => r3d_geom::fit::distance_to_segment(*p, *a, *b) <= ON_EDGE_MM,
+                _ => false,
+            })
+        })
+    }
+}
+
+/// A mesh vertex this close to an edge is on it (mm): a curve is sampled
+/// a little off its flattened line.
+const ON_EDGE_MM: f64 = 0.5;
+/// A binding's inner border is a mesh line from this share of the mesh
+/// spacing: narrower, its triangles would be slivers.
+const BINDING_LEAST_CELL: f64 = 0.4;
+
+/// Whether a binding's band gets a row of triangles of its own.
+fn band_meshed(b: &r3d_core::Binding, spacing: f64) -> bool {
+    b.width_mm >= BINDING_LEAST_CELL * spacing
 }
 
 impl PieceCovers {
-    fn of(project: &Project, panel: PanelId) -> Self {
+    /// On a mesh of `triangles` (their corners, mm), `spacing` mm apart.
+    fn of(project: &Project, panel: PanelId, triangles: &[[DVec2; 3]], spacing: f64) -> Self {
         let quilted = project
             .quiltings()
             .filter(|(_, q)| q.panel == panel)
@@ -2615,10 +2667,41 @@ impl PieceCovers {
                 Some((line, t.reach_mm().abs() + TOPSTITCH_BAND_EXTRA_MM))
             })
             .collect();
+        let mut bound = Vec::new();
+        for (_, b) in project.bindings() {
+            let gsm = project
+                .binding_cloth(b)
+                .and_then(|at| project.cloth(at))
+                .map_or(0.0, r3d_core::Cloth::weight_gsm);
+            for run in project
+                .binding_runs(b)
+                .into_iter()
+                .filter(|r| r.panel == panel)
+            {
+                let length = r3d_core::seam::polyline_length(&run.outer) * b.length_pct / 100.0;
+                let mut band = BoundBand {
+                    outline: run.outline(),
+                    meshed: band_meshed(b, spacing),
+                    edge: run.outer,
+                    mass_g: length * b.unfolded_mm() * 1e-6 * gsm,
+                    weight: 0,
+                };
+                let area_mm2: f64 = triangles
+                    .iter()
+                    .filter(|t| band.covers(**t))
+                    .map(|[a, b, c]| (*b - *a).perp_dot(*c - *a).abs() / 2.0)
+                    .sum();
+                if area_mm2 > 0.0 {
+                    band.weight = (band.mass_g / (area_mm2 * 1e-6) * 100.0).round() as u32;
+                }
+                bound.push(band);
+            }
+        }
         Self {
             stitched,
             interfaced,
             quilted,
+            bound,
         }
     }
 
@@ -2635,6 +2718,12 @@ impl PieceCovers {
         let centroid = (corners[0] + corners[1] + corners[2]) / 3.0;
         Covers {
             topstitched: self.stitched.iter().any(|(line, reach)| near(line, *reach)),
+            bound: self
+                .bound
+                .iter()
+                .filter(|b| b.covers(corners))
+                .map(|b| b.weight)
+                .reduce(|a, b| a + b),
             interfacing: self
                 .interfaced
                 .iter()
@@ -2664,6 +2753,15 @@ fn subdivided(line: &[DVec2], step: f64) -> Vec<DVec2> {
     }
     out.extend(line.last());
     out
+}
+
+/// Points evenly along `line`, both ends included, at most `step` apart.
+fn evenly(line: &[DVec2], step: f64) -> Vec<DVec2> {
+    let len = r3d_core::seam::polyline_length(line);
+    let n = ((len / step).ceil() as usize).max(1);
+    (0..=n)
+        .map(|k| r3d_core::seam::point_along(line, len * k as f64 / n as f64).0)
+        .collect()
 }
 
 /// A seam side's stretches with some length.
@@ -3035,14 +3133,17 @@ pub fn build(
             {
                 continue;
             }
-            for bound in project.interfacing_bounds(i) {
-                let len = r3d_core::seam::polyline_length(&bound);
-                let n = ((len / spacing).ceil() as usize).max(1);
-                line_pts.push(
-                    (0..=n)
-                        .map(|k| r3d_core::seam::point_along(&bound, len * k as f64 / n as f64).0)
-                        .collect(),
-                );
+            line_pts.extend(
+                project
+                    .interfacing_bounds(i)
+                    .iter()
+                    .map(|l| evenly(l, spacing)),
+            );
+        }
+        // So do the bands of bias bindings.
+        for (_, b) in project.bindings().filter(|(_, b)| band_meshed(b, spacing)) {
+            for bound in project.binding_bounds(b, *panel_id) {
+                line_pts.push(evenly(&bound, spacing));
             }
         }
         // Finer triangles along the piece's elastics.
@@ -3518,7 +3619,10 @@ pub fn build(
             .and_then(|at| cloths.iter().position(|c| *c == at))
             .and_then(|k| u16::try_from(k).ok())
             .unwrap_or(0);
-        let covers = PieceCovers::of(project, l.panel);
+        let corners_of =
+            |t: &[u32; 3]| t.map(|i| mesh.vertices.get(i as usize).copied().unwrap_or_default());
+        let triangles: Vec<[DVec2; 3]> = mesh.triangles.iter().map(corners_of).collect();
+        let covers = PieceCovers::of(project, l.panel, &triangles, spacing);
         // The contacts between layers need every triangle facing out of
         // the garment, whichever side of the cloth is the right one.
         let turned = seats.get(&l.panel).is_some_and(Seat::turned);
@@ -3535,8 +3639,7 @@ pub fn build(
             }
         }
         for t in &mesh.triangles {
-            let corners = t.map(|i| mesh.vertices.get(i as usize).copied().unwrap_or_default());
-            let cover = covers.covers(corners);
+            let cover = covers.covers(corners_of(t));
             let fabric = if cover == Covers::default() {
                 cloth
             } else {
@@ -3607,6 +3710,19 @@ pub fn build(
                 particles,
                 ratio: e.ratio as f32,
                 stiffness: e.stiffness_n() as f32,
+            });
+        }
+    }
+
+    // Bias bindings shorter than their edge: a tie along it, side by side
+    // (docs/physics.md, "Bias bindings").
+    for (id, b) in project.bindings().filter(|(_, b)| b.length_pct < 100.0) {
+        for particles in b.sides.iter().filter_map(side_particles) {
+            elastics.push(id);
+            scene.elastics.push(ElasticLine {
+                particles,
+                ratio: (b.length_pct / 100.0) as f32,
+                stiffness: b.stiffness_n() as f32,
             });
         }
     }
@@ -4084,6 +4200,22 @@ impl ClothAt {
         Some((at, (na * w.x + nb * w.y + nc * w.z).normalize_or(Vec3::Y)))
     }
 
+    /// How far the curved surface photos draw stands off the flat triangle
+    /// at `anchor`, along the cloth's normal `n` there (m; Phong
+    /// tessellation, Boubekeur and Alexa 2008, as
+    /// `r3d_render::photo` does it).
+    fn swell(&self, (t, w): &Anchor, (at, n): (Vec3, Vec3)) -> f32 {
+        const SHAPE: f32 = 0.75;
+        t.iter()
+            .zip(w.to_array())
+            .filter_map(|(k, w)| {
+                let normal = self.normal(*k);
+                let off = (at - *self.positions.get(*k)?).dot(normal);
+                Some(-SHAPE * w * off * normal.dot(n))
+            })
+            .sum()
+    }
+
     fn line(&self, anchors: &[Anchor]) -> ClothLine {
         anchors.iter().filter_map(|a| self.at(a)).collect()
     }
@@ -4118,6 +4250,7 @@ pub struct ClothMarks {
     /// Each topstitch's or quilting's stitches, its thread's colour
     /// (`0xRRGGBB`) and width (m).
     stitches: Vec<(PanelId, Vec<[Anchor; 2]>, u32, f32)>,
+    bands: band::Bands,
 }
 
 impl ClothMarks {
@@ -4192,12 +4325,25 @@ impl ClothMarks {
             let width = (r3d_core::Thread::Normal.width_mm() / 1000.0) as f32;
             stitched(q.panel, &rows, q.stitch_mm, project.quilting_rgb(q), width)
         });
-        let stitches = topstitches.chain(quiltings).collect();
+        let bindings = project.bindings().flat_map(|(_, b)| {
+            let width = (r3d_core::Thread::Normal.width_mm() / 1000.0) as f32;
+            let rgb = project.binding_thread_rgb(b);
+            project
+                .binding_stitches(b)
+                .into_iter()
+                .filter_map(move |(panel, row)| {
+                    stitched(panel, &[row], BINDING_STITCH_MM, rgb, width)
+                })
+                .collect::<Vec<_>>()
+        });
+        let stitches = topstitches.chain(quiltings).chain(bindings).collect();
+        let bands = band::Bands::located(&locator, &project);
         Self {
             lines,
             buttons,
             zippers,
             stitches,
+            bands,
         }
     }
 
@@ -4208,6 +4354,12 @@ impl ClothMarks {
         self.buttons.retain(|(panel, _, _)| keep(*panel));
         self.zippers.retain(|(panel, _)| keep(*panel));
         self.stitches.retain(|(panel, ..)| keep(*panel));
+        self.bands.retain(keep);
+    }
+
+    /// The bias bindings on `cloth`, piece by piece.
+    pub fn bands(&self, cloth: &ClothAt) -> Vec<band::Band> {
+        self.bands.on(cloth)
     }
 
     /// Every internal line of the simulated panels on `cloth`.
@@ -4621,17 +4773,27 @@ impl Latest {
     }
 }
 
-/// Where the points of each piece [`scene3d`] makes are with the cloth at
-/// `positions`.
-pub(crate) fn piece_positions(drape: &Drape, positions: &[Vec3]) -> Vec<Vec<[f32; 3]>> {
-    let puffed = drape.puffed(positions);
+/// Where the points of each piece [`scene3d`] makes, and then of each of
+/// `bands` (the project's), are with the cloth at `positions`.
+pub(crate) fn piece_positions(
+    drape: &Drape,
+    bands: &band::Bands,
+    positions: &[Vec3],
+) -> Vec<Vec<[f32; 3]>> {
+    let cloth = ClothAt::new(drape, positions);
+    let array = |at: &[Vec3]| at.iter().map(|p| p.to_array()).collect();
     drape
         .pieces
         .iter()
-        .filter_map(|piece| puffed.get(piece.particles.clone()))
-        .map(|at| at.iter().map(|p| p.to_array()).collect())
+        .filter_map(|piece| cloth.positions.get(piece.particles.clone()))
+        .map(array)
+        .chain(bands.on(&cloth).iter().map(|b| array(&b.positions)))
         .collect()
 }
+
+/// A binding's meshes in exports (English default; i18n:
+/// docs/architecture.md §7.7).
+const BAND_NAME: &str = "Binding";
 
 /// The avatar's colour in exports: its skin tone, or a dress form's.
 pub(crate) fn avatar_rgb(project: &Project) -> u32 {
@@ -4646,7 +4808,8 @@ pub(crate) fn avatar_rgb(project: &Project) -> u32 {
 /// coordinates on its cloth's print and relief (`looks`, see
 /// [`crate::prints::Prints`] and [`crate::reliefs::Reliefs`]); a piece
 /// with images on it has a material and a texture of its own, where they
-/// are painted; the avatar too when `avatar` (its surface and triangles) is given.
+/// are painted; then one per bias binding and piece it runs along, in
+/// its cloth's material; the avatar too when `avatar` (its surface and triangles) is given.
 pub fn scene3d(
     project: &Project,
     drape: &Drape,
@@ -4722,12 +4885,12 @@ pub fn scene3d(
             ..cloth
         });
     }
-    let puffed = drape.puffed(positions);
-    let pieces = drape
+    let cloth = ClothAt::new(drape, positions);
+    let mut pieces: Vec<Mesh3d> = drape
         .pieces
         .iter()
         .filter_map(|piece| {
-            let at = puffed.get(piece.particles.clone())?;
+            let at = cloth.positions.get(piece.particles.clone())?;
             Some(Mesh3d {
                 name: project
                     .panel(piece.panel)
@@ -4762,6 +4925,20 @@ pub fn scene3d(
             })
         })
         .collect();
+    let bands = band::Bands::new(drape, project).on(&cloth);
+    pieces.extend(bands.into_iter().map(|b| {
+        let print = looks.prints.get(&b.cloth).map_or(1.0, |p| p.aspect);
+        let relief = looks.reliefs.get(&b.cloth).map(|r| r.image.aspect);
+        let uvs = |frame: Option<r3d_core::UvFrame>| frame.map(|f| b.uvs(&f)).unwrap_or_default();
+        Mesh3d {
+            name: BAND_NAME.into(),
+            uvs: uvs(project.strip_print_frame(b.cloth, print)),
+            relief_uvs: uvs(relief.and_then(|a| project.strip_relief_frame(b.cloth, a))),
+            material: cloths.iter().position(|c| *c == b.cloth).unwrap_or(0),
+            positions: b.positions.iter().map(|p| p.to_array()).collect(),
+            indices: b.indices,
+        }
+    }));
     let mut avatar_parts = Vec::new();
     if let Some((surface, triangles)) = avatar {
         let (parts, looks) = crate::avatar_look::export_look(project, surface, triangles);

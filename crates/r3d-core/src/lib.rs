@@ -8,6 +8,7 @@
 //! records every entity change so that undo/redo is generic and cannot drift
 //! from what a command actually did. See `docs/architecture.md` §3–4.
 
+pub mod binding;
 pub mod body;
 pub mod cloth;
 pub mod constraints;
@@ -37,6 +38,7 @@ pub mod skin;
 pub mod trim;
 pub mod underwear;
 
+pub use binding::{Binding, BindingFold};
 pub use body::{Measure, MeasureGroup, MeasureValue, Measures};
 pub use cloth::{Cloth, ClothRef, Contrast};
 pub use detail::{

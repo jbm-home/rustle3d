@@ -187,7 +187,13 @@ fn write_dxf(project: &Project, sized: &[(Project, Option<String>)]) -> String {
             let sa = panel.seam_allowance_mm;
             let flat: Vec<DVec2> = sew.iter().map(|(p, _)| *p).collect();
             if sa > 0.0 {
-                w.polyline(BOUNDARY, &polygon::offset_outward(&flat, sa), true);
+                // At the drawing's tolerance when an edge is bound.
+                let cut = if project.has_bound_edge(*id) {
+                    project.cutting_line(*id).unwrap_or_default()
+                } else {
+                    polygon::offset_outward(&flat, sa)
+                };
+                w.polyline(BOUNDARY, &cut, true);
                 w.polyline(SEW, &flat, true);
             } else {
                 w.polyline(BOUNDARY, &flat, true);
@@ -205,6 +211,7 @@ fn write_dxf(project: &Project, sized: &[(Project, Option<String>)]) -> String {
                 }
                 if let Some(at) = project.notch_placement(*nid) {
                     let outward = DVec2::new(at.tangent.y, -at.tangent.x);
+                    let sa = project.notch_allowance(*nid).unwrap_or(sa);
                     w.point(NOTCH, at.pos + outward * sa);
                 }
             }

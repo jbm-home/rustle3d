@@ -198,7 +198,7 @@ pub struct GarmentRemoveCloth {
 }
 
 impl Described for GarmentRemoveCloth {
-    const SUMMARY: &'static str = "Remove a contrast cloth from its garment: the pieces cut in it go back to the garment's main cloth.";
+    const SUMMARY: &'static str = "Remove a contrast cloth from its garment: the pieces and bias bindings cut in it go back to the garment's main cloth.";
 }
 
 impl CommandSpec for GarmentRemoveCloth {

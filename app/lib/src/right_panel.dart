@@ -964,6 +964,7 @@ class _PieceSettings extends StatelessWidget {
     final details = _list('detail.list');
     final hasTrims = _TrimsCard.on(trims, _id);
     final hasDetails = _DetailsCard.on(details, _id);
+    final bindings = _BindingsCard.on(_list('binding.list'), _id);
     return _Tabs(
       header: _header(context),
       current: tab,
@@ -1007,12 +1008,14 @@ class _PieceSettings extends StatelessWidget {
               ),
             ],
           ),
-        if (hasTrims || hasDetails)
+        if (hasTrims || hasDetails || bindings.isNotEmpty)
           (
             id: 'details',
             icon: Icons.radio_button_checked_rounded,
             label: l.tabDetails,
             rows: () => [
+              if (garment case final g? when bindings.isNotEmpty)
+                _BindingsCard(bindings: bindings, garment: g, run: run),
               if (hasTrims) _TrimsCard(panel: _id, trims: trims, run: run),
               if (hasTrims && hasDetails) const SizedBox(height: Space.m),
               if (hasDetails)

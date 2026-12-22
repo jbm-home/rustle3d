@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 9207c871fdcde0df
+source-sha256: 83623090dec58438
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -815,6 +815,27 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   une pièce ordinaire et ces réglages ne s’affichent plus.
 - Le dossier technique donne la largeur à couper pour chaque bretelle :
   elle se coud en tube, puis se retourne.
+
+## Biais
+- Choisissez un bord libre (une encolure, une emmanchure, un ourlet), puis
+  **Biais** dans la barre d’actions. **Suivre le contour au-delà des
+  coutures** est coché : un seul bord suffit pour toute l’encolure, devant
+  et dos. Décochez-le pour ne border que les bords choisis.
+- Choisissez le tissu (le principal du vêtement ou l’un de ses tissus
+  contrastants), le pliage et la largeur finie (12 mm au départ).
+  **À cheval**, la bande se voit sur les deux faces ; **Rabattu**, elle est
+  tournée vers l’intérieur, avec une ligne de points dehors.
+- Une **Longueur de la bande** sous 100 % la coupe plus courte que le bord,
+  qu’elle resserre : à 95 %, une encolure est un peu plus tenue.
+- La bande se voit sur le plan, en 3D, sur les photos et dans les exports
+  3D. Le bord est un peu plus raide et plus lourd, et n’a pas de marge de
+  couture.
+- Pour la changer ou la retirer, choisissez une de ses pièces et ouvrez
+  l’onglet **Détails** du panneau de droite.
+- Le dossier technique donne chaque bande à couper, et le placement la pose
+  à 45° du droit-fil, dans son tissu ; une bande trop longue pour la laize
+  est coupée en plusieurs morceaux à raccorder.
+- Un bord cousu, ou qui a un élastique, ne peut pas être bordé.
 
 ## Élastique et smocks
 - **Élastique** : choisissez un bord d’une pièce, puis **Élastique** dans

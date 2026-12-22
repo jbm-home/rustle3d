@@ -219,7 +219,13 @@ fn piece_meshes(
     paint: Option<&[[f32; 4]]>,
     project: &r3d_core::Project,
     looks: &Looks,
+    marks: &ClothMarks,
 ) -> Vec<ClothPiece> {
+    // Nothing over a fit map: the bindings would hide the edge's.
+    let bands = match paint {
+        Some(_) => Vec::new(),
+        None => marks.bands(cloth),
+    };
     drape
         .pieces
         .iter()
@@ -254,12 +260,24 @@ fn piece_meshes(
             };
             Some(ClothPiece {
                 panel: piece.panel,
+                cloth: cut_in,
                 mesh,
                 print,
                 relief,
                 overlays,
             })
         })
+        .chain(bands.into_iter().map(|b| {
+            let (mesh, print, relief) = r3d_mcp::render::band_mesh(project, looks, &b);
+            ClothPiece {
+                panel: b.panel,
+                cloth: Some(b.cloth),
+                mesh,
+                print,
+                relief,
+                overlays: Vec::new(),
+            }
+        }))
         .collect()
 }
 
@@ -2070,14 +2088,14 @@ impl Engine {
             _ => start,
         };
         let at = ClothAt::new(drape, &positions);
-        let cloth_meshes = piece_meshes(drape, &at, None, &project, &looks)
+        let marks = ClothMarks::new(drape, &project);
+        let cloth_meshes = piece_meshes(drape, &at, None, &project, &looks, &marks)
             .into_iter()
             .map(|piece| {
                 let material = piece.material(&project);
                 (piece, material)
             })
             .collect();
-        let marks = ClothMarks::new(drape, &project);
         let lines = marks
             .internal_lines(&at)
             .iter()
@@ -3035,7 +3053,10 @@ impl Engine {
             _ => None,
         };
         let mut pieces = match (cloth.as_ref(), at.as_ref()) {
-            (Some(d), Some(at)) => piece_meshes(d, at, paint.as_deref(), project, looks),
+            (Some(d), Some(at)) => {
+                let marks = self.marks_of(d, project, revision, &hidden)?;
+                piece_meshes(d, at, paint.as_deref(), project, looks, &marks)
+            }
             _ => Vec::new(),
         };
         pieces.retain(|piece| shown_in_3d(project, &hidden, piece.panel));
@@ -3351,7 +3372,7 @@ impl Engine {
                     &marks.zippers(&at),
                     &marks.stitches(&at),
                 );
-                (piece_meshes(d, &at, None, project, &looks), trims)
+                (piece_meshes(d, &at, None, project, &looks, &marks), trims)
             })
             .unwrap_or_default();
         let body = match self.moving_avatar(project, published.time)? {
