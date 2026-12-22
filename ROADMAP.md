@@ -96,15 +96,16 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M84 | The right panel, redesigned, spec 63 (2026-12-21: done and tuned after the maintainer's first try; lighting up the picked garment in 3D left for later) | In an outfit of five garments, the list stays in view while a piece is set; any option is reached without scrolling past the other garments |
 | M85 | Bustier template, with boning | A strapless sweetheart bustier drapes and stays up without straps or pins |
 | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt away from the legs, at rest and walking |
-| M87 | Flounces, straps, bias bindings, spec 69 (approved 2026-12-22, revised after a critical review; all four steps done 2026-12-22, to be tried by the maintainer) | A flounce, a strap or a binding is made from the edge it goes on, already sewn and placed |
+| M87 | Flounces, straps, bias bindings, spec 69 (approved 2026-12-22, revised after a critical review; all four steps done and tried by the maintainer 2026-12-22) | A flounce, a strap or a binding is made from the edge it goes on, already sewn and placed |
 | M88 | Necklines in the templates, spec 67 (done 2026-12-21, tried by the maintainer 2026-12-22) | A T-shirt or a dress is made with a round, V, square or sweetheart neckline, at the depth given |
 | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos |
+| M90 | Picking from a tool's dialog (asked by the maintainer 2026-12-22, spec to write) | Binding is opened with nothing picked, two edges are clicked while its dialog is open, the count follows, its cross empties it and greys the Add button |
 
-Next (maintainer, 2026-12-22): M87 (spec 69). M78, M79, M81, M82, M84
+Next (maintainer, 2026-12-22): M78, M79, M81, M82, M84, M87
 and M88 tried by the maintainer: small adjustments will come later as
 change requests, nothing blocks. To decide: the 2026-12-15 test report's small fixes, M68 (the
 skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), M52 and
-the rest of M77 to M89, planned below.
+the rest of M77 to M90, planned below.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -777,6 +778,18 @@ All to be done too (maintainer, 2026-12-21), from the wishes of the
   (spec 67).
 - **M89 — Lace**: a cut-out motif, not the even openness of the sheer
   fabrics.
+- **M90 — Picking from a tool's dialog** (maintainer, 2026-12-22): the
+  tools that work on one or several picked things (Binding, Flounce,
+  Elastic, Topstitching…) get in their dialog a button saying how many
+  are picked ("2 selected"), with a cross. Clicking the button lets more
+  be picked on the board (edges, for instance) while the dialog stays
+  open; the cross empties the selection, and the confirm button is
+  greyed while nothing is picked. To settle in the spec: a dialog that
+  leaves the board free to click (today's block it), which tools have
+  it and what each may pick, one button per kind of thing for a tool
+  that asks for two (Strap: the front's point, the back's), unpicking
+  one by clicking it again, what the picked things look like on the
+  board, and refusals (a sewn edge) said at the click.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
