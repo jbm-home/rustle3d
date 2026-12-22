@@ -4170,6 +4170,50 @@ class LEn extends L {
       'Rows of elastic across the piece, parallel to this edge.';
 
   @override
+  String get barFlounce => 'Flounce';
+
+  @override
+  String get barFlounceHint =>
+      'Add a flounce to this edge, cut, sewn and placed. ⌘-click several edges (a hem’s front and back) to go round.';
+
+  @override
+  String get flounceTitle => 'Flounce';
+
+  @override
+  String get flounceGathered => 'Gathered';
+
+  @override
+  String get flounceCircular => 'Circular';
+
+  @override
+  String get flounceDepth => 'Depth';
+
+  @override
+  String get flounceFullness => 'Fullness';
+
+  @override
+  String get flounceFlare => 'Flare';
+
+  @override
+  String get flounceHint =>
+      'Fullness: how much longer a gathered flounce is than its edge. Flare: how far round a circular one turns, all its edges together. Off a hem, a flounce lies over the cloth: a gathered one stands up there unless very full, a circular one lies flat.';
+
+  @override
+  String flounceTogether(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count flounces made together',
+      one: 'One flounce',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get errNotAFlounce =>
+      'This piece is no longer a flounce: its outline was changed. Reshape it like any piece.';
+
+  @override
   String get elasticTitle => 'Elastic';
 
   @override

@@ -4197,6 +4197,50 @@ class LFr extends L {
       'Des rangs d’élastique à travers la pièce, parallèles à ce bord.';
 
   @override
+  String get barFlounce => 'Volant';
+
+  @override
+  String get barFlounceHint =>
+      'Ajouter un volant à ce bord, coupé, cousu et placé. ⌘-clic sur plusieurs bords (le bas du devant et du dos) pour faire le tour.';
+
+  @override
+  String get flounceTitle => 'Volant';
+
+  @override
+  String get flounceGathered => 'Froncé';
+
+  @override
+  String get flounceCircular => 'Circulaire';
+
+  @override
+  String get flounceDepth => 'Hauteur';
+
+  @override
+  String get flounceFullness => 'Ampleur';
+
+  @override
+  String get flounceFlare => 'Évasement';
+
+  @override
+  String get flounceHint =>
+      'Ampleur : combien un volant froncé est plus long que son bord. Évasement : de combien un volant circulaire tourne, tous ses bords ensemble. Ailleurs que sur un ourlet, le volant se pose sur le tissu : froncé, il s’y dresse sauf s’il est très ample ; circulaire, il reste à plat.';
+
+  @override
+  String flounceTogether(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count volants faits ensemble',
+      one: 'Un volant',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get errNotAFlounce =>
+      'Cette pièce n’est plus un volant : son contour a été modifié. Modifiez-la comme toute pièce.';
+
+  @override
   String get elasticTitle => 'Élastique';
 
   @override

@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 57ac26f586aab09c
+source-sha256: 4600656c791df014
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -766,6 +766,37 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   sur l’autre (gauche sur droite sur un corps masculin, droite sur gauche
   sinon), un sur chaque poignet. Le pantalon a une braguette à fermeture
   éclair de 18 cm, fermée.
+
+## Volants
+- Choisissez un bord, puis **Volant** dans la barre d’actions. ⌘-cliquez
+  d’abord sur plusieurs bords (le bas du devant et du dos d’une jupe)
+  pour ajouter un volant à chacun, cousus entre eux aux coutures qui les
+  séparent : le volant fait le tour sans interruption ; sur une manche
+  d’une seule pièce, il se referme en tube.
+- **Froncé** est une bande plus longue que le bord, froncée dessus :
+  **Ampleur** dit de combien (150 % : un bord de 40 cm prend une bande de
+  60 cm). **Circulaire** est un anneau coupé à la longueur du bord : il
+  s’évase par sa forme, sans fronces ; **Évasement** dit de combien il
+  tourne, tous les bords choisis ensemble (360° : un cercle complet
+  autour du bas d’une jupe). **Hauteur** dit de combien il descend ; la
+  fenêtre en propose une selon le bord (15 cm sur le bas d’une jupe,
+  moins sur un poignet, 5 cm ailleurs que sur un ourlet) et reprend votre
+  dernière ampleur et votre dernier évasement.
+- Sur un ourlet, le volant pend du bord. Ailleurs, il se pose sur le
+  tissu : sur une encolure, sur une ligne tracée dans une pièce, ou dans
+  une couture de taille (choisissez le bord du corsage ou de la jupe : il
+  passe par-dessus la jupe, une basque). Ailleurs que sur un ourlet, un
+  volant froncé se dresse autour du cou comme un col officier, sauf s’il
+  est très ample ; un volant circulaire reste à plat, comme une petite
+  pèlerine.
+- Un volant ajouté au bord inférieur d’un volant forme l’étage suivant.
+- Le volant est une pièce comme une autre, nommée Volant (Flounce dans le
+  projet), dans le tissu de la pièce où il va : vous pouvez changer son
+  tissu, le couper ou le supprimer. Choisissez-le pour régler à nouveau
+  sa **Hauteur**, son **Ampleur** ou son **Évasement** dans le panneau de
+  droite, pour tous les volants faits avec lui : il garde sa place et ses
+  coutures. Une fois son contour remodelé à la main, c’est une pièce
+  ordinaire et ces réglages ne s’affichent plus.
 
 ## Élastique et smocks
 - **Élastique** : choisissez un bord d’une pièce, puis **Élastique** dans
@@ -1682,6 +1713,9 @@ DXF-AAMA ; les vêtements sortent en glTF, USD, OBJ et STL, et en FBX grâce à
 Blender ; le placement en SVG ou PDF et le dossier technique en PDF.
 
 ## Limites connues
+- Un volant garde la même forme dans toutes les tailles d’un patron
+  gradé : réglez à nouveau sa hauteur et son ampleur après avoir changé
+  de taille.
 - La vue projecteur remplit la fenêtre de l’application, pas tout l’écran :
   agrandissez la fenêtre sur le projecteur. Elle ne peut pas corriger un
   projecteur qui n’est pas d’équerre avec la table (effet trapèze) : la

@@ -4181,6 +4181,50 @@ class LIt extends L {
       'File di elastico attraverso il pezzo, parallele a questo bordo.';
 
   @override
+  String get barFlounce => 'Balza';
+
+  @override
+  String get barFlounceHint =>
+      'Aggiungi una balza a questo bordo, tagliata, cucita e posizionata. ⌘-clic su più bordi (l’orlo davanti e dietro) per fare il giro.';
+
+  @override
+  String get flounceTitle => 'Balza';
+
+  @override
+  String get flounceGathered => 'Arricciata';
+
+  @override
+  String get flounceCircular => 'Circolare';
+
+  @override
+  String get flounceDepth => 'Altezza';
+
+  @override
+  String get flounceFullness => 'Ampiezza';
+
+  @override
+  String get flounceFlare => 'Svasatura';
+
+  @override
+  String get flounceHint =>
+      'Ampiezza: quanto una balza arricciata è più lunga del suo bordo. Svasatura: quanto gira una balza circolare, tutti i suoi bordi insieme. Fuori da un orlo, la balza si posa sul tessuto: arricciata, si alza se non è molto ampia; circolare, resta piatta.';
+
+  @override
+  String flounceTogether(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count balze fatte insieme',
+      one: 'Una balza',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get errNotAFlounce =>
+      'Questo pezzo non è più una balza: il suo contorno è stato modificato. Modificalo come qualsiasi pezzo.';
+
+  @override
   String get elasticTitle => 'Elastico';
 
   @override

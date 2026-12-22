@@ -7081,6 +7081,72 @@ abstract class L {
   /// **'Rows of elastic across the piece, parallel to this edge.'**
   String get barShirringHint;
 
+  /// No description provided for @barFlounce.
+  ///
+  /// In en, this message translates to:
+  /// **'Flounce'**
+  String get barFlounce;
+
+  /// No description provided for @barFlounceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a flounce to this edge, cut, sewn and placed. ⌘-click several edges (a hem’s front and back) to go round.'**
+  String get barFlounceHint;
+
+  /// No description provided for @flounceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Flounce'**
+  String get flounceTitle;
+
+  /// No description provided for @flounceGathered.
+  ///
+  /// In en, this message translates to:
+  /// **'Gathered'**
+  String get flounceGathered;
+
+  /// No description provided for @flounceCircular.
+  ///
+  /// In en, this message translates to:
+  /// **'Circular'**
+  String get flounceCircular;
+
+  /// No description provided for @flounceDepth.
+  ///
+  /// In en, this message translates to:
+  /// **'Depth'**
+  String get flounceDepth;
+
+  /// No description provided for @flounceFullness.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullness'**
+  String get flounceFullness;
+
+  /// No description provided for @flounceFlare.
+  ///
+  /// In en, this message translates to:
+  /// **'Flare'**
+  String get flounceFlare;
+
+  /// No description provided for @flounceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullness: how much longer a gathered flounce is than its edge. Flare: how far round a circular one turns, all its edges together. Off a hem, a flounce lies over the cloth: a gathered one stands up there unless very full, a circular one lies flat.'**
+  String get flounceHint;
+
+  /// No description provided for @flounceTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One flounce} other{{count} flounces made together}}'**
+  String flounceTogether(int count);
+
+  /// No description provided for @errNotAFlounce.
+  ///
+  /// In en, this message translates to:
+  /// **'This piece is no longer a flounce: its outline was changed. Reshape it like any piece.'**
+  String get errNotAFlounce;
+
   /// No description provided for @elasticTitle.
   ///
   /// In en, this message translates to:

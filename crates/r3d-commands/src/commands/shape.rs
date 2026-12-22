@@ -20,8 +20,22 @@ use crate::spec::{CommandOutput, CommandSpec, Described};
 /// on x and y) from angle `a0` to `a1` (radians, either way round): the
 /// start of each arc with its handles.
 pub(crate) fn arcs(c: DVec2, r: f64, scale: DVec2, a0: f64, a1: f64) -> Vec<(DVec2, DVec2, DVec2)> {
+    let n = (((a1 - a0).abs() / FRAC_PI_2) - 1e-9).ceil().max(1.0) as usize;
+    arcs_in(c, r, scale, a0, a1, n)
+}
+
+/// The same in `n` cubic arcs (`n` ≥ 1; each true to its circle within
+/// 0.03 % of the radius up to 90°).
+pub(crate) fn arcs_in(
+    c: DVec2,
+    r: f64,
+    scale: DVec2,
+    a0: f64,
+    a1: f64,
+    n: usize,
+) -> Vec<(DVec2, DVec2, DVec2)> {
+    let n = n.max(1);
     let sweep = a1 - a0;
-    let n = ((sweep.abs() / FRAC_PI_2) - 1e-9).ceil().max(1.0) as usize;
     let step = sweep / n as f64;
     let k = 4.0 / 3.0 * (step / 4.0).tan();
     let at = |a: f64| c + DVec2::new(a.cos(), a.sin()) * r * scale;

@@ -823,6 +823,8 @@ Future<(List<double>, int)?> _askNumbers(
   required String title,
   required List<(String, Quantity, double)> fields,
   List<String> choices = const [],
+  // The choice picked when the dialog opens.
+  int choice = 0,
   String? hint,
   // What the values typed so far give, under the fields.
   String Function(List<double> values, int choice)? result,
@@ -833,7 +835,6 @@ Future<(List<double>, int)?> _askNumbers(
   final controllers = [
     for (final text in shown) TextEditingController(text: text),
   ];
-  var choice = 0;
   return showDialog<(List<double>, int)>(
     context: context,
     builder: (context) => StatefulBuilder(

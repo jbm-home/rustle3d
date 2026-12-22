@@ -289,6 +289,10 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "internal_line.remove", "line": line}));
     h.round_trip(json!({"type": "edge.set_curve", "edge": edge, "curve": {"kind": "line"}}));
     h.round_trip(json!({"type": "internal_line.offset", "edge": edge, "distance_mm": 30}));
+    let flounce =
+        h.round_trip(json!({"type": "flounce.add", "sides": [{"edge": edge}], "kind": "circular"}));
+    let flounce = flounce.created[0].to_string();
+    h.round_trip(json!({"type": "flounce.set", "panels": [flounce], "depth_mm": 90}));
     h.round_trip(json!({"type": "panel.delete", "panel": copy, "confirm": true}));
     // The jacket's piece goes with it.
     h.round_trip(json!({"type": "garment.remove", "garment": jacket, "confirm": true}));

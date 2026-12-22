@@ -28,6 +28,8 @@ pub enum Invalid {
     EdgeTooShort { needed: f64, left: f64 },
     #[error("the edge curves too tightly for a line this far from it")]
     OffsetTooFar,
+    #[error("is no longer a flounce: its outline was changed, it is an ordinary piece now")]
+    NotAFlounce,
     #[error("is not a linked mirror copy")]
     NotLinked,
     #[error("must be pieces of one garment")]
@@ -149,6 +151,7 @@ impl Invalid {
             Invalid::SharedLayer => "invalid.shared_layer",
             Invalid::BetweenButtons => "invalid.between_buttons",
             Invalid::OffsetTooFar => "invalid.offset_too_far",
+            Invalid::NotAFlounce => "invalid.not_a_flounce",
             Invalid::NotLinked => "invalid.not_linked",
             Invalid::OtherPanel => "invalid.other_panel",
             Invalid::Range(..) => "invalid.range",

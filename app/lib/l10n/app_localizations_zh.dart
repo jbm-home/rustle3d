@@ -3954,6 +3954,48 @@ class LZh extends L {
   String get barShirringHint => '横贯衣片、与此边平行的多行松紧线。';
 
   @override
+  String get barFlounce => '荷叶边';
+
+  @override
+  String get barFlounceHint => '为此边添加荷叶边，已裁剪、缝合并就位。⌘ 点击多条边（前片和后片的下摆）可绕一整圈。';
+
+  @override
+  String get flounceTitle => '荷叶边';
+
+  @override
+  String get flounceGathered => '抽褶';
+
+  @override
+  String get flounceCircular => '圆形';
+
+  @override
+  String get flounceDepth => '高度';
+
+  @override
+  String get flounceFullness => '褶量';
+
+  @override
+  String get flounceFlare => '展开角度';
+
+  @override
+  String get flounceHint =>
+      '褶量：抽褶荷叶边比所缝的边长多少。展开角度：圆形荷叶边所有边合起来转过的角度。不在下摆上时，荷叶边平放在面料上：抽褶的除非褶量很大会立起来，圆形的则平铺。';
+
+  @override
+  String flounceTogether(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '一起制作的 $count 条荷叶边',
+      one: '一条荷叶边',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get errNotAFlounce => '此衣片已不再是荷叶边：其轮廓已被修改。请像普通衣片一样修改它。';
+
+  @override
   String get elasticTitle => '松紧带';
 
   @override

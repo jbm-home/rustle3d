@@ -123,6 +123,7 @@ extension Messages on BuildContext {
       'cancelled' => l.errCancelled,
       'invalid.inverted' => l.errInverted,
       'invalid.offset_too_far' => l.errOffsetTooFar,
+      'invalid.not_a_flounce' => l.errNotAFlounce,
       'invalid.edge_too_short' => l.errEdgeTooShort(
         length(double.tryParse(arg('left_mm')) ?? 0),
         length(double.tryParse(arg('needed_mm')) ?? 0),

@@ -2785,6 +2785,251 @@ Set a seam's ease: how much longer its side a is meant to be than side b (mm; ne
 
 </details>
 
+### `flounce.add`
+
+Add a flounce to each side given (a side as seam.add takes it: an edge, consecutive outline edges, an internal line, all or part of it): a new piece, sewn and placed, an ordinary piece afterwards (flounce.set reshapes it). `straight` (default) is a strip `ratio` times as long as the side (1 to 3, default 1.5) gathered onto it; `circular` is a ring whose inner edge is as long as the side, not gathered: `sweep_deg` (90 to 360, default 360) is the angle of the whole flounce, shared by its sides in proportion to their lengths; a side's ring past 180° is cut in two halves sewn end to end. `depth_mm` is how deep it hangs (20 to 1000; default 150, at most a third of the sides' length, or 50 over the cloth). `goes`: `auto` (default) hangs it from a free edge facing down on the board (a hem) and lays it over the cloth anywhere else (a neckline, an internal line, a seam: give either edge of a waist seam and it goes over the piece below, a peplum); `hang` or `over` force it. A straight flounce on a round neckline stands up, as a stand collar does, unless very full; a circular one lies flat. Several sides, in any order, make one flounce each, sewn to each other where their sides meet at a seam (a hem's front and back, at the side seams). Cut in the cloth of the piece it goes on unless `cloth` names one of its garment's contrast cloths. One undo step. Returns the pieces, then the seams.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "EdgeId": {
+      "description": "Identifier of a edge, e.g. `edge:1`.",
+      "pattern": "^edge:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "FlounceGoes": {
+      "description": "Where a flounce goes.",
+      "oneOf": [
+        {
+          "const": "auto",
+          "description": "Hanging from a free edge facing down (a hem), over the cloth\nanywhere else.",
+          "type": "string"
+        },
+        {
+          "const": "hang",
+          "description": "Hanging from the edge, with the main cloth.",
+          "type": "string"
+        },
+        {
+          "const": "over",
+          "description": "Lying over the cloth it is sewn to.",
+          "type": "string"
+        }
+      ]
+    },
+    "FlounceKind": {
+      "description": "The shape of a flounce.",
+      "oneOf": [
+        {
+          "const": "straight",
+          "description": "A strip gathered onto the side.",
+          "type": "string"
+        },
+        {
+          "const": "circular",
+          "description": "A ring whose inner edge is as long as the side: it flares without\ngathers.",
+          "type": "string"
+        }
+      ]
+    },
+    "InternalLineId": {
+      "description": "Identifier of a line, e.g. `line:1`.",
+      "pattern": "^line:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "SeamSideSpec": {
+      "additionalProperties": false,
+      "description": "One side of a new seam: a whole edge, a run of edges, or an internal\nline; all of it or part of it.",
+      "properties": {
+        "edge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EdgeId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One edge."
+        },
+        "edges": {
+          "description": "Or consecutive outline edges of one piece, in their order around it\n(e.g. a pocket's sides and bottom).",
+          "items": {
+            "$ref": "#/$defs/EdgeId"
+          },
+          "type": "array"
+        },
+        "from_mm": {
+          "description": "Only from here along the path (mm from its start). Omitted: its\nstart.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalLineId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Or an internal line (a pocket's placement line, a tuck's line)."
+        },
+        "reversed": {
+          "description": "Walk the side from its end instead of its start. Omitted: `false`\nfor side `a`; for side `b`, an edge sewn to its linked mirror image\nmeets it mirrored point to mirrored point (a centre seam), other\nsides are walked both the same way on the pattern (what sewing two\npanels laid side by side needs).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "to_mm": {
+          "description": "Only to here (mm from the path's start). Omitted: its end.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Add a flounce to each side given.",
+  "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of the garment's contrast cloths. Omitted: the cloth of the\npiece it is sewn to."
+    },
+    "depth_mm": {
+      "description": "How deep it hangs (mm, 20 to 1000). Default: 150, at most a third\nof the sides' length; 50 over the cloth.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "goes": {
+      "$ref": "#/$defs/FlounceGoes",
+      "default": "auto"
+    },
+    "kind": {
+      "$ref": "#/$defs/FlounceKind",
+      "default": "straight"
+    },
+    "ratio": {
+      "description": "A straight flounce's length over its side's (1 to 3; default 1.5).",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "sides": {
+      "description": "The sides it goes on, as `seam.add` takes a side. Several (a hem's\nfront and back), in any order, make one flounce each, sewn to each\nother where their sides meet at a seam.",
+      "items": {
+        "$ref": "#/$defs/SeamSideSpec"
+      },
+      "type": "array"
+    },
+    "sweep_deg": {
+      "description": "The angle a circular flounce turns, all its sides together\n(degrees, 90 to 360; default 360): the wider, the more it flares.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "sides"
+  ],
+  "title": "FlounceAdd",
+  "type": "object"
+}
+```
+
+</details>
+
+### `flounce.set`
+
+Reshape flounces in place: the same pieces, edges and seams, so what is sewn to them (the next tier) stays sewn. Give the flounces made together (a hem's front and back) and the values to change: `depth_mm`, a straight one's `ratio` (its length over its side's; it keeps its middle), the circular ones' `sweep_deg` (all of them together, shared as flounce.add shares it). A piece is a flounce while its outline is still one: a rectangle, or a ring sector, sewn by its inner arc or by a rectangle's edge to a side no longer than it; otherwise it is refused (`invalid.not_a_flounce`). A straight flounce does not become circular: remove it and add the other.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Reshape flounces in place.",
+  "properties": {
+    "depth_mm": {
+      "description": "How deep they hang (mm, 20 to 1000). Omitted: as they are.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "panels": {
+      "description": "The flounces made together (a hem's front and back).",
+      "items": {
+        "$ref": "#/$defs/PanelId"
+      },
+      "type": "array"
+    },
+    "ratio": {
+      "description": "A straight flounce's length over its side's (1 to 3). Omitted: as\nit is.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "sweep_deg": {
+      "description": "The angle the circular ones turn, all together (degrees, 90 to\n360). Omitted: as they are.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "panels"
+  ],
+  "title": "FlounceSet",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `dart.add`
 
 Draw a dart on an outline edge, fold it and sew it, in one step: the edge is opened `width_mm` wide around `at_mm`, the dart's point goes `length_mm` into the piece, and its two legs are sewn together (the cloth closes when it drapes). Returns the dart's point, its two legs and the seam. Constraints on the edge are removed.
@@ -9745,6 +9990,39 @@ Every construction detail: elastics (their side, piece, ratio, width, the side's
   "additionalProperties": false,
   "description": "Every construction detail of spec 31.",
   "title": "DetailList",
+  "type": "object"
+}
+```
+
+</details>
+
+### `flounce.get`
+
+Whether a piece is a flounce (recognised as flounce.set recognises one) and its values: `panels`, the flounces made with it (sewn to each other end to end, its own first), `kind`, `depth_mm`, a straight one's `ratio`, the circular ones' `sweep_deg` (all of them together), and `goes` (`hang` or `over`). Null when it is not one.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Whether a piece is a flounce, and its values.",
+  "properties": {
+    "panel": {
+      "$ref": "#/$defs/PanelId"
+    }
+  },
+  "required": [
+    "panel"
+  ],
+  "title": "FlounceGet",
   "type": "object"
 }
 ```

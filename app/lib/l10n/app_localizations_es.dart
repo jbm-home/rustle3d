@@ -4190,6 +4190,50 @@ class LEs extends L {
       'Filas de elástico a lo ancho de la pieza, paralelas a este borde.';
 
   @override
+  String get barFlounce => 'Volante';
+
+  @override
+  String get barFlounceHint =>
+      'Añadir un volante a este borde, cortado, cosido y colocado. ⌘-clic en varios bordes (el bajo delantero y trasero) para dar la vuelta.';
+
+  @override
+  String get flounceTitle => 'Volante';
+
+  @override
+  String get flounceGathered => 'Fruncido';
+
+  @override
+  String get flounceCircular => 'Circular';
+
+  @override
+  String get flounceDepth => 'Altura';
+
+  @override
+  String get flounceFullness => 'Vuelo';
+
+  @override
+  String get flounceFlare => 'Abertura';
+
+  @override
+  String get flounceHint =>
+      'Vuelo: cuánto más largo es un volante fruncido que su borde. Abertura: cuánto gira un volante circular, todos sus bordes juntos. Fuera de un bajo, el volante se apoya sobre la tela: fruncido, se levanta salvo si tiene mucho vuelo; circular, queda plano.';
+
+  @override
+  String flounceTogether(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count volantes hechos juntos',
+      one: 'Un volante',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get errNotAFlounce =>
+      'Esta pieza ya no es un volante: su contorno ha cambiado. Modifícala como cualquier pieza.';
+
+  @override
   String get elasticTitle => 'Elástico';
 
   @override

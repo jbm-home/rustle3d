@@ -10,7 +10,11 @@ marker; what leaves the edge needs a real piece. 2026-12-22: straight
 and circular flounces; a strap between a front and a back edge, its
 length measured on the body; tiers as flounces on flounces plus a
 template option; a binding stiffens its edge a little, double fold
-12 mm by default); general garment-making knowledge (a straight flounce
+12 mm by default. After a critical review of this spec, 2026-12-22: a
+strap is placed by a point and a width, made in pairs; a binding
+shorter than its edge pulls it in; a binding is cut in its piece's
+cloth by default; a flounce and a strap can be set again after they are
+made); general garment-making knowledge (a straight flounce
 is a strip gathered about 1.5 to 2 times; a circular flounce is a ring
 whose inner edge is the length of the edge it goes on, so it flares
 without gathers; a tiered skirt is tiers each gathered onto the one
@@ -22,7 +26,12 @@ little shorter than a neckline makes it lie flat).
 
 ## Status
 
-Approved by the maintainer, 2026-12-22.
+Approved by the maintainer, 2026-12-22; revised the same day after a
+critical review (straps, circular flare, where a flounce goes, setting
+again, bindings).
+
+Step 1 done (2026-12-22): `flounce.add`, `flounce.set`, `flounce.get`;
+the action bar's **Flounce** and the flounce card of the right panel.
 
 ## User story
 
@@ -40,62 +49,110 @@ draw a strip, measure it or sew it myself.
 | Bias binding | a finish of the edge | a new detail on the garment (schema v45) |
 
 Once made, a flounce or a strap is an ordinary piece: the user may
-reshape it, cut it, resew it or remove it like any other. Nothing
-remembers how it was made, so nothing goes out of step after an edit.
-The pieces get the names "Flounce" and "Strap", with a number when
+reshape it, cut it, resew it or remove it like any other. Nothing is
+stored about how it was made: `flounce.set` and `strap.set` recognise
+one from its outline and its seams, as long as they are still a
+flounce's or a strap's (below). The pieces get the names "Flounce" and "Strap", with a number when
 there are several ("Flounce 2"), the way templates name their pieces.
 
 ## Flounces
 
 - **From a side**: a side as a seam takes it (spec 02): an edge, a
   stretch of one, consecutive outline edges, or an internal line.
-  Several sides picked at once (a hem across the front and the back)
-  make one flounce each. Flounces made together are sewn to each other
-  where their edges meet a seam (the side seams), so the flounce goes
-  round without a gap.
+  Several sides picked at once, in any order (a hem across the front
+  and the back), make one flounce each. Flounces made together are sewn
+  to each other where their sides meet at a seam (the side seams), so
+  the flounce goes round without a gap; a side whose ends meet each
+  other (a one-piece sleeve's hem) makes a tube.
 - **Straight**: a rectangle `ratio` times as long as the side (default
-  1.5, from 1 to 3) and `depth_mm` high (default 150), sewn with a
-  gathered seam (spec 02). At ratio 1 the seam is plain.
+  1.5, from 1 to 3) and `depth_mm` high, sewn with a gathered seam (spec
+  02). At ratio 1 the seam is plain.
 - **Circular**: a ring sector whose inner arc is as long as the side,
-  `depth_mm` wide, turning `sweep_deg` (default 360, from 90 to 360):
-  the wider the sweep, the more it flares. A plain seam, no gathers.
-- **Where it goes**: on a free edge (a hem, a sleeve's hem, a neckline)
-  it hangs from it, with the main cloth. On an edge already sewn (a
-  waist seam: a peplum) or on an internal line it goes **over** the
-  cloth it is sewn to, in the same seam (spec 68, step 2).
+  `depth_mm` wide. `sweep_deg` (90 to 360, default 360) is the angle of
+  the whole flounce, all the sides given together: each side's ring
+  turns its share, in proportion to its length (a front and a back hem:
+  about 180° each, one piece each). The wider, the more it flares; the
+  app calls it **Flare**. A ring of more than 180° is cut in two halves
+  sewn end to end, as a full circle skirt is. A plain seam, no gathers.
+- **Depth**: 150 mm by default, at most a third of the sides' length
+  (a cuff's flounce is not as deep as a skirt's); over the cloth, 50 mm.
+  From 20 to 1000 mm.
+- **Where it goes** (`goes`: `auto`, the default, `hang` or `over`):
+  - `hang`: from the edge, with the main cloth, as the next row of the
+    garment;
+  - `over`: lying over the cloth it is sewn to (spec 68), in the same
+    seam when the edge is sewn already (spec 68, step 2).
+  - `auto` hangs it from a free edge facing down on the board (a hem, a
+    sleeve's hem); anywhere else it goes over: a neckline, an internal
+    line, an edge already sewn. Given an edge facing down that is sewn
+    already (a bodice's waist), it goes on the piece below (the
+    skirt's waist), over which it hangs: a peplum. `panel.get` says
+    which it chose ("over Skirt", spec 68).
+  - A straight flounce on a round neckline stands up round the neck
+    unless it is very full, as a stand collar does: its free edge is
+    shorter than the cloth it would lie on. A circular one lies flat,
+    as a cape. The app's dialog says so when the edge is not a hem.
 - **Its cloth**: the piece's own by default; any of the garment's
   cloths (spec 65) can be chosen.
 - **On the board**: next to its side, its sewn edge along it, outside
-  the piece, clear of the others.
+  the piece, clear of the others (a hanging one laid level).
 - **Tiers**: a flounce added to a flounce's free edge is the next tier.
   Nothing more is needed for a tiered skirt drawn by the user.
+- **Set again**: `flounce.set { panels, depth_mm?, ratio?, sweep_deg? }`
+  reshapes flounces in place: the same pieces, edges and seams, so what
+  is sewn to them (the next tier) stays sewn; a straight one keeps its
+  middle. The pieces given are the flounces made together; a circular
+  one's `sweep_deg` is shared as in `flounce.add`. A piece is a flounce
+  while its outline is still one: a rectangle, or a ring sector (two
+  straight ends, two arcs about one centre); its sewn edge is a ring's
+  inner arc, or a rectangle's long edge sewn to a side no longer than
+  it. Otherwise it is refused, in plain words: it is an ordinary piece
+  now. A straight flounce does not become circular: remove it and add
+  the other.
 
 ## Tiered skirts in the templates
 
 The straight skirt and the A-line skirt take `tiers` (1 to 4; default
 1, no tiers) and `tier_ratio` (default 1.5). With two tiers or more, the
-skirt is cut at its length divided by the number of tiers, below the
-hips at least; each tier under it is a straight flounce of the edge
+skirt is cut at its length divided by the number of tiers (for a skirt
+too short for its tiers to clear the hips, the template keeps its top
+down to 5 cm under the hips and shares the rest); each tier under it is a straight flounce of the edge
 above, at `tier_ratio`, the same height. The template makes them with
 the flounce command, so they are ordinary flounces afterwards. The
 circle skirt takes no tiers in this version.
 
 ## Straps
 
-- **From two sides**: one at the front (the top of a bustier, at one
-  side), one at the back. A strap is a piece sewn to both, its ends as
-  wide as each side (a trapezoid when they differ). The user picks a
-  stretch of an edge by dragging along it (spec 02) to choose the
-  width.
+- **From two points**: one on a front edge, one on a back edge
+  (`front: {edge, at_mm}`, `back: {edge, at_mm}`). A strap is a piece
+  sewn at both ends, centred on each point, `width_mm` wide (3 to 100,
+  default 10) at the front and `back_width_mm` at the back (default the
+  same). A stretch that would pass the end of its edge slides back
+  along it, or runs over the corner onto the next edge (a sweetheart's
+  peak); refused only when the outline is shorter than the width. An
+  agent may give the exact stretch instead (a side as `seam.add` takes
+  it); the width is then the stretch's.
+- **In pairs**: `mirrored` (default: true when the piece is symmetric or
+  has a mirror copy, spec 01) makes the second strap at the mirrored
+  points, in the same step.
 - **Its length** is measured on the body unless given (`length_mm`):
-  the length of a tape laid taut over the body from the middle of the
-  front side to the middle of the back side, in the plane through both
-  that leans least from the vertical (the taut tape of spec 24). The
-  two points come from the drape when there is one, otherwise from the
-  garment's start on the body. The user can change the length
-  afterwards like any piece's (`edge.set_length`, spec 01).
+  a tape laid taut over the body, in the plane through the two points
+  that leans least from the vertical, from the front point to the back
+  one (as spec 24 lays a tape round the body). The points are always
+  taken where the garment starts on the body, never from a drape: a
+  bustier draped without straps has slipped down.
 - **Its cloth**: as a flounce's.
-- **On the board**: beside the front piece, near its side.
+- **The strip**: a strap is sewn as a tube and turned; the tech pack
+  gives its cut width (twice the width plus two 6 mm allowances) and
+  length.
+- **Simulated**: a strap is meshed at least two cells across, however
+  narrow (a 6 mm spaghetti strap). Its ends are sewn front to front,
+  so it starts untwisted.
+- **On the board**: beside the front piece, near its point.
+- **Set again**: `strap.set { panels, width_mm?, back_width_mm?,
+  length_mm? }` reshapes a strap in place and moves its seams' stretches
+  about their middles. A piece is a strap while it is a four-sided
+  piece sewn at its two short ends, and nowhere else.
 - Ties, a halter round the neck, a strap with a free end: not this
   version (they leave the edge, so they are drawn as real pieces).
 
@@ -105,10 +162,11 @@ circle skirt takes no tiers in this version.
   one's end meeting the next one's start at a seam (a neckline across
   the front and the back, an armhole, a hem). It may close on itself.
   Its sides must be free edges: a sewn edge is refused (binding a seam
-  allowance is something else).
-- **Its values**: the cloth (the main one or a contrast one, spec 65;
-  default: the first contrast cloth if there is one, otherwise the
-  main one); the finished width (`width_mm`, 3 to 40, default 12);
+  allowance is something else). In the app, one edge picked is enough:
+  the binding follows the free outline from it across the seams, as
+  far as the outline stays free (a whole neckline, a whole armhole).
+- **Its values**: the cloth (default: the piece's own; any of the
+  garment's cloths, spec 65); the finished width (`width_mm`, 3 to 40, default 12);
   the fold (`double`, the default, or `single`); `length_pct`, its
   length over the contour's (90 to 100, default 100).
 - **The strip**: cut at 45° to the grain, as long as the contour times
@@ -117,13 +175,20 @@ circle skirt takes no tiers in this version.
   width: four times the finished width for a double fold (12 mm: cut
   48 mm), twice the width plus two 6 mm turnings for a single fold.
 - **Drape**: the cloth within the finished width of the edge bends 1.5
-  times harder (as under topstitching, spec 31) and carries the
+  times harder (as under topstitching, spec 31; with topstitching on
+  the same band, the stiffer of the two, not both) and carries the
   strip's weight (its area times its cloth's weight, spread over that
   band). The band's inner border is a mesh line, so the change is
-  crisp. A binding shorter than its edge changes only the strip's
-  length in this version (see Limits).
+  crisp. A binding shorter than its edge pulls it in: a tie along the
+  edge at the strip's length, which stretches little (a bias strip
+  gives a little, an elastic much more), so a neckline bound at 95 %
+  lies closer to the body.
+- **Seam allowance**: a bound edge has none: exports and the marker
+  draw the piece's allowance at 0 along it.
 - **3D view, photos, 3D exports**: a band of the binding's cloth over
-  the edge, the finished width on each face, wrapped round the edge.
+  the edge, wrapped round it: the finished width on each face for a
+  double fold; for a single fold, on the inside only, the outside
+  showing a row of stitches.
   It is its own material in OBJ, glTF, USD and FBX, named after its
   cloth.
 - **Board**: a band of the cloth's colour along the edge, inside the
@@ -139,10 +204,12 @@ circle skirt takes no tiers in this version.
 ## Commands
 
 - `flounce.add { sides, kind: straight | circular, depth_mm?, ratio?,
-  sweep_deg?, cloth? }`: makes the pieces, sews them, places them; one
-  undo step. Returns the new pieces and seams.
-- `strap.add { front, back, length_mm?, cloth? }`: the same for one
-  strap. Returns the piece, its two seams and the length used.
+  sweep_deg?, goes?, cloth? }`: makes the pieces, sews them, places
+  them; one undo step. Returns the new pieces and seams. `flounce.set`
+  as above.
+- `strap.add { front, back, width_mm?, back_width_mm?, length_mm?,
+  mirrored?, cloth? }`: the same for a strap or a pair. Returns the
+  pieces, their seams and the length used. `strap.set` as above.
 - `binding.add { sides, cloth?, width_mm?, fold?, length_pct? }`,
   `binding.set`, `binding.remove`; `binding.list` gives each one with
   its strip (length, unfolded width) in words and numbers.
@@ -150,22 +217,32 @@ circle skirt takes no tiers in this version.
   `tier_ratio` for the two skirts.
 
 Refused, each with a reason in plain words: a side with a zipper on it;
-a flounce on a side already flounced; a strap with both sides on the
-same edge, or on another garment; a binding on a sewn side, on sides
-that do not follow each other, or over a stretch already bound; any
-value outside its range.
+a strap with both points on the same edge, or on another garment; a
+binding on a sewn side, on sides that do not follow each other, or over
+a stretch already bound; `flounce.set` or `strap.set` on a piece that
+is no longer one; any value outside its range. A second flounce on a
+side already flounced goes over the first (a double flounce, spec 68).
 
 Removing a piece removes the bindings on its edges as it removes their
-seams. Cutting a bound edge cuts the binding with it.
+seams; a binding over several pieces keeps the rest of its contour.
+Cutting a bound edge cuts the binding with it; a binding cannot be
+added together with an elastic on the same stretch (refused).
 
 ## App
 
 - An edge picked (or several, with ⌘): the action bar offers
   **Flounce** and **Binding**. Each opens a small dialog with its
-  values filled in (straight or circular, depth, fullness; cloth,
-  width, fold, length), and an Add button.
-- An edge picked offers **Strap**: the bar then asks for the back edge,
-  as the Sew tool asks for side B; Esc cancels.
+  values filled in (gathered or circular, depth, fullness or flare;
+  cloth, width, fold, length), and an Add button. The flounce dialog
+  opens with the last kind, fullness and flare used, and the depth
+  `flounce.add` would give these edges.
+- A flounce or a strap picked: the right panel has its values, set
+  again in place (`flounce.set`, `strap.set`), for all the flounces made
+  with it (`flounce.get` finds them: sewn to each other end to end).
+- An edge picked offers **Strap**: the point clicked on it is the
+  front's; the bar then asks for a point on the back edge, as the Sew
+  tool asks for side B; Esc cancels. The pair appears at 10 mm, its
+  width in the right panel.
 - A picked binding (on the board or in the edge's card) has its values
   in the right panel, and Remove.
 - The library's dialog for a straight or A-line skirt has **Tiers**
@@ -176,9 +253,11 @@ seams. Cutting a bound edge cuts the binding with it.
 No new hint is stored: the pieces start from their seams, so a flounce
 or a strap drawn by hand starts the same way.
 
-- A flounce on a free edge starts as the next tier below it, flared
-  pieces on their cone (specs 45, 46). These rules are checked on the
-  new pieces first; one is added only where a flounce starts wrong.
+- A hanging flounce is placed as the next row of the garment: its top
+  at the height of the edge it hangs from, its middle where that
+  edge's is, around the body or the limb; flared ones start on their
+  cone (specs 45, 46). Checked on skirts, sleeves and necklines
+  (2026-12-22): no rule was needed.
 - A flounce over the cloth starts as spec 68 says for pieces over.
 - A piece sewn at its two opposite ends to two pieces, and nowhere
   else, starts along the taut tape between the two seams, 3 mm off the
@@ -186,10 +265,9 @@ or a strap drawn by hand starts the same way.
 
 ## Limits of this version
 
-- A binding shorter than its edge does not pull the edge in on the
-  cloth; only its strip is shorter. To be decided after the first
-  tries (an inelastic tie along the edge, as the elastic's but
-  stiffer).
+- In a size range, a flounce or a strap keeps its shape in every size
+  (it is not a template piece); `flounce.set` sets it again.
+- A flounce's own hem is not drawn: its outline is its finished size.
 - No circular tiers, no circle skirt with tiers, no spiral flounce.
 - No ties, halters or straps with a free end (real pieces drawn by
   hand).
@@ -206,23 +284,34 @@ or a strap drawn by hand starts the same way.
 
 ## Acceptance
 
+Measured on the CPU and the GPU, after 4 s of draping, on the women's M
+body.
+
 - A straight skirt's hem with a straight flounce (1.5, 15 cm), front
-  and back: one flounce per piece, sewn at the side seams; it drapes on
-  the CPU and the GPU with its seams closed (< 5 mm), no cloth through
-  itself at rest (as M73's aims).
-- The same with a circular flounce (360°): it starts fluted and drapes
-  without being thrown up.
-- A peplum: a straight flounce in a dress's waist seam lies over the
-  skirt, at most 5 crossings per pair (spec 68's measure).
+  and back: one flounce per piece, sewn at the side seams; its seams
+  closed (< 5 mm), no cloth through itself at rest (as M73's aims), no
+  point faster than 1 m/s after the first second.
+- The same with a circular flounce (360° round): one piece per hem,
+  started on its cone; no point higher than the skirt's waist at any
+  time.
+- A peplum: a straight flounce given on a waist seam lies over the
+  piece below, at most 5 crossings per pair (spec 68's measure).
+- `flounce.set` on that flounce, depth 10 cm, fullness 2: the same
+  piece and seam ids; apply, undo, redo.
 - A straight skirt with three tiers: each tier 1.5 times the one above;
-  it drapes closed, its frame time noted.
-- The sweetheart dress (M88) with two straps: each strap's length is
-  within 1 cm of `fit.length`'s tape between the two points; the dress
-  stays up with them and the straps lie on the shoulders.
+  it drapes closed, at most 15 % slower a frame than the same skirt
+  without tiers but as long.
+- The sweetheart dress (M88) with a pair of 10 mm straps: each strap's
+  length within 1 cm of a taut tape over the shoulder between the two
+  points at the start; the dress's top edge drops less than 10 mm over
+  the drape (against more than 50 mm without straps); each strap within
+  5 mm of the body over the shoulder, not twisted (its two faces' normals
+  agree along it). The same with 6 mm straps.
 - A T-shirt's neckline bound in one binding over the front and the
-  back, in a contrast cloth: it shows in the 3D view, a photo and the
-  glTF export in that cloth's colour; the tech pack gives its strip
-  (the contour rounded up to the centimetre, cut 48 mm, at 45°); the
-  marker places it at 45°.
+  back, in a contrast cloth: the band's triangles in the 3D view, a
+  photo and the glTF export carry that cloth's material; the tech pack
+  gives its strip (the contour rounded up to the centimetre, cut 48 mm,
+  at 45°); the marker places it at 45°; at 95 %, the neckline's
+  distance to the body at the centre front is smaller than at 100 %.
 - Projects without these drape bit for bit as before.
 - Each command: apply, undo, redo; a golden file for v45.

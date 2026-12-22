@@ -3,7 +3,7 @@
 
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' show atan2, cos, max, min, pi, sin, tan;
+import 'dart:math' show atan2, cos, max, min, pi, sin, sqrt, sqrt1_2, tan;
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
@@ -136,6 +136,14 @@ class _ShellState extends State<Shell> {
   Map<String, dynamic>? _panel;
   List<dynamic> _pins = const [];
   List<dynamic> _seams = const [];
+
+  /// The flounce dialog's last kind (0 gathered, 1 circular), fullness (%)
+  /// and flare (°): it opens with them again.
+  ({int kind, double fullness, double flare}) _lastFlounce = (
+    kind: 0,
+    fullness: 150,
+    flare: 360,
+  );
 
   /// Each seam's number is written by its two sides on the board.
   bool _seamNumbers = false;

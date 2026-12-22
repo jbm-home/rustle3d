@@ -901,6 +901,11 @@ class _PieceSettings extends StatelessWidget {
           'angle_deg': v.roundToDouble(),
         }),
       ),
+      if (query({'type': 'flounce.get', 'panel': _id})
+          case final Map<String, dynamic> flounce) ...[
+        const SizedBox(height: Space.m),
+        _FlounceCard(flounce: flounce, run: run),
+      ],
       // With an edge picked, the action bar says it of its seam.
       if (edge == null)
         _PieceLayer(pieces: [panel], panels: panels, seams: seams, run: run),
@@ -3607,6 +3612,70 @@ class _DragEdgeState extends State<_DragEdge> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A flounce's values, set again in place with the flounces made with it
+/// (spec 69).
+class _FlounceCard extends StatelessWidget {
+  const _FlounceCard({required this.flounce, required this.run});
+
+  /// `flounce.get`'s answer.
+  final Map<String, dynamic> flounce;
+  final ValueChanged<Map<String, Object?>> run;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final panels = flounce['panels'] as List;
+    void set(String key, double value) =>
+        run({'type': 'flounce.set', 'panels': panels, key: value});
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _GroupTitle(
+          panels.length > 1 ? l.flounceTogether(panels.length) : l.flounceTitle,
+          tip: l.flounceHint,
+        ),
+        _SliderRow(
+          fieldKey: const Key('flounce-depth'),
+          label: l.flounceDepth,
+          value: (flounce['depth_mm'] as num).toDouble() / 10,
+          min: 2,
+          max: 60,
+          typedMax: 100,
+          digits: 1,
+          unit: Quantity.cm,
+          enabled: true,
+          live: false,
+          onChanged: (v) => set('depth_mm', v * 10),
+        ),
+        if (flounce['kind'] == 'circular')
+          _SliderRow(
+            fieldKey: const Key('flounce-flare'),
+            label: l.flounceFlare,
+            value: (flounce['sweep_deg'] as num).toDouble(),
+            min: 90,
+            max: 360,
+            unit: Quantity.degrees,
+            enabled: true,
+            live: false,
+            onChanged: (v) => set('sweep_deg', v),
+          )
+        else
+          _SliderRow(
+            fieldKey: const Key('flounce-fullness'),
+            label: l.flounceFullness,
+            value: (flounce['ratio'] as num).toDouble() * 100,
+            min: 100,
+            max: 300,
+            unit: Quantity.percent,
+            enabled: true,
+            live: false,
+            onChanged: (v) => set('ratio', v / 100),
+          ),
+      ],
     );
   }
 }

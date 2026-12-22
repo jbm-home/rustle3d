@@ -309,6 +309,81 @@ extension _Bar on _ShellState {
     _refresh();
   }
 
+  /// Add a flounce to each of `edges` (spec 69): gathered or circular,
+  /// its depth suggested from the edges, its fullness and flare as last
+  /// time.
+  Future<void> _addFlounce(List<String> edges) async {
+    final l = context.l;
+    final last = _lastFlounce;
+    final picked = await _askNumbers(
+      context,
+      title: l.flounceTitle,
+      fields: [
+        (l.flounceDepth, Quantity.cm, _flounceDepthCm(edges)),
+        (l.flounceFullness, Quantity.percent, last.fullness),
+        (l.flounceFlare, Quantity.degrees, last.flare),
+      ],
+      choices: [l.flounceGathered, l.flounceCircular],
+      choice: last.kind,
+      hint: l.flounceHint,
+    );
+    if (picked == null || !mounted) return;
+    final [depth, fullness, flare] = picked.$1;
+    final circular = picked.$2 == 1;
+    _lastFlounce = (kind: picked.$2, fullness: fullness, flare: flare);
+    _run({
+      'type': 'flounce.add',
+      'sides': [
+        for (final e in edges) {'edge': e},
+      ],
+      'kind': circular ? 'circular' : 'straight',
+      'depth_mm': depth * 10,
+      if (circular) 'sweep_deg': flare else 'ratio': fullness / 100,
+    });
+    _refresh();
+  }
+
+  /// The depth flounce.add gives `edges` when none is given (cm): 15, at
+  /// most a third of their length, hanging from hems; 5 over the cloth.
+  double _flounceDepthCm(List<String> edges) {
+    final byId = <String, Map<String, dynamic>>{};
+    void read(Object? panel) {
+      for (final e in (panel as Map?)?['edges'] as List? ?? const []) {
+        byId[e['id'] as String] = e as Map<String, dynamic>;
+      }
+    }
+
+    read(_panel);
+    if (!edges.every(byId.containsKey)) {
+      for (final p in _run({'type': 'panel.list'}) as List? ?? const []) {
+        read(_run({'type': 'panel.get', 'panel': p['id']}));
+      }
+    }
+    var total = 0.0;
+    var hems = true;
+    for (final id in edges) {
+      final e = byId[id];
+      if (e == null) return 5;
+      total += (e['length_mm'] as num).toDouble();
+      final [ax, ay] = (e['start']['pos'] as List).cast<num>();
+      final [bx, by] = (e['end']['pos'] as List).cast<num>();
+      final (dx, dy) = (bx - ax, by - ay);
+      final len = sqrt(dx * dx + dy * dy);
+      // The outline runs counter-clockwise: outward is on its right.
+      final down = len > 0 && -dx / len <= -sqrt1_2;
+      final sewn = _seams.any(
+        (s) => [s['a'], s['b']].any(
+          (side) =>
+              side['edge'] == id ||
+              (side['edges'] as List?)?.contains(id) == true,
+        ),
+      );
+      hems = hems && down && !sewn;
+    }
+    if (!hems) return 5;
+    return max(2, min(15, total / 30)).toDouble();
+  }
+
   /// Fuse an interfacing on the selected piece: all of it, or a band
   /// inside `edge` (its width asked); its weight picked.
   Future<void> _interface({String? edge}) async {
@@ -792,6 +867,13 @@ extension _Bar on _ShellState {
         ],
         [
           act(
+            'flounce',
+            Icons.water_rounded,
+            l.barFlounce,
+            l.barFlounceHint,
+            () => _addFlounce(edges),
+          ),
+          act(
             'elastic',
             Icons.waves_rounded,
             l.barElastic,
@@ -830,6 +912,15 @@ extension _Bar on _ShellState {
         ],
       ],
       (0, 2, 0, 0) => [
+        [
+          act(
+            'flounce',
+            Icons.water_rounded,
+            l.barFlounce,
+            l.barFlounceHint,
+            () => _addFlounce(edges),
+          ),
+        ],
         [
           act(
             'angle',
@@ -878,6 +969,15 @@ extension _Bar on _ShellState {
         ],
       ],
       (0, final n, 0, 0) when n >= 3 => [
+        [
+          act(
+            'flounce',
+            Icons.water_rounded,
+            l.barFlounce,
+            l.barFlounceHint,
+            () => _addFlounce(edges),
+          ),
+        ],
         [
           for (final (k, icon, hint) in [
             ('equal_length', Icons.drag_handle_rounded, l.barSameLengthHint),
