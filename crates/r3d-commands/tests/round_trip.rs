@@ -293,6 +293,19 @@ fn every_command_round_trips() {
         h.round_trip(json!({"type": "flounce.add", "sides": [{"edge": edge}], "kind": "circular"}));
     let flounce = flounce.created[0].to_string();
     h.round_trip(json!({"type": "flounce.set", "panels": [flounce], "depth_mm": 90}));
+    // From an edge of the piece, not sewn, to one of its copy.
+    let free = |s: &Session, id: &str| {
+        let p = s.project();
+        let sewn = |e| p.seams().values().any(|x| x.touches(e));
+        let contour = &p.panel(id.parse().unwrap()).unwrap().contour;
+        *contour.iter().find(|e| !sewn(**e)).unwrap()
+    };
+    let ends = [&panel, &copy].map(|id| free(&h.session, id));
+    let strap = h.round_trip(json!({"type": "strap.add",
+        "front": {"edge": ends[0], "at_mm": 20}, "back": {"edge": ends[1], "at_mm": 20},
+        "length_mm": 300, "mirrored": false}));
+    let strap = strap.created[0].to_string();
+    h.round_trip(json!({"type": "strap.set", "panels": [strap], "width_mm": 14}));
     h.round_trip(json!({"type": "panel.delete", "panel": copy, "confirm": true}));
     // The jacket's piece goes with it.
     h.round_trip(json!({"type": "garment.remove", "garment": jacket, "confirm": true}));

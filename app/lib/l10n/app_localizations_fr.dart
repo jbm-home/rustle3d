@@ -431,6 +431,22 @@ class LFr extends L {
       'Les étages seraient trop courts : le haut descend à 5 cm sous les hanches. Choisissez moins d’étages ou une jupe plus longue.';
 
   @override
+  String get errNotAStrap =>
+      'Cette pièce n’est plus une bretelle : une bretelle a quatre côtés et n’est cousue qu’à ses deux petits bouts.';
+
+  @override
+  String get errOnePiece =>
+      'Une bretelle va d’une pièce à une autre pièce du même vêtement.';
+
+  @override
+  String get errNoPair =>
+      'Cette bretelle n’a pas de symétrique avec qui faire la paire.';
+
+  @override
+  String get errNoTape =>
+      'La bretelle ne peut pas être mesurée sur le corps entre ces deux points : il n’y a pas de corps, ou elle passerait sur le cou. Choisissez des points plus loin du milieu.';
+
+  @override
   String get layerTitle => 'Couche';
 
   @override

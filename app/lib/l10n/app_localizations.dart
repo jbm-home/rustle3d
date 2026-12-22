@@ -835,6 +835,30 @@ abstract class L {
   /// **'The tiers would be too short: the top reaches 5 cm under the hips. Choose fewer tiers or a longer skirt.'**
   String get errTiersTooShort;
 
+  /// No description provided for @errNotAStrap.
+  ///
+  /// In en, this message translates to:
+  /// **'This piece is no longer a strap: a strap has four sides and is sewn at its two short ends only.'**
+  String get errNotAStrap;
+
+  /// No description provided for @errOnePiece.
+  ///
+  /// In en, this message translates to:
+  /// **'A strap goes from one piece to another piece of the same garment.'**
+  String get errOnePiece;
+
+  /// No description provided for @errNoPair.
+  ///
+  /// In en, this message translates to:
+  /// **'This strap has no mirror image to make a pair with.'**
+  String get errNoPair;
+
+  /// No description provided for @errNoTape.
+  ///
+  /// In en, this message translates to:
+  /// **'The strap cannot be measured over the body between these two points: there is no body, or it would cross the neck. Choose points further from the middle.'**
+  String get errNoTape;
+
   /// No description provided for @layerTitle.
   ///
   /// In en, this message translates to:

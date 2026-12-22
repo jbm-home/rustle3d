@@ -239,6 +239,41 @@ fn tiered_skirts_come_to_rest_on_the_gpu() {
     }
 }
 
+/// Straps hold up on the GPU too a strapless dress that falls without
+/// them (`r3d-commands` `tests/straps.rs`).
+#[test]
+fn straps_hold_a_dress_up_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    for width in [10, 6] {
+        let (mut s, [front, back]) = common::tube();
+        s.run_step(
+            &Step::from_value(json!({"type": "strap.add",
+                "front": {"edge": front, "at_mm": 180},
+                "back": {"edge": back, "at_mm": 340}, "width_mm": width}))
+            .unwrap(),
+        )
+        .unwrap();
+        let form = Form::of_project(s.project()).unwrap().unwrap();
+        let scene = build(s.project(), Some(&form), DEFAULT_SPACING_MM)
+            .unwrap()
+            .scene;
+        let mut solver = GpuSolver::new(gpu, scene.clone()).unwrap();
+        let on_gpu = drape(&mut solver, &scene, 240);
+        let speed = solver.stats().max_speed;
+        let on_cpu = drape(&mut CpuSolver::new(scene.clone()), &scene, 240);
+        eprintln!("{width} mm straps: gpu {on_gpu:.4?}, cpu {on_cpu:.4?}, {speed:.3} m/s");
+        assert!(speed < 0.3, "still moving at 4 s: {speed} m/s");
+        // The hem hangs where the straps hold it: 48 cm up at the start.
+        assert!(on_gpu.0 > 0.45, "fell: {on_gpu:?}");
+        assert!(
+            (on_gpu.0 - on_cpu.0).abs() < 0.01 && (on_gpu.1 - on_cpu.1).abs() < 0.01,
+            "gpu {on_gpu:?} vs cpu {on_cpu:?}"
+        );
+    }
+}
+
 #[test]
 fn a_t_shirt_drapes_on_an_imported_body_on_the_gpu() {
     let Some(gpu) = gpu::context() else {

@@ -100,6 +100,18 @@ pub enum Invalid {
         "leaves the tiers too short: the top reaches 5 cm under the hips, give fewer tiers or a longer skirt"
     )]
     TiersTooShort,
+    #[error(
+        "is no longer a strap: a four-sided piece sewn at its two short ends, and nowhere else"
+    )]
+    NotAStrap,
+    #[error("must be on two different pieces of one garment")]
+    OnePiece,
+    #[error("has no mirror image to make a pair with: give `mirrored: false`")]
+    NoPair,
+    #[error(
+        "cannot be measured over the body from these points (no body, or across the neck): give it"
+    )]
+    NoTape,
     #[error("has holes: fill them first (panel.remove_hole)")]
     HasHoles,
     #[error("the piece's dimensions or constraints would no longer hold: remove them first")]
@@ -187,6 +199,10 @@ impl Invalid {
             Invalid::NoNeckline => "invalid.no_neckline",
             Invalid::NoTiers => "invalid.no_tiers",
             Invalid::TiersTooShort => "invalid.tiers_too_short",
+            Invalid::NotAStrap => "invalid.not_a_strap",
+            Invalid::OnePiece => "invalid.one_piece",
+            Invalid::NoPair => "invalid.no_pair",
+            Invalid::NoTape => "invalid.no_tape",
             Invalid::HasHoles => "invalid.has_holes",
             Invalid::Constrained => "invalid.constrained",
             Invalid::NotAsDrawn => "invalid.not_as_drawn",

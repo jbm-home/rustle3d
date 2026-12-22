@@ -223,6 +223,10 @@
   "tiersHint": "1: a plain skirt. From 2, the skirt’s length is shared between its top and the tiers under it, each gathered onto the one above. Fullness: how much longer each tier is than the one above.",
   "errNoTiers": "Only a straight skirt or an A-line skirt can be cut in tiers.",
   "errTiersTooShort": "The tiers would be too short: the top reaches 5 cm under the hips. Choose fewer tiers or a longer skirt.",
+  "errNotAStrap": "This piece is no longer a strap: a strap has four sides and is sewn at its two short ends only.",
+  "errOnePiece": "A strap goes from one piece to another piece of the same garment.",
+  "errNoPair": "This strap has no mirror image to make a pair with.",
+  "errNoTape": "The strap cannot be measured over the body between these two points: there is no body, or it would cross the neck. Choose points further from the middle.",
   "layerTitle": "Layer",
   "layerHint": "Where the piece lies from {piece}, which it is sewn to. Under, nearer the body: a facing, a lining. Over: a band, a trim. It drapes on that side by itself, wherever you drew it.",
   "@layerHint": {

@@ -44,9 +44,11 @@ use r3d_sim::{
 
 mod clearance;
 mod seat;
+pub(crate) mod strap;
 
 pub use seat::Seat;
 pub(crate) use seat::seats;
+use strap::Strap;
 
 use crate::error::CommandError;
 use crate::progress::{Progress, Status};
@@ -93,7 +95,7 @@ pub struct Drape {
     pub seats: BTreeMap<PanelId, Seat>,
 }
 
-/// The [`Laid::layer`] of a piece that starts on another.
+/// The [`Laid::layer`] of a piece that starts from others.
 const SEATED: usize = usize::MAX;
 
 impl Drape {
@@ -1328,7 +1330,7 @@ struct Laid {
     panel: PanelId,
     /// Its garment's place among the garments simulated, next to the
     /// body first (the pieces of one under or over its main cloth count
-    /// apart); [`SEATED`] when it starts on another piece.
+    /// apart); [`SEATED`] when it starts from other pieces.
     layer: usize,
     place: r3d_core::Placement,
     boundary: Vec<DVec2>,
@@ -2678,8 +2680,13 @@ fn spans(project: &Project, side: &SeamSide) -> Option<Vec<Span>> {
 /// lengths from its start, both ends included. The two sides of a seam get
 /// the same number of segments (the larger of what each needs), shared
 /// among their stretches by length; the rest is cut at about `spacing`.
-/// Contour and hole edges are tracks; internal lines are when sewn.
-fn sample_tracks(project: &Project, spacing: f64) -> BTreeMap<Track, Vec<f64>> {
+/// Contour and hole edges are tracks; internal lines are when sewn. A
+/// strap's ends get [`strap::CELLS_ACROSS`] segments at least.
+fn sample_tracks(
+    project: &Project,
+    spacing: f64,
+    straps: &BTreeMap<PanelId, Strap>,
+) -> BTreeMap<Track, Vec<f64>> {
     let count = |len: f64| ((len / spacing).ceil() as usize).max(1);
     let fine = spacing.min(ELASTIC_SPACING_MM);
     // The stretches elastics cover, sampled finer.
@@ -2730,7 +2737,12 @@ fn sample_tracks(project: &Project, spacing: f64) -> BTreeMap<Track, Vec<f64>> {
             continue;
         };
         let need = |side: &[Span]| side.iter().map(count_span).sum::<usize>();
-        let n = need(&a).max(need(&b));
+        let least = [side_a, side_b]
+            .iter()
+            .filter_map(|s| project.side_panel(s))
+            .any(|p| straps.contains_key(&p));
+        let least = if least { strap::CELLS_ACROSS } else { 1 };
+        let n = need(&a).max(need(&b)).max(least);
         for side in [&a, &b] {
             for (span, k) in side.iter().zip(split(n, side)) {
                 match stretch(&mut fixed, span) {
@@ -2888,9 +2900,16 @@ pub fn build(
         .avatar()
         .map_or(1.0, |a| (a.body.height_cm / FINE_BELOW_CM).clamp(0.3, 1.0));
     let spacing = (spacing_mm * small).max(2.0);
-    let samples = sample_tracks(project, spacing);
-    // The pieces that start on others, not around the body.
+    // The pieces that start on others, not around the body, and those
+    // that start over it from one piece to another.
     let seats = seats(project);
+    let straps: BTreeMap<PanelId, Strap> = project
+        .panels()
+        .keys()
+        .filter(|id| !seats.contains_key(id))
+        .filter_map(|id| Some((*id, Strap::of(project, *id)?)))
+        .collect();
+    let samples = sample_tracks(project, spacing, &straps);
     // One fabric per cloth, and the garments simulated (those with a
     // placed panel) in their layers.
     let cloths = project.cloths();
@@ -3003,6 +3022,12 @@ pub fn build(
             .filter(|(_, p)| clear_of(*p, &boundary, &hole_pts, 0.25 * spacing))
             .collect();
         line_pts.extend(ends.iter().map(|(_, p)| vec![*p]));
+        // A narrow strap's middle is a mesh line.
+        line_pts.extend(
+            straps
+                .get(panel_id)
+                .and_then(|strap| strap.middle_line(spacing)),
+        );
         // Interfacings end on mesh lines (but on lines meshed already).
         for (_, i) in project.interfacings().filter(|(_, i)| i.panel == *panel_id) {
             if let r3d_core::InterfacingArea::Inside { line } = &i.area
@@ -3163,7 +3188,7 @@ pub fn build(
             }
         }
         let top = mesh.vertices.iter().fold(f64::MIN, |m, v| m.max(v.y));
-        let seated = seats.contains_key(panel_id);
+        let seated = seats.contains_key(panel_id) || straps.contains_key(panel_id);
         let flare = if place.around == Around::Body && !seated {
             flare(&boundary, &starts, place.centre_x_mm)
         } else {
@@ -3629,6 +3654,36 @@ pub fn build(
     }
 
     seat_pieces(&seats, &pieces, &mut scene.particles, |_| true);
+    // Straps, once what they are sewn to is in place.
+    for piece in &pieces {
+        let Some(strap) = straps.get(&piece.panel) else {
+            continue;
+        };
+        // The middle of what each end is sewn to.
+        let at = strap.ends.each_ref().map(|(id, _)| {
+            let on: Vec<Vec3> = seams
+                .iter()
+                .find(|(seam, _)| seam == id)
+                .and_then(|(_, range)| scene.seams.get(range.clone()))
+                .unwrap_or_default()
+                .iter()
+                .flatten()
+                .map(|v| *v as usize)
+                .filter(|v| !piece.particles.contains(v))
+                .filter_map(|v| scene.particles.get(v).map(|p| p.position))
+                .collect();
+            (!on.is_empty()).then(|| on.iter().copied().sum::<Vec3>() / on.len() as f32)
+        });
+        let ([Some(a), Some(b)], Some(own)) =
+            (at, scene.particles.get_mut(piece.particles.clone()))
+        else {
+            continue;
+        };
+        let rest: Vec<DVec2> = own.iter().map(|p| p.rest.as_dvec2() * 1000.0).collect();
+        for (p, start) in own.iter_mut().zip(strap.starts(form, [a, b], &rest)) {
+            p.position = start;
+        }
+    }
 
     scene.collider = form.map(|f| f.collider.clone());
     // Pins: the cloth around each pin starts at the pin's place, keeping

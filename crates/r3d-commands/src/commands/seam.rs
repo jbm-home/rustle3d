@@ -191,6 +191,22 @@ impl CommandSpec for SeamAdd {
     }
 }
 
+/// Sew seam `id` as `seam` instead of as it is, if its stretches are free.
+pub(super) fn replace(
+    tx: &mut Transaction<'_>,
+    id: SeamId,
+    seam: Seam,
+) -> Result<(), CommandError> {
+    tx.remove_seam(id);
+    let p = tx.project();
+    for (field, mine, other) in [("a", &seam.a, &seam.b), ("b", &seam.b, &seam.a)] {
+        let spans = p.side_spans(mine).unwrap_or_default();
+        free_beside(p, field, &spans, p.side_panel(other))?;
+    }
+    tx.put_seam(id, seam);
+    Ok(())
+}
+
 /// Every stretch already joined, by a seam or a zipper, with what joins
 /// it.
 fn joined(p: &Project) -> Vec<(AnyId, Span)> {

@@ -429,6 +429,22 @@ class LEs extends L {
       'Los niveles quedarían demasiado cortos: la parte de arriba llega a 5 cm bajo las caderas. Elige menos niveles o una falda más larga.';
 
   @override
+  String get errNotAStrap =>
+      'Esta pieza ya no es un tirante: un tirante tiene cuatro lados y solo se cose por sus dos extremos cortos.';
+
+  @override
+  String get errOnePiece =>
+      'Un tirante va de una pieza a otra pieza de la misma prenda.';
+
+  @override
+  String get errNoPair =>
+      'Este tirante no tiene simétrico con el que formar pareja.';
+
+  @override
+  String get errNoTape =>
+      'El tirante no se puede medir sobre el cuerpo entre estos dos puntos: no hay cuerpo, o cruzaría el cuello. Elige puntos más lejos del centro.';
+
+  @override
   String get layerTitle => 'Capa';
 
   @override

@@ -407,6 +407,18 @@ class LZh extends L {
   String get errTiersTooShort => '各层会太短：上部要到臀围下 5 厘米。请减少层数或加长裙子。';
 
   @override
+  String get errNotAStrap => '此衣片已不再是肩带：肩带有四条边，且只在两个短端缝合。';
+
+  @override
+  String get errOnePiece => '肩带要从一个衣片连到同一服装的另一个衣片。';
+
+  @override
+  String get errNoPair => '这条肩带没有可配成一对的对称位置。';
+
+  @override
+  String get errNoTape => '无法在人体上测量这两点之间的肩带：没有人体，或肩带会横过颈部。请选择离中线更远的点。';
+
+  @override
   String get layerTitle => '层次';
 
   @override

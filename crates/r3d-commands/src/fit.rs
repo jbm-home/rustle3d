@@ -547,6 +547,18 @@ impl Loop {
             .min_by(|a, b| a.2.total_cmp(&b.2))
     }
 
+    /// The place of the loop nearest to `p` at its height: its segment and
+    /// the point; none when the loop does not reach that height.
+    fn level_with(&self, p: Vec3) -> Option<(usize, Vec3)> {
+        let n = self.points.len();
+        (0..n)
+            .filter_map(|i| {
+                let (a, b) = (*self.points.get(i)?, *self.points.get((i + 1) % n)?);
+                ((a.y > p.y) != (b.y > p.y)).then(|| (i, a.lerp(b, (p.y - a.y) / (b.y - a.y))))
+            })
+            .min_by(|a, b| a.1.distance(p).total_cmp(&b.1.distance(p)))
+    }
+
     /// The loop as a band to draw on the cloth: each point with its
     /// outward direction, in the plane, away from the loop's middle.
     pub fn band(&self) -> Vec<(Vec3, Vec3)> {
@@ -1096,7 +1108,7 @@ pub fn span(drape: &Drape, positions: &[Vec3], body: Option<Body<'_>>, a: Vec3, 
         .unwrap_or_else(|| n.normalize_or(Vec3::Z));
     Span {
         straight,
-        tape: Some(taut(&path, chord, out)),
+        tape: Some(path_length(&taut(&path, chord, out))),
         path: Some(path),
         out,
     }
@@ -1150,13 +1162,13 @@ fn onwards(points: &[Vec3], i: usize, j: usize, start: Vec3, end: Vec3) -> Vec<V
     path
 }
 
-/// Length of `path` pulled taut on its `out` side: its points seen along
+/// `path` pulled taut on its `out` side: its points seen along
 /// the chord and `out`, kept while they turn one way only (the upper hull
 /// in path order, as in Andrew's monotone chain), so the tape spans the
 /// folds and follows what bulges out.
-fn taut(path: &[Vec3], chord: Vec3, out: Vec3) -> f32 {
+fn taut(path: &[Vec3], chord: Vec3, out: Vec3) -> Vec<Vec3> {
     let Some(origin) = path.first().copied() else {
-        return 0.0;
+        return Vec::new();
     };
     let flat = |p: Vec3| Vec2::new((p - origin).dot(chord), (p - origin).dot(out));
     let mut hull: Vec<Vec3> = Vec::with_capacity(path.len());
@@ -1171,7 +1183,74 @@ fn taut(path: &[Vec3], chord: Vec3, out: Vec3) -> f32 {
         }
         hull.push(*p);
     }
-    hull.windows(2).map(|w| w[0].distance(w[1])).sum()
+    hull
+}
+
+/// Length along `path` (m).
+pub(crate) fn path_length(path: &[Vec3]) -> f32 {
+    path.windows(2).map(|w| w[0].distance(w[1])).sum()
+}
+
+/// A tape laid taut over `body` from `p` to `q` (spec 69, straps): in the
+/// plane through both that leans least from the vertical, up over the
+/// body and down.
+#[derive(Clone, Debug)]
+pub(crate) struct Over {
+    /// From `p` to `q` (m).
+    pub path: Vec<Vec3>,
+    /// Its length with both ends brought onto the body (m): what the tape
+    /// reads there, the garment starting off the body.
+    pub on_body: f32,
+    /// Square to the plane: along the path, `across` × its direction
+    /// points away from the body.
+    pub across: Vec3,
+    /// It would pass higher than `ceiling`: across the neck. The path
+    /// leaves out what is above.
+    pub blocked: bool,
+}
+
+/// See [`Over`]. Without a body at their height, the straight line.
+pub(crate) fn tape_over(body: Option<Body<'_>>, p: Vec3, q: Vec3, ceiling: f32) -> Over {
+    let along = Vec3::new(q.x - p.x, 0.0, q.z - p.z).normalize_or(-Vec3::Z);
+    let across = along.cross(Vec3::Y);
+    let plane = Plane {
+        origin: p,
+        normal: across,
+    };
+    let around = body
+        .and_then(|(positions, triangles)| {
+            slice(positions, triangles.iter().copied(), &|v| v, plane)
+                .into_iter()
+                .filter(|l| l.closed)
+                .filter_map(|l| {
+                    let (from, to) = (l.level_with(p)?, l.level_with(q)?);
+                    Some((from.1.distance(p) + to.1.distance(q), l, from, to))
+                })
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+        })
+        .map(|(_, l, (i, a), (j, b))| {
+            // Of the two ways round, the one over the top.
+            let top = |w: &[Vec3]| w.iter().map(|p| p.y).fold(f32::MIN, f32::max);
+            let one = onwards(&l.points, i, j, a, b);
+            let mut other = onwards(&l.points, j, i, b, a);
+            other.reverse();
+            if top(&one) >= top(&other) { one } else { other }
+        });
+    let mut snug = around.unwrap_or_else(|| vec![p, q]);
+    let ends = [snug.first().copied(), snug.last().copied()];
+    let before = snug.len();
+    snug.retain(|v| v.y <= ceiling || ends.contains(&Some(*v)));
+    let blocked = snug.len() < before;
+    let mut path = snug.clone();
+    if let [first, .., last] = path.as_mut_slice() {
+        [*first, *last] = [p, q];
+    }
+    Over {
+        blocked,
+        path: taut(&path, along, Vec3::Y),
+        on_body: path_length(&taut(&snug, along, Vec3::Y)),
+        across,
+    }
 }
 
 /// The loop around the body's vertical axis (x = 0), nearest to it.
@@ -1552,7 +1631,7 @@ mod tests {
             Vec3::new(0.12, 0.0, 0.0),
             Vec3::new(0.2, 0.0, 0.0),
         ];
-        assert!((taut(&path, Vec3::X, Vec3::Y) - 0.2).abs() < 1e-6);
+        assert!((path_length(&taut(&path, Vec3::X, Vec3::Y)) - 0.2).abs() < 1e-6);
         // Over a convex arc (a shoulder), the tape lies on it.
         let arc: Vec<Vec3> = (0..=20)
             .map(|i| {
@@ -1561,9 +1640,9 @@ mod tests {
             })
             .collect();
         let along: f32 = arc.windows(2).map(|w| w[0].distance(w[1])).sum();
-        assert!((taut(&arc, Vec3::X, Vec3::Y) - along).abs() < 1e-6);
+        assert!((path_length(&taut(&arc, Vec3::X, Vec3::Y)) - along).abs() < 1e-6);
         // Seen from the other side, it is pulled straight across.
-        assert!((taut(&arc, Vec3::X, -Vec3::Y) - 0.2).abs() < 1e-6);
+        assert!((path_length(&taut(&arc, Vec3::X, -Vec3::Y)) - 0.2).abs() < 1e-6);
     }
 
     #[test]

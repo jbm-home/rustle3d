@@ -3030,6 +3030,251 @@ Reshape flounces in place: the same pieces, edges and seams, so what is sewn to 
 
 </details>
 
+### `strap.add`
+
+Add a strap over the shoulder, sewn at both ends: a new piece, an ordinary one afterwards (strap.set reshapes it). `front` and `back` are points on edges of two pieces of one garment (`edge`, `at_mm` from its start), the strap centred on each, `width_mm` wide (3 to 100, default 10) and `back_width_mm` at the back (default the same); near an edge's end it slides back along it, and on an edge shorter than the strap it goes on over the corner. Or give a `side`, the exact stretch as seam.add takes it, the strap as wide. `length_mm` is measured when omitted: a taut tape over the body between the two points where the garment starts on it. `mirrored` (default: true when both pieces are symmetric or have a mirror copy) makes the pair, the second strap at the mirrored points. Cut in the front piece's cloth unless `cloth` names one of its garment's contrast cloths. One undo step. Returns the pieces, then the seams; strap.get gives the length used.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "EdgeId": {
+      "description": "Identifier of a edge, e.g. `edge:1`.",
+      "pattern": "^edge:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "InternalLineId": {
+      "description": "Identifier of a line, e.g. `line:1`.",
+      "pattern": "^line:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "SeamSideSpec": {
+      "additionalProperties": false,
+      "description": "One side of a new seam: a whole edge, a run of edges, or an internal\nline; all of it or part of it.",
+      "properties": {
+        "edge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EdgeId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One edge."
+        },
+        "edges": {
+          "description": "Or consecutive outline edges of one piece, in their order around it\n(e.g. a pocket's sides and bottom).",
+          "items": {
+            "$ref": "#/$defs/EdgeId"
+          },
+          "type": "array"
+        },
+        "from_mm": {
+          "description": "Only from here along the path (mm from its start). Omitted: its\nstart.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalLineId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Or an internal line (a pocket's placement line, a tuck's line)."
+        },
+        "reversed": {
+          "description": "Walk the side from its end instead of its start. Omitted: `false`\nfor side `a`; for side `b`, an edge sewn to its linked mirror image\nmeets it mirrored point to mirrored point (a centre seam), other\nsides are walked both the same way on the pattern (what sewing two\npanels laid side by side needs).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "to_mm": {
+          "description": "Only to here (mm from the path's start). Omitted: its end.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "StrapEnd": {
+      "additionalProperties": false,
+      "description": "Where one end of a strap goes: centred on a point of an edge, or on an\nexact stretch.",
+      "properties": {
+        "at_mm": {
+          "description": "The strap's middle there (mm from the edge's start).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "edge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EdgeId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "side": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SeamSideSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Instead of a point, the stretch it is sewn to, as seam.add takes a\nside: the strap is as wide there."
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Add a strap, or a pair, from a front edge to a back edge.",
+  "properties": {
+    "back": {
+      "$ref": "#/$defs/StrapEnd"
+    },
+    "back_width_mm": {
+      "description": "How wide it is at the back (mm). Default: as at the front.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of the garment's contrast cloths. Omitted: the front piece's\ncloth."
+    },
+    "front": {
+      "$ref": "#/$defs/StrapEnd"
+    },
+    "length_mm": {
+      "description": "Its length (mm, 20 to 2000). Omitted: a tape laid taut over the\nbody between the two points.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "mirrored": {
+      "description": "Also make the second strap, at the mirrored points. Omitted: when\nboth pieces have such points.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "width_mm": {
+      "description": "How wide it is at the front (mm, 3 to 100; default 10).",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "front",
+    "back"
+  ],
+  "title": "StrapAdd",
+  "type": "object"
+}
+```
+
+</details>
+
+### `strap.set`
+
+Reshape straps in place: the same pieces, edges and seams, the stretches they are sewn to widened or narrowed about their middles. Give the straps (a pair) and the values to change: `width_mm` at the front, `back_width_mm`, `length_mm`. A piece is a strap while it is a four-sided piece sewn at its two short ends to two other pieces, and nowhere else; otherwise it is refused (`invalid.not_a_strap`).
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Reshape straps in place.",
+  "properties": {
+    "back_width_mm": {
+      "description": "How wide they are at the back (mm, 3 to 100). Omitted: as they\nare.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "length_mm": {
+      "description": "Their length (mm, 20 to 2000). Omitted: as it is.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "panels": {
+      "description": "The straps to set (a pair).",
+      "items": {
+        "$ref": "#/$defs/PanelId"
+      },
+      "type": "array"
+    },
+    "width_mm": {
+      "description": "How wide they are at the front (mm, 3 to 100). Omitted: as they\nare.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "panels"
+  ],
+  "title": "StrapSet",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `dart.add`
 
 Draw a dart on an outline edge, fold it and sew it, in one step: the edge is opened `width_mm` wide around `at_mm`, the dart's point goes `length_mm` into the piece, and its two legs are sewn together (the cloth closes when it drapes). Returns the dart's point, its two legs and the seam. Constraints on the edge are removed.
@@ -10040,6 +10285,39 @@ Whether a piece is a flounce (recognised as flounce.set recognises one) and its 
     "panel"
   ],
   "title": "FlounceGet",
+  "type": "object"
+}
+```
+
+</details>
+
+### `strap.get`
+
+Whether a piece is a strap (recognised as strap.set recognises one) and its values: `panels`, itself and its pair (the strap sewn at the mirrored points), `width_mm` at the front, `back_width_mm` and `length_mm`. Null when it is not one.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Whether a piece is a strap, and its values.",
+  "properties": {
+    "panel": {
+      "$ref": "#/$defs/PanelId"
+    }
+  },
+  "required": [
+    "panel"
+  ],
+  "title": "StrapGet",
   "type": "object"
 }
 ```

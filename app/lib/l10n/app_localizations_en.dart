@@ -428,6 +428,21 @@ class LEn extends L {
       'The tiers would be too short: the top reaches 5 cm under the hips. Choose fewer tiers or a longer skirt.';
 
   @override
+  String get errNotAStrap =>
+      'This piece is no longer a strap: a strap has four sides and is sewn at its two short ends only.';
+
+  @override
+  String get errOnePiece =>
+      'A strap goes from one piece to another piece of the same garment.';
+
+  @override
+  String get errNoPair => 'This strap has no mirror image to make a pair with.';
+
+  @override
+  String get errNoTape =>
+      'The strap cannot be measured over the body between these two points: there is no body, or it would cross the neck. Choose points further from the middle.';
+
+  @override
   String get layerTitle => 'Layer';
 
   @override

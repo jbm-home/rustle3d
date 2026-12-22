@@ -429,6 +429,22 @@ class LIt extends L {
       'Le balze sarebbero troppo corte: la parte alta arriva 5 cm sotto i fianchi. Scegli meno balze o una gonna più lunga.';
 
   @override
+  String get errNotAStrap =>
+      'Questo pezzo non è più una spallina: una spallina ha quattro lati ed è cucita solo alle due estremità corte.';
+
+  @override
+  String get errOnePiece =>
+      'Una spallina va da un pezzo a un altro pezzo dello stesso capo.';
+
+  @override
+  String get errNoPair =>
+      'Questa spallina non ha una simmetrica con cui fare coppia.';
+
+  @override
+  String get errNoTape =>
+      'La spallina non si può misurare sul corpo tra questi due punti: non c’è un corpo, o passerebbe sul collo. Scegli punti più lontani dal centro.';
+
+  @override
   String get layerTitle => 'Strato';
 
   @override

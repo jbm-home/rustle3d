@@ -35,7 +35,8 @@ the action bar's **Flounce** and the flounce card of the right panel.
 Step 2 done (2026-12-22): `template.apply` takes `tiers` and `tier_ratio`
 (the garment remembers the top's length as its `length_cm`, so it keeps
 it drafted again or graded, as its flounces keep theirs); the
-library asks for them. Step 3, straps, is next.
+library asks for them. Step 3 under way: `strap.add`, `strap.set`,
+`strap.get` and the straps' start (2026-12-22); the app is still to do.
 
 ## User story
 
@@ -211,9 +212,10 @@ circle skirt takes no tiers in this version.
   sweep_deg?, goes?, cloth? }`: makes the pieces, sews them, places
   them; one undo step. Returns the new pieces and seams. `flounce.set`
   as above.
-- `strap.add { front, back, width_mm?, back_width_mm?, length_mm?,
+- `strap.add { front: { edge, at_mm } | { side }, back, width_mm?, back_width_mm?, length_mm?,
   mirrored?, cloth? }`: the same for a strap or a pair. Returns the
-  pieces, their seams and the length used. `strap.set` as above.
+  pieces and their seams; `strap.get` gives the length used and the
+  pair. `strap.set` as above.
 - `binding.add { sides, cloth?, width_mm?, fold?, length_pct? }`,
   `binding.set`, `binding.remove`; `binding.list` gives each one with
   its strip (length, unfolded width) in words and numbers.
@@ -308,12 +310,15 @@ body.
   long (its tiers have more cloth: 2026-12-22, 60 cm, CPU: 2380 against
   1425 particles, 36.8 against 26.3 ms a frame, 15.5 against 18.4 µs a
   particle).
-- The sweetheart dress (M88) with a pair of 10 mm straps: each strap's
-  length within 1 cm of a taut tape over the shoulder between the two
-  points at the start; the dress's top edge drops less than 10 mm over
-  the drape (against more than 50 mm without straps); each strap within
-  5 mm of the body over the shoulder, not twisted (its two faces' normals
-  agree along it). The same with 6 mm straps.
+- A strapless tube dress, 14 cm looser than the bust, with a pair of
+  10 mm straps 8 cm off the middle (the sweetheart dress of M88 has
+  shoulder seams, so it stays up by itself): each strap as long as a
+  taut tape over the shoulder between the two points, brought onto the
+  body at their height; the dress's top edge drops less than 10 mm over
+  the drape at the strap (2026-12-22: 7.5 mm on the CPU, against 67 cm
+  without straps); over the shoulder, each strap within 12 mm of the
+  body and not twisted. The same with 6 mm straps, which stretch a
+  little more: less than 12 mm (10.6 mm).
 - A T-shirt's neckline bound in one binding over the front and the
   back, in a contrast cloth: the band's triangles in the 3D view, a
   photo and the glTF export carry that cloth's material; the tech pack

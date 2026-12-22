@@ -44,6 +44,39 @@ pub fn women_m(s: &mut Session) {
     s.run_step(&Step::from_value(body).unwrap()).unwrap();
 }
 
+/// A strapless tube dress too loose to stay up, sewn at the sides; its
+/// front's and back's top edges.
+pub fn tube() -> (Session, [r3d_core::EdgeId; 2]) {
+    let step =
+        |s: &mut Session, v: serde_json::Value| s.run_step(&Step::from_value(v).unwrap()).unwrap();
+    let mut s = Session::new(r3d_core::Project::new("t"));
+    women_m(&mut s);
+    let mut tops = Vec::new();
+    let mut sides = Vec::new();
+    for (name, x, angle) in [("Front", 0.0, 0), ("Back", 700.0, 180)] {
+        let out = step(
+            &mut s,
+            json!({"type": "panel.create_rect", "name": name, "origin": [x, 0],
+                   "width": 520, "height": 800}),
+        );
+        let id: r3d_core::PanelId = out["created"][0].as_str().unwrap().parse().unwrap();
+        step(
+            &mut s,
+            json!({"type": "panel.place", "panel": id, "angle_deg": angle, "top_cm": 128}),
+        );
+        let c = s.project().panel(id).unwrap().contour.clone();
+        tops.push(c[2]);
+        sides.push([c[1], c[3]]);
+    }
+    for (a, b) in [(sides[0][1], sides[1][0]), (sides[0][0], sides[1][1])] {
+        step(
+            &mut s,
+            json!({"type": "seam.add", "a": {"edge": a}, "b": {"edge": b}}),
+        );
+    }
+    (s, [tops[0], tops[1]])
+}
+
 /// The particles of garment `inner` (as numbered in the scene's
 /// triangles) that show past garment `outer` from the front or the back, between
 /// heights `low` and `high` (m) and within 10 cm of the median plane: in

@@ -48,9 +48,9 @@ const ONE_PIECE_SWEEP_DEG: f64 = 180.0;
 const ARC_PIECES: usize = 2;
 /// Room between a new flounce and what it is sewn to on the board, and the
 /// step it moves out by until it is clear of every other piece (mm).
-const BOARD_GAP_MM: f64 = 30.0;
+pub(super) const BOARD_GAP_MM: f64 = 30.0;
 /// How many steps a new flounce moves out by at most.
-const BOARD_STEPS: usize = 400;
+pub(super) const BOARD_STEPS: usize = 400;
 /// An edge faces down, a hem, when its outward normal is at most 45° from
 /// straight down on the board (a cosine).
 const HEM_COS: f64 = std::f64::consts::FRAC_1_SQRT_2;
@@ -701,7 +701,7 @@ fn cut(
     if polygon::signed_area(&flat) <= 0.0 {
         return Err(CommandError::internal("a flounce drawn clockwise"));
     }
-    let name = free_name(p);
+    let name = free_name(p, NAME);
     let placement = placement(p, host, &line, length, shape, &frame)?;
     let grain = u.perp().y.atan2(u.perp().x).to_degrees().rem_euclid(180.0);
     let out = create_panel(tx, Some(&name), outline, grain)?;
@@ -745,7 +745,7 @@ fn cut(
 
 /// The board box of an outline's points (its curves' handles included,
 /// which hold the curves).
-fn bounds(outline: &Outline) -> polygon::Aabb {
+pub(super) fn bounds(outline: &Outline) -> polygon::Aabb {
     let mut b = polygon::Aabb {
         min: DVec2::splat(f64::MAX),
         max: DVec2::splat(f64::MIN),
@@ -764,7 +764,7 @@ fn bounds(outline: &Outline) -> polygon::Aabb {
 }
 
 /// Whether two boxes come closer than half a `BOARD_GAP_MM`.
-fn crosses(a: &polygon::Aabb, b: &polygon::Aabb) -> bool {
+pub(super) fn crosses(a: &polygon::Aabb, b: &polygon::Aabb) -> bool {
     let gap = BOARD_GAP_MM / 2.0;
     a.min.x - gap < b.max.x
         && b.min.x - gap < a.max.x
@@ -772,16 +772,16 @@ fn crosses(a: &polygon::Aabb, b: &polygon::Aabb) -> bool {
         && b.min.y - gap < a.max.y
 }
 
-/// "Flounce", or "Flounce N" with the least N no piece is named.
-fn free_name(p: &Project) -> String {
+/// `name`, or `name` N with the least N no piece is named.
+pub(super) fn free_name(p: &Project, name: &str) -> String {
     let taken = |name: &str| p.panels().values().any(|panel| panel.name == name);
-    if !taken(NAME) {
-        return NAME.to_owned();
+    if !taken(name) {
+        return name.to_owned();
     }
     (2..)
-        .map(|n| format!("{NAME} {n}"))
+        .map(|n| format!("{name} {n}"))
         .find(|name| !taken(name))
-        .unwrap_or_else(|| NAME.to_owned())
+        .unwrap_or_else(|| name.to_owned())
 }
 
 /// Where a flounce starts around the body. Over the cloth, where the piece
@@ -911,7 +911,7 @@ fn join(tx: &mut Transaction<'_>, end: EdgeId, start: EdgeId) -> Result<SeamId, 
     seam_of(&out)
 }
 
-fn seam_of(out: &CommandOutput) -> Result<SeamId, CommandError> {
+pub(super) fn seam_of(out: &CommandOutput) -> Result<SeamId, CommandError> {
     out.created
         .iter()
         .find_map(|a| match a {
