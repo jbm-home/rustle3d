@@ -219,6 +219,8 @@ impl OnlineLibrary {
                 let url = format!("{folder}{name}");
                 let agent: ureq::Agent = ureq::Agent::config_builder()
                     .timeout_global(Some(TIMEOUT))
+                    // Never sent on to an unprotected address.
+                    .https_only(folder.starts_with("https://"))
                     .user_agent("Rustle3D")
                     .build()
                     .into();

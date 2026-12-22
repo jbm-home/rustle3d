@@ -20,8 +20,6 @@ pub enum WorkspaceError {
     Command(#[from] CommandError),
     #[error(transparent)]
     File(#[from] FileError),
-    #[error("`{path}` is outside the project folder; use a relative path without `..`")]
-    OutsideProject { path: String },
     #[error("cannot write {path}: {detail}")]
     Write { path: String, detail: String },
     #[error("cannot read {path}: {detail}")]
@@ -81,9 +79,6 @@ impl Localizable for WorkspaceError {
         match self {
             Self::Command(e) => e.message(),
             Self::File(e) => e.message(),
-            Self::OutsideProject { path } => {
-                Message::new("outside_project", self.to_string()).arg("path", path)
-            }
             Self::Write { path, detail } => Message::new("write_failed", self.to_string())
                 .arg("path", path)
                 .arg("detail", detail),
@@ -141,25 +136,47 @@ impl Localizable for WorkspaceError {
 }
 
 /// Read the file `relative` of the project folder `dir`, refusing a path
-/// that leaves it. An absolute path is refused before the disk is touched.
+/// that leaves it ([`project_dir::inside`]).
 pub(crate) fn read_inside(dir: &Path, relative: &str) -> Result<Vec<u8>, WorkspaceError> {
-    let failed = |e: std::io::Error| WorkspaceError::Read {
+    let path = project_dir::inside(dir, relative)?;
+    fs::read(path).map_err(|e| WorkspaceError::Read {
         path: relative.to_owned(),
         detail: e.to_string(),
-    };
-    let outside = || WorkspaceError::OutsideProject {
-        path: relative.to_owned(),
-    };
-    let rel = Path::new(relative);
-    if relative.is_empty() || !rel.components().all(|c| matches!(c, Component::Normal(_))) {
-        return Err(outside());
+    })
+}
+
+/// The measurement files a Seamly2D or Valentina pattern can name.
+const MEASUREMENT_EXTENSIONS: [&str; 4] = ["vit", "vst", "smis", "smms"];
+
+/// The measurement file at `link`, as a pattern in `folder` writes it, if
+/// it is there. The pattern may come from anyone, and the file found is
+/// copied into the project, which may be sent on: `link` can go up (`..`),
+/// as these programs write it, but only to a measurement file, by a
+/// relative path, and through no link of the file system, which could lead
+/// to a network share (see [`project_dir::inside`]).
+fn measurement_file(folder: &Path, link: &Path) -> Option<PathBuf> {
+    let known = link.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+        MEASUREMENT_EXTENSIONS
+            .iter()
+            .any(|k| e.eq_ignore_ascii_case(k))
+    });
+    if !known {
+        return None;
     }
-    let root = dir.canonicalize().map_err(failed)?;
-    let path = dir.join(rel).canonicalize().map_err(failed)?;
-    if !path.starts_with(&root) {
-        return Err(outside());
+    let mut path = folder.to_path_buf();
+    for part in link.components() {
+        match part {
+            Component::Prefix(_) | Component::RootDir => return None,
+            Component::CurDir | Component::ParentDir => path.push(part),
+            Component::Normal(name) => {
+                path.push(name);
+                if fs::symlink_metadata(&path).ok()?.is_symlink() {
+                    return None;
+                }
+            }
+        }
     }
-    fs::read(&path).map_err(failed)
+    path.is_file().then_some(path)
 }
 
 /// A project folder opened for editing.
@@ -265,8 +282,8 @@ impl Workspace {
     /// original file as `project.v{N}.json.bak`.
     pub fn save(&mut self) -> Result<(), WorkspaceError> {
         if let Some(version) = self.pending_backup {
-            let from = self.dir.join(project_dir::PROJECT_FILE);
-            let to = self.dir.join(format!("project.v{version}.json.bak"));
+            let from = project_dir::inside(&self.dir, project_dir::PROJECT_FILE)?;
+            let to = project_dir::inside(&self.dir, &format!("project.v{version}.json.bak"))?;
             if !to.exists() {
                 fs::copy(&from, &to).map_err(|e| WorkspaceError::Write {
                     path: to.display().to_string(),
@@ -298,44 +315,16 @@ impl Workspace {
         }
     }
 
-    /// Resolve a path given by a caller, refusing anything that could leave
-    /// the project folder (absolute paths, `..`, symlinks pointing out).
+    /// Where to write `relative` in the project folder, its folder made if
+    /// needed; refuses anything that could leave the project
+    /// ([`project_dir::inside`]).
     pub(crate) fn confined(&self, relative: &str) -> Result<PathBuf, WorkspaceError> {
-        let outside = || WorkspaceError::OutsideProject {
-            path: relative.to_owned(),
-        };
-        let rel = Path::new(relative);
-        if relative.is_empty() || !rel.components().all(|c| matches!(c, Component::Normal(_))) {
-            return Err(outside());
-        }
-        let canon = |p: &Path| {
-            p.canonicalize().map_err(|e| WorkspaceError::Write {
+        let path = project_dir::inside(&self.dir, relative)?;
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(|e| WorkspaceError::Write {
                 path: relative.to_owned(),
                 detail: e.to_string(),
-            })
-        };
-        let root = canon(&self.dir)?;
-        let path = self.dir.join(rel);
-        let parent = path.parent().ok_or_else(outside)?;
-        // Check the deepest existing ancestor *before* creating anything, so
-        // a symlinked directory cannot make us create folders outside.
-        let mut existing = parent;
-        while fs::symlink_metadata(existing).is_err() {
-            existing = existing.parent().ok_or_else(outside)?;
-        }
-        if !canon(existing)?.starts_with(&root) {
-            return Err(outside());
-        }
-        fs::create_dir_all(parent).map_err(|e| WorkspaceError::Write {
-            path: relative.to_owned(),
-            detail: e.to_string(),
-        })?;
-        if !canon(parent)?.starts_with(&root) {
-            return Err(outside());
-        }
-        // Writing through a symlink would modify its target, wherever it is.
-        if fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink()) {
-            return Err(outside());
+            })?;
         }
         Ok(path)
     }
@@ -343,6 +332,23 @@ impl Workspace {
     /// Read a file inside the project folder.
     pub(crate) fn read(&self, relative: &str) -> Result<Vec<u8>, WorkspaceError> {
         read_inside(&self.dir, relative)
+    }
+
+    /// The files in the project's folder `folder` whose names end in
+    /// `extension` (`.bvh`, case aside), by path in the project, sorted.
+    pub(crate) fn files_in(&self, folder: &str, extension: &str) -> Vec<String> {
+        let mut out: Vec<String> = project_dir::inside(&self.dir, folder)
+            .ok()
+            .and_then(|dir| fs::read_dir(dir).ok())
+            .into_iter()
+            .flatten()
+            .filter_map(Result::ok)
+            .filter_map(|e| e.file_name().to_str().map(str::to_owned))
+            .filter(|n| n.to_ascii_lowercase().ends_with(extension))
+            .map(|n| format!("{folder}/{n}"))
+            .collect();
+        out.sort();
+        out
     }
 
     /// Copy a print image from anywhere (one the user picked) into the
@@ -390,18 +396,7 @@ impl Workspace {
     /// The captured motions in the project's `motions/` folder, by path
     /// in the project, sorted.
     pub fn motion_files(&self) -> Vec<String> {
-        let mut out: Vec<String> = fs::read_dir(self.dir().join("motions"))
-            .map(|entries| {
-                entries
-                    .filter_map(Result::ok)
-                    .filter_map(|e| e.file_name().to_str().map(str::to_owned))
-                    .filter(|n| n.to_ascii_lowercase().ends_with(".bvh"))
-                    .map(|n| format!("motions/{n}"))
-                    .collect()
-            })
-            .unwrap_or_default();
-        out.sort();
-        out
+        self.files_in("motions", ".bvh")
     }
 
     /// Copy a BVH motion capture from anywhere into the project's
@@ -419,10 +414,9 @@ impl Workspace {
     /// Copy a pattern file from anywhere into the project's `imports/`
     /// folder, as [`Self::adopt`] does; a Seamly2D or Valentina pattern
     /// brings the measurement file it names (at that path from the
-    /// pattern, else by its name next to it), if it is there. An absolute
-    /// path is not followed: the pattern may come from anyone, and could
-    /// name a file on the network (see [`read_inside`]). Returns the
-    /// pattern's relative path and the measurement file's.
+    /// pattern, else by its name next to it), if it is there and is one
+    /// ([`measurement_file`]). Returns the pattern's relative path and the
+    /// measurement file's.
     pub fn adopt_pattern(&self, source: &Path) -> Result<(String, Option<String>), WorkspaceError> {
         let pattern = self.adopt(source, "imports")?;
         let parametric = source
@@ -443,14 +437,8 @@ impl Workspace {
         };
         let folder = source.parent().unwrap_or(Path::new(""));
         let link = Path::new(&link);
-        let relative = !link
-            .components()
-            .any(|c| matches!(c, Component::Prefix(_) | Component::RootDir));
-        let by_name = link.file_name().map(|n| folder.join(n));
-        let found = [relative.then(|| folder.join(link)), by_name]
-            .into_iter()
-            .flatten()
-            .find(|p| p.is_file());
+        let found = measurement_file(folder, link)
+            .or_else(|| measurement_file(folder, Path::new(link.file_name()?)));
         Ok(match found {
             Some(m) => (pattern, Some(self.adopt(&m, "imports")?)),
             None => (pattern, None),
@@ -483,7 +471,7 @@ impl Workspace {
             } else {
                 format!("{folder}/{stem} ({k}){ext}")
             };
-            match fs::read(self.dir.join(&candidate)) {
+            match fs::read(project_dir::inside(&self.dir, &candidate)?) {
                 Ok(existing) if existing == bytes => return Ok(candidate),
                 Ok(_) => continue,
                 Err(_) => return self.write(&candidate, &bytes),
@@ -524,7 +512,10 @@ mod tests {
             "./x.svg",
         ] {
             assert!(
-                matches!(ws.confined(bad), Err(WorkspaceError::OutsideProject { .. })),
+                matches!(
+                    ws.confined(bad),
+                    Err(WorkspaceError::File(FileError::OutsideProject { .. }))
+                ),
                 "{bad}"
             );
         }
@@ -545,7 +536,7 @@ mod tests {
         for bad in ["../secret", "/etc/passwd", ""] {
             assert!(matches!(
                 ws.read(bad),
-                Err(WorkspaceError::OutsideProject { .. })
+                Err(WorkspaceError::File(FileError::OutsideProject { .. }))
             ));
         }
     }
@@ -573,6 +564,25 @@ mod tests {
         for link in [sizes.to_str().unwrap(), r"\\server\share\me.vit"] {
             assert_eq!(adopted(link).unwrap(), "imports/me.vit", "{link}");
         }
+        // Another kind of file is not brought, however it is named.
+        std::fs::write(tmp.path().join("notes.txt"), "private").unwrap();
+        std::fs::write(tmp.path().join("patterns/notes.txt"), "private").unwrap();
+        assert_eq!(adopted("../notes.txt"), None);
+        // Nor what a link next to the pattern leads to.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            symlink(
+                tmp.path().join("notes.txt"),
+                tmp.path().join("patterns/l.vit"),
+            )
+            .unwrap();
+            symlink(tmp.path().join("sizes"), tmp.path().join("patterns/up")).unwrap();
+            assert_eq!(adopted("l.vit"), None);
+            assert_eq!(adopted("up/me2.vit"), None);
+            std::fs::write(tmp.path().join("sizes/me2.vit"), "m").unwrap();
+            assert_eq!(adopted("up/me2.vit"), None);
+        }
     }
 
     #[cfg(unix)]
@@ -585,12 +595,12 @@ mod tests {
         std::os::unix::fs::symlink(&outside, ws.dir().join("escape")).unwrap();
         assert!(matches!(
             ws.confined("escape/x.svg"),
-            Err(WorkspaceError::OutsideProject { .. })
+            Err(WorkspaceError::File(FileError::OutsideProject { .. }))
         ));
         // No folder may be created outside, even transiently.
         assert!(matches!(
             ws.confined("escape/new/dir/x.svg"),
-            Err(WorkspaceError::OutsideProject { .. })
+            Err(WorkspaceError::File(FileError::OutsideProject { .. }))
         ));
         assert!(!outside.join("new").exists());
 
@@ -600,14 +610,14 @@ mod tests {
         std::os::unix::fs::symlink(&victim, ws.dir().join("exports/link.svg")).unwrap();
         assert!(matches!(
             ws.write("exports/link.svg", b"overwritten"),
-            Err(WorkspaceError::OutsideProject { .. })
+            Err(WorkspaceError::File(FileError::OutsideProject { .. }))
         ));
         assert_eq!(std::fs::read_to_string(&victim).unwrap(), "keep");
 
         // Nor read through one.
         assert!(matches!(
             ws.read("exports/link.svg"),
-            Err(WorkspaceError::OutsideProject { .. })
+            Err(WorkspaceError::File(FileError::OutsideProject { .. }))
         ));
     }
 }

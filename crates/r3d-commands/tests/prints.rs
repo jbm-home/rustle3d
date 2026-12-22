@@ -27,6 +27,39 @@ fn shirt() -> (tempfile::TempDir, Workspace) {
     (dir, ws)
 }
 
+#[cfg(unix)]
+#[test]
+fn an_image_that_is_a_link_is_not_read() {
+    let (dir, mut ws) = shirt();
+    run(
+        &mut ws,
+        json!({"type": "garment.set_print", "print": {"image": "textures/a.png"},
+            "width_mm": 20, "height_mm": 50}),
+    );
+    let png = r3d_io::texture::encode_png(&r3d_core::print::builtin(
+        r3d_core::print::BuiltinPrint::Stripes,
+        0,
+    ));
+    let shown = |ws: &Workspace| {
+        Prints::default()
+            .all(ws.session().project(), Some(ws.dir()))
+            .len()
+    };
+    let textures = ws.dir().join("textures");
+    std::fs::create_dir_all(&textures).unwrap();
+    std::fs::write(textures.join("a.png"), &png).unwrap();
+    assert_eq!(shown(&ws), 1);
+    // The same image, but somewhere else: the file, then its folder.
+    let elsewhere = dir.path().join("elsewhere");
+    std::fs::rename(&textures, &elsewhere).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, &textures).unwrap();
+    assert_eq!(shown(&ws), 0);
+    std::fs::remove_file(&textures).unwrap();
+    std::fs::create_dir(&textures).unwrap();
+    std::os::unix::fs::symlink(elsewhere.join("a.png"), textures.join("a.png")).unwrap();
+    assert_eq!(shown(&ws), 0);
+}
+
 #[test]
 fn stripes_follow_every_pieces_grainline() {
     let (_dir, mut ws) = shirt();

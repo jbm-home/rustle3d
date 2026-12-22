@@ -215,8 +215,9 @@ pub fn arc(center: DVec2, radius: f64, from: f64, sweep: f64) -> Curve {
 
 /// An elliptical arc, radii `a` (local x) and `b` (local y), turned by
 /// `rotation` degrees, from parametric angle `t0` (radians) by `sweep`
-/// radians.
+/// radians, at most a turn.
 pub fn ellipse_arc(center: DVec2, a: f64, b: f64, rotation: f64, t0: f64, sweep: f64) -> Curve {
+    let sweep = sweep.clamp(-std::f64::consts::TAU, std::f64::consts::TAU);
     let pieces = (sweep.abs() / std::f64::consts::FRAC_PI_2).ceil().max(1.0) as usize;
     let step = sweep / pieces as f64;
     let k = 4.0 / 3.0 * (step / 4.0).tan();

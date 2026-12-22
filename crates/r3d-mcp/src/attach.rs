@@ -91,6 +91,22 @@ fn new_token() -> String {
         .collect()
 }
 
+/// Write `file` for this user alone: who reads the token can work on the
+/// open project, and on a shared machine the folder may be open to others.
+/// Replaced rather than rewritten, as a file keeps the rights it was made
+/// with. (On Windows the user's folders are closed to the others.)
+fn write_private(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    match std::fs::remove_file(file) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    std::io::Write::write_all(&mut options.open(file)?, bytes)
+}
+
 fn io_error(e: impl std::fmt::Display) -> ServeError {
     ServeError::Transport(e.to_string())
 }
@@ -145,7 +161,7 @@ impl Host {
         };
         std::fs::create_dir_all(dir).map_err(io_error)?;
         let json = serde_json::to_vec_pretty(&endpoint).map_err(io_error)?;
-        std::fs::write(&host.file, json).map_err(io_error)?;
+        write_private(&host.file, &json).map_err(io_error)?;
         Ok(host)
     }
 
@@ -263,6 +279,21 @@ pub fn default_endpoint_files() -> Vec<PathBuf> {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn the_token_is_for_this_user_alone() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(ENDPOINT_FILE);
+        // Left by an earlier version, open to everyone.
+        std::fs::write(&file, "old").unwrap();
+        std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o644)).unwrap();
+        write_private(&file, b"new").unwrap();
+        assert_eq!(std::fs::read(&file).unwrap(), b"new");
+        let mode = std::fs::metadata(&file).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
 
     #[test]
     fn tokens_differ_and_are_long() {

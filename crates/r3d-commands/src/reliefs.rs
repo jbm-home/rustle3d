@@ -8,6 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use glam::DVec2;
+use r3d_core::project_dir::inside;
 use r3d_core::{ClothRef, Project, ReliefImages, ReliefSource, Texture, Weave, relief};
 
 use crate::drape::{Drape, Piece};
@@ -135,7 +136,7 @@ impl Reliefs {
                     .paths()
                     .filter(|p| r3d_core::print::image_path_ok(p))
                     .filter_map(|p| {
-                        let meta = std::fs::metadata(dir.join(p)).ok()?;
+                        let meta = std::fs::metadata(inside(dir, p).ok()?).ok()?;
                         Some((p.clone(), meta.len(), meta.modified().ok()))
                     })
                     .collect();
@@ -190,7 +191,7 @@ impl Reliefs {
                 let dir = dir?;
                 let read = |path: &Option<String>| -> Option<(Texture, ImageFile)> {
                     let path = path.as_ref()?;
-                    let bytes = std::fs::read(dir.join(path)).ok()?;
+                    let bytes = std::fs::read(inside(dir, path).ok()?).ok()?;
                     let texture = r3d_io::texture::decode(&bytes).ok()?;
                     let mime = r3d_io::texture::mime(&bytes)?;
                     Some((texture, ImageFile { bytes, mime }))

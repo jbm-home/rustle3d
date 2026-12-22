@@ -68,18 +68,7 @@ impl Workspace {
     /// The `.hdr` files in the project's `environments/` folder, by path
     /// in the project, sorted.
     pub fn environment_files(&self) -> Vec<String> {
-        let mut out: Vec<String> = fs::read_dir(self.dir().join(FOLDER))
-            .map(|entries| {
-                entries
-                    .filter_map(Result::ok)
-                    .filter_map(|e| e.file_name().to_str().map(str::to_owned))
-                    .filter(|n| n.to_ascii_lowercase().ends_with(".hdr"))
-                    .map(|n| format!("{FOLDER}/{n}"))
-                    .collect()
-            })
-            .unwrap_or_default();
-        out.sort();
-        out
+        self.files_in(FOLDER, ".hdr")
     }
 
     /// Copy a `.hdr` picture from anywhere (one the user picked) into

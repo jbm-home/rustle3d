@@ -134,6 +134,9 @@ class ProjectStore {
   /// The project in the folder at [path], if it reads as one.
   static RecentProject? read(String path) {
     final file = File('$path/project.json');
+    // A received folder may hold a link there, to anywhere: not followed
+    // (opening the project refuses it too).
+    if (FileSystemEntity.isLinkSync(file.path)) return null;
     try {
       final json = jsonDecode(file.readAsStringSync());
       return RecentProject(

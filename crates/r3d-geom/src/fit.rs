@@ -45,6 +45,10 @@ const NEWTON_ITERATIONS: usize = 20;
 /// Reparametrisations tried before splitting, however large the error.
 const FREE_ITERATIONS: usize = 4;
 
+/// Samples added along a run at most, whatever the lengths in it (a file
+/// may hold a point light-years away).
+const MAX_SAMPLES: usize = 100_000;
+
 /// Fit straight edges and cubics to a polyline. Corners end a piece (see
 /// [`is_corner`]); every input point lies within `tolerance` of the
 /// result. A closed polyline gives pieces that start at a corner when it
@@ -147,9 +151,10 @@ fn fit_run(
     let mut lengths: Vec<f64> = run.windows(2).map(|w| w[0].distance(w[1])).collect();
     lengths.sort_by(f64::total_cmp);
     let step = (4.0 * lengths[lengths.len() / 2]).max(tol);
+    let most = (MAX_SAMPLES / run.len()).max(1);
     let mut d = vec![a];
     for w in run.windows(2) {
-        let k = (w[0].distance(w[1]) / step).ceil().max(1.0) as usize;
+        let k = ((w[0].distance(w[1]) / step).ceil().max(1.0) as usize).min(most);
         d.extend((1..=k).map(|j| w[0].lerp(w[1], j as f64 / k as f64)));
     }
     let n = d.len();

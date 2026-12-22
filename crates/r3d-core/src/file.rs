@@ -534,6 +534,10 @@ pub enum FileError {
     Corrupted(#[from] IntegrityError),
     #[error("{path} already exists and is not empty")]
     AlreadyExists { path: PathBuf },
+    #[error(
+        "`{path}` is outside the project folder; use a relative path without `..` or links to elsewhere"
+    )]
+    OutsideProject { path: String },
 }
 
 impl FileError {
@@ -568,6 +572,9 @@ impl Localizable for FileError {
             }
             Self::AlreadyExists { path } => {
                 Message::new("file.already_exists", text).arg("path", path.display())
+            }
+            Self::OutsideProject { path } => {
+                Message::new("outside_project", text).arg("path", path)
             }
         }
     }

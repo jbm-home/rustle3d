@@ -680,12 +680,10 @@ fn entity(kind: &str, f: &Fields, vertices: &[Fields]) -> Option<Entity> {
             let (a0, a1) = if kind == "CIRCLE" {
                 (0.0, 360.0)
             } else {
-                let a0 = getf(f, 50)?;
-                let mut a1 = getf(f, 51)?;
-                if a1 <= a0 {
-                    a1 += 360.0;
-                }
-                (a0, a1)
+                // Counter-clockwise from one to the other, at most a turn.
+                let a0 = getf(f, 50)? % 360.0;
+                let sweep = (getf(f, 51)? - a0).rem_euclid(360.0);
+                (a0, a0 + if sweep > 0.0 { sweep } else { 360.0 })
             };
             let steps = ((a1 - a0) / 5.0).ceil().max(2.0) as usize;
             let mut pts: Vec<DVec2> = (0..=steps)
@@ -947,6 +945,19 @@ mod tests {
             read(b"hello\nworld\n", &ImportOptions::default()),
             Err(ImportError::Malformed { .. })
         ));
+    }
+
+    #[test]
+    fn absurd_numbers_do_not_fill_the_memory() {
+        // A point light-years away, and an arc of 10²⁰ degrees.
+        let far = AAMA.replace("\n10\n10\n20\n12\n", "\n10\n1e18\n20\n12\n");
+        assert_ne!(far, AAMA);
+        let arc = "0\nSECTION\n2\nENTITIES\n0\nARC\n8\n0\n10\n0\n20\n0\n40\n5\n\
+50\n-1e20\n51\n1e20\n0\nENDSEC\n0\nEOF\n";
+        for dxf in [far.as_str(), arc] {
+            // Read or refused, but at once.
+            let _ = read(dxf.as_bytes(), &ImportOptions::default());
+        }
     }
 
     #[test]

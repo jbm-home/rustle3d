@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use glam::DVec2;
 use r3d_core::print::{BuiltinPrint, builtin};
+use r3d_core::project_dir::inside;
 use r3d_core::{ClothRef, DetailId, PanelId, PrintSource, Project, Texture, UvFrame};
 
 use crate::drape::{Drape, Piece};
@@ -61,7 +62,7 @@ impl File {
         if !r3d_core::print::image_path_ok(path) {
             return None;
         }
-        let meta = std::fs::metadata(dir?.join(path)).ok()?;
+        let meta = std::fs::metadata(inside(dir?, path).ok()?).ok()?;
         Some(File {
             path: path.to_owned(),
             len: meta.len(),
@@ -123,7 +124,7 @@ impl Prints {
                 })
             }
             Key::Image(file) | Key::Placed(file) => dir.and_then(|d| {
-                let bytes = std::fs::read(d.join(&file.path)).ok()?;
+                let bytes = std::fs::read(inside(d, &file.path).ok()?).ok()?;
                 let texture = r3d_io::texture::decode(&bytes).ok()?;
                 let aspect = texture.aspect();
                 let texture = match &key {

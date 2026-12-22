@@ -366,7 +366,7 @@ pub fn write_pattern(
         .filter(|(_, i)| project.panel(i.panel).is_some_and(|p| p.garment == garment))
         .map(|(_, i)| &i.file);
     for file in g.image_files().into_iter().chain(images) {
-        let from = project_dir.join(file);
+        let from = project_dir::inside(project_dir, file)?;
         let to = dest.join(file);
         if let Some(parent) = to.parent() {
             fs::create_dir_all(parent).map_err(|e| write_err(parent, e))?;
@@ -474,7 +474,8 @@ impl ActionSpec for LibraryAdd {
         })?;
         // Its images come into the project; the pattern names their copies.
         let bring = |image: &mut Value| -> Result<(), WorkspaceError> {
-            if let Some(from) = image.as_str().map(|file| dir.join(file))
+            if let Some(file) = image.as_str()
+                && let from = project_dir::inside(&dir, file)?
                 && from.is_file()
             {
                 *image = Value::String(ws.adopt(&from, "textures")?);

@@ -23,6 +23,8 @@ pub const FIT_TOLERANCE_MM: f64 = 0.1;
 const FLATTEN_MM: f64 = 0.02;
 /// Spacing of the samples that measure a seam allowance (mm).
 const SA_SAMPLE_MM: f64 = 5.0;
+/// Most samples along one segment, however long the file makes it.
+const SA_MAX_SAMPLES: usize = 1000;
 /// Share of those samples that must agree on the allowance.
 const SA_EVEN_SHARE: f64 = 0.8;
 /// Gap between pieces laid out side by side (mm).
@@ -453,7 +455,7 @@ pub(crate) fn seam_allowance(outer: &[DVec2], inner: &[DVec2]) -> Option<f64> {
     let mut d: Vec<f64> = Vec::new();
     for i in 0..n {
         let (a, b) = (inner[i], inner[(i + 1) % n]);
-        let k = (a.distance(b) / SA_SAMPLE_MM).ceil().max(1.0) as usize;
+        let k = ((a.distance(b) / SA_SAMPLE_MM).ceil().max(1.0) as usize).min(SA_MAX_SAMPLES);
         for j in 0..k {
             d.push(distance_to_polyline(
                 a.lerp(b, j as f64 / k as f64),

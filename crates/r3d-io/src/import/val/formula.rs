@@ -113,9 +113,16 @@ fn tokens(src: &str) -> Result<Vec<Tok>, String> {
     Ok(out)
 }
 
+/// How deep parentheses, signs and choices may nest, and how many words a
+/// formula may have: parsing and computing recurse, and must stay within
+/// the stack whatever the file holds.
+const MAX_NESTING: u32 = 32;
+const MAX_WORDS: usize = 500;
+
 struct Parser {
     toks: Vec<Tok>,
     at: usize,
+    nesting: u32,
 }
 
 impl Parser {
@@ -143,12 +150,23 @@ impl Parser {
         }
     }
 
+    /// Parse with `f` one level deeper.
+    fn nested(&mut self, f: fn(&mut Self) -> Result<Expr, String>) -> Result<Expr, String> {
+        if self.nesting >= MAX_NESTING {
+            return Err("too many levels".into());
+        }
+        self.nesting += 1;
+        let e = f(self);
+        self.nesting -= 1;
+        e
+    }
+
     fn ternary(&mut self) -> Result<Expr, String> {
         let c = self.binary(0)?;
         if self.eat("?") {
-            let a = self.ternary()?;
+            let a = self.nested(Self::ternary)?;
             self.expect(":")?;
-            let b = self.ternary()?;
+            let b = self.nested(Self::ternary)?;
             return Ok(Expr::If(Box::new(c), Box::new(a), Box::new(b)));
         }
         Ok(c)
@@ -190,10 +208,10 @@ impl Parser {
 
     fn unary(&mut self) -> Result<Expr, String> {
         if self.eat("-") {
-            return Ok(Expr::Neg(Box::new(self.unary()?)));
+            return Ok(Expr::Neg(Box::new(self.nested(Self::unary)?)));
         }
         if self.eat("+") {
-            return self.unary();
+            return self.nested(Self::unary);
         }
         self.power()
     }
@@ -201,7 +219,7 @@ impl Parser {
     fn power(&mut self) -> Result<Expr, String> {
         let base = self.primary()?;
         if self.eat("^") {
-            let exp = self.unary()?;
+            let exp = self.nested(Self::unary)?;
             return Ok(Expr::Bin(Op::Pow, Box::new(base), Box::new(exp)));
         }
         Ok(base)
@@ -219,7 +237,7 @@ impl Parser {
                     let mut args = Vec::new();
                     if !self.eat(")") {
                         loop {
-                            args.push(self.ternary()?);
+                            args.push(self.nested(Self::ternary)?);
                             if self.eat(")") {
                                 break;
                             }
@@ -232,7 +250,7 @@ impl Parser {
             }
             Some(Tok::Op("(")) => {
                 self.at += 1;
-                let e = self.ternary()?;
+                let e = self.nested(Self::ternary)?;
                 self.expect(")")?;
                 Ok(e)
             }
@@ -244,12 +262,20 @@ impl Parser {
 
 /// Parse a formula.
 pub fn parse(src: &str) -> Result<Expr, ValError> {
+    // The start says which one it is, however long the file made it.
     let err = |detail: String| ValError::Formula {
-        formula: src.to_owned(),
+        formula: src.chars().take(100).collect(),
         detail,
     };
     let toks = tokens(src).map_err(err)?;
-    let mut p = Parser { toks, at: 0 };
+    if toks.len() > MAX_WORDS {
+        return Err(err("the formula is too long".into()));
+    }
+    let mut p = Parser {
+        toks,
+        at: 0,
+        nesting: 0,
+    };
     let e = p.ternary().map_err(err)?;
     if p.at < p.toks.len() {
         return Err(err("unexpected text after the formula".into()));
@@ -404,6 +430,25 @@ mod tests {
             _ => None,
         })
         .unwrap()
+    }
+
+    #[test]
+    fn a_formula_too_deep_or_too_long_is_refused() {
+        assert_eq!(ev(&format!("{}1{}", "(".repeat(30), ")".repeat(30))), 1.0);
+        assert_eq!(ev(&format!("0{}", "+1".repeat(200))), 200.0);
+        let n = 100_000;
+        for bad in [
+            format!("{}1{}", "(".repeat(n), ")".repeat(n)),
+            format!("{}1", "-".repeat(n)),
+            format!("{}1", "+".repeat(n)),
+            format!("1{}", "+1".repeat(n)),
+            format!("1{}", "^1".repeat(n)),
+            format!("{}1{}", "1?".repeat(n), ":1".repeat(n)),
+            format!("{}1{}", "abs(".repeat(n), ")".repeat(n)),
+            format!("{}1{}", "(".repeat(200), ")".repeat(200)),
+        ] {
+            assert!(matches!(parse(&bad), Err(ValError::Formula { .. })));
+        }
     }
 
     #[test]

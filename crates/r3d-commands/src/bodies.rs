@@ -103,7 +103,7 @@ pub fn load(dir: &Path, project: &Project) {
     let Some(format) = ModelFormat::of_name(&mesh.file) else {
         return;
     };
-    if let Ok(bytes) = std::fs::read(dir.join(&mesh.file))
+    if let Ok(bytes) = crate::workspace::read_inside(dir, &mesh.file)
         && fingerprint(&bytes) == mesh.hash
     {
         register(&bytes, format).ok();

@@ -185,9 +185,12 @@ impl Folder {
 }
 
 /// Whether `name`, at the top of a project, is its cache folder: Windows
-/// and macOS ignore case, and Windows the dots and spaces at the end.
+/// and macOS ignore case, and Windows the dots and spaces at the end and
+/// a stream's name after a colon.
 fn is_cache(name: &OsStr) -> bool {
-    name.to_string_lossy()
+    let name = name.to_string_lossy();
+    name.split_once(':')
+        .map_or(&*name, |(folder, _)| folder)
         .trim_end_matches(['.', ' '])
         .eq_ignore_ascii_case(CACHE_DIR)
 }
@@ -522,7 +525,13 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let dir = project(tmp.path(), "Skirt");
         let json = fs::read(dir.join(PROJECT_FILE)).unwrap();
-        for cache in [".r3d-cache", ".R3D-CACHE", ".r3d-cache.", ".R3d-Cache. "] {
+        for cache in [
+            ".r3d-cache",
+            ".R3D-CACHE",
+            ".r3d-cache.",
+            ".R3d-Cache. ",
+            ".r3d-cache::$INDEX_ALLOCATION",
+        ] {
             let zip = tmp.path().join("cached.zip");
             let entry = format!("{cache}/drape.bin");
             write_zip(&zip, &[(PROJECT_FILE, &json), (&entry, b"cache")]);

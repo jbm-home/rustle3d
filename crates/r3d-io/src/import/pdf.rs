@@ -25,6 +25,12 @@ use super::{ImportError, ImportOptions, ImportedPattern, Path, ScaleSource, fini
 const PT_MM: f64 = 25.4 / 72.0;
 /// Form XObjects nested deeper than this are not drawn.
 const MAX_FORM_DEPTH: usize = 8;
+/// How much drawing a document may hold, all pages together and unpacked
+/// (bytes), a form counted each time it is drawn: a small file can unpack
+/// to gigabytes, or draw forms within forms without end.
+const MAX_DRAWING: usize = 64 << 20;
+/// What drawing a form counts for at least.
+const MIN_FORM: usize = 256;
 /// Shapes match across pages when their points agree within this (mm).
 const MATCH_MM: f64 = 0.05;
 /// Pages repeat one drawing when at least this share of their shapes
@@ -63,8 +69,9 @@ pub fn read(bytes: &[u8], options: &ImportOptions) -> Result<ImportedPattern, Im
     };
     let (mm_per_unit, scale) = options.mm_per_unit((PT_MM, ScaleSource::File));
     let mut drawings = Vec::with_capacity(selected.len());
+    let mut left = MAX_DRAWING;
     for id in &selected {
-        drawings.push(page_drawing(&doc, *id, mm_per_unit)?);
+        drawings.push(page_drawing(&doc, *id, mm_per_unit, &mut left)?);
     }
     let drawing = match drawings.len() {
         0 => return Err(ImportError::NoPieces),
@@ -123,8 +130,21 @@ struct State {
     dashed: bool,
 }
 
+/// Count `bytes` of drawing off what is `left` of [`MAX_DRAWING`].
+fn spend(left: &mut usize, bytes: usize) -> Result<(), ImportError> {
+    *left = left
+        .checked_sub(bytes)
+        .ok_or_else(|| malformed(format!("more than {} MB of drawing", MAX_DRAWING >> 20)))?;
+    Ok(())
+}
+
 /// Everything drawn on one page, in board millimetres.
-fn page_drawing(doc: &Document, page: lopdf::ObjectId, mm: f64) -> Result<Drawing, ImportError> {
+fn page_drawing(
+    doc: &Document,
+    page: lopdf::ObjectId,
+    mm: f64,
+    left: &mut usize,
+) -> Result<Drawing, ImportError> {
     let page_dict = doc.get_dictionary(page).map_err(malformed)?;
     let user_unit = page_dict
         .get(b"UserUnit")
@@ -133,13 +153,16 @@ fn page_drawing(doc: &Document, page: lopdf::ObjectId, mm: f64) -> Result<Drawin
         .filter(|u| *u > 0.0)
         .unwrap_or(1.0);
     let base = Matrix([mm * user_unit, 0.0, 0.0, mm * user_unit, 0.0, 0.0]);
-    let content = doc.get_page_content(page);
+    let content = doc
+        .get_page_content_with_limit(page, *left)
+        .map_err(malformed)?;
+    spend(left, content.len())?;
     let resources = page_resources(doc, page);
     let mut out = Drawing {
         page_area: media_box_area(doc, page_dict).map(|a| a * (mm * user_unit).powi(2)),
         ..Drawing::default()
     };
-    run(doc, &content, resources.as_ref(), base, &mut out, 0)?;
+    run(doc, &content, resources.as_ref(), base, &mut out, 0, left)?;
     Ok(out)
 }
 
@@ -170,6 +193,7 @@ fn run(
     base: Matrix,
     out: &mut Drawing,
     depth: usize,
+    left: &mut usize,
 ) -> Result<(), ImportError> {
     let ops = Content::decode(content).map_err(malformed)?.operations;
     let mut state = State {
@@ -393,19 +417,27 @@ fn run(
                     .dict
                     .get_deref(b"Resources", doc)
                     .ok()
-                    .and_then(|r| r.as_dict().ok())
-                    .cloned();
-                let content = form
-                    .decompressed_content()
-                    .unwrap_or_else(|_| form.content.clone());
+                    .and_then(|r| r.as_dict().ok());
+                let content = match form.decompressed_content_with_limit(*left) {
+                    Ok(content) => content,
+                    Err(
+                        e @ lopdf::Error::Decompress(lopdf::DecompressError::MemoryLimitExceeded {
+                            ..
+                        }),
+                    ) => return Err(malformed(e)),
+                    // Not packed as it says: read as it is.
+                    Err(_) => form.content.clone(),
+                };
+                spend(left, content.len().max(MIN_FORM))?;
                 let inner = state.ctm.after(&matrix);
                 run(
                     doc,
                     &content,
-                    own.as_ref().or(resources),
+                    own.or(resources),
                     inner,
                     out,
                     depth + 1,
+                    left,
                 )?;
             }
             _ => {}
@@ -529,6 +561,61 @@ mod tests {
             .after(&Matrix([2.0, 0.0, 0.0, 2.0, 10.0, 0.0]))
             .after(&Matrix([1.0, 0.0, 0.0, 1.0, 5.0, 5.0]));
         assert_eq!(ctm.apply(DVec2::new(1.0, 1.0)), DVec2::new(22.0, 12.0));
+    }
+
+    /// A document of one page that draws `content`, with the form `/F`.
+    fn page_with_form(content: &[u8], form: &[u8]) -> Vec<u8> {
+        use lopdf::{Stream, dictionary};
+        let mut doc = Document::with_version("1.5");
+        let pages = doc.new_object_id();
+        let form_id = doc.new_object_id();
+        let resources = dictionary! { "XObject" => dictionary! { "F" => form_id } };
+        let mut form = Stream::new(
+            dictionary! {
+                "Type" => "XObject", "Subtype" => "Form",
+                "Resources" => resources.clone(),
+            },
+            form.to_vec(),
+        );
+        form.compress().unwrap();
+        doc.objects.insert(form_id, form.into());
+        let mut content = Stream::new(dictionary! {}, content.to_vec());
+        content.compress().unwrap();
+        let content = doc.add_object(content);
+        let page = doc.add_object(dictionary! {
+            "Type" => "Page", "Parent" => pages, "Contents" => content,
+            "Resources" => resources,
+            "MediaBox" => vec![0.into(), 0.into(), 300.into(), 300.into()],
+        });
+        let kids = dictionary! { "Type" => "Pages", "Kids" => vec![page.into()], "Count" => 1 };
+        doc.objects.insert(pages, kids.into());
+        let root = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => pages });
+        doc.trailer.set("Root", root);
+        let mut out = Vec::new();
+        doc.save_to(&mut out).unwrap();
+        out
+    }
+
+    #[test]
+    fn a_document_that_unpacks_without_end_is_refused() {
+        let read = |content: &[u8], form: &[u8]| {
+            read(&page_with_form(content, form), &ImportOptions::default())
+        };
+        let square = b"10 10 200 200 re S";
+        assert_eq!(read(b"/F Do", square).unwrap().pieces.len(), 1);
+        // A page, then a form, of more than the limit once unpacked.
+        let bomb = vec![b' '; MAX_DRAWING + 1];
+        for (content, form) in [
+            (&bomb[..], &square[..]),
+            (b"/F Do", &bomb),
+            // A form that draws itself twenty times, 20⁸ in all.
+            (b"/F Do", &b"/F Do ".repeat(20)),
+        ] {
+            assert!(matches!(
+                read(content, form),
+                Err(ImportError::Malformed { .. })
+            ));
+        }
     }
 
     #[test]

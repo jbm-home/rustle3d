@@ -4837,7 +4837,7 @@ impl<'a> Reader<'a> {
 /// exact document (and motion file); `None` otherwise (stale, missing or
 /// damaged cache: it is only a cache).
 pub fn load_cache(dir: &Path, project: &Project, particles: usize) -> Option<Cached> {
-    let bytes = std::fs::read(dir.join(CACHE_FILE)).ok()?;
+    let bytes = crate::workspace::read_inside(dir, CACHE_FILE).ok()?;
     let mut r = Reader(&bytes);
     if r.take(8)? != CACHE_MAGIC || r.take(8)? != fingerprint(project).ok()?.to_le_bytes() {
         return None;

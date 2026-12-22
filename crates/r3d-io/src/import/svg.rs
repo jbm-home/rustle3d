@@ -20,6 +20,10 @@ const KAPPA: f64 = 0.552_284_749_830_793_4;
 /// Default font size (CSS px).
 const DEFAULT_FONT_PX: f64 = 16.0;
 
+/// How deep groups may nest: reading them recurses, and must stay within
+/// the stack whatever the file holds.
+const MAX_NESTING: usize = 200;
+
 /// Elements whose content is never drawn as it stands.
 const NOT_DRAWN: [&str; 14] = [
     "defs",
@@ -90,7 +94,7 @@ pub fn read(bytes: &[u8], options: &ImportOptions) -> Result<ImportedPattern, Im
     // Board millimetres, y up.
     let to_board = Affine([mm_per_unit, 0.0, 0.0, -mm_per_unit, 0.0, 0.0]);
     let mut drawing = Drawing::default();
-    walk(&root, &to_board, &mut drawing);
+    walk(&root, &to_board, 0, &mut drawing)?;
     let (pieces, ignored) = super::vector::pieces(&drawing);
     finish(pieces, ignored, mm_per_unit, scale)
 }
@@ -163,7 +167,10 @@ fn number(node: &Node, name: &str) -> f64 {
         .map_or(0.0, |l| l.number)
 }
 
-fn walk(node: &Node, outer: &Affine, out: &mut Drawing) {
+fn walk(node: &Node, outer: &Affine, depth: usize, out: &mut Drawing) -> Result<(), ImportError> {
+    if depth > MAX_NESTING {
+        return Err(malformed("its groups are nested too deep"));
+    }
     for child in node.children().filter(Node::is_element) {
         let tag = child.tag_name().name();
         if NOT_DRAWN.contains(&tag) || property(&child, "display", false) == Some("none") {
@@ -197,8 +204,9 @@ fn walk(node: &Node, outer: &Affine, out: &mut Drawing) {
                 dashed,
             });
         }
-        walk(&child, &m, out);
+        walk(&child, &m, depth + 1, out)?;
     }
+    Ok(())
 }
 
 fn text(node: &Node, m: &Affine, out: &mut Drawing) {
@@ -394,6 +402,22 @@ fn path_data(d: &str) -> Vec<(Path, bool)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn groups_nested_too_deep_are_refused() {
+        let read = |depth: usize| {
+            let svg = format!(
+                r#"<svg width="10mm" viewBox="0 0 10 10">{}<rect width="5" height="5"/>{}</svg>"#,
+                "<g>".repeat(depth),
+                "</g>".repeat(depth)
+            );
+            read(svg.as_bytes(), &ImportOptions::default())
+        };
+        assert_eq!(read(100).unwrap().pieces.len(), 1);
+        for depth in [1000, 100_000] {
+            assert!(matches!(read(depth), Err(ImportError::Malformed { .. })));
+        }
+    }
 
     #[test]
     fn a_skirt_panel_in_millimetres() {

@@ -16,12 +16,16 @@
 use glam::{DMat4, DQuat, DVec3};
 use r3d_core::{Localizable, Message};
 use serde_json::Value;
+use std::collections::HashMap;
 
 mod ply;
 mod stl;
 
 /// Most triangles a model may have.
 pub const MAX_TRIANGLES: usize = 2_000_000;
+
+/// How deep the nodes of a glTF file may be nested.
+const MAX_NODE_DEPTH: usize = 64;
 
 /// The formats a body can be imported from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -340,10 +344,18 @@ impl Gltf<'_> {
             .ok_or_else(|| gltf(format!("buffer view {view_index} runs past its buffer")))?;
         let stride = usize_at(view, "byteStride").unwrap_or(size).max(size);
         let offset = usize_at(a, "byteOffset").unwrap_or(0);
-        let starts: Vec<usize> = (0..count).map(|i| offset + i * stride).collect();
-        if starts.last().is_some_and(|s| s + size > data.len()) {
+        // Checked before the list is made: the count is only what the file
+        // says.
+        let end = match count.checked_sub(1) {
+            Some(last) => last
+                .checked_mul(stride)
+                .and_then(|at| at.checked_add(offset)?.checked_add(size)),
+            None => Some(0),
+        };
+        if end.is_none_or(|end| end > data.len()) {
             return Err(gltf(format!("accessor {index} runs past its buffer view")));
         }
+        let starts = (0..count).map(|i| offset + i * stride).collect();
         Ok((starts, data, component))
     }
 
@@ -527,7 +539,9 @@ impl Gltf<'_> {
                     });
                 }
             }
-            too_large(out.triangles.len())?;
+            // The same mesh may be placed by many nodes, with or without
+            // triangles.
+            too_large(out.triangles.len().max(out.positions.len() / 3))?;
         }
         Ok(())
     }
@@ -540,11 +554,8 @@ impl Gltf<'_> {
         depth: usize,
         out: &mut Reading,
     ) -> Result<(), ModelError> {
-        if depth > 64 {
-            return Err(bad(
-                ModelFormat::Gltf,
-                "the node hierarchy is too deep or loops",
-            ));
+        if depth > MAX_NODE_DEPTH {
+            return Err(bad(ModelFormat::Gltf, "the node hierarchy is too deep"));
         }
         let node = self
             .list("nodes")
@@ -579,8 +590,16 @@ impl Gltf<'_> {
             }
         };
         let world = parent * local;
-        if let Some(slot) = out.world.get_mut(index) {
-            *slot = Some(world);
+        // The nodes are trees (glTF 2.0, 3.5.2). Reached twice, a node would
+        // be read again with all below it: endlessly in a loop, and 2ⁿ times
+        // under n nodes that name their child twice.
+        if let Some(slot) = out.world.get_mut(index)
+            && slot.replace(world).is_some()
+        {
+            return Err(bad(
+                ModelFormat::Gltf,
+                format!("node {index} is in the hierarchy twice"),
+            ));
         }
         // A skinned mesh is drawn in its skeleton's space, not its node's.
         if let Some(mesh) = usize_at(node, "mesh") {
@@ -743,6 +762,11 @@ fn joints(
             }
         }
     }
+    // Its first place among the joints, by node.
+    let mut joint_of = HashMap::new();
+    for (j, node) in nodes.iter().enumerate() {
+        joint_of.entry(*node).or_insert(j);
+    }
     Ok(nodes
         .iter()
         .enumerate()
@@ -756,10 +780,10 @@ fn joints(
             // The nearest ancestor that is a joint of this skin.
             let mut parent = None;
             let mut up = parent_of.get(*node).copied().flatten();
-            for _ in 0..nodes.len() {
+            for _ in 0..MAX_NODE_DEPTH {
                 let Some(p) = up else { break };
-                if let Some(j) = nodes.iter().position(|n| *n == p) {
-                    parent = Some(j);
+                if let Some(j) = joint_of.get(&p) {
+                    parent = Some(*j);
                     break;
                 }
                 up = parent_of.get(p).copied().flatten();
@@ -788,6 +812,62 @@ fn joints(
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
+
+    /// A glTF file of one triangle, with `with`'s keys over its own.
+    fn triangle_gltf(with: Value) -> Vec<u8> {
+        let mut json = serde_json::json!({
+            "asset": {"version": "2.0"},
+            // Nine floats: (0, 0, 0), (1, 0, 0), (0, 1, 0).
+            "buffers": [{"byteLength": 36, "uri": "data:application/octet-stream;base64,AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA"}],
+            "bufferViews": [{"buffer": 0, "byteLength": 36}],
+            "accessors": [{"bufferView": 0, "componentType": 5126, "type": "VEC3", "count": 3}],
+            "meshes": [{"primitives": [{"attributes": {"POSITION": 0}}]}],
+        });
+        for (key, value) in with.as_object().unwrap() {
+            json[key] = value.clone();
+        }
+        serde_json::to_vec(&json).unwrap()
+    }
+
+    #[test]
+    fn a_gltf_count_beyond_its_data_is_refused() {
+        let read = |with| read(&triangle_gltf(with), ModelFormat::Gltf);
+        assert_eq!(read(serde_json::json!({})).unwrap().triangles.len(), 1);
+        for (count, stride) in [
+            (4_u64, 12_u64),
+            (100_000_000_000, 12),
+            (1 << 62, 12),
+            (3, 1 << 63),
+            (u64::MAX, u64::MAX),
+        ] {
+            let with = serde_json::json!({
+                "accessors": [{"bufferView": 0, "componentType": 5126, "type": "VEC3", "count": count}],
+                "bufferViews": [{"buffer": 0, "byteLength": 36, "byteStride": stride}],
+            });
+            assert!(
+                matches!(read(with), Err(ModelError::Malformed { .. })),
+                "{count} {stride}"
+            );
+        }
+    }
+
+    #[test]
+    fn gltf_nodes_are_trees() {
+        let read = |nodes: Vec<Value>| {
+            let with = serde_json::json!({"scenes": [{"nodes": [0]}], "nodes": nodes});
+            read(&triangle_gltf(with), ModelFormat::Gltf)
+        };
+        let node = |children: &[usize]| serde_json::json!({"mesh": 0, "children": children});
+        assert_eq!(
+            read(vec![node(&[1]), node(&[])]).unwrap().triangles.len(),
+            2
+        );
+        // Each naming the next twice, 2⁴⁰ visits; and a loop.
+        let twice = (0..40).map(|i| node(&[i + 1, i + 1])).chain([node(&[])]);
+        for bad in [twice.collect(), vec![node(&[1]), node(&[0])]] {
+            assert!(matches!(read(bad), Err(ModelError::Malformed { .. })));
+        }
+    }
     use crate::scene3d::{Mesh3d, Scene3d};
 
     fn tetra() -> Mesh3d {

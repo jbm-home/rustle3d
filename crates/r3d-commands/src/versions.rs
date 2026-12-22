@@ -12,7 +12,7 @@
 use std::fs;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use r3d_core::file;
+use r3d_core::{file, project_dir};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -54,7 +54,9 @@ impl Workspace {
     /// The project's versions, the newest first. Folders that are not
     /// versions (no readable `version.json`) are left out.
     pub fn versions(&self) -> Vec<Version> {
-        let mut out: Vec<Version> = fs::read_dir(self.dir().join(VERSIONS))
+        let mut out: Vec<Version> = project_dir::inside(self.dir(), VERSIONS)
+            .ok()
+            .and_then(|dir| fs::read_dir(dir).ok())
             .into_iter()
             .flatten()
             .filter_map(Result::ok)
@@ -64,8 +66,8 @@ impl Workspace {
                     .to_str()
                     .filter(|id| valid_id(id))?
                     .to_owned();
-                let text = fs::read_to_string(entry.path().join(META)).ok()?;
-                let meta = serde_json::from_str(&text).ok()?;
+                let meta = self.read(&format!("{VERSIONS}/{id}/{META}")).ok()?;
+                let meta = serde_json::from_slice(&meta).ok()?;
                 Some(Version { id, meta })
             })
             .collect();
@@ -87,7 +89,7 @@ impl Workspace {
         let (saved_at, stamp) = now();
         let mut id = stamp.clone();
         for k in 2.. {
-            if !self.dir().join(VERSIONS).join(&id).exists() {
+            if !project_dir::inside(self.dir(), &format!("{VERSIONS}/{id}"))?.exists() {
                 break;
             }
             id = format!("{stamp}-{k}");
@@ -126,8 +128,8 @@ impl Workspace {
         let project = file::from_json(&text)?.project;
         let now = file::to_json(self.session().project())?;
         let held = self.versions().into_iter().find(|v| {
-            fs::read_to_string(self.dir().join(VERSIONS).join(&v.id).join(DOCUMENT))
-                .is_ok_and(|d| d == now)
+            self.read(&format!("{VERSIONS}/{}/{DOCUMENT}", v.id))
+                .is_ok_and(|d| d == now.as_bytes())
         });
         let kept = match held {
             Some(v) => v.id,
