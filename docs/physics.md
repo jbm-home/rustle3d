@@ -1603,6 +1603,14 @@ is thrown up any more (2 before), 21 patterns are clean (19), 41 slide
 of the 78 others drape bit for bit as before, the rest (mostly garments
 that slid to the floor) change by the floor's pre-stabilisation.
 
+Elastic cuffs (2026-12-22). A sleeve whose elastic would start past the
+wrist (the thinnest part of the forearm) starts with it at the wrist, its
+rows below the elbow closer together: worn, the sleeve is loose above its
+cuff. Laid out at its length, a child's pyjama cuff started 5 cm past the
+wrist, through the thumb's root; the collisions pushed one point out on
+the thumb's far side, where the elastic kept it, 1 mm inside the hand, and
+the garment never came to rest (0.27 m/s at 3 s, 0.01 now).
+
 Gathered tiers (M87, 2026-12-22). A piece around the body sewn gathered
 (1.15 times or more, `GATHER_LEAST`) by its top to a piece above it (a
 tier, a flounce, a skirt on its bodice) starts on a ring as long as the

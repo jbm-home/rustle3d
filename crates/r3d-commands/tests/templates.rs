@@ -600,6 +600,38 @@ fn a_pyjama_is_its_bottoms_and_a_top_worn_over_them() {
     assert!(low > 0.07 && low < 0.11, "hems at {low}");
 }
 
+/// Its sleeves are longer than the arms: laid out at their length, a cuff
+/// started through the thumb's root and its elastic stayed hooked round
+/// it, two of its points 28 and 40 mm apart instead of 7.
+#[test]
+fn a_pyjamas_cuffs_close_round_the_wrists_not_the_thumbs() {
+    let s = child(0.0, [4.0, 104.0, 56.0, 53.0, 59.0], "pyjama_top");
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+    let cuffs: Vec<Vec<u32>> = drape
+        .scene
+        .elastics
+        .iter()
+        .map(|e| e.particles.clone())
+        .collect();
+    assert_eq!(cuffs.len(), 2);
+    let mut solver = CpuSolver::new(drape.scene);
+    for _ in 0..180 {
+        solver.step(1.0 / 60.0).unwrap();
+    }
+    let x = solver.positions();
+    for cuff in cuffs {
+        let widest = cuff
+            .windows(2)
+            .map(|w| x[w[0] as usize].distance(x[w[1] as usize]))
+            .fold(0.0, f32::max);
+        assert!(
+            widest < 0.012,
+            "a cuff caught: {widest} m between two points"
+        );
+    }
+}
+
 #[test]
 fn a_jogging_suit_is_joggers_and_a_sweatshirt() {
     let s = child(1.0, [8.0, 128.0, 66.0, 58.0, 67.0], "jogging_suit");

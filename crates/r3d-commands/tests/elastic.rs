@@ -366,14 +366,13 @@ fn gathered_hem(sleeve_cm: f64) -> (f64, f64, f64, f64) {
 
 #[test]
 fn a_sleeve_hem_gathers_to_its_elastic() {
-    // Past the fingertips, nothing holds the hem open: it closes to the
-    // elastic's length, or a little under it: the elastic only pulls,
-    // and the gathered cloth hanging from it may close it further (0.95
-    // of it on the women's M since the cup, 2026-12-08; 0.997 before).
-    // (At 64 cm the hem still lay on the hand, and whether it slipped
-    // off was float noise.)
+    // Longer than the arm, the sleeve is worn with its elastic at the
+    // wrist, thinner than the elastic: it closes to the elastic's length,
+    // or a little under it: the elastic only pulls, and the gathered
+    // cloth hanging from it may close it further (1.007 of it on the
+    // women's M; 0.986 to 1.010 from 60 to 72 cm).
     let (hem, on, rest, touch) = gathered_hem(72.0);
-    assert!(touch > 20.0, "the hem lies on the hand: {touch} mm off");
+    assert!(touch < 5.0, "the hem is not at the wrist: {touch} mm off");
     assert!((rest - hem * 0.6).abs() < 1.0, "{rest} vs {hem}");
     assert!(
         on < rest * 1.05 && on > rest * 0.9,

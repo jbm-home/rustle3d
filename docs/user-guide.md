@@ -795,7 +795,8 @@ choice until you close it.
 - In 3D, the edge gathers to the elastic's length while the garment
   drapes, the cloth beside it in small folds. On the body, an elastic
   shorter than the arm or the waist it goes round stays stretched on
-  it, as a real one does.
+  it, as a real one does. A sleeve longer than the arm starts with its
+  elastic at the wrist, loose above it.
 - The elastic keeps its share of the edge when the edge changes or in
   another size; the tech pack lists the elastic each garment takes, by
   width, and by size when the pattern is graded.

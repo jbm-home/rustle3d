@@ -1363,8 +1363,9 @@ struct Laid {
     /// Around a leg, how much farther out than its innermost piece it
     /// starts (m): pieces lying on each other start their offsets apart.
     lift: f32,
-    /// Around a leg, its elastics (pattern polylines, mm) and their
-    /// ratios: an elastic waist or ankle starts gathered.
+    /// Its elastics (pattern polylines, mm) and their ratios: around a
+    /// leg, an elastic waist or ankle starts gathered; around an arm, a
+    /// cuff starts at the wrist.
     elastics: Vec<(Vec<DVec2>, f64)>,
 }
 
@@ -2156,6 +2157,26 @@ fn wrap_arm(l: &Laid, under: &Under, side: f32, sharing: &[&Laid]) -> Vec<Vec3> 
     } else {
         Vec::new()
     };
+    // An elastic cuff longer than the arm is worn at the wrist, the sleeve
+    // loose above it: laid out at its length, it started through the root
+    // of a child's thumb, and its elastic kept it hooked round it.
+    let cuff = l
+        .elastics
+        .iter()
+        .flat_map(|(line, _)| line)
+        .map(|p| own_top + ((l.top - p.y) / 1000.0) as f32)
+        .fold(f32::MIN, f32::max);
+    let wrist = under.form.and_then(|f| {
+        let height = f.positions.iter().map(|p| p.y).fold(0.0, f32::max);
+        let elbow = arm.point + arm.down * arm.elbow;
+        Some(arm.elbow + arm.wrist(&f.positions, height)?.distance(elbow))
+    });
+    let pushed_up = |t: f32| match wrist {
+        Some(wrist) if cuff > wrist && t > arm.elbow => {
+            arm.elbow + (t - arm.elbow) * (wrist - arm.elbow) / (cuff - arm.elbow)
+        }
+        _ => t,
+    };
     l.mesh
         .vertices
         .iter()
@@ -2207,7 +2228,7 @@ fn wrap_arm(l: &Laid, under: &Under, side: f32, sharing: &[&Laid]) -> Vec<Vec3> 
                     + gap;
                 (angle0 + ((v.x - centre) / 1000.0) as f32 / r, r)
             });
-            let (on_axis, d) = arm.axis(t);
+            let (on_axis, d) = arm.axis(pushed_up(t));
             let (out, across) = frame(d);
             on_axis + (out * theta.cos() + across * theta.sin()) * r
         })
@@ -3443,9 +3464,7 @@ pub fn build(
         else {
             continue;
         };
-        if let Some(l) = laid.iter_mut().find(|l| {
-            l.panel == panel && matches!(l.place.around, Around::LeftLeg | Around::RightLeg)
-        }) {
+        if let Some(l) = laid.iter_mut().find(|l| l.panel == panel) {
             l.elastics.push((line, e.ratio));
         }
     }

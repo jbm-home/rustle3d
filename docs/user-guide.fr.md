@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 83623090dec58438
+source-sha256: ba672a1c400f286f
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -856,7 +856,8 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
 - En 3D, le bord se fronce à la longueur de l’élastique pendant que le
   vêtement tombe, le tissu à côté en petits plis. Sur le corps, un
   élastique plus court que le bras ou la taille qu’il entoure y reste
-  tendu, comme un vrai.
+  tendu, comme un vrai. Une manche plus longue que le bras part avec son
+  élastique au poignet, ample au-dessus.
 - L’élastique garde sa part du bord quand le bord change ou dans une autre
   taille ; le dossier technique liste l’élastique que prend chaque
   vêtement, par largeur, et par taille quand le patron est gradé.
