@@ -103,6 +103,56 @@ fn cut_in(
     Ok(())
 }
 
+/// A contrast cloth to make.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NewCloth {
+    /// Defaults to `Contrast 1`, `Contrast 2`…
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// Another fabric (see garment.set_fabric), plain; omitted: a copy of
+    /// the garment's main cloth, its print and measures included.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fabric: Option<Fabric>,
+    /// `#RRGGBB`; omitted: the fabric's usual colour, or the main cloth's
+    /// when it is copied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+}
+
+impl NewCloth {
+    /// Add it to a garment's contrast cloths.
+    pub(super) fn add_to(
+        &self,
+        tx: &mut Transaction<'_>,
+        id: GarmentId,
+    ) -> Result<ClothId, CommandError> {
+        check_color(self.color.as_deref())?;
+        let (_, mut g) = garment(tx, Some(id))?;
+        let mut cloth = match self.fabric {
+            Some(fabric) => Cloth {
+                fabric,
+                ..Cloth::default()
+            },
+            None => g.cloth.clone(),
+        };
+        if self.color.is_some() {
+            cloth.color.clone_from(&self.color);
+        }
+        let name = match &self.name {
+            Some(name) => checked_name(name)?,
+            None => (1..)
+                .map(|n| format!("Contrast {n}"))
+                .find(|name| g.contrasts.values().all(|c| c.name != *name))
+                .unwrap_or_default(),
+        };
+        let cloth_id = tx.new_cloth_id();
+        g.contrasts.insert(cloth_id, Contrast { name, cloth });
+        tx.put_garment(id, g);
+        Ok(cloth_id)
+    }
+}
+
 /// Add a contrast cloth to a garment.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -132,33 +182,18 @@ impl Described for GarmentAddCloth {
 
 impl CommandSpec for GarmentAddCloth {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
-        check_color(self.color.as_deref())?;
         let of_panels = self
             .panels
             .first()
             .and_then(|id| tx.project().panel(*id))
             .map(|p| p.garment);
-        let (id, mut g) = garment(tx, self.garment.or(of_panels))?;
-        let mut cloth = match self.fabric {
-            Some(fabric) => Cloth {
-                fabric,
-                ..Cloth::default()
-            },
-            None => g.cloth.clone(),
+        let (id, _) = garment(tx, self.garment.or(of_panels))?;
+        let new = NewCloth {
+            name: self.name.clone(),
+            fabric: self.fabric,
+            color: self.color.clone(),
         };
-        if self.color.is_some() {
-            cloth.color.clone_from(&self.color);
-        }
-        let name = match &self.name {
-            Some(name) => checked_name(name)?,
-            None => (1..)
-                .map(|n| format!("Contrast {n}"))
-                .find(|name| g.contrasts.values().all(|c| c.name != *name))
-                .unwrap_or_default(),
-        };
-        let cloth_id = tx.new_cloth_id();
-        g.contrasts.insert(cloth_id, Contrast { name, cloth });
-        tx.put_garment(id, g);
+        let cloth_id = new.add_to(tx, id)?;
         cut_in(tx, id, Some(cloth_id), &self.panels)?;
         Ok(CommandOutput {
             created: vec![cloth_id.into()],

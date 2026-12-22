@@ -98,11 +98,48 @@ void main() {
     await frames();
     expect(bindings().first['width_mm'], 8.0);
 
+    // A new fabric of its own, its settings under it.
+    Future<void> tapOn(Finder f) async {
+      await tester.ensureVisible(f);
+      await frames(3);
+      await tester.tap(f);
+      await frames();
+    }
+
+    List contrasts() =>
+        (run({'type': 'project.summary'})['garments'] as List)
+                .first['contrasts']
+            as List;
+    await tapOn(find.byKey(const Key('cloth-new')));
+    expect(contrasts(), hasLength(1));
+    final cloth = contrasts().first['id'];
+    expect(bindings().first['cloth'], cloth);
+    await tapOn(find.byKey(const ValueKey('colour-open')));
+    await tapOn(find.byKey(const ValueKey('colour-red')));
+    expect(contrasts().first['color'], isNotNull);
+    await tapOn(find.byKey(const ValueKey('cloth-main')));
+    expect(bindings().first['cloth'], isNull);
+
     final remove = find.byKey(ValueKey('binding-remove-$id'));
     await tester.ensureVisible(remove);
     await frames(3);
     await tester.tap(remove);
     await frames();
     expect(bindings(), isEmpty);
+
+    // A new fabric asked for in the dialog, made with the binding.
+    await tester.tapAt(onBoard(mid(0), mid(1)));
+    await frames(5);
+    await tester.tap(find.byKey(const ValueKey('bar_binding')));
+    await frames(5);
+    await tapOn(find.byKey(const Key('cloth-new')));
+    await tapOn(find.byKey(const ValueKey('colour-open')).last);
+    await tapOn(find.byKey(const ValueKey('colour-red')).last);
+    expect(contrasts(), hasLength(1));
+    await tester.tap(find.byKey(const Key('binding-add')));
+    await frames();
+    expect(contrasts(), hasLength(2));
+    expect(bindings().first['cloth'], contrasts().last['id']);
+    expect(contrasts().last['color'], isNotNull);
   });
 }

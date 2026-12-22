@@ -23,6 +23,16 @@ Map<String, Object?> _on(Map<String, dynamic> cloth) => {
   'cloth': ?cloth['cloth'],
 };
 
+/// A name for a new contrast fabric of [garment], not taken yet.
+String _newClothName(L l, Map<String, dynamic> garment) {
+  final taken = {for (final c in _contrasts(garment)) c['name']};
+  var n = 1;
+  while (taken.contains(l.clothName(n))) {
+    n++;
+  }
+  return l.clothName(n);
+}
+
 /// The square of a cloth's colour, in lists.
 class _ClothSquare extends StatelessWidget {
   const _ClothSquare(this.cloth);
@@ -43,13 +53,16 @@ class _ClothSquare extends StatelessWidget {
   );
 }
 
-/// Which of the garment's fabrics its tabs set, the main one first;
-/// nothing for a garment cut in one.
+/// Which of the garment's fabrics its tabs set, or a binding is cut in,
+/// the main one first; nothing for a garment cut in one, unless a new one
+/// can be made.
 class _ClothChoice extends StatelessWidget {
   const _ClothChoice({
     required this.garment,
     required this.current,
     required this.onPick,
+    this.onNew,
+    this.making = false,
   });
 
   final Map<String, dynamic> garment;
@@ -58,16 +71,22 @@ class _ClothChoice extends StatelessWidget {
   final String? current;
   final ValueChanged<String?> onPick;
 
+  /// Makes a new fabric; null: only the garment's.
+  final VoidCallback? onNew;
+
+  /// The new fabric is the one picked.
+  final bool making;
+
   @override
   Widget build(BuildContext context) {
     final contrasts = _contrasts(garment);
-    if (contrasts.isEmpty) return const SizedBox.shrink();
+    if (contrasts.isEmpty && onNew == null) return const SizedBox.shrink();
     Widget chip(String? id, String name) => ChoiceChip(
       key: ValueKey('cloth-${id ?? 'main'}'),
       avatar: _ClothSquare(_clothOf(garment, id)),
       showCheckmark: false,
       label: Text(name),
-      selected: id == current,
+      selected: !making && id == current,
       onSelected: (_) => onPick(id),
     );
     return Padding(
@@ -79,6 +98,15 @@ class _ClothChoice extends StatelessWidget {
           chip(null, context.l.clothMain),
           for (final c in contrasts)
             chip(c['id'] as String, c['name'] as String),
+          if (onNew case final make?)
+            ChoiceChip(
+              key: const Key('cloth-new'),
+              avatar: const Icon(Icons.add_rounded, size: 18),
+              showCheckmark: false,
+              label: Text(context.l.clothNew),
+              selected: making,
+              onSelected: (_) => make(),
+            ),
         ],
       ),
     );
@@ -159,19 +187,12 @@ class _PieceCloth extends StatelessWidget {
   final ValueChanged<Map<String, Object?>> run;
   final _RunLive runLive;
 
-  void _add(L l) {
-    final taken = {for (final c in _contrasts(garment)) c['name']};
-    var n = 1;
-    while (taken.contains(l.clothName(n))) {
-      n++;
-    }
-    run({
-      'type': 'garment.add_cloth',
-      'garment': garment['id'],
-      'name': l.clothName(n),
-      'panels': [for (final x in pieces) x['id']],
-    });
-  }
+  void _add(L l) => run({
+    'type': 'garment.add_cloth',
+    'garment': garment['id'],
+    'name': _newClothName(l, garment),
+    'panels': [for (final x in pieces) x['id']],
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -181,7 +202,6 @@ class _PieceCloth extends StatelessWidget {
     // Settings under the list only when the pieces share one fabric.
     final one = cutIn.length == 1;
     final current = cutIn.first;
-    final cloth = _clothOf(garment, current);
     Widget choice(String? id, String name) {
       final on = one && id == current;
       return InkWell(
@@ -239,36 +259,78 @@ class _PieceCloth extends StatelessWidget {
         ),
         if (one) ...[
           Divider(color: p.border, height: Space.l),
-          if (current != null)
-            _ClothHeader(
-              key: ValueKey('cloth-header-$current'),
-              cloth: cloth,
-              users: [
-                for (final x in panels)
-                  if (x['cloth'] == current) x['name'] as String,
-              ],
-              run: run,
-            ),
-          FabricPicker(
-            title: current == null
-                ? l.fabricOfGarment(garment['name'] as String)
-                : null,
-            current: cloth['fabric'] as String? ?? 'cotton',
-            onPick: (fabric) => run({
-              'type': 'garment.set_fabric',
-              ..._on(cloth),
-              'fabric': fabric,
-            }),
-          ),
-          const SizedBox(height: Space.l),
-          _ClothLook(
-            key: ValueKey('look-$current'),
+          _ClothSettings(
             engine: engine,
-            cloth: cloth,
+            garment: garment,
+            current: current,
+            panels: panels,
             run: run,
             runLive: runLive,
           ),
         ],
+      ],
+    );
+  }
+}
+
+/// The settings of one of a garment's fabrics: its name when it is a
+/// contrast one, its kind and its look.
+class _ClothSettings extends StatelessWidget {
+  const _ClothSettings({
+    required this.engine,
+    required this.garment,
+    required this.current,
+    required this.panels,
+    required this.run,
+    required this.runLive,
+  });
+
+  final Engine engine;
+  final Map<String, dynamic> garment;
+
+  /// A contrast fabric; null: the main one.
+  final String? current;
+
+  /// All the project's pieces (`panel.list`).
+  final List<Map<String, dynamic>> panels;
+  final ValueChanged<Map<String, Object?>> run;
+  final _RunLive runLive;
+
+  @override
+  Widget build(BuildContext context) {
+    final cloth = _clothOf(garment, current);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (current != null)
+          _ClothHeader(
+            key: ValueKey('cloth-header-$current'),
+            cloth: cloth,
+            users: [
+              for (final x in panels)
+                if (x['cloth'] == current) x['name'] as String,
+            ],
+            run: run,
+          ),
+        FabricPicker(
+          title: current == null
+              ? context.l.fabricOfGarment(garment['name'] as String)
+              : null,
+          current: cloth['fabric'] as String? ?? 'cotton',
+          onPick: (fabric) => run({
+            'type': 'garment.set_fabric',
+            ..._on(cloth),
+            'fabric': fabric,
+          }),
+        ),
+        const SizedBox(height: Space.l),
+        _ClothLook(
+          key: ValueKey('look-$current'),
+          engine: engine,
+          cloth: cloth,
+          run: run,
+          runLive: runLive,
+        ),
       ],
     );
   }
@@ -323,10 +385,12 @@ class _ClothHeader extends StatelessWidget {
               ),
             ],
           ),
-          Text(
-            l.clothPieces(users.length, users.join(', ')),
-            style: ts(fontSize: 12, height: 1.4, color: p.textMuted),
-          ),
+          // None: only a binding is cut in it.
+          if (users.isNotEmpty)
+            Text(
+              l.clothPieces(users.length, users.join(', ')),
+              style: ts(fontSize: 12, height: 1.4, color: p.textMuted),
+            ),
         ],
       ),
     );

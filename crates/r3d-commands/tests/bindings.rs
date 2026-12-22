@@ -165,6 +165,42 @@ fn it_follows_what_happens_to_its_edges() {
 }
 
 #[test]
+fn a_binding_makes_its_own_cloth_in_one_step() {
+    let (mut s, f, _) = tube();
+    let garment = s.project().default_garment().unwrap();
+    let contrasts = |s: &Session| {
+        let g = &s.project().garments()[&garment];
+        g.contrasts.values().cloned().collect::<Vec<_>>()
+    };
+    let id = run(
+        &mut s,
+        json!({"type": "binding.add", "sides": [{"edge": f[7]}],
+            "cloth": {"name": "Trim", "fabric": "satin", "color": "#FF0000"}}),
+    )["created"][0]
+        .clone();
+    assert_eq!(list(&mut s)[0]["cloth_name"], "Garment 1 - Trim");
+    let made = contrasts(&s);
+    assert_eq!(made.len(), 1);
+    assert_eq!(made[0].cloth.color.as_deref(), Some("#FF0000"));
+    // Another, a copy of the main cloth; undone with the change.
+    run(
+        &mut s,
+        json!({"type": "binding.set", "binding": id, "cloth": {}}),
+    );
+    assert_eq!(list(&mut s)[0]["cloth_name"], "Garment 1 - Contrast 1");
+    assert_eq!(contrasts(&s).len(), 2);
+    s.undo().unwrap();
+    assert_eq!(list(&mut s)[0]["cloth_name"], "Garment 1 - Trim");
+    assert_eq!(contrasts(&s).len(), 1);
+    // Refused, it leaves no cloth behind.
+    let step = json!({"type": "binding.set", "binding": id, "cloth": {}, "width_mm": 900});
+    assert!(s.run_step(&Step::from_value(step).unwrap()).is_err());
+    assert_eq!(contrasts(&s).len(), 1);
+    s.undo().unwrap();
+    assert!(contrasts(&s).is_empty() && list(&mut s).is_empty());
+}
+
+#[test]
 fn a_contrast_binding_goes_back_to_the_main_cloth_with_it() {
     let (mut s, f, _) = tube();
     let garment = s.project().default_garment().unwrap();

@@ -4312,7 +4312,7 @@ Remove a zipper: its sides are free again.
 
 ### `binding.add`
 
-Bind free edges with a bias strip folded over them, a finish and not a piece: `sides` are stretches of outline that follow each other around the garment, on one piece or across its seams (a neckline's front and back, an armhole, a hem), in any order; with `follow`, one edge is enough: the binding goes on along the outline as far as it stays free. `width_mm` is the finished width (3 to 40, default 12); `fold` `double` (default) shows it on both faces, `single` turns it inside with a row of stitches outside; `length_pct` below 100 (down to 90) cuts the strip shorter than the edge, which it pulls in (a neckline that lies flat). Cut in the cloth of the piece it starts on unless `cloth` says `main` or names a contrast cloth. The edge bends a little harder, carries the strip's weight and loses its seam allowance. Refused on a sewn edge, one with an elastic or a binding, or on sides that make no single contour. Returns the binding (a detail); binding.list gives its strip.
+Bind free edges with a bias strip folded over them, a finish and not a piece: `sides` are stretches of outline that follow each other around the garment, on one piece or across its seams (a neckline's front and back, an armhole, a hem), in any order; with `follow`, one edge is enough: the binding goes on along the outline as far as it stays free. `width_mm` is the finished width (3 to 40, default 12); `fold` `double` (default) shows it on both faces, `single` turns it inside with a row of stitches outside; `length_pct` below 100 (down to 90) cuts the strip shorter than the edge, which it pulls in (a neckline that lies flat). Cut in the cloth of the piece it starts on unless `cloth` says `main`, names a contrast cloth or describes a new one (`{"fabric": …, "color": …}`, as garment.add_cloth takes them). The edge bends a little harder, carries the strip's weight and loses its seam allowance. Refused on a sewn edge, one with an elastic or a binding, or on sides that make no single contour. Returns the binding (a detail); binding.list gives its strip.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -4343,6 +4343,10 @@ Bind free edges with a bias strip folded over them, a finish and not a piece: `s
         {
           "$ref": "#/$defs/ClothId",
           "description": "One of its contrast cloths."
+        },
+        {
+          "$ref": "#/$defs/NewCloth",
+          "description": "A new contrast cloth, made with the binding."
         }
       ],
       "description": "One of a garment's cloths."
@@ -4357,6 +4361,91 @@ Bind free edges with a bias strip folded over them, a finish and not a piece: `s
       "pattern": "^edge:[1-9][0-9]*$",
       "type": "string"
     },
+    "Fabric": {
+      "description": "The built-in fabrics (physical and visual presets).",
+      "oneOf": [
+        {
+          "enum": [
+            "cotton",
+            "denim",
+            "jersey",
+            "silk",
+            "wool"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "tulle",
+          "description": "A light, stiff net seen through.",
+          "type": "string"
+        },
+        {
+          "const": "organza",
+          "description": "A thin, crisp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "satin",
+          "description": "A smooth, shiny weave with body, heavier than silk.",
+          "type": "string"
+        },
+        {
+          "const": "taffeta",
+          "description": "A crisp, papery plain weave that stands in folds.",
+          "type": "string"
+        },
+        {
+          "const": "brocade",
+          "description": "A thick, heavy, stiff figured weave (its figure: a print).",
+          "type": "string"
+        },
+        {
+          "const": "linen",
+          "description": "A dry, crisp plain weave for summer.",
+          "type": "string"
+        },
+        {
+          "const": "viscose",
+          "description": "A limp, flowing plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "gabardine",
+          "description": "A dense cotton twill (chinos, trench coats).",
+          "type": "string"
+        },
+        {
+          "const": "sweatshirting",
+          "description": "A thick knit brushed inside (sweatshirts, joggers).",
+          "type": "string"
+        },
+        {
+          "const": "stretch_knit",
+          "description": "A knit with elastane, close to the body (leggings, sportswear).",
+          "type": "string"
+        },
+        {
+          "const": "chiffon",
+          "description": "A thin, limp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "crepe",
+          "description": "A matte, heavy, flowing weave with a pebbled face.",
+          "type": "string"
+        },
+        {
+          "const": "corduroy",
+          "description": "A cotton with ribs of pile along the grain.",
+          "type": "string"
+        },
+        {
+          "const": "velvet",
+          "description": "A short, dense pile: dark face on, light at the edges of folds.",
+          "type": "string"
+        }
+      ]
+    },
     "InternalLineId": {
       "description": "Identifier of a line, e.g. `line:1`.",
       "pattern": "^line:[1-9][0-9]*$",
@@ -4368,6 +4457,38 @@ Bind free edges with a bias strip folded over them, a finish and not a piece: `s
         "main"
       ],
       "type": "string"
+    },
+    "NewCloth": {
+      "additionalProperties": false,
+      "description": "A contrast cloth to make.",
+      "properties": {
+        "color": {
+          "description": "`#RRGGBB`; omitted: the fabric's usual colour, or the main cloth's\nwhen it is copied.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fabric": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fabric"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Another fabric (see garment.set_fabric), plain; omitted: a copy of\nthe garment's main cloth, its print and measures included."
+        },
+        "name": {
+          "description": "Defaults to `Contrast 1`, `Contrast 2`…",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
     },
     "SeamSideSpec": {
       "additionalProperties": false,
@@ -4442,7 +4563,7 @@ Bind free edges with a bias strip folded over them, a finish and not a piece: `s
           "type": "null"
         }
       ],
-      "description": "`\"main\"` or one of the garment's contrast cloths. Omitted: the\ncloth of the piece it starts on."
+      "description": "`\"main\"`, one of the garment's contrast cloths, or a new one to\nmake (`{\"fabric\": \"satin\", \"color\": \"#FFFFFF\"}`). Omitted: the\ncloth of the piece it starts on."
     },
     "fold": {
       "anyOf": [
@@ -4495,7 +4616,7 @@ Bind free edges with a bias strip folded over them, a finish and not a piece: `s
 
 ### `binding.set`
 
-Change a bias binding: its `cloth` (`main` or a contrast cloth), finished `width_mm` (3 to 40), `fold` (`double` or `single`) and `length_pct` (90 to 100, its strip's length over the edge's); what is omitted stays. To move it, remove it and add another.
+Change a bias binding: its `cloth` (`main`, a contrast cloth, or a new one as binding.add takes it), finished `width_mm` (3 to 40), `fold` (`double` or `single`) and `length_pct` (90 to 100, its strip's length over the edge's); what is omitted stays. To move it, remove it and add another.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -4526,6 +4647,10 @@ Change a bias binding: its `cloth` (`main` or a contrast cloth), finished `width
         {
           "$ref": "#/$defs/ClothId",
           "description": "One of its contrast cloths."
+        },
+        {
+          "$ref": "#/$defs/NewCloth",
+          "description": "A new contrast cloth, made with the binding."
         }
       ],
       "description": "One of a garment's cloths."
@@ -4540,12 +4665,129 @@ Change a bias binding: its `cloth` (`main` or a contrast cloth), finished `width
       "pattern": "^detail:[1-9][0-9]*$",
       "type": "string"
     },
+    "Fabric": {
+      "description": "The built-in fabrics (physical and visual presets).",
+      "oneOf": [
+        {
+          "enum": [
+            "cotton",
+            "denim",
+            "jersey",
+            "silk",
+            "wool"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "tulle",
+          "description": "A light, stiff net seen through.",
+          "type": "string"
+        },
+        {
+          "const": "organza",
+          "description": "A thin, crisp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "satin",
+          "description": "A smooth, shiny weave with body, heavier than silk.",
+          "type": "string"
+        },
+        {
+          "const": "taffeta",
+          "description": "A crisp, papery plain weave that stands in folds.",
+          "type": "string"
+        },
+        {
+          "const": "brocade",
+          "description": "A thick, heavy, stiff figured weave (its figure: a print).",
+          "type": "string"
+        },
+        {
+          "const": "linen",
+          "description": "A dry, crisp plain weave for summer.",
+          "type": "string"
+        },
+        {
+          "const": "viscose",
+          "description": "A limp, flowing plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "gabardine",
+          "description": "A dense cotton twill (chinos, trench coats).",
+          "type": "string"
+        },
+        {
+          "const": "sweatshirting",
+          "description": "A thick knit brushed inside (sweatshirts, joggers).",
+          "type": "string"
+        },
+        {
+          "const": "stretch_knit",
+          "description": "A knit with elastane, close to the body (leggings, sportswear).",
+          "type": "string"
+        },
+        {
+          "const": "chiffon",
+          "description": "A thin, limp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "crepe",
+          "description": "A matte, heavy, flowing weave with a pebbled face.",
+          "type": "string"
+        },
+        {
+          "const": "corduroy",
+          "description": "A cotton with ribs of pile along the grain.",
+          "type": "string"
+        },
+        {
+          "const": "velvet",
+          "description": "A short, dense pile: dark face on, light at the edges of folds.",
+          "type": "string"
+        }
+      ]
+    },
     "MainCloth": {
       "description": "The word for a garment's main cloth.",
       "enum": [
         "main"
       ],
       "type": "string"
+    },
+    "NewCloth": {
+      "additionalProperties": false,
+      "description": "A contrast cloth to make.",
+      "properties": {
+        "color": {
+          "description": "`#RRGGBB`; omitted: the fabric's usual colour, or the main cloth's\nwhen it is copied.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fabric": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fabric"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Another fabric (see garment.set_fabric), plain; omitted: a copy of\nthe garment's main cloth, its print and measures included."
+        },
+        "name": {
+          "description": "Defaults to `Contrast 1`, `Contrast 2`…",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -4564,7 +4806,7 @@ Change a bias binding: its `cloth` (`main` or a contrast cloth), finished `width
           "type": "null"
         }
       ],
-      "description": "`\"main\"` or one of the garment's contrast cloths."
+      "description": "`\"main\"`, one of the garment's contrast cloths, or a new one to\nmake (`{\"fabric\": \"satin\", \"color\": \"#FFFFFF\"}`)."
     },
     "fold": {
       "anyOf": [

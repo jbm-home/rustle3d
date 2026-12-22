@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: ba672a1c400f286f
+source-sha256: 7175db5bf283a890
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -821,8 +821,9 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   **Biais** dans la barre d’actions. **Suivre le contour au-delà des
   coutures** est coché : un seul bord suffit pour toute l’encolure, devant
   et dos. Décochez-le pour ne border que les bords choisis.
-- Choisissez le tissu (le principal du vêtement ou l’un de ses tissus
-  contrastants), le pliage et la largeur finie (12 mm au départ).
+- Choisissez le tissu (le principal du vêtement, l’un de ses tissus
+  contrastants, ou **Nouveau tissu**, dont vous réglez là la matière et la
+  couleur), le pliage et la largeur finie (12 mm au départ).
   **À cheval**, la bande se voit sur les deux faces ; **Rabattu**, elle est
   tournée vers l’intérieur, avec une ligne de points dehors.
 - Une **Longueur de la bande** sous 100 % la coupe plus courte que le bord,
@@ -831,7 +832,10 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   3D. Le bord est un peu plus raide et plus lourd, et n’a pas de marge de
   couture.
 - Pour la changer ou la retirer, choisissez une de ses pièces et ouvrez
-  l’onglet **Détails** du panneau de droite.
+  l’onglet **Détails** du panneau de droite. **Nouveau tissu** y est aussi ;
+  dans un tissu contrastant, les réglages de ce tissu (matière, couleur,
+  motif et relief) sont en dessous, et changent aussi toutes les pièces
+  coupées dedans.
 - Le dossier technique donne chaque bande à couper, et le placement la pose
   à 45° du droit-fil, dans son tissu ; une bande trop longue pour la laize
   est coupée en plusieurs morceaux à raccorder.

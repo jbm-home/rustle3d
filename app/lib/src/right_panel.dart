@@ -1015,7 +1015,14 @@ class _PieceSettings extends StatelessWidget {
             label: l.tabDetails,
             rows: () => [
               if (garment case final g? when bindings.isNotEmpty)
-                _BindingsCard(bindings: bindings, garment: g, run: run),
+                _BindingsCard(
+                  engine: engine,
+                  bindings: bindings,
+                  garment: g,
+                  panels: panels,
+                  run: run,
+                  runLive: runLive,
+                ),
               if (hasTrims) _TrimsCard(panel: _id, trims: trims, run: run),
               if (hasTrims && hasDetails) const SizedBox(height: Space.m),
               if (hasDetails)

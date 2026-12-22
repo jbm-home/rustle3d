@@ -174,7 +174,8 @@ circle skirt takes no tiers in this version.
   the binding follows the free outline from it across the seams, as
   far as the outline stays free (a whole neckline, a whole armhole).
 - **Its values**: the cloth (default: the piece's own; any of the
-  garment's cloths, spec 65); the finished width (`width_mm`, 3 to 40, default 12);
+  garment's cloths, spec 65, or a new one made in the same step, its
+  kind and colour given); the finished width (`width_mm`, 3 to 40, default 12);
   the fold (`double`, the default, or `single`); `length_pct`, its
   length over the contour's (90 to 100, default 100).
 - **The strip**: cut at 45° to the grain, as long as the contour times
@@ -255,7 +256,8 @@ elastic on a bound one (refused).
   tool asks for side B; Esc cancels. The pair appears at 10 mm, its
   width in the right panel.
 - A piece with a binding has its values and Remove in the right panel's
-  Details tab.
+  Details tab. There and in the dialog, **New fabric** makes a contrast
+  cloth for it; the tab has that cloth's settings under the choice.
 - The library's dialog for a straight or A-line skirt has **Tiers**
   (1 to 4) and **Fullness** (shown once there are two tiers or more).
 

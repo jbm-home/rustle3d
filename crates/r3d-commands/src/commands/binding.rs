@@ -13,6 +13,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use super::cloth::NewCloth;
 use super::flounce::in_range;
 use super::seam::{SeamSideSpec, joined, overlap};
 use crate::error::{CommandError, Invalid};
@@ -32,23 +33,30 @@ pub enum MainCloth {
 }
 
 /// One of a garment's cloths.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum ClothChoice {
     /// `"main"`: the garment's main cloth.
     Main(MainCloth),
     /// One of its contrast cloths.
     Contrast(ClothId),
+    /// A new contrast cloth, made with the binding.
+    New(NewCloth),
 }
 
 impl ClothChoice {
-    /// The cloth in `garment`, checked.
-    fn of(self, p: &Project, garment: GarmentId) -> Result<Option<ClothId>, CommandError> {
+    /// The cloth in `garment`, checked, or made there.
+    fn of(
+        &self,
+        tx: &mut Transaction<'_>,
+        garment: GarmentId,
+    ) -> Result<Option<ClothId>, CommandError> {
         let cloth = match self {
             ClothChoice::Main(_) => None,
-            ClothChoice::Contrast(id) => Some(id),
+            ClothChoice::Contrast(id) => Some(*id),
+            ClothChoice::New(new) => return Ok(Some(new.add_to(tx, garment)?)),
         };
-        if p.cloth(ClothRef { garment, cloth }).is_none() {
+        if tx.project().cloth(ClothRef { garment, cloth }).is_none() {
             return Err(CommandError::invalid("cloth", Invalid::OtherGarment));
         }
         Ok(cloth)
@@ -247,7 +255,8 @@ pub struct BindingAdd {
     /// far as it stays free: one edge gives the whole neckline.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub follow: bool,
-    /// `"main"` or one of the garment's contrast cloths. Omitted: the
+    /// `"main"`, one of the garment's contrast cloths, or a new one to
+    /// make (`{"fabric": "satin", "color": "#FFFFFF"}`). Omitted: the
     /// cloth of the piece it starts on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cloth: Option<ClothChoice>,
@@ -264,7 +273,7 @@ pub struct BindingAdd {
 }
 
 impl Described for BindingAdd {
-    const SUMMARY: &'static str = "Bind free edges with a bias strip folded over them, a finish and not a piece: `sides` are stretches of outline that follow each other around the garment, on one piece or across its seams (a neckline's front and back, an armhole, a hem), in any order; with `follow`, one edge is enough: the binding goes on along the outline as far as it stays free. `width_mm` is the finished width (3 to 40, default 12); `fold` `double` (default) shows it on both faces, `single` turns it inside with a row of stitches outside; `length_pct` below 100 (down to 90) cuts the strip shorter than the edge, which it pulls in (a neckline that lies flat). Cut in the cloth of the piece it starts on unless `cloth` says `main` or names a contrast cloth. The edge bends a little harder, carries the strip's weight and loses its seam allowance. Refused on a sewn edge, one with an elastic or a binding, or on sides that make no single contour. Returns the binding (a detail); binding.list gives its strip.";
+    const SUMMARY: &'static str = "Bind free edges with a bias strip folded over them, a finish and not a piece: `sides` are stretches of outline that follow each other around the garment, on one piece or across its seams (a neckline's front and back, an armhole, a hem), in any order; with `follow`, one edge is enough: the binding goes on along the outline as far as it stays free. `width_mm` is the finished width (3 to 40, default 12); `fold` `double` (default) shows it on both faces, `single` turns it inside with a row of stitches outside; `length_pct` below 100 (down to 90) cuts the strip shorter than the edge, which it pulls in (a neckline that lies flat). Cut in the cloth of the piece it starts on unless `cloth` says `main`, names a contrast cloth or describes a new one (`{\"fabric\": …, \"color\": …}`, as garment.add_cloth takes them). The edge bends a little harder, carries the strip's weight and loses its seam allowance. Refused on a sewn edge, one with an elastic or a binding, or on sides that make no single contour. Returns the binding (a detail); binding.list gives its strip.";
 }
 
 impl CommandSpec for BindingAdd {
@@ -289,8 +298,8 @@ impl CommandSpec for BindingAdd {
         }
         let garment = garment_of(p, &sides)
             .ok_or_else(|| CommandError::invalid("sides", Invalid::OtherGarment))?;
-        let cloth = match self.cloth {
-            Some(choice) => choice.of(p, garment)?,
+        let cloth = match &self.cloth {
+            Some(choice) => choice.of(tx, garment)?,
             None => sides
                 .first()
                 .and_then(|s| p.panel(p.side_panel(s)?))
@@ -321,7 +330,8 @@ impl CommandSpec for BindingAdd {
 #[serde(deny_unknown_fields)]
 pub struct BindingSet {
     pub binding: DetailId,
-    /// `"main"` or one of the garment's contrast cloths.
+    /// `"main"`, one of the garment's contrast cloths, or a new one to
+    /// make (`{"fabric": "satin", "color": "#FFFFFF"}`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cloth: Option<ClothChoice>,
     /// Finished width (mm, 3 to 40).
@@ -336,7 +346,7 @@ pub struct BindingSet {
 }
 
 impl Described for BindingSet {
-    const SUMMARY: &'static str = "Change a bias binding: its `cloth` (`main` or a contrast cloth), finished `width_mm` (3 to 40), `fold` (`double` or `single`) and `length_pct` (90 to 100, its strip's length over the edge's); what is omitted stays. To move it, remove it and add another.";
+    const SUMMARY: &'static str = "Change a bias binding: its `cloth` (`main`, a contrast cloth, or a new one as binding.add takes it), finished `width_mm` (3 to 40), `fold` (`double` or `single`) and `length_pct` (90 to 100, its strip's length over the edge's); what is omitted stays. To move it, remove it and add another.";
 }
 
 impl CommandSpec for BindingSet {
@@ -346,8 +356,8 @@ impl CommandSpec for BindingSet {
         let garment = garment_of(p, &b.sides)
             .ok_or_else(|| CommandError::invalid("binding", Invalid::OtherGarment))?;
         let binding = Binding {
-            cloth: match self.cloth {
-                Some(choice) => choice.of(p, garment)?,
+            cloth: match &self.cloth {
+                Some(choice) => choice.of(tx, garment)?,
                 None => b.cloth,
             },
             width_mm: in_range("width_mm", self.width_mm, b.width_mm, BINDING_WIDTH_MM)?,
