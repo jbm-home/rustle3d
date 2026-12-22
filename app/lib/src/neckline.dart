@@ -5,6 +5,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'design/dialog.dart';
 import 'design/tokens.dart';
 import 'i18n.dart';
 import 'region.dart';
@@ -148,7 +149,7 @@ Future<Map<String, Object?>?> askNeckline(
   BuildContext context, {
   required String title,
   required Object? necklines,
-}) => showDialog<Map<String, Object?>>(
+}) => showAppDialog<Map<String, Object?>>(
   context: context,
   builder: (_) => _NecklineDialog(title: title, necklines: necklines),
 );
@@ -191,24 +192,22 @@ class _NecklineDialogState extends State<_NecklineDialog> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    return AlertDialog(
-      title: Text('${widget.title} · ${l.neckline}'),
-      content: SizedBox(
-        width: 540,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            NecklineField(choice: _choice, onSubmitted: _add),
-            if (_error case final error?) ...[
-              const SizedBox(height: Space.m),
-              Text(
-                error,
-                style: ts(fontSize: 13, color: Tokens.of(context).danger),
-              ),
-            ],
+    return AppDialog(
+      title: '${widget.title} · ${l.neckline}',
+      width: 540,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          NecklineField(choice: _choice, onSubmitted: _add),
+          if (_error case final error?) ...[
+            const SizedBox(height: Space.m),
+            Text(
+              error,
+              style: ts(fontSize: 13, color: Tokens.of(context).danger),
+            ),
           ],
-        ),
+        ],
       ),
       actions: [
         TextButton(

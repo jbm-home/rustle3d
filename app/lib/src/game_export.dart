@@ -120,111 +120,101 @@ class _GameExportDialogState extends State<_GameExportDialog> {
         style: ts(fontSize: 12, height: 1.4, color: p.textMuted),
       ),
     );
-    return AlertDialog(
-      title: Text(l.gameTitle),
-      content: SizedBox(
-        width: 460,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l.gameIntro,
-                style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-              ),
-              label(l.gameEngine),
-              SegmentedButton<String>(
-                key: const ValueKey('gamePreset'),
-                segments: [
-                  ButtonSegment(value: 'generic', label: Text(l.gameGeneric)),
-                  const ButtonSegment(value: 'godot', label: Text('Godot')),
-                  const ButtonSegment(value: 'unity', label: Text('Unity')),
-                  const ButtonSegment(value: 'unreal', label: Text('Unreal')),
-                ],
-                selected: {_preset},
-                onSelectionChanged: (s) => _choose(s.first),
-              ),
-              label(l.gameLods),
-              TextField(
-                key: const ValueKey('gameLods'),
-                controller: _lods,
-                decoration: const InputDecoration(
-                  isDense: true,
-                  suffixText: '%',
-                ),
-              ),
-              hint(l.gameLodsHint),
-              label(l.gameNormalMap),
-              DropdownButton<int>(
-                key: const ValueKey('gameMap'),
-                isExpanded: true,
-                value: _map,
-                items: [
-                  for (final s in _mapSizes)
-                    DropdownMenuItem(
-                      value: s,
-                      child: Text(s == 0 ? l.gameNoMap : '$s × $s'),
-                    ),
-                ],
-                onChanged: (s) => setState(() => _map = s ?? _map),
-              ),
-              hint(l.gameNormalMapHint),
-              label(l.gameSides),
-              SegmentedButton<bool>(
-                key: const ValueKey('gameSides'),
-                segments: [
-                  ButtonSegment(value: false, label: Text(l.gameDoubleSided)),
-                  ButtonSegment(value: true, label: Text(l.gameThickness)),
-                ],
-                selected: {_shell},
-                onSelectionChanged: (s) => setState(() => _shell = s.first),
-              ),
-              if (_shell) ...[
-                const SizedBox(height: Space.s),
-                Row(
-                  children: [
-                    Text(
-                      l.gameThicknessMm,
-                      style: ts(fontSize: 13, color: p.text),
-                    ),
-                    const SizedBox(width: Space.s),
-                    SizedBox(
-                      width: 96,
-                      child: _NumberField(
-                        key: const Key('game-thickness'),
-                        controller: _thickness,
-                        unit: l.mm,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: Space.s),
-              SwitchListTile(
-                key: const ValueKey('gameSkin'),
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: Text(l.gameSkin),
-                subtitle: Text(l.gameSkinHint),
-                value: _skin,
-                onChanged: (v) => setState(() => _skin = v),
-              ),
-              SwitchListTile(
-                key: const ValueKey('gameAvatar'),
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                title: Text(l.gameAvatar),
-                value: _avatar,
-                onChanged: (v) => setState(() => _avatar = v),
-              ),
-              if (_error case final e?) ...[
-                const SizedBox(height: Space.s),
-                Text(e, style: ts(fontSize: 13, color: p.danger)),
-              ],
-            ],
+    return AppDialog(
+      title: l.gameTitle,
+      width: 460,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.gameIntro,
+            style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
           ),
-        ),
+          label(l.gameEngine),
+          SegmentedButton<String>(
+            key: const ValueKey('gamePreset'),
+            segments: [
+              ButtonSegment(value: 'generic', label: Text(l.gameGeneric)),
+              const ButtonSegment(value: 'godot', label: Text('Godot')),
+              const ButtonSegment(value: 'unity', label: Text('Unity')),
+              const ButtonSegment(value: 'unreal', label: Text('Unreal')),
+            ],
+            selected: {_preset},
+            onSelectionChanged: (s) => _choose(s.first),
+          ),
+          label(l.gameLods),
+          TextField(
+            key: const ValueKey('gameLods'),
+            controller: _lods,
+            decoration: const InputDecoration(isDense: true, suffixText: '%'),
+          ),
+          hint(l.gameLodsHint),
+          label(l.gameNormalMap),
+          DropdownButton<int>(
+            key: const ValueKey('gameMap'),
+            isExpanded: true,
+            value: _map,
+            items: [
+              for (final s in _mapSizes)
+                DropdownMenuItem(
+                  value: s,
+                  child: Text(s == 0 ? l.gameNoMap : '$s × $s'),
+                ),
+            ],
+            onChanged: (s) => setState(() => _map = s ?? _map),
+          ),
+          hint(l.gameNormalMapHint),
+          label(l.gameSides),
+          SegmentedButton<bool>(
+            key: const ValueKey('gameSides'),
+            segments: [
+              ButtonSegment(value: false, label: Text(l.gameDoubleSided)),
+              ButtonSegment(value: true, label: Text(l.gameThickness)),
+            ],
+            selected: {_shell},
+            onSelectionChanged: (s) => setState(() => _shell = s.first),
+          ),
+          if (_shell) ...[
+            const SizedBox(height: Space.s),
+            Row(
+              children: [
+                Text(l.gameThicknessMm, style: ts(fontSize: 13, color: p.text)),
+                const SizedBox(width: Space.s),
+                SizedBox(
+                  width: 96,
+                  child: _NumberField(
+                    key: const Key('game-thickness'),
+                    controller: _thickness,
+                    unit: l.mm,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: Space.s),
+          SwitchListTile(
+            key: const ValueKey('gameSkin'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(l.gameSkin),
+            subtitle: Text(l.gameSkinHint),
+            value: _skin,
+            onChanged: (v) => setState(() => _skin = v),
+          ),
+          SwitchListTile(
+            key: const ValueKey('gameAvatar'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(l.gameAvatar),
+            value: _avatar,
+            onChanged: (v) => setState(() => _avatar = v),
+          ),
+          if (_error case final e?) ...[
+            const SizedBox(height: Space.s),
+            Text(e, style: ts(fontSize: 13, color: p.danger)),
+          ],
+        ],
       ),
       actions: [
         TextButton(

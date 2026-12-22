@@ -288,11 +288,16 @@ extension _Bar on _ShellState {
     _refresh();
   }
 
+  /// The edges picked when a tool's dialog is confirmed: others may have
+  /// been clicked while it was open; none is, those it was opened for.
+  List<String> _pickedOr(List<String> edges) => _edges.isEmpty ? edges : _edges;
+
   /// Sew an elastic along an edge, its relaxed length and width asked.
   Future<void> _addElastic(String edge) async {
     final l = context.l;
     final picked = await _askNumbers(
       context,
+      over: this,
       title: l.elasticTitle,
       fields: [
         (l.elasticRatio, Quantity.percent, 75),
@@ -303,7 +308,9 @@ extension _Bar on _ShellState {
     final [ratio, width] = picked.$1;
     _run({
       'type': 'elastic.add',
-      'side': {'edge': edge},
+      'side': {
+        'edge': _pickedOr([edge]).first,
+      },
       'ratio': ratio / 100,
       'width_mm': width,
     });
@@ -318,6 +325,7 @@ extension _Bar on _ShellState {
     final last = _lastFlounce;
     final picked = await _askNumbers(
       context,
+      over: this,
       title: l.flounceTitle,
       fields: [
         (l.flounceDepth, Quantity.cm, _flounceDepthCm(edges)),
@@ -335,7 +343,7 @@ extension _Bar on _ShellState {
     _run({
       'type': 'flounce.add',
       'sides': [
-        for (final e in edges) {'edge': e},
+        for (final e in _pickedOr(edges)) {'edge': e},
       ],
       'kind': circular ? 'circular' : 'straight',
       'depth_mm': depth * 10,
@@ -352,16 +360,14 @@ extension _Bar on _ShellState {
         .where((g) => g['id'] == panel?['garment'])
         .firstOrNull;
     if (panel == null || garment == null) return;
-    final picked = await showDialog<Map<String, Object?>>(
-      context: context,
-      builder: (_) =>
-          _BindingDialog(garment: garment, cloth: panel['cloth'] as String?),
+    final picked = await _askTool<Map<String, Object?>>(
+      (_) => _BindingDialog(garment: garment, cloth: panel['cloth'] as String?),
     );
     if (picked == null || !mounted) return;
     _run({
       'type': 'binding.add',
       'sides': [
-        for (final e in edges) {'edge': e},
+        for (final e in _pickedOr(edges)) {'edge': e},
       ],
       ...picked,
     });
@@ -429,19 +435,21 @@ extension _Bar on _ShellState {
     if (panel == null) return;
     final picked = await _askNumbers(
       context,
+      over: this,
       title: l.interfacingTitle,
       fields: [if (edge != null) (l.interfacingWidth, Quantity.cm, 4)],
       choices: [l.interfacingLight, l.interfacingMedium, l.interfacingHeavy],
     );
     if (picked == null || !mounted) return;
+    final on = edge == null ? null : _pickedOr([edge]).first;
     _run({
       'type': 'interfacing.add',
-      'panel': panel,
+      'panel': on == null ? panel : _pieceOf(on)?['id'],
       'weight': const ['light', 'medium', 'heavy'][picked.$2],
-      if (edge != null)
+      if (on != null)
         'area': {
           'kind': 'band',
-          'edges': [edge],
+          'edges': [on],
           'width_mm': picked.$1.first * 10,
         },
     });
@@ -456,6 +464,7 @@ extension _Bar on _ShellState {
     if (panel == null) return;
     final picked = await _askNumbers(
       context,
+      over: this,
       title: l.quiltingTitle,
       fields: [
         (l.quiltingSpacing, Quantity.cm, 5),
@@ -481,6 +490,7 @@ extension _Bar on _ShellState {
     final l = context.l;
     final picked = await _askNumbers(
       context,
+      over: this,
       title: l.topstitchTitle,
       fields: [
         (l.topstitchRows, Quantity.count, 1),
@@ -494,7 +504,9 @@ extension _Bar on _ShellState {
     final [rows, distance, gap, stitch] = picked.$1;
     _run({
       'type': 'topstitch.add',
-      'side': {'edge': edge},
+      'side': {
+        'edge': _pickedOr([edge]).first,
+      },
       'rows': rows.round(),
       'offset_mm': distance,
       'gap_mm': gap,
@@ -509,6 +521,7 @@ extension _Bar on _ShellState {
     final l = context.l;
     final picked = await _askNumbers(
       context,
+      over: this,
       title: l.barOffsetLine,
       fields: [(l.offsetLineDistance, Quantity.cm, 4)],
       hint: l.barOffsetLineHint,
@@ -516,7 +529,7 @@ extension _Bar on _ShellState {
     if (picked == null || !mounted) return;
     final out = _run({
       'type': 'internal_line.offset',
-      'edge': edge,
+      'edge': _pickedOr([edge]).first,
       'distance_mm': picked.$1.first * 10,
     });
     _refresh();
@@ -524,10 +537,11 @@ extension _Bar on _ShellState {
   }
 
   /// Shirr a piece: rows of elastic parallel to an edge.
-  Future<void> _shirr(String panel, String edge) async {
+  Future<void> _shirr(String edge) async {
     final l = context.l;
     final picked = await _askNumbers(
       context,
+      over: this,
       title: l.shirringTitle,
       fields: [
         (l.shirringRows, Quantity.count, 5),
@@ -538,10 +552,11 @@ extension _Bar on _ShellState {
     );
     if (picked == null || !mounted) return;
     final [rows, first, gap, ratio] = picked.$1;
+    final on = _pickedOr([edge]).first;
     _run({
       'type': 'elastic.shirr',
-      'panel': panel,
-      'edge': edge,
+      'panel': _pieceOf(on)?['id'],
+      'edge': on,
       'rows': rows.round(),
       'first_mm': first * 10,
       'gap_mm': gap * 10,
@@ -953,13 +968,13 @@ extension _Bar on _ShellState {
             l.barOffsetLineHint,
             () => _offsetLine(edges[0]),
           ),
-          if (_panel?['id'] case final String panel)
+          if (_panel != null)
             act(
               'shirring',
               Icons.reorder_rounded,
               l.barShirring,
               l.barShirringHint,
-              () => _shirr(panel, edges[0]),
+              () => _shirr(edges[0]),
             ),
         ],
       ],

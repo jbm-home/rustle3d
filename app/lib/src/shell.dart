@@ -14,6 +14,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'design/dialog.dart';
 import 'agent_activity.dart';
 import 'agents.dart';
 import 'body_check.dart';
@@ -247,6 +248,37 @@ class _ShellState extends State<Shell> {
   /// the keys back to them (after typing in a field, say).
   final _keys = FocusNode(debugLabel: 'shortcuts');
 
+  /// The tool's dialog that is open (spec 70): only the views answer.
+  ({WidgetBuilder builder, Completer<Object?> answer, Offset corner})? _asking;
+
+  /// Open a tool's dialog over the views; its answer, null when cancelled.
+  Future<T?> _askTool<T>(WidgetBuilder builder) async {
+    final view = _maximized == ViewKind.garment ? _tourGarment : _tourPattern;
+    final box = view.currentContext?.findRenderObject();
+    final corner = box is RenderBox
+        ? box.localToGlobal(Offset(box.size.width - Space.m, Space.m))
+        : Offset.zero;
+    final answer = Completer<Object?>();
+    setState(
+      () => _asking = (builder: builder, answer: answer, corner: corner),
+    );
+    return await answer.future as T?;
+  }
+
+  void _closeTool(Object? answer) {
+    final asking = _asking;
+    if (asking == null) return;
+    setState(() => _asking = null);
+    _keys.requestFocus();
+    asking.answer.complete(answer);
+  }
+
+  /// A press on a view gives the keys to the tools, unless a tool's
+  /// dialog has them.
+  void _viewPressed() {
+    if (_asking == null) _keys.requestFocus();
+  }
+
   /// When nothing in the window has the keys any more (a field let them
   /// go, or was removed while typing in it), they go back to the tools.
   void _keepKeys() {
@@ -304,6 +336,8 @@ class _ShellState extends State<Shell> {
 
   @override
   void dispose() {
+    // The project closes under a tool's dialog: nothing is done.
+    _asking?.answer.complete();
     _bodyEdit.dispose();
     FocusManager.instance.removeListener(_keepKeys);
     _keys.dispose();
@@ -1548,6 +1582,7 @@ class _ShellState extends State<Shell> {
     final l = context.l;
     final picked = await _askNumbers(
       context,
+      over: this,
       title: l.toolDart,
       fields: [(l.dartWidth, Quantity.cm, 2), (l.dartLength, Quantity.cm, 10)],
     );
@@ -1570,6 +1605,7 @@ class _ShellState extends State<Shell> {
     final l = context.l;
     final picked = await _askNumbers(
       context,
+      over: this,
       title: l.toolPleat,
       fields: [
         (l.pleatDepth, Quantity.cm, 3),
@@ -1625,6 +1661,7 @@ class _ShellState extends State<Shell> {
     final l = context.l;
     final picked = await _askNumbers(
       context,
+      over: this,
       title: l.arcTitle,
       fields: [(l.arcBulge, Quantity.cm, (lengthMm / 80).clamp(0.5, 20))],
       hint: l.arcHint,
@@ -2855,12 +2892,12 @@ class _ShellState extends State<Shell> {
 
   /// Under or over the pieces sewn there, or `level` when it can be
   /// (`under`, `over`; null: not sewn after all).
-  Future<String?> _askLayer({required bool level}) => showDialog<String>(
+  Future<String?> _askLayer({required bool level}) => showAppDialog<String>(
     context: context,
     builder: (context) {
       final l = context.l;
-      return AlertDialog(
-        title: Text(l.sewLayerTitle),
+      return AppDialog(
+        title: l.sewLayerTitle,
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 380),
           child: Text(l.sewLayerText),
@@ -3035,7 +3072,7 @@ class _ShellState extends State<Shell> {
   /// The marker dialog: the pieces laid out on the fabric.
   Future<void> _openMarker() async {
     final indicators = _run({'type': 'production.indicators'});
-    await showDialog<void>(
+    await showAppDialog<void>(
       context: context,
       builder: (_) => _MarkerDialog(
         engine: widget.engine,
@@ -3047,7 +3084,7 @@ class _ShellState extends State<Shell> {
 
   /// The garment in 3D for modelling programs: a dialog asks the format.
   Future<void> _openModelExport() async {
-    final choice = await showDialog<(ExportFormat, bool, Movement?)>(
+    final choice = await showAppDialog<(ExportFormat, bool, Movement?)>(
       context: context,
       builder: (_) => _ModelExportDialog(
         hasBody: _stuffing == null,
@@ -3061,7 +3098,7 @@ class _ShellState extends State<Shell> {
 
   /// The game-engine export dialog; a toast once the file is written.
   Future<void> _openGameExport() async {
-    final saved = await showDialog<String>(
+    final saved = await showAppDialog<String>(
       context: context,
       builder: (_) => _GameExportDialog(
         engine: widget.engine,
@@ -3197,10 +3234,10 @@ class _ShellState extends State<Shell> {
 
   Future<String?> _askUnits() {
     final l = context.l;
-    return showDialog<String>(
+    return showAppDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.importUnitsTitle),
+      builder: (context) => AppDialog(
+        title: l.importUnitsTitle,
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -3368,10 +3405,10 @@ class _ShellState extends State<Shell> {
     }
     final panel = _panel;
     if (panel == null) return;
-    final ok = await showDialog<bool>(
+    final ok = await showAppDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l.deleteTitle(panel['name'] as String)),
+      builder: (context) => AppDialog(
+        title: context.l.deleteTitle(panel['name'] as String),
         content: Text(context.keys(context.l.deleteUndo)),
         actions: [
           TextButton(
@@ -3403,8 +3440,23 @@ class _ShellState extends State<Shell> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Stack(
+    children: [
+      _window(context),
+      if (_asking case final asking?)
+        Positioned.fill(
+          child: ToolDialogLayer(
+            corner: asking.corner,
+            onClose: _closeTool,
+            child: Builder(builder: asking.builder),
+          ),
+        ),
+    ],
+  );
+
+  Widget _window(BuildContext context) {
     final l = context.l;
+    final asking = _asking != null;
     return _ToolKeys(
       bindings: {
         // ⌘ on macOS, Ctrl elsewhere (where Ctrl+Y redoes too).
@@ -3480,41 +3532,50 @@ class _ShellState extends State<Shell> {
           endDrawer: LearnPanel(onShow: _showLearn),
           body: Column(
             children: [
-              _TopBar(
-                key: _tourTop,
-                projectName: (_summary['name'] as String?) ?? '',
-                dark: widget.dark,
-                onToggleTheme: widget.onToggleTheme,
-                language: widget.language,
-                onLanguage: widget.onLanguage,
-                history: _history,
-                historyAt: _historyAt,
-                onUndo: _undo,
-                onRedo: _redo,
-                onGoTo: _goToStep,
-                onExport: _export,
-                onProduction: (what) => switch (what) {
-                  'marker' => _openMarker(),
-                  'techpack' => _exportTechpack(),
-                  'model' => _openModelExport(),
-                  'game' => _openGameExport(),
-                  'pattern_file' => _exportPatternFile(),
-                  _ => _openProjector(),
-                },
-                onImport: _importPattern,
-                onLibrary: _showPatternLibrary,
-                agent: _agent,
-                onAgents: () => showAgents(
-                  context,
-                  engine: widget.engine,
-                  onAllow: _allowAgents,
-                  onDisconnect: () => _guard(widget.engine.disconnectAgent),
+              _Aside(
+                on: asking,
+                child: _TopBar(
+                  key: _tourTop,
+                  projectName: (_summary['name'] as String?) ?? '',
+                  dark: widget.dark,
+                  onToggleTheme: widget.onToggleTheme,
+                  language: widget.language,
+                  onLanguage: widget.onLanguage,
+                  history: _history,
+                  historyAt: _historyAt,
+                  onUndo: _undo,
+                  onRedo: _redo,
+                  onGoTo: _goToStep,
+                  onExport: _export,
+                  onProduction: (what) => switch (what) {
+                    'marker' => _openMarker(),
+                    'techpack' => _exportTechpack(),
+                    'model' => _openModelExport(),
+                    'game' => _openGameExport(),
+                    'pattern_file' => _exportPatternFile(),
+                    _ => _openProjector(),
+                  },
+                  onImport: _importPattern,
+                  onLibrary: _showPatternLibrary,
+                  agent: _agent,
+                  onAgents: () => showAgents(
+                    context,
+                    engine: widget.engine,
+                    onAllow: _allowAgents,
+                    onDisconnect: () => _guard(widget.engine.disconnectAgent),
+                  ),
+                  onLearn: () => _scaffold.currentState?.openEndDrawer(),
+                  onHome: widget.onHome,
+                  onVersions: _showVersions,
                 ),
-                onLearn: () => _scaffold.currentState?.openEndDrawer(),
-                onHome: widget.onHome,
-                onVersions: _showVersions,
               ),
-              _ActionBar(picked: _pickedText(l), groups: _barActions(l)),
+              _Aside(
+                on: asking,
+                child: _ActionBar(
+                  picked: _pickedText(l),
+                  groups: _barActions(l),
+                ),
+              ),
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(Space.s, 0, Space.m, 0),
@@ -3524,34 +3585,37 @@ class _ShellState extends State<Shell> {
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _ToolRail(
-                            active: _tool,
-                            shown: _groupShown,
-                            keys: _spotTools,
-                            onSelect: (tool) {
-                              for (final (group, tools) in _ToolRail.groups) {
-                                if (tools.contains(tool)) {
-                                  setState(() => _groupShown[group] = tool);
+                          _Aside(
+                            on: asking,
+                            child: _ToolRail(
+                              active: _tool,
+                              shown: _groupShown,
+                              keys: _spotTools,
+                              onSelect: (tool) {
+                                for (final (group, tools) in _ToolRail.groups) {
+                                  if (tools.contains(tool)) {
+                                    setState(() => _groupShown[group] = tool);
+                                  }
                                 }
-                              }
-                              switch (tool) {
-                                case 'rectangle':
-                                  _addRectangle();
-                                case 'ellipse':
-                                  _addEllipse();
-                                case 'sector':
-                                  _addSector();
-                                default:
-                                  _setTool(tool);
-                              }
-                            },
+                                switch (tool) {
+                                  case 'rectangle':
+                                    _addRectangle();
+                                  case 'ellipse':
+                                    _addEllipse();
+                                  case 'sector':
+                                    _addSector();
+                                  default:
+                                    _setTool(tool);
+                                }
+                              },
+                            ),
                           ),
                           if (_maximized != ViewKind.garment)
                             Expanded(
                               child: MouseRegion(
                                 onEnter: (_) => _hovered = ViewKind.board,
                                 child: Listener(
-                                  onPointerDown: (_) => _keys.requestFocus(),
+                                  onPointerDown: (_) => _viewPressed(),
                                   child: _ViewCard(
                                     key: _tourPattern,
                                     title: l.viewPattern,
@@ -3572,13 +3636,16 @@ class _ShellState extends State<Shell> {
                                               engine: widget.engine,
                                               kind: ViewKind.board,
                                               // Corners and edges are dragged with Select.
-                                              holding: _tool == 'select',
-                                              drawing: _tool == 'draw',
+                                              holding:
+                                                  _tool == 'select' && !asking,
+                                              drawing:
+                                                  _tool == 'draw' && !asking,
                                               onDrawn: (_) {
                                                 _refresh();
                                                 _toast(l.toastLineAdded);
                                               },
                                               pattern: switch (_tool) {
+                                                _ when asking => null,
                                                 'guide' => PatternPointer(
                                                   onTap: _guideTap,
                                                   onHover: _hoverAt,
@@ -3689,7 +3756,9 @@ class _ShellState extends State<Shell> {
                                                 child: _BoardLayoutBar(
                                                   onFit: () =>
                                                       _fitBoard.value++,
-                                                  onArrange: _arrangeBoard,
+                                                  onArrange: asking
+                                                      ? null
+                                                      : _arrangeBoard,
                                                   seamNumbers: _seamNumbers,
                                                   onSeamNumbers: () => setState(
                                                     () => _seamNumbers =
@@ -3804,7 +3873,7 @@ class _ShellState extends State<Shell> {
                               child: MouseRegion(
                                 onEnter: (_) => _hovered = ViewKind.garment,
                                 child: Listener(
-                                  onPointerDown: (_) => _keys.requestFocus(),
+                                  onPointerDown: (_) => _viewPressed(),
                                   child: _ViewCard(
                                     key: _tourGarment,
                                     title: _photo == null && _scene == null
@@ -3822,49 +3891,66 @@ class _ShellState extends State<Shell> {
                                           key: _spotCameras,
                                           onLook: _look,
                                         ),
-                                        _SimControls(
-                                          key: _spotSimulate,
-                                          status: _sim,
-                                          onRun: _setRunning,
-                                          onRestart: _restart,
-                                          onUntangle: _untangle,
-                                          onMotion: _setMotion,
-                                          captured: _capturedMotions,
-                                          library: () => libraryMotions(
-                                            libraryDir: widget.libraryDir,
+                                        _Aside(
+                                          on: asking,
+                                          child: _SimControls(
+                                            key: _spotSimulate,
+                                            status: _sim,
+                                            onRun: _setRunning,
+                                            onRestart: _restart,
+                                            onUntangle: _untangle,
+                                            onMotion: _setMotion,
+                                            captured: _capturedMotions,
+                                            library: () => libraryMotions(
+                                              libraryDir: widget.libraryDir,
+                                            ),
+                                            onLibraryMotion: _useLibraryMotion,
+                                            onImportMotion: _importMotion,
+                                            onMotionLibrary: _showMotionLibrary,
                                           ),
-                                          onLibraryMotion: _useLibraryMotion,
-                                          onImportMotion: _importMotion,
-                                          onMotionLibrary: _showMotionLibrary,
                                         ),
-                                        _FitButton(
-                                          view: _clothView,
-                                          onView: _setClothView,
+                                        _Aside(
+                                          on: asking,
+                                          child: _FitButton(
+                                            view: _clothView,
+                                            onView: _setClothView,
+                                          ),
                                         ),
-                                        ?_underwearToggle(l),
-                                        _Pill(
-                                          key: _spotPhoto,
-                                          child: _IconAction(
-                                            key: const ValueKey('photoButton'),
-                                            icon: Icons.photo_camera_outlined,
-                                            tip: l.photoTip,
-                                            onTap: _openScene,
+                                        if (_underwearToggle(l)
+                                            case final toggle?)
+                                          _Aside(on: asking, child: toggle),
+                                        _Aside(
+                                          on: asking,
+                                          child: _Pill(
+                                            key: _spotPhoto,
+                                            child: _IconAction(
+                                              key: const ValueKey(
+                                                'photoButton',
+                                              ),
+                                              icon: Icons.photo_camera_outlined,
+                                              tip: l.photoTip,
+                                              onTap: _openScene,
+                                            ),
                                           ),
                                         ),
                                       ],
                                     ],
                                     below: _tool != 'tape'
                                         ? null
-                                        : _TapeCard(
-                                            length: _tapeLength,
-                                            onLength: (length) => setState(() {
-                                              _clearTape();
-                                              _tapeLength = length;
-                                            }),
-                                            reading: _tape,
-                                            started: _lengthFrom != null,
-                                            lengthReading: _length,
-                                            onClose: () => _setTool('select'),
+                                        : _Aside(
+                                            on: asking,
+                                            child: _TapeCard(
+                                              length: _tapeLength,
+                                              onLength: (length) =>
+                                                  setState(() {
+                                                    _clearTape();
+                                                    _tapeLength = length;
+                                                  }),
+                                              reading: _tape,
+                                              started: _lengthFrom != null,
+                                              lengthReading: _length,
+                                              onClose: () => _setTool('select'),
+                                            ),
                                           ),
                                     overlay: _photo == null
                                         ? null
@@ -3883,26 +3969,30 @@ class _ShellState extends State<Shell> {
                                             onSelection: (_) => _refresh(),
                                             onFrameTime: (ms) =>
                                                 _onFrame(false, ms),
-                                            onPinned: (_) {
-                                              _refresh();
-                                              _toast(l.toastPinned);
-                                            },
+                                            onPinned: asking
+                                                ? null
+                                                : (_) {
+                                                    _refresh();
+                                                    _toast(l.toastPinned);
+                                                  },
                                             // In the photo scene, dragging
                                             // only turns the camera.
-                                            holding: _scene == null,
+                                            holding: _scene == null && !asking,
                                             drawing:
                                                 _tool == 'draw' &&
-                                                _scene == null,
+                                                _scene == null &&
+                                                !asking,
                                             onDrawn: (_) {
                                               _refresh();
                                               _toast(l.toastLineAdded);
                                             },
                                             onMeasure:
                                                 _tool == 'tape' &&
-                                                    _scene == null
+                                                    _scene == null &&
+                                                    !asking
                                                 ? _measure
                                                 : null,
-                                            bodyPoints: _showPoints,
+                                            bodyPoints: _showPoints && !asking,
                                             onBodyPoint: _refresh,
                                           ),
                                         ),
@@ -3953,104 +4043,115 @@ class _ShellState extends State<Shell> {
                             ),
                           if (_scene case final scene?) ...[
                             const SizedBox(width: Space.m),
-                            ScenePanel(
-                              engine: widget.engine,
-                              scene: scene,
-                              choice: _photoChoice,
-                              onScene: _setScene,
-                              onChoice: (c) => setState(() => _photoChoice = c),
-                              onShoot: _shoot,
-                              onClose: _closeScene,
+                            _Aside(
+                              on: asking,
+                              child: ScenePanel(
+                                engine: widget.engine,
+                                scene: scene,
+                                choice: _photoChoice,
+                                onScene: _setScene,
+                                onChoice: (c) =>
+                                    setState(() => _photoChoice = c),
+                                onShoot: _shoot,
+                                onClose: _closeScene,
+                              ),
                             ),
                           ] else ...[
-                            _DragEdge(
-                              key: const ValueKey('panelEdge'),
-                              axis: Axis.horizontal,
-                              thickness: Space.m,
-                              start: () => _layout.width,
-                              onMove: (from, by) =>
-                                  setState(() => _layout.width = from - by),
-                              onDone: _layout.save,
-                              onReset: () => setState(
-                                () => _layout
-                                  ..width = PanelMemory.widthDefault
-                                  ..save(),
+                            _Aside(
+                              on: asking,
+                              child: _DragEdge(
+                                key: const ValueKey('panelEdge'),
+                                axis: Axis.horizontal,
+                                thickness: Space.m,
+                                start: () => _layout.width,
+                                onMove: (from, by) =>
+                                    setState(() => _layout.width = from - by),
+                                onDone: _layout.save,
+                                onReset: () => setState(
+                                  () => _layout
+                                    ..width = PanelMemory.widthDefault
+                                    ..save(),
+                                ),
                               ),
                             ),
                             SizedBox(
                               width: _layout.width,
-                              child: _RightPanel(
-                                key: _spotInspector,
-                                engine: widget.engine,
-                                body: (
-                                  avatar:
-                                      _summary['avatar']
-                                          as Map<String, dynamic>?,
-                                  object: _summary['object'] != null,
-                                  check: _bodyCheck,
-                                  points: _showPoints,
-                                ),
-                                bodyEdit: _bodyEdit,
-                                revision: _revision,
-                                onBody: _onBodyMenu,
-                                onBodyChanged: _refresh,
-                                selection: _selection,
-                                picked: _garment,
-                                onPick: _pickGarment,
-                                onSelect: _selectPieces,
-                                unfolded: _unfolded,
-                                onUnfolded: (now) =>
-                                    setState(() => _unfold(now)),
-                                listKey: _list,
-                                listHeight: _layout.list,
-                                onListHeight: (to, {required done}) {
-                                  setState(() => _layout.list = to);
-                                  if (done) _layout.save();
-                                },
-                                tabs: _tabs,
-                                onTab: _showTab,
-                                onBlank: _addBlankGarment,
-                                onKeys: _keys.requestFocus,
-                                points: _points,
-                                edges: _edges,
-                                constraints: _constraints,
-                                constraintGroups: _constraintGroups,
-                                panel: _panel,
-                                images: _images,
-                                image: _image,
-                                onImage: _pickImage,
-                                summary: _summary,
-                                edge: _edge,
-                                seams: _seams,
-                                pins: _pins,
-                                onUnpin: (pin) {
-                                  _guard(() => widget.engine.unpin(pin: pin));
-                                  _refresh();
-                                },
-                                onArc: _askArc,
-                                run: (step) async {
-                                  if (_longSteps.contains(step['type'])) {
-                                    await _runLong(step);
-                                  } else {
-                                    _run(step);
-                                  }
-                                  if (!mounted) return;
-                                  _refresh();
-                                  // A new placement, or another size on its own
-                                  // body, starts the drape again from around the
-                                  // body.
-                                  if (step['type'] == 'panel.place' ||
-                                      step['type'] == 'grading.show_size' ||
-                                      step['type'] == 'grading.use_chart') {
-                                    await _restart();
-                                  }
-                                },
-                                runLive: _runLive,
-                                query: _run,
-                                onLibrary: _showPatternLibrary,
-                                showSizes: widget.engine.showSizes(),
-                                onShowSizes: (show) => setState(
-                                  () => widget.engine.setShowSizes(show_: show),
+                              child: _Aside(
+                                on: asking,
+                                child: _RightPanel(
+                                  key: _spotInspector,
+                                  engine: widget.engine,
+                                  body: (
+                                    avatar:
+                                        _summary['avatar']
+                                            as Map<String, dynamic>?,
+                                    object: _summary['object'] != null,
+                                    check: _bodyCheck,
+                                    points: _showPoints,
+                                  ),
+                                  bodyEdit: _bodyEdit,
+                                  revision: _revision,
+                                  onBody: _onBodyMenu,
+                                  onBodyChanged: _refresh,
+                                  selection: _selection,
+                                  picked: _garment,
+                                  onPick: _pickGarment,
+                                  onSelect: _selectPieces,
+                                  unfolded: _unfolded,
+                                  onUnfolded: (now) =>
+                                      setState(() => _unfold(now)),
+                                  listKey: _list,
+                                  listHeight: _layout.list,
+                                  onListHeight: (to, {required done}) {
+                                    setState(() => _layout.list = to);
+                                    if (done) _layout.save();
+                                  },
+                                  tabs: _tabs,
+                                  onTab: _showTab,
+                                  onBlank: _addBlankGarment,
+                                  onKeys: _keys.requestFocus,
+                                  points: _points,
+                                  edges: _edges,
+                                  constraints: _constraints,
+                                  constraintGroups: _constraintGroups,
+                                  panel: _panel,
+                                  images: _images,
+                                  image: _image,
+                                  onImage: _pickImage,
+                                  summary: _summary,
+                                  edge: _edge,
+                                  seams: _seams,
+                                  pins: _pins,
+                                  onUnpin: (pin) {
+                                    _guard(() => widget.engine.unpin(pin: pin));
+                                    _refresh();
+                                  },
+                                  onArc: _askArc,
+                                  run: (step) async {
+                                    if (_longSteps.contains(step['type'])) {
+                                      await _runLong(step);
+                                    } else {
+                                      _run(step);
+                                    }
+                                    if (!mounted) return;
+                                    _refresh();
+                                    // A new placement, or another size on its own
+                                    // body, starts the drape again from around the
+                                    // body.
+                                    if (step['type'] == 'panel.place' ||
+                                        step['type'] == 'grading.show_size' ||
+                                        step['type'] == 'grading.use_chart') {
+                                      await _restart();
+                                    }
+                                  },
+                                  runLive: _runLive,
+                                  query: _run,
+                                  onLibrary: _showPatternLibrary,
+                                  showSizes: widget.engine.showSizes(),
+                                  onShowSizes: (show) => setState(
+                                    () =>
+                                        widget.engine.setShowSizes(show_: show),
+                                  ),
                                 ),
                               ),
                             ),
@@ -4159,6 +4260,25 @@ class _ToolKeys extends StatelessWidget {
     skipTraversal: true,
     onKeyEvent: _key,
     child: child,
+  );
+}
+
+/// A part of the window that does not answer, and is faded to say so,
+/// while a tool's dialog is open.
+class _Aside extends StatelessWidget {
+  const _Aside({required this.on, required this.child});
+
+  final bool on;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => AbsorbPointer(
+    absorbing: on,
+    child: AnimatedOpacity(
+      opacity: on ? 0.55 : 1,
+      duration: Motion.fast,
+      child: child,
+    ),
   );
 }
 
@@ -5334,8 +5454,8 @@ class _BoardLayoutBar extends StatelessWidget {
   final bool seamNumbers;
   final VoidCallback onSeamNumbers;
 
-  /// Called with a `pattern.arrange` shape.
-  final ValueChanged<Object> onArrange;
+  /// Called with a `pattern.arrange` shape; null: not now.
+  final ValueChanged<Object>? onArrange;
 
   /// The board's width over its height.
   final double aspect;
@@ -5357,6 +5477,7 @@ class _BoardLayoutBar extends StatelessWidget {
           PopupMenuButton<Object>(
             key: const ValueKey('arrangeBoard'),
             tooltip: l.arrangeBoardTip,
+            enabled: onArrange != null,
             onSelected: onArrange,
             itemBuilder: (_) => [
               PopupMenuItem(value: 'square', child: Text(l.arrangeSquare)),

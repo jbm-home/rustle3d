@@ -5,6 +5,7 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'design/dialog.dart';
 import 'design/tokens.dart';
 import 'i18n.dart';
 import 'rust/api/engine.dart';
@@ -15,17 +16,9 @@ Future<void> showMotionLibrary(
   required String libraryDir,
   required ValueChanged<String> onPlay,
 }) {
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
-    builder: (_) => Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(kRadius * 1.4),
-      ),
-      child: SizedBox(
-        width: 480,
-        child: _MotionLibrary(libraryDir: libraryDir, onPlay: onPlay),
-      ),
-    ),
+    builder: (_) => _MotionLibrary(libraryDir: libraryDir, onPlay: onPlay),
   );
 }
 
@@ -98,9 +91,10 @@ class _MotionLibraryState extends State<_MotionLibrary> {
 
   Future<void> _delete(String name) async {
     final l = context.l;
-    final sure = await showDialog<bool>(
+    final sure = await showAppDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AppDialog(
+        title: l.delete,
         content: Text(l.motionLibraryDeleteConfirm(name)),
         actions: [
           TextButton(
@@ -194,28 +188,23 @@ class _MotionLibraryState extends State<_MotionLibrary> {
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
     final l = context.l;
-    return Padding(
-      padding: const EdgeInsets.all(Space.xl),
-      child: Column(
+    return AppDialog(
+      title: l.motionLibrary,
+      icon: Icons.directions_walk_rounded,
+      closable: true,
+      width: 432,
+      actions: [
+        FilledButton.icon(
+          key: const ValueKey('motionLibraryAdd'),
+          onPressed: _add,
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: Text(l.motionLibraryAdd),
+        ),
+      ],
+      content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.directions_walk_rounded, color: p.accent),
-              const SizedBox(width: Space.s),
-              Text(
-                l.motionLibrary,
-                style: ts(fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const Spacer(),
-              IconButton(
-                tooltip: l.close,
-                onPressed: () => Navigator.pop(context),
-                icon: Icon(Icons.close_rounded, color: p.textMuted),
-              ),
-            ],
-          ),
           Text(
             l.motionLibrarySubtitle,
             style: ts(fontSize: 13, color: p.textMuted, height: 1.4),
@@ -238,16 +227,6 @@ class _MotionLibraryState extends State<_MotionLibrary> {
             const SizedBox(height: Space.s),
             Text(_error!, style: ts(fontSize: 13, color: p.danger)),
           ],
-          const SizedBox(height: Space.l),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.icon(
-              key: const ValueKey('motionLibraryAdd'),
-              onPressed: _add,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text(l.motionLibraryAdd),
-            ),
-          ),
         ],
       ),
     );

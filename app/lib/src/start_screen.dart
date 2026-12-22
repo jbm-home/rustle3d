@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'design/dialog.dart';
 import 'design/tokens.dart';
 import 'i18n.dart';
 import 'body_picker.dart';
@@ -247,7 +248,7 @@ class _StartScreenState extends State<StartScreen> {
 
   /// Make a project from [template] (none: a blank one) called [title].
   Future<void> _newProject(String? template, String title) async {
-    final path = await showDialog<String>(
+    final path = await showAppDialog<String>(
       context: context,
       builder: (_) => _NewProjectDialog(
         store: widget.store,
@@ -607,7 +608,7 @@ class _ProjectMenu extends StatelessWidget {
   final VoidCallback onChanged;
 
   Future<void> _rename(BuildContext context) async {
-    final renamed = await showDialog<bool>(
+    final renamed = await showAppDialog<bool>(
       context: context,
       builder: (_) => _RenameProjectDialog(project: project, store: store),
     );
@@ -638,7 +639,7 @@ class _ProjectMenu extends StatelessWidget {
 
   Future<void> _delete(BuildContext context) async {
     final l = context.l;
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
       builder: (_) => _DeleteProjectDialog(name: project.name),
     );
@@ -701,53 +702,6 @@ class _ProjectMenu extends StatelessWidget {
   }
 }
 
-/// A small dialog: a title, the content, then the buttons on the right.
-class _SmallDialog extends StatelessWidget {
-  const _SmallDialog({
-    required this.title,
-    required this.children,
-    required this.actions,
-  });
-
-  final String title;
-  final List<Widget> children;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(kRadius * 1.4),
-      ),
-      child: SizedBox(
-        width: 440,
-        child: Padding(
-          padding: const EdgeInsets.all(Space.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: ts(fontSize: 20, fontWeight: FontWeight.w700)),
-              const SizedBox(height: Space.l),
-              ...children,
-              const SizedBox(height: Space.xl),
-              Row(
-                children: [
-                  const Spacer(),
-                  for (final (i, action) in actions.indexed) ...[
-                    if (i > 0) const SizedBox(width: Space.s),
-                    action,
-                  ],
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// A new name for a project; pops `true` once renamed.
 class _RenameProjectDialog extends StatefulWidget {
   const _RenameProjectDialog({required this.project, required this.store});
@@ -791,7 +745,8 @@ class _RenameProjectDialogState extends State<_RenameProjectDialog> {
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
     final l = context.l;
-    return _SmallDialog(
+    return AppDialog(
+      width: 392,
       title: l.renameProjectTitle,
       actions: [
         TextButton(
@@ -800,21 +755,25 @@ class _RenameProjectDialogState extends State<_RenameProjectDialog> {
         ),
         FilledButton(onPressed: _rename, child: Text(l.rename)),
       ],
-      children: [
-        TextField(
-          controller: _name,
-          autofocus: true,
-          onSubmitted: (_) => _rename(),
-          decoration: InputDecoration(
-            labelText: l.fieldName,
-            border: const OutlineInputBorder(),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _name,
+            autofocus: true,
+            onSubmitted: (_) => _rename(),
+            decoration: InputDecoration(
+              labelText: l.fieldName,
+              border: const OutlineInputBorder(),
+            ),
           ),
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: Space.m),
-          Text(_error!, style: ts(fontSize: 13, color: p.danger)),
+          if (_error != null) ...[
+            const SizedBox(height: Space.m),
+            Text(_error!, style: ts(fontSize: 13, color: p.danger)),
+          ],
         ],
-      ],
+      ),
     );
   }
 }
@@ -837,7 +796,8 @@ class _DeleteProjectDialogState extends State<_DeleteProjectDialog> {
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
     final l = context.l;
-    return _SmallDialog(
+    return AppDialog(
+      width: 392,
       title: l.deleteProjectTitle(widget.name),
       actions: [
         TextButton(
@@ -851,20 +811,24 @@ class _DeleteProjectDialogState extends State<_DeleteProjectDialog> {
           label: Text(l.delete),
         ),
       ],
-      children: [
-        Text(
-          l.deleteProjectBody,
-          style: ts(fontSize: 14, color: p.textMuted, height: 1.4),
-        ),
-        const SizedBox(height: Space.m),
-        CheckboxListTile(
-          value: _understood,
-          onChanged: (v) => setState(() => _understood = v ?? false),
-          title: Text(l.deleteProjectConfirm, style: ts(fontSize: 14)),
-          controlAffinity: ListTileControlAffinity.leading,
-          contentPadding: EdgeInsets.zero,
-        ),
-      ],
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            l.deleteProjectBody,
+            style: ts(fontSize: 14, color: p.textMuted, height: 1.4),
+          ),
+          const SizedBox(height: Space.m),
+          CheckboxListTile(
+            value: _understood,
+            onChanged: (v) => setState(() => _understood = v ?? false),
+            title: Text(l.deleteProjectConfirm, style: ts(fontSize: 14)),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1450,174 +1414,145 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
     final l = context.l;
-    return Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(kRadius * 1.4),
-      ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: 580,
-          maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+    return AppDialog(
+      title: widget.template == null
+          ? l.newProjectTitle
+          : l.newGarmentTitle(widget.title),
+      closable: true,
+      width: 532,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(Space.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.template == null
-                          ? l.newProjectTitle
-                          : l.newGarmentTitle(widget.title),
-                      style: ts(fontSize: 20, fontWeight: FontWeight.w700),
-                    ),
+        FilledButton.icon(
+          key: const Key('createProject'),
+          onPressed: _ready ? _create : null,
+          icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+          label: Text(l.create),
+        ),
+      ],
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _name,
+            decoration: InputDecoration(
+              labelText: l.fieldName,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          if (_kinds.length > 1) ...[
+            const SizedBox(height: Space.l),
+            Row(
+              children: [
+                Expanded(
+                  child: _KindTile(
+                    key: const Key('kindWorn'),
+                    icon: Icons.accessibility_new_rounded,
+                    title: l.kindWorn,
+                    blurb: l.kindWornBlurb,
+                    selected: !_object,
+                    onTap: () => _chooseKind(false),
                   ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(context),
-                    icon: Icon(Icons.close_rounded, color: p.textMuted),
-                  ),
-                ],
-              ),
-              const SizedBox(height: Space.m),
-              TextField(
-                controller: _name,
-                decoration: InputDecoration(
-                  labelText: l.fieldName,
-                  border: const OutlineInputBorder(),
                 ),
-              ),
-              if (_kinds.length > 1) ...[
-                const SizedBox(height: Space.l),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _KindTile(
-                        key: const Key('kindWorn'),
-                        icon: Icons.accessibility_new_rounded,
-                        title: l.kindWorn,
-                        blurb: l.kindWornBlurb,
-                        selected: !_object,
-                        onTap: () => _chooseKind(false),
-                      ),
-                    ),
-                    const SizedBox(width: Space.m),
-                    Expanded(
-                      child: _KindTile(
-                        key: const Key('kindObject'),
-                        icon: Icons.view_in_ar_outlined,
-                        title: l.kindObject,
-                        blurb: l.kindObjectBlurb,
-                        selected: _object,
-                        onTap: () => _chooseKind(true),
-                      ),
-                    ),
-                  ],
+                const SizedBox(width: Space.m),
+                Expanded(
+                  child: _KindTile(
+                    key: const Key('kindObject'),
+                    icon: Icons.view_in_ar_outlined,
+                    title: l.kindObject,
+                    blurb: l.kindObjectBlurb,
+                    selected: _object,
+                    onTap: () => _chooseKind(true),
+                  ),
                 ),
               ],
-              AnimatedSize(
-                duration: const Duration(milliseconds: 180),
-                alignment: Alignment.topCenter,
-                child: _object
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: Space.l),
-                        child: StuffingSlider(
-                          value: _stuffing,
-                          onChanged: (v) => setState(() => _stuffing = v),
+            ),
+          ],
+          AnimatedSize(
+            duration: const Duration(milliseconds: 180),
+            alignment: Alignment.topCenter,
+            child: _object
+                ? Padding(
+                    padding: const EdgeInsets.only(top: Space.l),
+                    child: StuffingSlider(
+                      value: _stuffing,
+                      onChanged: (v) => setState(() => _stuffing = v),
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _section(l.fieldBody),
+                      BodyPicker(
+                        libraryDir: widget.store.libraryDir,
+                        start: _startPreset[widget.template],
+                        onChanged: _bodyChanged,
+                      ),
+                    ],
+                  ),
+          ),
+          if (widget.template != null) ...[
+            _section(l.garmentSizes),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.only(bottom: Space.s),
+                child: LinearProgressIndicator(minHeight: 2),
+              ),
+            Wrap(
+              key: const Key('templateSizes'),
+              spacing: Space.m,
+              runSpacing: Space.m,
+              children: [
+                for (final e in _sizes.entries)
+                  SizedBox(
+                    width: 166,
+                    child: Tooltip(
+                      message: _sizeText(l, e.key).$2,
+                      child: TextField(
+                        controller: e.value,
+                        enabled: !_loading,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
                         ),
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _section(l.fieldBody),
-                          BodyPicker(
-                            libraryDir: widget.store.libraryDir,
-                            start: _startPreset[widget.template],
-                            onChanged: _bodyChanged,
+                        inputFormatters: [
+                          // Stretch garments are cut smaller than the
+                          // body: their ease is negative.
+                          FilteringTextInputFormatter.allow(
+                            RegExp(
+                              e.key == 'ease_cm' ? r'[-0-9.,]' : r'[0-9.,]',
+                            ),
                           ),
                         ],
-                      ),
-              ),
-              if (widget.template != null) ...[
-                _section(l.garmentSizes),
-                if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: Space.s),
-                    child: LinearProgressIndicator(minHeight: 2),
-                  ),
-                Wrap(
-                  key: const Key('templateSizes'),
-                  spacing: Space.m,
-                  runSpacing: Space.m,
-                  children: [
-                    for (final e in _sizes.entries)
-                      SizedBox(
-                        width: 166,
-                        child: Tooltip(
-                          message: _sizeText(l, e.key).$2,
-                          child: TextField(
-                            controller: e.value,
-                            enabled: !_loading,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            inputFormatters: [
-                              // Stretch garments are cut smaller than the
-                              // body: their ease is negative.
-                              FilteringTextInputFormatter.allow(
-                                RegExp(
-                                  e.key == 'ease_cm' ? r'[-0-9.,]' : r'[0-9.,]',
-                                ),
-                              ),
-                            ],
-                            onChanged: (_) => _sizesExact.remove(e.key),
-                            onSubmitted: (_) => _create(),
-                            decoration: InputDecoration(
-                              labelText: _sizeText(l, e.key).$1,
-                              suffixText: context.region.cmUnit(l),
-                              isDense: true,
-                              border: const OutlineInputBorder(),
-                            ),
-                          ),
+                        onChanged: (_) => _sizesExact.remove(e.key),
+                        onSubmitted: (_) => _create(),
+                        decoration: InputDecoration(
+                          labelText: _sizeText(l, e.key).$1,
+                          suffixText: context.region.cmUnit(l),
+                          isDense: true,
+                          border: const OutlineInputBorder(),
                         ),
                       ),
-                  ],
-                ),
-                if (_neck.usual.isNotEmpty) ...[
-                  _section(l.neckline),
-                  NecklineField(
-                    choice: _neck,
-                    enabled: !_loading,
-                    onSubmitted: _create,
+                    ),
                   ),
-                ],
               ],
-              if (_error != null) ...[
-                const SizedBox(height: Space.m),
-                Text(_error!, style: ts(fontSize: 13, color: p.danger)),
-              ],
-              const SizedBox(height: Space.xl),
-              Row(
-                children: [
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(l.cancel),
-                  ),
-                  const SizedBox(width: Space.s),
-                  FilledButton.icon(
-                    key: const Key('createProject'),
-                    onPressed: _ready ? _create : null,
-                    icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-                    label: Text(l.create),
-                  ),
-                ],
+            ),
+            if (_neck.usual.isNotEmpty) ...[
+              _section(l.neckline),
+              NecklineField(
+                choice: _neck,
+                enabled: !_loading,
+                onSubmitted: _create,
               ),
             ],
-          ),
-        ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: Space.m),
+            Text(_error!, style: ts(fontSize: 13, color: p.danger)),
+          ],
+        ],
       ),
     );
   }

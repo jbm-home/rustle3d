@@ -3144,7 +3144,7 @@ class _SizeRange extends StatelessWidget {
   Future<void> _pick(BuildContext context) async {
     final charts = query({'type': 'grading.charts'}) as List<dynamic>?;
     if (charts == null) return;
-    final step = await showDialog<Map<String, Object?>>(
+    final step = await showAppDialog<Map<String, Object?>>(
       context: context,
       builder: (_) => _SizeChartDialog(charts: charts, current: grading),
     );
@@ -3352,51 +3352,47 @@ class _SizeChartDialogState extends State<_SizeChartDialog> {
     final between = lo <= hi && lo >= 0
         ? names.sublist(lo, hi + 1)
         : const <String>[];
-    return AlertDialog(
-      title: Text(l.sizes),
-      content: SizedBox(
-        width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l.sizeChart, style: ts(fontSize: 12.5, color: p.textMuted)),
-            const SizedBox(height: Space.xs),
-            SegmentedButton<String>(
-              showSelectedIcon: false,
-              segments: [
-                ButtonSegment(value: 'women', label: Text(l.chartWomen)),
-                ButtonSegment(value: 'men', label: Text(l.chartMen)),
-                ButtonSegment(value: 'girls', label: Text(l.chartGirls)),
-                ButtonSegment(value: 'boys', label: Text(l.chartBoys)),
-                ButtonSegment(value: 'babies', label: Text(l.chartBabies)),
+    return AppDialog(
+      title: l.sizes,
+      width: 440,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l.sizeChart, style: ts(fontSize: 12.5, color: p.textMuted)),
+          const SizedBox(height: Space.xs),
+          SegmentedButton<String>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(value: 'women', label: Text(l.chartWomen)),
+              ButtonSegment(value: 'men', label: Text(l.chartMen)),
+              ButtonSegment(value: 'girls', label: Text(l.chartGirls)),
+              ButtonSegment(value: 'boys', label: Text(l.chartBoys)),
+              ButtonSegment(value: 'babies', label: Text(l.chartBabies)),
+            ],
+            selected: {_chart},
+            onSelectionChanged: (s) => setState(() => _choose(s.first)),
+          ),
+          const SizedBox(height: Space.m),
+          Row(
+            children: [
+              Expanded(child: pick(l.sizeFrom, _from, names, (v) => _from = v)),
+              const SizedBox(width: Space.s),
+              Expanded(child: pick(l.sizeTo, _to, names, (v) => _to = v)),
+              if (_chart == 'women' || _chart == 'men') ...[
+                const SizedBox(width: Space.xs),
+                const SizeSystemButton(),
               ],
-              selected: {_chart},
-              onSelectionChanged: (s) => setState(() => _choose(s.first)),
-            ),
-            const SizedBox(height: Space.m),
-            Row(
-              children: [
-                Expanded(
-                  child: pick(l.sizeFrom, _from, names, (v) => _from = v),
-                ),
-                const SizedBox(width: Space.s),
-                Expanded(child: pick(l.sizeTo, _to, names, (v) => _to = v)),
-                if (_chart == 'women' || _chart == 'men') ...[
-                  const SizedBox(width: Space.xs),
-                  const SizeSystemButton(),
-                ],
-              ],
-            ),
-            const SizedBox(height: Space.m),
-            pick(l.sizeBase, _base, between, (v) => _base = v),
-            const SizedBox(height: Space.m),
-            Text(
-              l.sizesDialogHint,
-              style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: Space.m),
+          pick(l.sizeBase, _base, between, (v) => _base = v),
+          const SizedBox(height: Space.m),
+          Text(
+            l.sizesDialogHint,
+            style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
+          ),
+        ],
       ),
       actions: [
         TextButton(

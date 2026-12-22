@@ -9,8 +9,11 @@ dragged by its title).
 
 Approved by the maintainer, 2026-12-22, who settled: a tool's dialog
 opens at the top right of the pattern, not in the middle; while it is
-open, only the views answer. Not started. Comes before [spec 71](71-picking-from-a-dialog.md)
-(M90), which needs it.
+open, only the views answer. Implemented 2026-12-22 for the tools that
+have a dialog today; Strap, Join and Cut out get theirs, and the count of
+what is picked, with [spec 71](71-picking-from-a-dialog.md) (M90). Until
+then a click on a view picks as usual, and the tool takes the edges picked
+when it is confirmed.
 
 ## User story
 
@@ -29,7 +32,8 @@ Two kinds of dialog, with the same look and the same title to drag.
 **Blocking dialogs** (all of today's but the tools' below: exports,
 marker, versions, libraries, names, confirmations):
 - Dragged by the title; the rest of the window stays darkened and does
-  not answer.
+  not answer: a click beside the dialog does nothing, and does not close
+  it (maintainer, 2026-12-22). Escape closes it.
 - They open in the middle, as today.
 
 **Tool dialogs** (those of spec 71):

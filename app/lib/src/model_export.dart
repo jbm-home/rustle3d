@@ -55,126 +55,122 @@ class _ModelExportDialogState extends State<_ModelExportDialog> {
     final seconds = _parseNumber(_seconds.text) ?? 0;
     final badLength =
         motion != null && (seconds < _shortest || seconds > _longest);
-    return AlertDialog(
-      title: Text(l.modelTitle),
-      content: SizedBox(
-        width: 460,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l.modelIntro,
-                style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-              ),
-              const SizedBox(height: Space.m),
-              SegmentedButton<ExportFormat>(
-                key: const ValueKey('modelFormat'),
-                segments: const [
-                  ButtonSegment(value: ExportFormat.glb, label: Text('glTF')),
-                  ButtonSegment(value: ExportFormat.usd, label: Text('USD')),
-                  ButtonSegment(value: ExportFormat.obj, label: Text('OBJ')),
-                  ButtonSegment(value: ExportFormat.stl, label: Text('STL')),
-                  ButtonSegment(value: ExportFormat.fbx, label: Text('FBX')),
-                ],
-                selected: {_format},
-                onSelectionChanged: (s) => setState(() => _format = s.first),
-              ),
-              const SizedBox(height: Space.s),
-              Text(
-                switch (_format) {
-                  ExportFormat.usd => l.modelUsdHint,
-                  ExportFormat.obj => l.modelObjHint,
-                  ExportFormat.stl => l.modelStlHint,
-                  ExportFormat.fbx =>
-                    missing ? l.errBlenderMissing : l.modelFbxHint,
-                  _ => l.modelGltfHint,
-                },
-                style: ts(
-                  fontSize: 12,
-                  height: 1.4,
-                  color: missing ? p.danger : p.textMuted,
-                ),
-              ),
-              if (widget.hasBody) ...[
-                const SizedBox(height: Space.s),
-                SwitchListTile(
-                  key: const ValueKey('modelAvatar'),
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(l.gameAvatar),
-                  value: _avatar,
-                  onChanged: (v) => setState(() => _avatar = v),
-                ),
+    return AppDialog(
+      title: l.modelTitle,
+      width: 460,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.modelIntro,
+            style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
+          ),
+          const SizedBox(height: Space.m),
+          SegmentedButton<ExportFormat>(
+            key: const ValueKey('modelFormat'),
+            segments: const [
+              ButtonSegment(value: ExportFormat.glb, label: Text('glTF')),
+              ButtonSegment(value: ExportFormat.usd, label: Text('USD')),
+              ButtonSegment(value: ExportFormat.obj, label: Text('OBJ')),
+              ButtonSegment(value: ExportFormat.stl, label: Text('STL')),
+              ButtonSegment(value: ExportFormat.fbx, label: Text('FBX')),
+            ],
+            selected: {_format},
+            onSelectionChanged: (s) => setState(() => _format = s.first),
+          ),
+          const SizedBox(height: Space.s),
+          Text(
+            switch (_format) {
+              ExportFormat.usd => l.modelUsdHint,
+              ExportFormat.obj => l.modelObjHint,
+              ExportFormat.stl => l.modelStlHint,
+              ExportFormat.fbx =>
+                missing ? l.errBlenderMissing : l.modelFbxHint,
+              _ => l.modelGltfHint,
+            },
+            style: ts(
+              fontSize: 12,
+              height: 1.4,
+              color: missing ? p.danger : p.textMuted,
+            ),
+          ),
+          if (widget.hasBody) ...[
+            const SizedBox(height: Space.s),
+            SwitchListTile(
+              key: const ValueKey('modelAvatar'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(l.gameAvatar),
+              value: _avatar,
+              onChanged: (v) => setState(() => _avatar = v),
+            ),
+          ],
+          if (canMove) ...[
+            const SizedBox(height: Space.s),
+            Text(l.modelMovement, style: ts(fontSize: 13, color: p.text)),
+            DropdownButton<String?>(
+              key: const ValueKey('modelMotion'),
+              isExpanded: true,
+              value: _motion,
+              items: [
+                for (final (motion, label) in _SimControls._motions(l))
+                  DropdownMenuItem(value: motion, child: Text(label)),
+                for (final path in widget.captured)
+                  DropdownMenuItem(
+                    value: path,
+                    child: Text(_SimControls._label(path)),
+                  ),
               ],
-              if (canMove) ...[
-                const SizedBox(height: Space.s),
-                Text(l.modelMovement, style: ts(fontSize: 13, color: p.text)),
-                DropdownButton<String?>(
-                  key: const ValueKey('modelMotion'),
-                  isExpanded: true,
-                  value: _motion,
-                  items: [
-                    for (final (motion, label) in _SimControls._motions(l))
-                      DropdownMenuItem(value: motion, child: Text(label)),
-                    for (final path in widget.captured)
-                      DropdownMenuItem(
-                        value: path,
-                        child: Text(_SimControls._label(path)),
-                      ),
-                  ],
-                  onChanged: (m) => setState(() => _motion = m),
+              onChanged: (m) => setState(() => _motion = m),
+            ),
+          ],
+          if (motion != null) ...[
+            const SizedBox(height: Space.s),
+            Row(
+              children: [
+                SizedBox(
+                  width: 84,
+                  child: _NumberField(
+                    key: const ValueKey('modelSeconds'),
+                    controller: _seconds,
+                    unit: 's',
+                  ),
                 ),
-              ],
-              if (motion != null) ...[
-                const SizedBox(height: Space.s),
-                Row(
-                  children: [
-                    SizedBox(
-                      width: 84,
-                      child: _NumberField(
-                        key: const ValueKey('modelSeconds'),
-                        controller: _seconds,
-                        unit: 's',
-                      ),
-                    ),
-                    const SizedBox(width: Space.m),
-                    SegmentedButton<int>(
-                      key: const ValueKey('modelFps'),
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: 24, label: Text('24')),
-                        ButtonSegment(value: 25, label: Text('25')),
-                        ButtonSegment(value: 30, label: Text('30')),
-                      ],
-                      selected: {_fps},
-                      onSelectionChanged: (s) => setState(() => _fps = s.first),
-                    ),
-                    const SizedBox(width: Space.s),
-                    Expanded(
-                      child: Text(
-                        l.modelFps,
-                        style: ts(fontSize: 13, color: p.text),
-                      ),
-                    ),
+                const SizedBox(width: Space.m),
+                SegmentedButton<int>(
+                  key: const ValueKey('modelFps'),
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 24, label: Text('24')),
+                    ButtonSegment(value: 25, label: Text('25')),
+                    ButtonSegment(value: 30, label: Text('30')),
                   ],
+                  selected: {_fps},
+                  onSelectionChanged: (s) => setState(() => _fps = s.first),
                 ),
-                const SizedBox(height: Space.xs),
-                Text(
-                  badLength
-                      ? l.errRange('$_shortest', '${_longest.round()}')
-                      : l.modelMovementHint,
-                  style: ts(
-                    fontSize: 12,
-                    height: 1.4,
-                    color: badLength ? p.danger : p.textMuted,
+                const SizedBox(width: Space.s),
+                Expanded(
+                  child: Text(
+                    l.modelFps,
+                    style: ts(fontSize: 13, color: p.text),
                   ),
                 ),
               ],
-            ],
-          ),
-        ),
+            ),
+            const SizedBox(height: Space.xs),
+            Text(
+              badLength
+                  ? l.errRange('$_shortest', '${_longest.round()}')
+                  : l.modelMovementHint,
+              style: ts(
+                fontSize: 12,
+                height: 1.4,
+                color: badLength ? p.danger : p.textMuted,
+              ),
+            ),
+          ],
+        ],
       ),
       actions: [
         TextButton(

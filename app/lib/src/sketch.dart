@@ -817,9 +817,11 @@ class _NextPointFieldState extends State<_NextPointField> {
 }
 
 /// Ask for numbers (and maybe one choice among a few): a small dialog with
-/// a field per number. Returns them, or null when cancelled.
+/// a field per number. Returns them, or null when cancelled. The views
+/// of [over] answer while it is open: a tool's dialog.
 Future<(List<double>, int)?> _askNumbers(
   BuildContext context, {
+  _ShellState? over,
   required String title,
   required List<(String, Quantity, double)> fields,
   List<String> choices = const [],
@@ -835,142 +837,139 @@ Future<(List<double>, int)?> _askNumbers(
   final controllers = [
     for (final text in shown) TextEditingController(text: text),
   ];
-  return showDialog<(List<double>, int)>(
-    context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) {
-        final l = context.l;
-        // Null while a field is not a number.
-        List<double>? typed() {
-          // A value left as shown stays exact (not rounded to inches).
-          final values = [
-            for (final (i, c) in controllers.indexed)
-              c.text == shown[i]
-                  ? fields[i].$3
-                  : context.fieldValue(fields[i].$2, c.text),
-          ].nonNulls.toList();
-          return values.length == fields.length ? values : null;
-        }
+  Widget dialog(BuildContext context) => StatefulBuilder(
+    builder: (context, setState) {
+      final l = context.l;
+      // Null while a field is not a number.
+      List<double>? typed() {
+        // A value left as shown stays exact (not rounded to inches).
+        final values = [
+          for (final (i, c) in controllers.indexed)
+            c.text == shown[i]
+                ? fields[i].$3
+                : context.fieldValue(fields[i].$2, c.text),
+        ].nonNulls.toList();
+        return values.length == fields.length ? values : null;
+      }
 
-        void done() {
-          final values = typed();
-          if (values != null) Navigator.pop(context, (values, choice));
-        }
+      void done() {
+        final values = typed();
+        if (values != null) closeDialog(context, (values, choice));
+      }
 
-        return AlertDialog(
-          title: Text(title),
-          content: SizedBox(
-            width: 320,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (choices.isNotEmpty) ...[
-                  SegmentedButton<int>(
-                    segments: [
-                      for (final (i, c) in choices.indexed)
-                        ButtonSegment(value: i, label: Text(c)),
-                    ],
-                    selected: {choice},
-                    onSelectionChanged: (s) => setState(() => choice = s.first),
-                  ),
-                  const SizedBox(height: Space.m),
+      return AppDialog(
+        onConfirm: done,
+        title: title,
+        width: 320,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (choices.isNotEmpty) ...[
+              SegmentedButton<int>(
+                segments: [
+                  for (final (i, c) in choices.indexed)
+                    ButtonSegment(value: i, label: Text(c)),
                 ],
-                for (final ((label, unit, _), c) in fields.indexed.map(
-                  (e) => (e.$2, controllers[e.$1]),
-                ))
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Space.s),
-                    child: Row(
-                      children: [
-                        Expanded(child: Text(label)),
-                        SizedBox(
-                          width: 110,
-                          child: _NumberField(
-                            controller: c,
-                            unit: context.unitOf(unit),
-                            signed: true,
-                            onSubmitted: done,
-                          ),
-                        ),
-                      ],
+                selected: {choice},
+                onSelectionChanged: (s) => setState(() => choice = s.first),
+              ),
+              const SizedBox(height: Space.m),
+            ],
+            for (final ((label, unit, _), c) in fields.indexed.map(
+              (e) => (e.$2, controllers[e.$1]),
+            ))
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.s),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(label)),
+                    SizedBox(
+                      width: 110,
+                      child: _NumberField(
+                        controller: c,
+                        unit: context.unitOf(unit),
+                        signed: true,
+                        onSubmitted: done,
+                      ),
                     ),
-                  ),
-                if (hint != null)
-                  Text(
-                    hint,
+                  ],
+                ),
+              ),
+            if (hint != null)
+              Text(
+                hint,
+                style: ts(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  color: Tokens.of(context).textMuted,
+                ),
+              ),
+            if (result != null)
+              ListenableBuilder(
+                listenable: Listenable.merge(controllers),
+                builder: (context, _) {
+                  final values = typed();
+                  return Text(
+                    values == null ? '' : result(values, choice),
+                    key: const ValueKey('numbersResult'),
                     style: ts(
                       fontSize: 12.5,
                       height: 1.4,
                       color: Tokens.of(context).textMuted,
                     ),
-                  ),
-                if (result != null)
-                  ListenableBuilder(
-                    listenable: Listenable.merge(controllers),
-                    builder: (context, _) {
-                      final values = typed();
-                      return Text(
-                        values == null ? '' : result(values, choice),
-                        key: const ValueKey('numbersResult'),
-                        style: ts(
-                          fontSize: 12.5,
-                          height: 1.4,
-                          color: Tokens.of(context).textMuted,
-                        ),
-                      );
-                    },
-                  ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(l.cancel),
-            ),
-            FilledButton(onPressed: done, child: Text(l.create)),
+                  );
+                },
+              ),
           ],
-        );
-      },
-    ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => closeDialog(context),
+            child: Text(l.cancel),
+          ),
+          FilledButton(onPressed: done, child: Text(l.create)),
+        ],
+      );
+    },
   );
+  return over == null
+      ? showAppDialog(context: context, builder: dialog)
+      : over._askTool(dialog);
 }
 
 /// Ask for a dimension's name ('' for none; null when cancelled).
 Future<String?> _askName(BuildContext context, String current) {
   final text = TextEditingController(text: current);
-  return showDialog<String>(
+  return showAppDialog<String>(
     context: context,
     builder: (context) {
       final l = context.l;
       final p = Tokens.of(context);
-      return AlertDialog(
-        title: Text(l.dimensionNameTitle),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                key: const Key('dimension_name'),
-                controller: text,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'armhole',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-                onSubmitted: (v) => Navigator.pop(context, v.trim()),
+      return AppDialog(
+        title: l.dimensionNameTitle,
+        width: 360,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const Key('dimension_name'),
+              controller: text,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'armhole',
+                border: OutlineInputBorder(),
+                isDense: true,
               ),
-              const SizedBox(height: Space.s),
-              Text(
-                l.dimensionNameHelp,
-                style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-              ),
-            ],
-          ),
+              onSubmitted: (v) => Navigator.pop(context, v.trim()),
+            ),
+            const SizedBox(height: Space.s),
+            Text(
+              l.dimensionNameHelp,
+              style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -991,37 +990,35 @@ Future<String?> _askName(BuildContext context, String current) {
 /// when cancelled.
 Future<String?> _askFormula(BuildContext context, String current) {
   final text = TextEditingController(text: current);
-  return showDialog<String>(
+  return showAppDialog<String>(
     context: context,
     builder: (context) {
       final l = context.l;
       final p = Tokens.of(context);
-      return AlertDialog(
-        title: Text(l.formulaTitle),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                key: const Key('formula'),
-                controller: text,
-                autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'waist / 4 + 10 mm',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-                onSubmitted: (v) => Navigator.pop(context, v.trim()),
+      return AppDialog(
+        title: l.formulaTitle,
+        width: 360,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const Key('formula'),
+              controller: text,
+              autofocus: true,
+              decoration: const InputDecoration(
+                hintText: 'waist / 4 + 10 mm',
+                border: OutlineInputBorder(),
+                isDense: true,
               ),
-              const SizedBox(height: Space.s),
-              Text(
-                l.formulaHelp,
-                style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-              ),
-            ],
-          ),
+              onSubmitted: (v) => Navigator.pop(context, v.trim()),
+            ),
+            const SizedBox(height: Space.s),
+            Text(
+              l.formulaHelp,
+              style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -1054,42 +1051,40 @@ class _VariablesCard extends StatelessWidget {
   }) {
     final n = TextEditingController(text: name);
     final f = TextEditingController(text: formula);
-    return showDialog<(String, String)>(
+    return showAppDialog<(String, String)>(
       context: context,
       builder: (context) {
         final l = context.l;
         void done() => Navigator.pop(context, (n.text.trim(), f.text.trim()));
-        return AlertDialog(
-          title: Text(l.variable),
-          content: SizedBox(
-            width: 340,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  key: const Key('variable-name'),
-                  controller: n,
-                  autofocus: name.isEmpty,
-                  decoration: InputDecoration(
-                    labelText: l.variableName,
-                    hintText: 'ease',
-                    isDense: true,
-                  ),
+        return AppDialog(
+          title: l.variable,
+          width: 340,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const Key('variable-name'),
+                controller: n,
+                autofocus: name.isEmpty,
+                decoration: InputDecoration(
+                  labelText: l.variableName,
+                  hintText: 'ease',
+                  isDense: true,
                 ),
-                const SizedBox(height: Space.s),
-                TextField(
-                  key: const Key('variable-formula'),
-                  controller: f,
-                  autofocus: name.isNotEmpty,
-                  decoration: InputDecoration(
-                    labelText: l.formulaTitle,
-                    hintText: '2 cm',
-                    isDense: true,
-                  ),
-                  onSubmitted: (_) => done(),
+              ),
+              const SizedBox(height: Space.s),
+              TextField(
+                key: const Key('variable-formula'),
+                controller: f,
+                autofocus: name.isNotEmpty,
+                decoration: InputDecoration(
+                  labelText: l.formulaTitle,
+                  hintText: '2 cm',
+                  isDense: true,
                 ),
-              ],
-            ),
+                onSubmitted: (_) => done(),
+              ),
+            ],
           ),
           actions: [
             TextButton(

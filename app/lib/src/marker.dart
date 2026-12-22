@@ -197,159 +197,153 @@ class _MarkerDialogState extends State<_MarkerDialog> {
     final garments = _garments;
     String num2(Object? v, int digits) =>
         v is num ? context.number(v, digits) : '—';
-    return AlertDialog(
-      title: Text(l.marker),
-      content: SizedBox(
-        width: 760,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l.markerHint,
-              style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-            ),
-            const SizedBox(height: Space.m),
-            if (garments.length > 1) ...[
-              DropdownButtonFormField<String>(
-                initialValue: _garment,
-                decoration: InputDecoration(labelText: l.markerGarment),
-                items: [
-                  for (final g in garments)
-                    DropdownMenuItem(
-                      value: g['id'] as String,
-                      child: Text(g['name'] as String),
-                    ),
-                ],
-                onChanged: (g) => _choose(g, null),
-              ),
-              const SizedBox(height: Space.m),
-            ],
-            if (garments.where((g) => g['id'] == _garment).firstOrNull
-                case final g?)
-              _ClothChoice(
-                garment: g,
-                current: _cloth,
-                onPick: (cloth) => _choose(_garment, cloth),
-              ),
-            if (_allSizes.isNotEmpty) ...[
-              Text(l.markerSizes, style: ts(fontSize: 13, color: p.text)),
-              const SizedBox(height: Space.xs),
-              Wrap(
-                spacing: Space.xs,
-                runSpacing: Space.xs,
-                children: [
-                  for (final s in _allSizes)
-                    FilterChip(
-                      key: Key('marker-size-$s'),
-                      label: Text(s),
-                      selected: _sizes.contains(s),
-                      onSelected: (on) {
-                        setState(() => on ? _sizes.add(s) : _sizes.remove(s));
-                        _layOut();
-                      },
-                    ),
-                ],
-              ),
-              const SizedBox(height: Space.m),
-            ],
-            Row(
-              children: [
-                Text(l.markerWidth, style: ts(fontSize: 13, color: p.text)),
-                const SizedBox(width: Space.s),
-                SizedBox(
-                  width: 96,
-                  child: _NumberField(
-                    key: const Key('marker-width'),
-                    controller: _width,
-                    unit: context.unitOf(Quantity.cm),
-                    onSubmitted: _layOut,
+    return AppDialog(
+      title: l.marker,
+      width: 760,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.markerHint,
+            style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
+          ),
+          const SizedBox(height: Space.m),
+          if (garments.length > 1) ...[
+            DropdownButtonFormField<String>(
+              initialValue: _garment,
+              decoration: InputDecoration(labelText: l.markerGarment),
+              items: [
+                for (final g in garments)
+                  DropdownMenuItem(
+                    value: g['id'] as String,
+                    child: Text(g['name'] as String),
                   ),
-                ),
-                const Spacer(),
-                FilledButton.icon(
-                  onPressed: _busy ? null : _layOut,
-                  icon: const Icon(Icons.dashboard_outlined, size: 18),
-                  label: Text(l.markerLayOut),
-                ),
               ],
+              onChanged: (g) => _choose(g, null),
             ),
             const SizedBox(height: Space.m),
-            Container(
-              height: 240,
-              decoration: BoxDecoration(
-                border: Border.all(color: p.border),
-                borderRadius: BorderRadius.circular(Tokens.radius(context)),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: switch ((_busy, _error, m)) {
-                (true, _, _) => const Center(
-                  child: CircularProgressIndicator(),
-                ),
-                (_, final String e, _) => Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(Space.l),
-                    child: Text(
-                      e,
-                      textAlign: TextAlign.center,
-                      style: ts(fontSize: 13, color: p.danger),
-                    ),
-                  ),
-                ),
-                (_, _, final Map<String, dynamic> m) => _MarkerPreview(
-                  marker: m,
-                ),
-                _ => const SizedBox.shrink(),
-              },
-            ),
-            const SizedBox(height: Space.m),
-            Row(
-              children: [
-                Expanded(
-                  child: _Stat(
-                    label: l.markerLength,
-                    value: switch (m?['length_mm']) {
-                      final num mm => context.measure(Quantity.m, mm / 1000, 2),
-                      _ => '—',
-                    },
-                  ),
-                ),
-                const SizedBox(width: Space.s),
-                Expanded(
-                  child: _Stat(
-                    label: l.markerEfficiency,
-                    value: '${num2(m?['efficiency_pct'], 1)} %',
-                  ),
-                ),
-                const SizedBox(width: Space.s),
-                Expanded(
-                  child: _Stat(
-                    label: l.markerYardage,
-                    value: switch (m?['yardage_m']) {
-                      final num v => context.measure(Quantity.m, v, 2),
-                      _ => '—',
-                    },
-                  ),
-                ),
-                const SizedBox(width: Space.s),
-                Expanded(
-                  child: _Stat(label: l.markerCost, value: num2(m?['cost'], 2)),
-                ),
-              ],
-            ),
-            if (m != null && m['cost'] == null) ...[
-              const SizedBox(height: Space.s),
-              Text(
-                l.markerNoPrice,
-                style: ts(fontSize: 12, height: 1.4, color: p.textMuted),
-              ),
-            ],
-            if (_saved case final saved?) ...[
-              const SizedBox(height: Space.s),
-              Text(saved, style: ts(fontSize: 12, color: p.textMuted)),
-            ],
           ],
-        ),
+          if (garments.where((g) => g['id'] == _garment).firstOrNull
+              case final g?)
+            _ClothChoice(
+              garment: g,
+              current: _cloth,
+              onPick: (cloth) => _choose(_garment, cloth),
+            ),
+          if (_allSizes.isNotEmpty) ...[
+            Text(l.markerSizes, style: ts(fontSize: 13, color: p.text)),
+            const SizedBox(height: Space.xs),
+            Wrap(
+              spacing: Space.xs,
+              runSpacing: Space.xs,
+              children: [
+                for (final s in _allSizes)
+                  FilterChip(
+                    key: Key('marker-size-$s'),
+                    label: Text(s),
+                    selected: _sizes.contains(s),
+                    onSelected: (on) {
+                      setState(() => on ? _sizes.add(s) : _sizes.remove(s));
+                      _layOut();
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.m),
+          ],
+          Row(
+            children: [
+              Text(l.markerWidth, style: ts(fontSize: 13, color: p.text)),
+              const SizedBox(width: Space.s),
+              SizedBox(
+                width: 96,
+                child: _NumberField(
+                  key: const Key('marker-width'),
+                  controller: _width,
+                  unit: context.unitOf(Quantity.cm),
+                  onSubmitted: _layOut,
+                ),
+              ),
+              const Spacer(),
+              FilledButton.icon(
+                onPressed: _busy ? null : _layOut,
+                icon: const Icon(Icons.dashboard_outlined, size: 18),
+                label: Text(l.markerLayOut),
+              ),
+            ],
+          ),
+          const SizedBox(height: Space.m),
+          Container(
+            height: 240,
+            decoration: BoxDecoration(
+              border: Border.all(color: p.border),
+              borderRadius: BorderRadius.circular(Tokens.radius(context)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: switch ((_busy, _error, m)) {
+              (true, _, _) => const Center(child: CircularProgressIndicator()),
+              (_, final String e, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(Space.l),
+                  child: Text(
+                    e,
+                    textAlign: TextAlign.center,
+                    style: ts(fontSize: 13, color: p.danger),
+                  ),
+                ),
+              ),
+              (_, _, final Map<String, dynamic> m) => _MarkerPreview(marker: m),
+              _ => const SizedBox.shrink(),
+            },
+          ),
+          const SizedBox(height: Space.m),
+          Row(
+            children: [
+              Expanded(
+                child: _Stat(
+                  label: l.markerLength,
+                  value: switch (m?['length_mm']) {
+                    final num mm => context.measure(Quantity.m, mm / 1000, 2),
+                    _ => '—',
+                  },
+                ),
+              ),
+              const SizedBox(width: Space.s),
+              Expanded(
+                child: _Stat(
+                  label: l.markerEfficiency,
+                  value: '${num2(m?['efficiency_pct'], 1)} %',
+                ),
+              ),
+              const SizedBox(width: Space.s),
+              Expanded(
+                child: _Stat(
+                  label: l.markerYardage,
+                  value: switch (m?['yardage_m']) {
+                    final num v => context.measure(Quantity.m, v, 2),
+                    _ => '—',
+                  },
+                ),
+              ),
+              const SizedBox(width: Space.s),
+              Expanded(
+                child: _Stat(label: l.markerCost, value: num2(m?['cost'], 2)),
+              ),
+            ],
+          ),
+          if (m != null && m['cost'] == null) ...[
+            const SizedBox(height: Space.s),
+            Text(
+              l.markerNoPrice,
+              style: ts(fontSize: 12, height: 1.4, color: p.textMuted),
+            ),
+          ],
+          if (_saved case final saved?) ...[
+            const SizedBox(height: Space.s),
+            Text(saved, style: ts(fontSize: 12, color: p.textMuted)),
+          ],
+        ],
       ),
       actions: [
         TextButton(

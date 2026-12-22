@@ -12,6 +12,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'design/dialog.dart';
 import 'design/tokens.dart';
 import 'i18n.dart';
 
@@ -242,7 +243,7 @@ Future<void> showUpdates(
   required UpdateCheck updates,
   required VoidCallback onDownload,
 }) {
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     builder: (_) => _Updates(updates: updates, onDownload: onDownload),
   );
@@ -308,70 +309,68 @@ class _UpdatesState extends State<_Updates> {
         color: strong ? p.text : p.textMuted,
       ),
     );
-    return AlertDialog(
-      title: Text(l.updatesTitle),
-      content: SizedBox(
-        width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              l.appVersion(updates.current),
-              style: ts(fontSize: 13, color: p.textMuted),
+    return AppDialog(
+      title: l.updatesTitle,
+      width: 440,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.appVersion(updates.current),
+            style: ts(fontSize: 13, color: p.textMuted),
+          ),
+          const SizedBox(height: Space.s),
+          SwitchListTile(
+            key: const ValueKey('updatesAuto'),
+            contentPadding: EdgeInsets.zero,
+            dense: true,
+            title: Text(l.updateAuto, style: ts(fontSize: 13.5)),
+            subtitle: Text(
+              l.updateAutoHint,
+              style: ts(fontSize: 12.5, height: 1.4, color: p.textMuted),
             ),
-            const SizedBox(height: Space.s),
-            SwitchListTile(
-              key: const ValueKey('updatesAuto'),
-              contentPadding: EdgeInsets.zero,
-              dense: true,
-              title: Text(l.updateAuto, style: ts(fontSize: 13.5)),
-              subtitle: Text(
-                l.updateAutoHint,
-                style: ts(fontSize: 12.5, height: 1.4, color: p.textMuted),
+            value: updates.enabled,
+            onChanged: (on) => updates.enabled = on,
+          ),
+          const SizedBox(height: Space.m),
+          Row(
+            children: [
+              OutlinedButton.icon(
+                key: const ValueKey('updatesCheckNow'),
+                onPressed: _checked == _Checked.running ? null : _check,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: Text(l.updateCheckNow),
               ),
-              value: updates.enabled,
-              onChanged: (on) => updates.enabled = on,
-            ),
-            const SizedBox(height: Space.m),
-            Row(
-              children: [
-                OutlinedButton.icon(
-                  key: const ValueKey('updatesCheckNow'),
-                  onPressed: _checked == _Checked.running ? null : _check,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: Text(l.updateCheckNow),
+              const SizedBox(width: Space.m),
+              if (_checked == _Checked.running)
+                const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 ),
-                const SizedBox(width: Space.m),
-                if (_checked == _Checked.running)
-                  const SizedBox.square(
-                    dimension: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-              ],
-            ),
-            if (_checked == _Checked.failed) ...[
-              const SizedBox(height: Space.s),
-              note(l.updateFailed),
             ],
-            if (_checked == _Checked.found) ...[
-              const SizedBox(height: Space.s),
-              if (newer != null) ...[
-                note(l.updateTitle(newer), strong: true),
-                const SizedBox(height: Space.s),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: FilledButton.icon(
-                    onPressed: widget.onDownload,
-                    icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                    label: Text(l.updateDownload),
-                  ),
-                ),
-              ] else
-                note(l.updateLatest),
-            ],
+          ),
+          if (_checked == _Checked.failed) ...[
+            const SizedBox(height: Space.s),
+            note(l.updateFailed),
           ],
-        ),
+          if (_checked == _Checked.found) ...[
+            const SizedBox(height: Space.s),
+            if (newer != null) ...[
+              note(l.updateTitle(newer), strong: true),
+              const SizedBox(height: Space.s),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.icon(
+                  onPressed: widget.onDownload,
+                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: Text(l.updateDownload),
+                ),
+              ),
+            ] else
+              note(l.updateLatest),
+          ],
+        ],
       ),
       actions: [
         TextButton(

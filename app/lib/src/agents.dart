@@ -10,6 +10,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'design/dialog.dart';
 import 'design/tokens.dart';
 import 'i18n.dart';
 import 'rust/api/engine.dart';
@@ -20,7 +21,7 @@ Future<void> showAgents(
   required ValueChanged<bool> onAllow,
   required VoidCallback onDisconnect,
 }) {
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
     builder: (_) =>
         _Agents(engine: engine, onAllow: onAllow, onDisconnect: onDisconnect),
@@ -208,145 +209,138 @@ class _AgentsState extends State<_Agents> {
     );
     final allowed = _status != AgentStatus.off;
     final connected = _status == AgentStatus.connected;
-    return AlertDialog(
-      title: Text(l.agentsTitle),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l.agentsIntro,
-                style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-              ),
-              step(1, l.agentsStepAllow, [
-                SwitchListTile(
-                  key: const ValueKey('agentsAllow'),
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(l.allowAgents, style: ts(fontSize: 13)),
-                  value: allowed,
-                  onChanged: widget.onAllow,
+    return AppDialog(
+      title: l.agentsTitle,
+      width: 520,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.agentsIntro,
+            style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
+          ),
+          step(1, l.agentsStepAllow, [
+            SwitchListTile(
+              key: const ValueKey('agentsAllow'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(l.allowAgents, style: ts(fontSize: 13)),
+              value: allowed,
+              onChanged: widget.onAllow,
+            ),
+          ]),
+          step(2, l.agentsStepAdd, [
+            hint(l.agentsAddHint),
+            const SizedBox(height: Space.s),
+            SegmentedButton<_Client>(
+              key: const ValueKey('agentsClient'),
+              segments: [
+                ButtonSegment(value: _Client.json, label: Text('JSON')),
+                const ButtonSegment(
+                  value: _Client.claudeCode,
+                  label: Text('Claude Code'),
                 ),
-              ]),
-              step(2, l.agentsStepAdd, [
-                hint(l.agentsAddHint),
-                const SizedBox(height: Space.s),
-                SegmentedButton<_Client>(
-                  key: const ValueKey('agentsClient'),
-                  segments: [
-                    ButtonSegment(value: _Client.json, label: Text('JSON')),
-                    const ButtonSegment(
-                      value: _Client.claudeCode,
-                      label: Text('Claude Code'),
+                const ButtonSegment(value: _Client.codex, label: Text('Codex')),
+                const ButtonSegment(
+                  value: _Client.extension,
+                  label: Text('Claude Desktop'),
+                ),
+              ],
+              selected: {_client},
+              onSelectionChanged: (s) => setState(() => _client = s.first),
+            ),
+            if (_client == _Client.json) hint(l.agentsJsonHint),
+            if (_client == _Client.extension) ...[
+              hint(l.agentsExtensionHint),
+              const SizedBox(height: Space.s),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('agentsSaveExtension'),
+                  icon: const Icon(Icons.download, size: 18),
+                  label: Text(l.agentsSaveExtension),
+                  // The extension names r3d alone: not from an AppImage
+                  // (desktop assistants with extensions are not on Linux).
+                  onPressed: switch (_r3d) {
+                    (program: final r3d, before: []) => () => _saveExtension(
+                      r3d,
                     ),
-                    const ButtonSegment(
-                      value: _Client.codex,
-                      label: Text('Codex'),
+                    _ => null,
+                  },
+                ),
+              ),
+              if (_saved case final saved?) hint(l.agentsExtensionSaved(saved)),
+              if (_saveError case final error?) hint(error),
+            ] else ...[
+              const SizedBox(height: Space.s),
+              Container(
+                padding: const EdgeInsets.all(Space.m),
+                decoration: BoxDecoration(
+                  color: p.surfaceMuted,
+                  border: Border.all(color: p.border),
+                  borderRadius: BorderRadius.circular(kRadius),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: SelectableText(
+                        _config(),
+                        key: const ValueKey('agentsConfig'),
+                        style: ts(fontSize: 12, height: 1.4, color: p.text),
+                      ),
                     ),
-                    const ButtonSegment(
-                      value: _Client.extension,
-                      label: Text('Claude Desktop'),
+                    IconButton(
+                      key: const ValueKey('agentsCopy'),
+                      tooltip: l.agentsCopy,
+                      icon: Icon(
+                        _copied ? Icons.check : Icons.content_copy,
+                        size: 18,
+                      ),
+                      onPressed: _copy,
                     ),
                   ],
-                  selected: {_client},
-                  onSelectionChanged: (s) => setState(() => _client = s.first),
                 ),
-                if (_client == _Client.json) hint(l.agentsJsonHint),
-                if (_client == _Client.extension) ...[
-                  hint(l.agentsExtensionHint),
-                  const SizedBox(height: Space.s),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      key: const ValueKey('agentsSaveExtension'),
-                      icon: const Icon(Icons.download, size: 18),
-                      label: Text(l.agentsSaveExtension),
-                      // The extension names r3d alone: not from an AppImage
-                      // (desktop assistants with extensions are not on Linux).
-                      onPressed: switch (_r3d) {
-                        (program: final r3d, before: []) =>
-                          () => _saveExtension(r3d),
-                        _ => null,
-                      },
-                    ),
-                  ),
-                  if (_saved case final saved?)
-                    hint(l.agentsExtensionSaved(saved)),
-                  if (_saveError case final error?) hint(error),
-                ] else ...[
-                  const SizedBox(height: Space.s),
-                  Container(
-                    padding: const EdgeInsets.all(Space.m),
-                    decoration: BoxDecoration(
-                      color: p.surfaceMuted,
-                      border: Border.all(color: p.border),
-                      borderRadius: BorderRadius.circular(kRadius),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: SelectableText(
-                            _config(),
-                            key: const ValueKey('agentsConfig'),
-                            style: ts(fontSize: 12, height: 1.4, color: p.text),
-                          ),
-                        ),
-                        IconButton(
-                          key: const ValueKey('agentsCopy'),
-                          tooltip: l.agentsCopy,
-                          icon: Icon(
-                            _copied ? Icons.check : Icons.content_copy,
-                            size: 18,
-                          ),
-                          onPressed: _copy,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                if (_r3d == null) hint(l.agentsNoR3d),
-              ]),
-              step(3, l.agentsStepAsk, [
-                hint(l.agentsAskHint),
-                const SizedBox(height: Space.s),
-                Row(
-                  children: [
-                    Icon(
-                      connected ? Icons.link : Icons.hourglass_empty,
-                      size: 16,
+              ),
+            ],
+            if (_r3d == null) hint(l.agentsNoR3d),
+          ]),
+          step(3, l.agentsStepAsk, [
+            hint(l.agentsAskHint),
+            const SizedBox(height: Space.s),
+            Row(
+              children: [
+                Icon(
+                  connected ? Icons.link : Icons.hourglass_empty,
+                  size: 16,
+                  color: allowed ? p.accent : p.textMuted,
+                ),
+                const SizedBox(width: Space.s),
+                Expanded(
+                  child: Text(
+                    switch (_status) {
+                      AgentStatus.off => l.agentsStateOff,
+                      AgentStatus.waiting => l.agentsStateWaiting,
+                      AgentStatus.connected => l.agentConnected,
+                    },
+                    key: const ValueKey('agentsState'),
+                    style: ts(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
                       color: allowed ? p.accent : p.textMuted,
                     ),
-                    const SizedBox(width: Space.s),
-                    Expanded(
-                      child: Text(
-                        switch (_status) {
-                          AgentStatus.off => l.agentsStateOff,
-                          AgentStatus.waiting => l.agentsStateWaiting,
-                          AgentStatus.connected => l.agentConnected,
-                        },
-                        key: const ValueKey('agentsState'),
-                        style: ts(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w500,
-                          color: allowed ? p.accent : p.textMuted,
-                        ),
-                      ),
-                    ),
-                    if (connected)
-                      TextButton(
-                        onPressed: widget.onDisconnect,
-                        child: Text(l.disconnectAgent),
-                      ),
-                  ],
+                  ),
                 ),
-              ]),
-            ],
-          ),
-        ),
+                if (connected)
+                  TextButton(
+                    onPressed: widget.onDisconnect,
+                    child: Text(l.disconnectAgent),
+                  ),
+              ],
+            ),
+          ]),
+        ],
       ),
       actions: [
         TextButton(

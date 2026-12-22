@@ -523,7 +523,9 @@ class _RustViewState extends State<RustView>
               if (started) setState(() => _stroke = [e.localPosition]);
               return;
             }
-            if (view != null && HardwareKeyboard.instance.isAltPressed) {
+            if (view != null &&
+                widget.onPinned != null &&
+                HardwareKeyboard.instance.isAltPressed) {
               final pin = widget.engine.pinAt(
                 view: view,
                 x: e.localPosition.dx * _ratio,

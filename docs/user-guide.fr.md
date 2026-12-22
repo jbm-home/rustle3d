@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 7175db5bf283a890
+source-sha256: 4080bc265520b651
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -204,6 +204,19 @@ vide de la liste, et les réglages du projet reviennent (**Tailles**,
   liste et les réglages pour donner plus de place à l’une ou aux autres ;
   un double clic les remet en place. L’application retient les deux, et les
   vêtements laissés dépliés.
+
+## Les fenêtres de l’application
+- Glissez une fenêtre par son titre pour voir ce qu’elle cache. Elle reste
+  dans l’application, et s’ouvre à sa place habituelle la fois suivante.
+- **Échap** ferme une fenêtre sans rien faire ; un clic à côté ne la ferme
+  pas.
+- Les fenêtres des outils qui travaillent sur le patron (**Biais**,
+  **Volant**, **Élastique**, **Pince**…) s’ouvrent en haut à droite du patron,
+  et laissent le patron et la vue 3D utilisables : déplacez, zoomez,
+  tournez, ou cliquez un autre bord, qu’un outil qui se pose sur un bord
+  (**Biais**, **Volant**, **Élastique**…) prend alors à la place.
+  Le reste de l’application est estompé et attend que vous validiez
+  (**Entrée**) ou annuliez.
 
 ## Le corps
 Cliquez **Corps**, la première ligne du panneau de droite : ses réglages

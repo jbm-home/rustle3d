@@ -4,10 +4,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rustle3d/main.dart';
+import 'package:rustle3d/src/design/dialog.dart';
 import 'package:rustle3d/src/projects.dart';
 import 'package:rustle3d/src/rust/api/engine.dart';
 import 'package:rustle3d/src/rust/frb_generated.dart';
@@ -76,6 +78,64 @@ void main() {
             3 * (neck['curve']['c2'][k] as num) +
             (neck['end']['pos'][k] as num)) /
         8;
+    // The dialog moved aside, another edge is picked under it: the rest of
+    // the window and its shortcuts wait, and Escape does nothing.
+    final hem = edges.firstWhere((e) {
+      final [ax, ay] = (e['start']['pos'] as List).cast<num>();
+      final [bx, by] = (e['end']['pos'] as List).cast<num>();
+      return e['curve']['kind'] == 'line' && ay == by && ax != bx;
+    });
+    Offset middleOf(dynamic e) => onBoard(
+      ((e['start']['pos'][0] as num) + (e['end']['pos'][0] as num)) / 2,
+      e['start']['pos'][1] as double,
+    );
+    final add = find.byKey(const Key('binding-add'));
+    final title = find.text('Bias binding').last;
+    await tester.tapAt(middleOf(hem));
+    await frames(5);
+    expect(engine.selectedEdges(), [hem['id']]);
+    await tester.tap(find.byKey(const ValueKey('bar_binding')));
+    await frames(5);
+    final opened = tester.getTopLeft(title);
+    await tester.drag(title, const Offset(2000, 2000));
+    await frames(3);
+    expect(tester.getTopLeft(title), isNot(opened));
+    await tester.tapAt(onBoard(mid(0), mid(1)));
+    await frames(5);
+    expect(engine.selectedEdges(), [neck['id']]);
+    expect(add, findsOneWidget);
+    final pieces = (run({'type': 'panel.list'}) as List).length;
+    for (final key in [
+      LogicalKeyboardKey.delete,
+      LogicalKeyboardKey.space,
+      LogicalKeyboardKey.keyS,
+    ]) {
+      await tester.sendKeyEvent(key);
+    }
+    await frames(3);
+    expect(find.byType(AppDialog), findsOneWidget);
+    expect(run({'type': 'panel.list'}), hasLength(pieces));
+    expect(engine.simulationStatus().running, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await frames(3);
+    expect(add, findsNothing);
+    expect(bindings(), isEmpty);
+
+    // Its place is forgotten; the piece removed under it, no error.
+    await tester.tapAt(onBoard(mid(0), mid(1)));
+    await frames(5);
+    await tester.tap(find.byKey(const ValueKey('bar_binding')));
+    await frames(5);
+    expect(tester.getTopLeft(title), opened);
+    run({'type': 'panel.delete', 'panel': front['id'], 'confirm': true});
+    await frames(10);
+    expect(engine.selectedEdges(), isEmpty);
+    expect(add, findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    run({'type': 'history.undo'});
+    await frames(10);
+
     await tester.tapAt(onBoard(mid(0), mid(1)));
     await frames(5);
     await tester.tap(find.byKey(const ValueKey('bar_binding')));

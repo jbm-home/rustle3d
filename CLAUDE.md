@@ -115,6 +115,7 @@ cargo run -p r3d-cli -- mcp --project X.r3d  # MCP server over stdio for agents
 (cd app && flutter run -d macos)             # desktop app (Flutter UI + Rust core)
 (cd app && flutter_rust_bridge_codegen generate)  # after changing crates/r3d-ffi/src/api
 (cd app && flutter test integration_test -d macos)  # UI <-> Rust integration tests
+./scripts/app-tests.sh [name ...]            # the same on macOS, unseen: does not disturb who works there
 ```
 
 If `cargo` is not on `PATH`, run `source ~/.cargo/env` first.

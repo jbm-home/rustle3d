@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'design/dialog.dart';
 import 'design/tokens.dart';
 import 'i18n.dart';
 import 'rust/api/engine.dart';
@@ -14,7 +15,7 @@ import 'rust/api/engine.dart';
 /// Show the project's versions. Returns the label of the version gone
 /// back to, or `null` when the user did not go back.
 Future<String?> showVersions(BuildContext context, Engine engine) =>
-    showDialog<String>(
+    showAppDialog<String>(
       context: context,
       builder: (_) => _VersionsDialog(engine: engine),
     );
@@ -97,9 +98,10 @@ class _VersionsDialogState extends State<_VersionsDialog> {
   Future<void> _restore(Map<String, dynamic> v) async {
     final l = context.l;
     final label = _label(v);
-    final go = await showDialog<bool>(
+    final go = await showAppDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AppDialog(
+        title: l.versionRestore,
         content: Text(l.versionRestoreConfirm(label)),
         actions: [
           TextButton(
@@ -124,67 +126,65 @@ class _VersionsDialogState extends State<_VersionsDialog> {
     final l = context.l;
     final p = Tokens.of(context);
     final error = _error;
-    return AlertDialog(
-      title: Text(l.versions),
-      content: SizedBox(
-        width: 440,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l.versionsHint, style: ts(fontSize: 13, color: p.textMuted)),
-            const SizedBox(height: Space.m),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    key: const ValueKey('versionName'),
-                    controller: _name,
-                    autofocus: true,
-                    decoration: InputDecoration(labelText: l.versionName),
-                    onSubmitted: (_) => _save(),
-                  ),
-                ),
-                const SizedBox(width: Space.s),
-                FilledButton(
-                  key: const ValueKey('versionSave'),
-                  onPressed: _save,
-                  child: Text(l.versionSave),
-                ),
-              ],
-            ),
-            if (error != null) ...[
-              const SizedBox(height: Space.s),
-              Text(error, style: ts(fontSize: 13, color: p.danger)),
-            ],
-            const SizedBox(height: Space.m),
-            if (_versions.isEmpty)
-              Text(l.versionsNone, style: ts(fontSize: 13, color: p.textMuted))
-            else
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 360),
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final v in _versions)
-                      ListTile(
-                        key: ValueKey('version:${v['id']}'),
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(_label(v)),
-                        subtitle: v['name'] == null && v['before'] == null
-                            ? null
-                            : Text(_date(v)),
-                        trailing: TextButton(
-                          key: ValueKey('versionRestore:${v['id']}'),
-                          onPressed: () => _restore(v),
-                          child: Text(l.versionRestore),
-                        ),
-                      ),
-                  ],
+    return AppDialog(
+      title: l.versions,
+      width: 440,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l.versionsHint, style: ts(fontSize: 13, color: p.textMuted)),
+          const SizedBox(height: Space.m),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('versionName'),
+                  controller: _name,
+                  autofocus: true,
+                  decoration: InputDecoration(labelText: l.versionName),
+                  onSubmitted: (_) => _save(),
                 ),
               ),
+              const SizedBox(width: Space.s),
+              FilledButton(
+                key: const ValueKey('versionSave'),
+                onPressed: _save,
+                child: Text(l.versionSave),
+              ),
+            ],
+          ),
+          if (error != null) ...[
+            const SizedBox(height: Space.s),
+            Text(error, style: ts(fontSize: 13, color: p.danger)),
           ],
-        ),
+          const SizedBox(height: Space.m),
+          if (_versions.isEmpty)
+            Text(l.versionsNone, style: ts(fontSize: 13, color: p.textMuted))
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 360),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final v in _versions)
+                    ListTile(
+                      key: ValueKey('version:${v['id']}'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(_label(v)),
+                      subtitle: v['name'] == null && v['before'] == null
+                          ? null
+                          : Text(_date(v)),
+                      trailing: TextButton(
+                        key: ValueKey('versionRestore:${v['id']}'),
+                        onPressed: () => _restore(v),
+                        child: Text(l.versionRestore),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+        ],
       ),
       actions: [
         TextButton(

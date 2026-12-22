@@ -73,7 +73,7 @@ class _MeasuredFabric extends StatelessWidget {
   final ValueChanged<Map<String, Object?>> run;
 
   Future<void> _open(BuildContext context) async {
-    final step = await showDialog<Map<String, Object?>>(
+    final step = await showAppDialog<Map<String, Object?>>(
       context: context,
       builder: (_) => _MeasureFabricDialog(garment: garment),
     );
@@ -306,74 +306,70 @@ class _MeasureFabricDialogState extends State<_MeasureFabricDialog> {
       ),
     );
     final fit = _fit();
-    return AlertDialog(
-      title: Text(l.measureFabricTitle),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                l.measureFabricIntro,
-                style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
-              ),
-              if (fit != null && fit.isNotEmpty) ...[
-                const SizedBox(height: Space.s),
-                Text(
-                  l.measureFitted(fit),
-                  style: ts(fontSize: 12.5, height: 1.45, color: p.text),
-                ),
-              ],
-              for (final t in _tests) ...[
-                const SizedBox(height: Space.m),
-                Text(
-                  _testText(l, t.key).$1,
-                  style: ts(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: p.text,
-                  ),
-                ),
-                Text(
-                  _testText(l, t.key).$2,
-                  style: ts(fontSize: 12, height: 1.4, color: p.textMuted),
-                ),
-                row([
-                  for (final (f, u) in t.fields)
-                    field(
-                      t.loads && f == 'length_mm'
-                          ? l.measureMarksUnloaded
-                          : label(f),
-                      '${t.key}.$f',
-                      u,
-                    ),
-                ]),
-                for (var i = 0; t.loads && i < _loadCount; i++)
-                  row([
-                    field(
-                      l.measureLoad(i + 1),
-                      '${t.key}.loads.$i.mass_g',
-                      _Unit.grams,
-                    ),
-                    field(
-                      l.measureMarks,
-                      '${t.key}.loads.$i.length_mm',
-                      _Unit.length,
-                    ),
-                  ]),
-              ],
-              if (incomplete.isNotEmpty) ...[
-                const SizedBox(height: Space.m),
-                Text(
-                  l.measureIncomplete(incomplete.join(', ')),
-                  style: ts(fontSize: 12.5, color: p.danger),
-                ),
-              ],
-            ],
+    return AppDialog(
+      title: l.measureFabricTitle,
+      width: 520,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l.measureFabricIntro,
+            style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
           ),
-        ),
+          if (fit != null && fit.isNotEmpty) ...[
+            const SizedBox(height: Space.s),
+            Text(
+              l.measureFitted(fit),
+              style: ts(fontSize: 12.5, height: 1.45, color: p.text),
+            ),
+          ],
+          for (final t in _tests) ...[
+            const SizedBox(height: Space.m),
+            Text(
+              _testText(l, t.key).$1,
+              style: ts(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: p.text,
+              ),
+            ),
+            Text(
+              _testText(l, t.key).$2,
+              style: ts(fontSize: 12, height: 1.4, color: p.textMuted),
+            ),
+            row([
+              for (final (f, u) in t.fields)
+                field(
+                  t.loads && f == 'length_mm'
+                      ? l.measureMarksUnloaded
+                      : label(f),
+                  '${t.key}.$f',
+                  u,
+                ),
+            ]),
+            for (var i = 0; t.loads && i < _loadCount; i++)
+              row([
+                field(
+                  l.measureLoad(i + 1),
+                  '${t.key}.loads.$i.mass_g',
+                  _Unit.grams,
+                ),
+                field(
+                  l.measureMarks,
+                  '${t.key}.loads.$i.length_mm',
+                  _Unit.length,
+                ),
+              ]),
+          ],
+          if (incomplete.isNotEmpty) ...[
+            const SizedBox(height: Space.m),
+            Text(
+              l.measureIncomplete(incomplete.join(', ')),
+              style: ts(fontSize: 12.5, color: p.danger),
+            ),
+          ],
+        ],
       ),
       actions: [
         if (_measured.isNotEmpty)

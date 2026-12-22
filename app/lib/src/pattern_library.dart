@@ -12,6 +12,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'design/dialog.dart';
 import 'design/tokens.dart';
 import 'i18n.dart';
 import 'neckline.dart';
@@ -52,21 +53,13 @@ Future<void> showPatternLibrary(
   Future<void> Function(Map<String, Object?> step)? add,
   String? onlineSource,
 }) {
-  return showDialog<void>(
+  return showAppDialog<void>(
     context: context,
-    builder: (_) => Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(kRadius * 1.4),
-      ),
-      child: SizedBox(
-        width: 760,
-        child: _PatternLibrary(
-          engine: engine,
-          libraryDir: libraryDir,
-          add: add,
-          onlineSource: onlineSource,
-        ),
-      ),
+    builder: (_) => _PatternLibrary(
+      engine: engine,
+      libraryDir: libraryDir,
+      add: add,
+      onlineSource: onlineSource,
     ),
   );
 }
@@ -249,9 +242,10 @@ class _PatternLibraryState extends State<_PatternLibrary>
 
   Future<void> _delete(String name) async {
     final l = context.l;
-    final sure = await showDialog<bool>(
+    final sure = await showAppDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AppDialog(
+        title: l.delete,
         content: Text(l.libraryDeleteConfirm(name)),
         actions: [
           TextButton(
@@ -576,34 +570,24 @@ class _PatternLibraryState extends State<_PatternLibrary>
       for (final k in _kinds)
         if (_mine.any((m) => m['kind'] == k)) k,
     ];
-    return Padding(
-      padding: const EdgeInsets.all(Space.xl),
-      child: Column(
+    return AppDialog(
+      title: l.libraryTitle,
+      icon: Icons.collections_bookmark_outlined,
+      closable: true,
+      width: 712,
+      scrolls: false,
+      trailing: [
+        TextButton.icon(
+          key: const ValueKey('libraryImport'),
+          onPressed: _import,
+          icon: const Icon(Icons.file_open_outlined, size: 18),
+          label: Text(l.libraryImport),
+        ),
+      ],
+      content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Icon(Icons.collections_bookmark_outlined, color: p.accent),
-              const SizedBox(width: Space.s),
-              Text(
-                l.libraryTitle,
-                style: ts(fontSize: 20, fontWeight: FontWeight.w700),
-              ),
-              const Spacer(),
-              TextButton.icon(
-                key: const ValueKey('libraryImport'),
-                onPressed: _import,
-                icon: const Icon(Icons.file_open_outlined, size: 18),
-                label: Text(l.libraryImport),
-              ),
-              IconButton(
-                tooltip: l.close,
-                onPressed: () => Navigator.pop(context),
-                icon: Icon(Icons.close_rounded, color: p.textMuted),
-              ),
-            ],
-          ),
           TabBar(
             controller: _tabs,
             isScrollable: true,
@@ -675,10 +659,10 @@ Future<String?> _askName(
   String initial,
 ) async {
   final name = TextEditingController(text: initial);
-  final out = await showDialog<String>(
+  final out = await showAppDialog<String>(
     context: context,
-    builder: (c) => AlertDialog(
-      title: Text(title),
+    builder: (c) => AppDialog(
+      title: title,
       content: TextField(
         controller: name,
         autofocus: true,
@@ -705,7 +689,7 @@ Future<String?> saveToLibrary(
   Engine engine,
   Map<String, dynamic> garment,
 ) async {
-  final picked = await showDialog<(String, String, String)>(
+  final picked = await showAppDialog<(String, String, String)>(
     context: context,
     builder: (_) => _SaveDialog(
       title: context.l.librarySaveTitle,
@@ -727,9 +711,10 @@ Future<String?> saveToLibrary(
   } on ApiError catch (e) {
     if (e.code != 'library.pattern_exists') return context.error(e);
     final l = context.l;
-    final replace = await showDialog<bool>(
+    final replace = await showAppDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => AppDialog(
+        title: l.libraryReplace,
         content: Text(l.libraryReplaceConfirm(name)),
         actions: [
           TextButton(
@@ -764,7 +749,7 @@ Future<String?> exportPatternFile(
 ) async {
   final l = context.l;
   if (garments.isEmpty) return l.errPreviewNoPieces;
-  final picked = await showDialog<(String, String, String)>(
+  final picked = await showAppDialog<(String, String, String)>(
     context: context,
     builder: (_) => _SaveDialog(
       title: l.exportPatternFileTitle,
@@ -833,59 +818,57 @@ class _SaveDialogState extends State<_SaveDialog> {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SizedBox(
-        width: 360,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.garments.length > 1) ...[
-              DropdownButtonFormField<String>(
-                key: const ValueKey('librarySaveGarment'),
-                initialValue: _garment,
-                decoration: InputDecoration(
-                  labelText: l.exportPatternFileGarment,
-                ),
-                items: [
-                  for (final g in widget.garments)
-                    DropdownMenuItem(
-                      value: g['id'] as String,
-                      child: Text(g['name'] as String? ?? ''),
-                    ),
-                ],
-                onChanged: (id) => setState(() {
-                  if (id == null) return;
-                  _garment = id;
-                  _name.text =
-                      widget.garments.firstWhere((g) => g['id'] == id)['name']
-                          as String? ??
-                      '';
-                }),
+    return AppDialog(
+      title: widget.title,
+      width: 360,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (widget.garments.length > 1) ...[
+            DropdownButtonFormField<String>(
+              key: const ValueKey('librarySaveGarment'),
+              initialValue: _garment,
+              decoration: InputDecoration(
+                labelText: l.exportPatternFileGarment,
               ),
-              const SizedBox(height: Space.m),
-            ],
-            TextField(
-              key: const ValueKey('librarySaveName'),
-              controller: _name,
-              autofocus: true,
-              decoration: InputDecoration(labelText: l.librarySaveName),
-              onSubmitted: (_) => _done(),
+              items: [
+                for (final g in widget.garments)
+                  DropdownMenuItem(
+                    value: g['id'] as String,
+                    child: Text(g['name'] as String? ?? ''),
+                  ),
+              ],
+              onChanged: (id) => setState(() {
+                if (id == null) return;
+                _garment = id;
+                _name.text =
+                    widget.garments.firstWhere((g) => g['id'] == id)['name']
+                        as String? ??
+                    '';
+              }),
             ),
             const SizedBox(height: Space.m),
-            DropdownButtonFormField<String>(
-              key: const ValueKey('librarySaveKind'),
-              initialValue: _kind,
-              decoration: InputDecoration(labelText: l.librarySaveKind),
-              items: [
-                for (final k in _kinds)
-                  DropdownMenuItem(value: k, child: Text(_kindName(l, k))),
-              ],
-              onChanged: (k) => setState(() => _kind = k ?? _kind),
-            ),
           ],
-        ),
+          TextField(
+            key: const ValueKey('librarySaveName'),
+            controller: _name,
+            autofocus: true,
+            decoration: InputDecoration(labelText: l.librarySaveName),
+            onSubmitted: (_) => _done(),
+          ),
+          const SizedBox(height: Space.m),
+          DropdownButtonFormField<String>(
+            key: const ValueKey('librarySaveKind'),
+            initialValue: _kind,
+            decoration: InputDecoration(labelText: l.librarySaveKind),
+            items: [
+              for (final k in _kinds)
+                DropdownMenuItem(value: k, child: Text(_kindName(l, k))),
+            ],
+            onChanged: (k) => setState(() => _kind = k ?? _kind),
+          ),
+        ],
       ),
       actions: [
         TextButton(

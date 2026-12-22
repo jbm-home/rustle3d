@@ -25,6 +25,7 @@ class MainFlutterWindow: NSWindow {
     self.isRestorable = false
 
     #if DEBUG
+      if MainFlutterWindow.unseen { hideFromUser() }
       // Lets tooling capture just this window (`screencapture -l <id>`)
       // instead of the whole screen.
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
@@ -41,6 +42,26 @@ class MainFlutterWindow: NSWindow {
 
     super.awakeFromNib()
   }
+
+  #if DEBUG
+    /// The integration tests run while someone works on this Mac
+    /// (scripts/app-tests.sh).
+    private static let unseen = ProcessInfo.processInfo.environment["R3D_UNSEEN"] != nil
+
+    /// Neither seen, clicked nor given the keyboard. The window stays on
+    /// screen, all but transparent: macOS stops drawing one that is hidden
+    /// or covered, and the tests would wait for its frames.
+    private func hideFromUser() {
+      NSApp.setActivationPolicy(.accessory)
+      alphaValue = 0.01
+      hasShadow = false
+      ignoresMouseEvents = true
+      level = .floating
+    }
+
+    override var canBecomeKey: Bool { !MainFlutterWindow.unseen }
+    override var canBecomeMain: Bool { !MainFlutterWindow.unseen }
+  #endif
 }
 
 
