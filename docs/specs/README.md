@@ -79,3 +79,5 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 67 | [Necklines in the templates](67-necklines.md) | M88 |
 | 68 | [Pieces under and over others, several on one edge](68-layers-on-an-edge.md) | M79 |
 | 69 | [Flounces, straps and bias bindings](69-flounces-straps-bindings.md) | M87 |
+| 70 | [Dialogs that can be moved](70-movable-dialogs.md) | M91 |
+| 71 | [Picking from a tool's dialog](71-picking-from-a-dialog.md) | M90 |

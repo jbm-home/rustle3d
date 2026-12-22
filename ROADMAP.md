@@ -99,14 +99,14 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M87 | Flounces, straps, bias bindings, spec 69 (approved 2026-12-22, revised after a critical review; all four steps done and tried by the maintainer 2026-12-22) | A flounce, a strap or a binding is made from the edge it goes on, already sewn and placed |
 | M88 | Necklines in the templates, spec 67 (done 2026-12-21, tried by the maintainer 2026-12-22) | A T-shirt or a dress is made with a round, V, square or sweetheart neckline, at the depth given |
 | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos |
-| M90 | Picking from a tool's dialog (asked by the maintainer 2026-12-22, spec to write, after M91) | Binding is opened with nothing picked, two edges are clicked while its dialog is open, the count follows, its cross empties it and greys the Add button |
-| M91 | Dialogs that can be moved (asked by the maintainer 2026-12-22, spec to write, before M90) | The Binding dialog is dragged by its title off the edge it hid, and that edge is clicked while the dialog stays open |
+| M90 | Picking from a tool's dialog, spec 71 (approved 2026-12-22; after M91) | Binding is opened with nothing picked, two edges are clicked while its dialog is open, the count follows, its cross empties it and greys the Add button |
+| M91 | Dialogs that can be moved, spec 70 (approved 2026-12-22; before M90) | The Binding dialog is dragged by its title off the edge it hid, and that edge is clicked while the dialog stays open |
 
-Next (maintainer, 2026-12-22): M78, M79, M81, M82, M84, M87
+Next (maintainer, 2026-12-22): M91 (spec 70), then M90 (spec 71). M78, M79, M81, M82, M84, M87
 and M88 tried by the maintainer: small adjustments will come later as
 change requests, nothing blocks. To decide: the 2026-12-15 test report's small fixes, M68 (the
 skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), M52 and
-the rest of M77 to M91, planned below.
+the rest of M77 to M89, planned below.
 
 ## Planned milestones (proposed 2026-11-26)
 
@@ -779,27 +779,13 @@ All to be done too (maintainer, 2026-12-21), from the wishes of the
   (spec 67).
 - **M89 — Lace**: a cut-out motif, not the even openness of the sheer
   fabrics.
-- **M90 — Picking from a tool's dialog** (maintainer, 2026-12-22): the
-  tools that work on one or several picked things (Binding, Flounce,
-  Elastic, Topstitching…) get in their dialog a button saying how many
-  are picked ("2 selected"), with a cross. Clicking the button lets more
-  be picked on the board (edges, for instance) while the dialog stays
-  open; the cross empties the selection, and the confirm button is
-  greyed while nothing is picked. Settled (maintainer, 2026-12-22): it
-  needs M91; every tool that works on picked things has it, not only
-  Binding; a tool that asks for two things (Strap: the front's point,
-  the back's) has two buttons, one for each; clicking a picked thing
-  again unpicks it. To settle in the spec: the full list of tools and
-  what each may pick, what the picked things look like on the board, and
-  refusals (a sewn edge) said at the click.
-- **M91 — Dialogs that can be moved** (maintainer, 2026-12-22): a dialog
-  is dragged by its title, to uncover what it hides. Its place is not
-  remembered: it opens where it always does. Some dialogs let clicks
-  through to the board and the 3D view around them (those of M90's
-  tools); the others still block the window. To settle in the spec:
-  which dialogs do, keeping a dialog inside the window, what Escape and
-  the shortcuts do while one is open, and what happens to it when the
-  document changes under it (undo, the piece removed).
+- **M90 — Picking from a tool's dialog** (spec 71, in three steps): a
+  button in the dialog says how many things are picked, a cross empties
+  it, clicks on the views add and take back; two buttons for Strap, Join
+  and Cut out.
+- **M91 — Dialogs that can be moved** (spec 70): dragged by the title,
+  their place not remembered; the tools' dialogs let clicks through to
+  the views.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
