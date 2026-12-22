@@ -7,7 +7,7 @@ mod common;
 use r3d_commands::drape::{DEFAULT_SPACING_MM, Form, build};
 use r3d_commands::error::CommandError;
 use r3d_commands::{Session, Step};
-use r3d_core::{EdgeId, PanelId, Project, SeamId};
+use r3d_core::{EdgeId, Localizable, PanelId, Project, SeamId};
 use r3d_sim::StepStats;
 use r3d_sim::{CpuSolver, Solver};
 use serde_json::{Value, json};
@@ -590,4 +590,109 @@ fn a_piece_reshaped_by_hand_is_no_longer_a_flounce() {
     )
     .unwrap();
     assert!(refused(&mut s, id).contains("no longer a flounce"));
+}
+
+#[test]
+fn a_tiered_skirt_is_flounces_under_a_shorter_top() {
+    let mut s = Session::new(Project::new("t"));
+    common::women_m(&mut s);
+    run(
+        &mut s,
+        json!({"type": "template.apply", "template": "straight_skirt",
+               "sizes": {"length_cm": 60}, "tiers": 3}),
+    )
+    .unwrap();
+    let p = s.project();
+    // Its three pieces, and three flounces under them twice.
+    assert_eq!(p.panels().len(), 9);
+    let front = panel_named(&s, "Front");
+    let tier2: Vec<PanelId> = p
+        .seams()
+        .values()
+        .flat_map(|seam| [(&seam.a, &seam.b), (&seam.b, &seam.a)])
+        .filter(|(a, _)| p.side_panel(a) == Some(front))
+        .filter_map(|(_, b)| p.side_panel(b))
+        .filter(|id| p.panel(*id).unwrap().name.starts_with("Flounce"))
+        .collect();
+    assert_eq!(tier2.len(), 1);
+    let got = run(&mut s, json!({"type": "flounce.get", "panel": tier2[0]})).unwrap();
+    assert_eq!(got["panels"].as_array().unwrap().len(), 3, "{got}");
+    assert!((got["ratio"].as_f64().unwrap() - 1.5).abs() < 1e-3, "{got}");
+    let depth = got["depth_mm"].as_f64().unwrap();
+    // The top reaches 5 cm under the hips, and the tiers share the rest.
+    let top = size(&s, front)[1];
+    let height = s.project().avatar().unwrap().body.height_cm;
+    assert!(top >= 0.115 * height * 10.0 + 49.0, "top {top} mm");
+    assert!(
+        (top + 2.0 * depth - 600.0).abs() < 10.0,
+        "{top} + 2 × {depth}"
+    );
+    // It remembers the top's length, as drafted.
+    let g = s.project().garments().values().next().unwrap();
+    let remembered = g.template.as_ref().unwrap().sizes["length_cm"];
+    assert!((remembered * 10.0 - top).abs() < 10.0, "{remembered} cm");
+    // Each tier 1.5 times as long as the one above.
+    let hem_len = s.project().edge_length(hem(&s, front)).unwrap();
+    let w2 = size(&s, tier2[0])[0];
+    assert!((w2 / hem_len - 1.5).abs() < 0.01, "{w2} over {hem_len}");
+    let p = s.project();
+    let tier3: Vec<PanelId> = p
+        .seams()
+        .values()
+        .flat_map(|seam| [(&seam.a, &seam.b), (&seam.b, &seam.a)])
+        .filter(|(a, _)| p.side_panel(a) == Some(tier2[0]))
+        .filter_map(|(_, b)| p.side_panel(b))
+        .filter(|id| !tier2.contains(id) && size(&s, *id)[0] > w2)
+        .collect();
+    assert_eq!(tier3.len(), 1, "{tier3:?}");
+    let w3 = size(&s, tier3[0])[0];
+    assert!((w3 / w2 - 1.5).abs() < 0.01, "{w3} over {w2}");
+
+    // It drapes closed, nothing flies.
+    let drape = build(
+        s.project(),
+        Some(&Form::of_project(s.project()).unwrap().unwrap()),
+        DEFAULT_SPACING_MM,
+    )
+    .unwrap();
+    let (stats, fastest, _) = drape_4s(&s, &drape);
+    eprintln!("tiered skirt: {stats:?}, {fastest} m/s");
+    assert!(stats.max_seam_gap < 0.005, "seams open: {stats:?}");
+    // Its tiers start as wide as they are cut and gather in after the
+    // sewing (1.2 m/s at 1 s): it comes to rest.
+    assert!(stats.max_speed < 0.3, "still moving at 4 s: {stats:?}");
+
+    // One step undone.
+    s.undo().unwrap();
+    assert!(s.project().panels().is_empty());
+}
+
+#[test]
+fn refused_tiers_say_why() {
+    let mut s = Session::new(Project::new("t"));
+    common::women_m(&mut s);
+    let code = |s: &mut Session, v: Value| run(s, v).unwrap_err().message().code;
+    assert_eq!(
+        code(
+            &mut s,
+            json!({"type": "template.apply", "template": "straight_skirt", "tiers": 5})
+        ),
+        "invalid.range"
+    );
+    assert_eq!(
+        code(
+            &mut s,
+            json!({"type": "template.apply", "template": "t_shirt", "tiers": 2})
+        ),
+        "invalid.no_tiers"
+    );
+    assert_eq!(
+        code(
+            &mut s,
+            json!({"type": "template.apply", "template": "a_line_skirt",
+                   "sizes": {"length_cm": 28}, "tiers": 4})
+        ),
+        "invalid.tiers_too_short"
+    );
+    assert!(s.project().panels().is_empty());
 }

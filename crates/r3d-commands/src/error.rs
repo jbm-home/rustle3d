@@ -94,6 +94,12 @@ pub enum Invalid {
     Apart,
     #[error("can only be chosen on a t_shirt or a dress")]
     NoNeckline,
+    #[error("can only be given to a straight_skirt or an a_line_skirt")]
+    NoTiers,
+    #[error(
+        "leaves the tiers too short: the top reaches 5 cm under the hips, give fewer tiers or a longer skirt"
+    )]
+    TiersTooShort,
     #[error("has holes: fill them first (panel.remove_hole)")]
     HasHoles,
     #[error("the piece's dimensions or constraints would no longer hold: remove them first")]
@@ -179,6 +185,8 @@ impl Invalid {
             Invalid::Overlaps => "invalid.overlaps",
             Invalid::Apart => "invalid.apart",
             Invalid::NoNeckline => "invalid.no_neckline",
+            Invalid::NoTiers => "invalid.no_tiers",
+            Invalid::TiersTooShort => "invalid.tiers_too_short",
             Invalid::HasHoles => "invalid.has_holes",
             Invalid::Constrained => "invalid.constrained",
             Invalid::NotAsDrawn => "invalid.not_as_drawn",

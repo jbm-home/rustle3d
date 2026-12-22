@@ -209,6 +209,11 @@ impl Template {
         matches!(self, Template::TShirt | Template::Dress)
     }
 
+    /// Whether it can be cut in tiers (spec 69).
+    pub fn has_tiers(self) -> bool {
+        matches!(self, Template::StraightSkirt | Template::ALineSkirt)
+    }
+
     /// The sizes this template reads.
     fn uses(self) -> &'static [&'static str] {
         match self {
@@ -271,6 +276,35 @@ pub struct Sizes {
     /// stretches over the body (leggings).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ease_cm: Option<f64>,
+}
+
+/// The most tiers a skirt is cut in.
+pub const MAX_TIERS: u32 = 4;
+
+/// How far under the hips a tiered skirt's top reaches at least (mm).
+const TIER_TOP_UNDER_HIPS_MM: f64 = 50.0;
+
+/// A skirt of `sizes` cut in `tiers` (two or more) on `p`'s body: its top
+/// piece's length (cm), and how deep each tier under it hangs (mm). The
+/// skirt's length is shared equally, the top reaching at least
+/// [`TIER_TOP_UNDER_HIPS_MM`] under the hips.
+pub(crate) fn tiered(
+    p: &Project,
+    template: Template,
+    sizes: Sizes,
+    tiers: u32,
+) -> Result<(f64, f64), CommandError> {
+    let avatar = avatar_of(p);
+    let sizes = sizes.resolve(template, &avatar, waist_height_cm(p)?);
+    let len = mm("length_cm", sizes.length_cm)?;
+    let hips = HIP_DEPTH * avatar.body.height_cm * 10.0 + TIER_TOP_UNDER_HIPS_MM;
+    let n = f64::from(tiers.max(2));
+    let top = (len / n).max(hips);
+    let depth = (len - top) / (n - 1.0);
+    if depth < crate::commands::FLOUNCE_DEPTH_MM.0 {
+        return Err(CommandError::invalid("tiers", Invalid::TiersTooShort));
+    }
+    Ok((top / 10.0, depth))
 }
 
 /// What a garment is drafted from.
@@ -566,6 +600,9 @@ pub struct TemplateInfo {
     /// its own. Empty: its neckline cannot be chosen.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub necklines: Vec<Neckline>,
+    /// Whether it can be cut in tiers (template.apply's `tiers`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub tiers: bool,
 }
 
 /// Every template with its default sizes for `project`'s avatar (or the
@@ -589,6 +626,7 @@ pub fn list(project: &Project) -> Result<Vec<TemplateInfo>, CommandError> {
                 true => necklines.to_vec(),
                 false => Vec::new(),
             },
+            tiers: t.has_tiers(),
         })
         .collect())
 }

@@ -337,7 +337,7 @@ impl QuerySpec for FlounceGet {
 }
 
 /// A value given or its default, within its range.
-fn in_range(
+pub(crate) fn in_range(
     field: &'static str,
     value: Option<f64>,
     default: f64,
@@ -450,6 +450,21 @@ impl Host {
         }
         p.edge(*edge).map(|e| e.end)
     }
+}
+
+/// The edges of `panels` that are hems: faces down on the board, sewn to
+/// nothing.
+pub(crate) fn hems(p: &Project, panels: &[PanelId]) -> Vec<EdgeId> {
+    panels
+        .iter()
+        .filter_map(|id| p.panel(*id))
+        .flat_map(|panel| panel.contour.iter().copied())
+        .filter(|e| {
+            let side = SeamSide::edge(*e, false);
+            p.side_polyline(&side).is_some_and(|l| faces_down(&l))
+                && !sewn(p, &p.side_spans(&side).unwrap_or_default())
+        })
+        .collect()
 }
 
 /// Whether an outline stretch, walked counter-clockwise (the cloth on its
