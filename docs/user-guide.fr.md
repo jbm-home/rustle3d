@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: e73f9d8f10ab39be
+source-sha256: 9207c871fdcde0df
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -799,6 +799,22 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   droite, pour tous les volants faits avec lui : il garde sa place et ses
   coutures. Une fois son contour remodelé à la main, c’est une pièce
   ordinaire et ces réglages ne s’affichent plus.
+
+## Bretelles
+- Sur la pièce du devant, cliquez sur son bord du haut là où va la
+  bretelle, puis **Bretelle** dans la barre d’actions, puis cliquez sur le
+  bord du dos là où elle arrive. **Échap** annule. Quand les deux pièces
+  sont symétriques, la deuxième bretelle de la paire est faite avec elle.
+- La bretelle fait 1 cm de large, cousue à ses deux bouts, aussi longue
+  qu’un mètre ruban posé par-dessus l’épaule entre les deux points. Si le
+  ruban devait passer sur le cou, choisissez des points plus loin du
+  milieu.
+- Choisissez une bretelle pour régler sa largeur devant, sa largeur au dos
+  et sa longueur dans le panneau de droite, pour la paire. Raccourcissez-la
+  pour remonter le vêtement. Remodelée à la main, ou cousue ailleurs, c’est
+  une pièce ordinaire et ces réglages ne s’affichent plus.
+- Le dossier technique donne la largeur à couper pour chaque bretelle :
+  elle se coud en tube, puis se retourne.
 
 ## Élastique et smocks
 - **Élastique** : choisissez un bord d’une pièce, puis **Élastique** dans
@@ -1720,9 +1736,9 @@ DXF-AAMA ; les vêtements sortent en glTF, USD, OBJ et STL, et en FBX grâce à
 Blender ; le placement en SVG ou PDF et le dossier technique en PDF.
 
 ## Limites connues
-- Un volant garde la même forme dans toutes les tailles d’un patron
-  gradé : réglez à nouveau sa hauteur et son ampleur après avoir changé
-  de taille.
+- Un volant ou une bretelle garde la même forme dans toutes les tailles
+  d’un patron gradé : réglez à nouveau ses valeurs après avoir changé de
+  taille.
 - La vue projecteur remplit la fenêtre de l’application, pas tout l’écran :
   agrandissez la fenêtre sur le projecteur. Elle ne peut pas corriger un
   projecteur qui n’est pas d’équerre avec la table (effet trapèze) : la

@@ -4244,6 +4244,35 @@ class LEn extends L {
       'This piece is no longer a flounce: its outline was changed. Reshape it like any piece.';
 
   @override
+  String get barStrap => 'Strap';
+
+  @override
+  String get barStrapHint =>
+      'Add a strap from the point you clicked on this edge: then click the back edge where it goes. It is cut to the body, and made in pairs when both pieces are symmetric.';
+
+  @override
+  String get strapPickBack => 'Click the back edge · Esc cancels';
+
+  @override
+  String get strapTitle => 'Strap';
+
+  @override
+  String get strapPair => 'Pair of straps';
+
+  @override
+  String get strapHint =>
+      'The strap is sewn at its two ends. Its length was measured over the shoulder; shorten it to lift the garment.';
+
+  @override
+  String get strapWidth => 'Width at the front';
+
+  @override
+  String get strapBackWidth => 'Width at the back';
+
+  @override
+  String get strapLength => 'Length';
+
+  @override
   String get elasticTitle => 'Elastic';
 
   @override
@@ -4361,6 +4390,12 @@ class LEn extends L {
 
   @override
   String get tpRelaxed => 'Relaxed (cm)';
+
+  @override
+  String get tpStraps => 'Straps';
+
+  @override
+  String get tpStrapCut => 'Cut width (mm)';
 
   @override
   String get barInterfacing => 'Interfacing';

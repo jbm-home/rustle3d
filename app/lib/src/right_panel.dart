@@ -906,6 +906,11 @@ class _PieceSettings extends StatelessWidget {
         const SizedBox(height: Space.m),
         _FlounceCard(flounce: flounce, run: run),
       ],
+      if (query({'type': 'strap.get', 'panel': _id})
+          case final Map<String, dynamic> strap) ...[
+        const SizedBox(height: Space.m),
+        _StrapCard(strap: strap, run: run),
+      ],
       // With an edge picked, the action bar says it of its seam.
       if (edge == null)
         _PieceLayer(pieces: [panel], panels: panels, seams: seams, run: run),
@@ -3612,6 +3617,48 @@ class _DragEdgeState extends State<_DragEdge> {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A strap's values, set again in place with its pair (spec 69).
+class _StrapCard extends StatelessWidget {
+  const _StrapCard({required this.strap, required this.run});
+
+  /// `strap.get`'s answer.
+  final Map<String, dynamic> strap;
+  final ValueChanged<Map<String, Object?>> run;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final panels = strap['panels'] as List;
+    Widget row(String key, String label, double max, double typedMin) =>
+        _SliderRow(
+          fieldKey: Key('strap-$key'),
+          label: label,
+          value: (strap[key] as num).toDouble() / 10,
+          min: typedMin,
+          max: max,
+          typedMax: key == 'length_mm' ? 200 : null,
+          digits: 1,
+          unit: Quantity.cm,
+          enabled: true,
+          live: false,
+          onChanged: (v) =>
+              run({'type': 'strap.set', 'panels': panels, key: v * 10}),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _GroupTitle(
+          panels.length > 1 ? l.strapPair : l.strapTitle,
+          tip: l.strapHint,
+        ),
+        row('width_mm', l.strapWidth, 10, 0.3),
+        row('back_width_mm', l.strapBackWidth, 10, 0.3),
+        row('length_mm', l.strapLength, 80, 2),
+      ],
     );
   }
 }

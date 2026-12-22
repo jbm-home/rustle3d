@@ -4265,6 +4265,36 @@ class LEs extends L {
       'Esta pieza ya no es un volante: su contorno ha cambiado. Modifícala como cualquier pieza.';
 
   @override
+  String get barStrap => 'Tirante';
+
+  @override
+  String get barStrapHint =>
+      'Añade un tirante desde el punto de este borde en el que hiciste clic: después haz clic en el borde de la espalda donde va. Se corta a la medida del cuerpo, y por pares cuando las dos piezas son simétricas.';
+
+  @override
+  String get strapPickBack =>
+      'Haz clic en el borde de la espalda · Esc cancela';
+
+  @override
+  String get strapTitle => 'Tirante';
+
+  @override
+  String get strapPair => 'Par de tirantes';
+
+  @override
+  String get strapHint =>
+      'El tirante se cose por sus dos extremos. Su largo se midió por encima del hombro; acórtalo para subir la prenda.';
+
+  @override
+  String get strapWidth => 'Ancho delante';
+
+  @override
+  String get strapBackWidth => 'Ancho detrás';
+
+  @override
+  String get strapLength => 'Largo';
+
+  @override
   String get elasticTitle => 'Elástico';
 
   @override
@@ -4382,6 +4412,12 @@ class LEs extends L {
 
   @override
   String get tpRelaxed => 'En reposo (cm)';
+
+  @override
+  String get tpStraps => 'Tirantes';
+
+  @override
+  String get tpStrapCut => 'Ancho de corte (mm)';
 
   @override
   String get barInterfacing => 'Entretela';

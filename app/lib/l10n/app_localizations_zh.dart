@@ -4021,6 +4021,34 @@ class LZh extends L {
   String get errNotAFlounce => '此衣片已不再是荷叶边：其轮廓已被修改。请像普通衣片一样修改它。';
 
   @override
+  String get barStrap => '肩带';
+
+  @override
+  String get barStrapHint =>
+      '从您在此边上点击的位置添加肩带：然后点击后片上肩带所到的边。肩带按人体裁剪；两个衣片都对称时会成对制作。';
+
+  @override
+  String get strapPickBack => '点击后片的边 · Esc 取消';
+
+  @override
+  String get strapTitle => '肩带';
+
+  @override
+  String get strapPair => '一对肩带';
+
+  @override
+  String get strapHint => '肩带两端缝合。其长度是越过肩部量得的；缩短它可以提高服装。';
+
+  @override
+  String get strapWidth => '前端宽度';
+
+  @override
+  String get strapBackWidth => '后端宽度';
+
+  @override
+  String get strapLength => '长度';
+
+  @override
   String get elasticTitle => '松紧带';
 
   @override
@@ -4137,6 +4165,12 @@ class LZh extends L {
 
   @override
   String get tpRelaxed => '松弛（cm）';
+
+  @override
+  String get tpStraps => '肩带';
+
+  @override
+  String get tpStrapCut => '裁剪宽度（mm）';
 
   @override
   String get barInterfacing => '粘合衬';

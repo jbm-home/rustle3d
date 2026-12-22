@@ -157,6 +157,14 @@ class _ShellState extends State<Shell> {
   /// stop is at its end (the click was nearer the end).
   (String, bool)? _zipFirst;
 
+  /// Where the Select tool last pressed (mm, and mm per pixel): the point
+  /// of the edge it picked.
+  (Offset, double)? _pressed;
+
+  /// A strap's front, picked: the edge, how far along it (mm) and where
+  /// that is; the next click gives its back.
+  (String, double, Offset)? _strapFront;
+
   /// What is picked on the board besides corners: edges, notches (with
   /// where they are) and construction lines.
   List<String> _edges = const [];
@@ -1256,6 +1264,7 @@ class _ShellState extends State<Shell> {
     _hover = null;
     _buttonFirst = null;
     _zipFirst = null;
+    _strapFront = null;
   });
 
   /// The points placed so far by the tool drawing.
@@ -1493,6 +1502,42 @@ class _ShellState extends State<Shell> {
     });
     _refresh();
     if (out != null) _toast(context.l.toastZipperAdded);
+  }
+
+  /// A strap from `edge`, where it was clicked: its back is asked for next.
+  void _startStrap(String edge) {
+    final spot = switch (_pressed) {
+      (final mm, final k) => _spot(mm, k),
+      null => null,
+    };
+    final e = _pickedEdge;
+    if (e == null) return;
+    // Picked otherwise than by a click on it: from its middle.
+    final at = spot != null && spot.edge == edge
+        ? (spot.offsetMm, _pressed!.$1)
+        : (
+            (e['length_mm'] as num) / 2,
+            (_at(e['start']['pos']) + _at(e['end']['pos'])) / 2,
+          );
+    _setTool('strap');
+    setState(() => _strapFront = (edge, at.$1, at.$2));
+  }
+
+  /// The click on a strap's back edge: the strap, or the pair, is made and
+  /// picked, its width in the right panel.
+  void _strapTap(Offset mm, double mmPerPx) {
+    final front = _strapFront;
+    final spot = _spot(mm, mmPerPx);
+    if (front == null || spot == null) return;
+    final out = _run({
+      'type': 'strap.add',
+      'front': {'edge': front.$1, 'at_mm': front.$2},
+      'back': {'edge': spot.edge, 'at_mm': spot.offsetMm},
+    });
+    // Refused: another back can be clicked.
+    if (out == null) return;
+    _setTool('select');
+    _selectPieces([(out['created'] as List).first as String]);
   }
 
   /// Dart: drawn, folded and sewn where the edge was clicked.
@@ -2236,6 +2281,10 @@ class _ShellState extends State<Shell> {
     if (_tool == 'sew') _paintSew(canvas, toScreen, p);
     if (_tool == 'dimension') _paintDimension(canvas, toScreen, p);
     if (_buttonFirst case (_, final at) when _tool == 'button') {
+      canvas.drawCircle(toScreen(at), 7, line);
+      point(toScreen(at), 2.5);
+    }
+    if (_strapFront case (_, _, final at)?) {
       canvas.drawCircle(toScreen(at), 7, line);
       point(toScreen(at), 2.5);
     }
@@ -3405,6 +3454,7 @@ class _ShellState extends State<Shell> {
           _sewChain.clear();
           _dimPicks.clear();
           _image = null;
+          if (_strapFront != null) _setTool('select');
         }),
         const SingleActivator(LogicalKeyboardKey.backspace): _backspace,
         const SingleActivator(LogicalKeyboardKey.delete): _deleteSelected,
@@ -3547,6 +3597,9 @@ class _ShellState extends State<Shell> {
                                                 'zipper' => PatternPointer(
                                                   onTap: _zipperTap,
                                                 ),
+                                                'strap' => PatternPointer(
+                                                  onTap: _strapTap,
+                                                ),
                                                 'hole' => PatternPointer(
                                                   onTap: _holeTap,
                                                   onHover: _hoverAt,
@@ -3569,11 +3622,13 @@ class _ShellState extends State<Shell> {
                                                   onRelease: _handleRelease,
                                                 ),
                                                 'select' => PatternPointer(
-                                                  onPress: (mm, k) =>
-                                                      _labelPress(mm) ||
-                                                      _imagePress(mm, k) ||
-                                                      _framePress(mm, k) ||
-                                                      _handlePress(mm, k),
+                                                  onPress: (mm, k) {
+                                                    _pressed = (mm, k);
+                                                    return _labelPress(mm) ||
+                                                        _imagePress(mm, k) ||
+                                                        _framePress(mm, k) ||
+                                                        _handlePress(mm, k);
+                                                  },
                                                   onDrag: (mm) =>
                                                       _labelDrag != null
                                                       ? _labelDragTo(mm)

@@ -54,6 +54,8 @@ Map<String, String> techpackLabels(L l) {
     'ratio': l.tpRatio,
     'elastic_width': l.tpElasticWidth,
     'relaxed': l.tpRelaxed,
+    'straps': l.tpStraps,
+    'strap_cut': l.tpStrapCut,
     'interfacing': l.tpInterfacing,
     'padding': l.tpPadding,
     'loft': l.tpLoft,

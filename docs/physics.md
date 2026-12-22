@@ -1729,6 +1729,18 @@ starts:
 Trousers hold at the waist by friction alone (no ease there): the CPU and
 GPU contact solvers settle them about 3 cm apart, both at rest.
 
+**Straps** (`drape/strap.rs`, spec 69). A four-sided piece sewn by its two
+short ends to two other pieces, and nowhere else, starts along a taut tape
+between its seams: the body cut by the upright plane through the two
+points, the way over the top, pulled taut (the upper hull in path order,
+as the tape measure does, after Andrew's monotone chain), 3 mm off the
+body and out of it where the strip's edges would enter. What passes above
+0.875 of the body's height, the neck and the head, is left out. A strap's
+length is the same tape with its ends brought onto the body at their
+height: the garment starts a few centimetres off the body, and measured
+from there straps came 6 cm too long, the dress dropping 47 mm. A strap
+narrower than two cells gets a mesh line down its middle.
+
 ### Pieces under and over others (M79)
 
 A facing or a lining is a layer of its garment (`Panel::tier`,

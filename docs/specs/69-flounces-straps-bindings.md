@@ -35,8 +35,10 @@ the action bar's **Flounce** and the flounce card of the right panel.
 Step 2 done (2026-12-22): `template.apply` takes `tiers` and `tier_ratio`
 (the garment remembers the top's length as its `length_cm`, so it keeps
 it drafted again or graded, as its flounces keep theirs); the
-library asks for them. Step 3 under way: `strap.add`, `strap.set`,
-`strap.get` and the straps' start (2026-12-22); the app is still to do.
+library asks for them. Step 3 done (2026-12-22): `strap.add`,
+`strap.set`, `strap.get`, the straps' start, the action bar's **Strap**,
+the strap card and the tech pack's Straps table. Step 4, bias bindings,
+is next.
 
 ## User story
 

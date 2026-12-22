@@ -4272,6 +4272,35 @@ class LFr extends L {
       'Cette pièce n’est plus un volant : son contour a été modifié. Modifiez-la comme toute pièce.';
 
   @override
+  String get barStrap => 'Bretelle';
+
+  @override
+  String get barStrapHint =>
+      'Ajouter une bretelle à partir du point cliqué sur ce bord : cliquez ensuite sur le bord du dos où elle va. Elle est coupée à la mesure du corps, et par paire quand les deux pièces sont symétriques.';
+
+  @override
+  String get strapPickBack => 'Cliquez sur le bord du dos · Échap annule';
+
+  @override
+  String get strapTitle => 'Bretelle';
+
+  @override
+  String get strapPair => 'Paire de bretelles';
+
+  @override
+  String get strapHint =>
+      'La bretelle est cousue à ses deux bouts. Sa longueur a été mesurée par-dessus l’épaule ; raccourcissez-la pour remonter le vêtement.';
+
+  @override
+  String get strapWidth => 'Largeur devant';
+
+  @override
+  String get strapBackWidth => 'Largeur au dos';
+
+  @override
+  String get strapLength => 'Longueur';
+
+  @override
   String get elasticTitle => 'Élastique';
 
   @override
@@ -4389,6 +4418,12 @@ class LFr extends L {
 
   @override
   String get tpRelaxed => 'Au repos (cm)';
+
+  @override
+  String get tpStraps => 'Bretelles';
+
+  @override
+  String get tpStrapCut => 'Largeur coupée (mm)';
 
   @override
   String get barInterfacing => 'Entoilage';

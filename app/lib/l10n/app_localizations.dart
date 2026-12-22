@@ -7195,6 +7195,60 @@ abstract class L {
   /// **'This piece is no longer a flounce: its outline was changed. Reshape it like any piece.'**
   String get errNotAFlounce;
 
+  /// No description provided for @barStrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Strap'**
+  String get barStrap;
+
+  /// No description provided for @barStrapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a strap from the point you clicked on this edge: then click the back edge where it goes. It is cut to the body, and made in pairs when both pieces are symmetric.'**
+  String get barStrapHint;
+
+  /// No description provided for @strapPickBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Click the back edge · Esc cancels'**
+  String get strapPickBack;
+
+  /// No description provided for @strapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Strap'**
+  String get strapTitle;
+
+  /// No description provided for @strapPair.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair of straps'**
+  String get strapPair;
+
+  /// No description provided for @strapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The strap is sewn at its two ends. Its length was measured over the shoulder; shorten it to lift the garment.'**
+  String get strapHint;
+
+  /// No description provided for @strapWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width at the front'**
+  String get strapWidth;
+
+  /// No description provided for @strapBackWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width at the back'**
+  String get strapBackWidth;
+
+  /// No description provided for @strapLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get strapLength;
+
   /// No description provided for @elasticTitle.
   ///
   /// In en, this message translates to:
@@ -7410,6 +7464,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Relaxed (cm)'**
   String get tpRelaxed;
+
+  /// No description provided for @tpStraps.
+  ///
+  /// In en, this message translates to:
+  /// **'Straps'**
+  String get tpStraps;
+
+  /// No description provided for @tpStrapCut.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut width (mm)'**
+  String get tpStrapCut;
 
   /// No description provided for @barInterfacing.
   ///

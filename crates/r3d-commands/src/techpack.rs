@@ -22,11 +22,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::actions::{ActionSpec, export_stem};
+use crate::drape::strap::Strap;
 use crate::error::{CommandError, Invalid};
 use crate::prints::Looks;
 use crate::production::{self, Cut, MarkerSpec, mass_g};
 use crate::spec::Described;
 use crate::workspace::{Workspace, WorkspaceError};
+
+/// The seam allowance on each side of a strap's strip (mm).
+const STRAP_ALLOWANCE_MM: f64 = 6.0;
 
 /// The labels and their English text. A key missing from a request's
 /// `labels` takes this text.
@@ -117,6 +121,8 @@ pub const LABELS: &[(&str, &str)] = &[
     ("ratio", "Relaxed length (%)"),
     ("elastic_width", "Width (mm)"),
     ("relaxed", "Relaxed (cm)"),
+    ("straps", "Straps"),
+    ("strap_cut", "Cut width (mm)"),
     ("side_a", "Side A"),
     ("side_b", "Side B"),
     ("length_a", "Length A (mm)"),
@@ -619,6 +625,19 @@ impl Writer<'_> {
                 rows: elastics,
             });
         }
+        let straps = self.straps();
+        if !straps.is_empty() {
+            blocks.push(Block::Subheading(self.t("straps")));
+            blocks.push(Block::Table {
+                columns: vec![
+                    Column::text(self.t("piece"), 2.0),
+                    Column::number(self.t("length"), 1.1),
+                    Column::number(self.t("elastic_width"), 1.1),
+                    Column::number(self.t("strap_cut"), 1.3),
+                ],
+                rows: straps,
+            });
+        }
         let images: Vec<Vec<String>> = p
             .placed_images()
             .filter_map(|(id, i)| {
@@ -723,6 +742,29 @@ impl Writer<'_> {
                     self.num(m2, 2),
                     pieces.join(", "),
                 ]
+            })
+            .collect()
+    }
+
+    /// Each strap's length, finished width and the width its strip is cut
+    /// at: sewn as a tube and turned (front and back when they differ).
+    fn straps(&self) -> Vec<Vec<String>> {
+        let p = self.project;
+        p.panels()
+            .keys()
+            .filter_map(|id| {
+                let strap = Strap::of(p, *id)?;
+                let [a, b] = strap.widths;
+                let widths = |of: &dyn Fn(f64) -> f64| {
+                    let (a, b) = (self.num(of(a), 0), self.num(of(b), 0));
+                    if a == b { a } else { format!("{a} / {b}") }
+                };
+                Some(vec![
+                    self.piece_name(p, *id),
+                    self.num(strap.middles[0].distance(strap.middles[1]), 0),
+                    widths(&|w| w),
+                    widths(&|w| 2.0 * w + 2.0 * STRAP_ALLOWANCE_MM),
+                ])
             })
             .collect()
     }
@@ -1201,6 +1243,31 @@ mod tests {
         unique.sort_unstable();
         unique.dedup();
         assert_eq!(keys.len(), unique.len());
+    }
+
+    #[test]
+    fn a_straps_strip_is_cut_to_be_turned() {
+        #![allow(clippy::unwrap_used)]
+        let mut s = crate::Session::new(Project::new("t"));
+        let mut run = |v: Value| s.run_step(&crate::Step::from_value(v).unwrap()).unwrap();
+        let mut tops = Vec::new();
+        for x in [0, 500] {
+            let r = run(json!({"type": "panel.create_rect", "origin": [x, 0],
+                "width": 400, "height": 300}));
+            tops.push(r["created"][7].clone());
+        }
+        run(
+            json!({"type": "strap.add", "front": {"edge": tops[0], "at_mm": 100},
+            "back": {"edge": tops[1], "at_mm": 300}, "width_mm": 12, "back_width_mm": 10,
+            "length_mm": 380, "mirrored": false}),
+        );
+        let labels = BTreeMap::new();
+        let w = Writer {
+            project: s.project(),
+            looks: &Looks::default(),
+            labels: &labels,
+        };
+        assert_eq!(w.straps(), [["Strap", "380", "12 / 10", "36 / 32"]]);
     }
 
     #[test]

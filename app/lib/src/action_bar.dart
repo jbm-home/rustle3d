@@ -188,6 +188,7 @@ extension _Bar on _ShellState {
   /// What is picked, in words ("2 corners · 1 edge", or the piece's
   /// name); empty: nothing.
   String _pickedText(L l) {
+    if (_strapFront != null) return l.strapPickBack;
     final parts = [
       if (_points.isNotEmpty) l.barCorners(_points.length),
       if (_edges.isNotEmpty) l.barEdges(_edges.length),
@@ -717,6 +718,7 @@ extension _Bar on _ShellState {
 
   /// The bar's buttons for what is picked.
   List<List<_BarAction>> _barActions(L l) {
+    if (_strapFront != null) return const [];
     final pts = [for (final q in _points) q.id];
     final edges = _edges;
     final notches = [for (final n in _notches) n.id];
@@ -872,6 +874,13 @@ extension _Bar on _ShellState {
             l.barFlounce,
             l.barFlounceHint,
             () => _addFlounce(edges),
+          ),
+          act(
+            'strap',
+            Icons.link_rounded,
+            l.barStrap,
+            l.barStrapHint,
+            () => _startStrap(edges[0]),
           ),
           act(
             'elastic',

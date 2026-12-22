@@ -4256,6 +4256,35 @@ class LIt extends L {
       'Questo pezzo non è più una balza: il suo contorno è stato modificato. Modificalo come qualsiasi pezzo.';
 
   @override
+  String get barStrap => 'Spallina';
+
+  @override
+  String get barStrapHint =>
+      'Aggiungi una spallina dal punto cliccato su questo bordo: poi clicca il bordo del dietro dove va. È tagliata sulla misura del corpo, e in coppia quando i due pezzi sono simmetrici.';
+
+  @override
+  String get strapPickBack => 'Clicca il bordo del dietro · Esc annulla';
+
+  @override
+  String get strapTitle => 'Spallina';
+
+  @override
+  String get strapPair => 'Coppia di spalline';
+
+  @override
+  String get strapHint =>
+      'La spallina è cucita alle due estremità. La sua lunghezza è stata misurata sopra la spalla; accorciala per alzare il capo.';
+
+  @override
+  String get strapWidth => 'Larghezza davanti';
+
+  @override
+  String get strapBackWidth => 'Larghezza dietro';
+
+  @override
+  String get strapLength => 'Lunghezza';
+
+  @override
   String get elasticTitle => 'Elastico';
 
   @override
@@ -4373,6 +4402,12 @@ class LIt extends L {
 
   @override
   String get tpRelaxed => 'A riposo (cm)';
+
+  @override
+  String get tpStraps => 'Spalline';
+
+  @override
+  String get tpStrapCut => 'Larghezza di taglio (mm)';
 
   @override
   String get barInterfacing => 'Teletta';
