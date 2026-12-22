@@ -658,13 +658,48 @@ fn a_tiered_skirt_is_flounces_under_a_shorter_top() {
     let (stats, fastest, _) = drape_4s(&s, &drape);
     eprintln!("tiered skirt: {stats:?}, {fastest} m/s");
     assert!(stats.max_seam_gap < 0.005, "seams open: {stats:?}");
-    // Its tiers start as wide as they are cut and gather in after the
-    // sewing (1.2 m/s at 1 s): it comes to rest.
+    // Its tiers start in folds, as far round as the edge they hang from.
     assert!(stats.max_speed < 0.3, "still moving at 4 s: {stats:?}");
 
     // One step undone.
     s.undo().unwrap();
     assert!(s.project().panels().is_empty());
+}
+
+/// Started as wide as they were cut, full tiers swung in and pulled the
+/// waist down 11 cm.
+#[test]
+fn full_tiers_leave_the_waist_where_it_is() {
+    let mut s = Session::new(Project::new("t"));
+    common::women_m(&mut s);
+    run(
+        &mut s,
+        json!({"type": "template.apply", "template": "straight_skirt",
+               "sizes": {"length_cm": 60}, "tiers": 3, "tier_ratio": 2}),
+    )
+    .unwrap();
+    let drape = build(
+        s.project(),
+        Some(&Form::of_project(s.project()).unwrap().unwrap()),
+        DEFAULT_SPACING_MM,
+    )
+    .unwrap();
+    let mut solver = CpuSolver::new(drape.scene.clone());
+    let top = |x: &[glam::Vec3]| x.iter().map(|p| p.y).fold(f32::MIN, f32::max);
+    let start = top(solver.positions());
+    for _ in 0..240 {
+        solver.step(1.0 / 60.0).unwrap();
+    }
+    let x = solver.positions();
+    let slid = start - top(x);
+    let model = r3d_sim::Model::new(drape.scene.clone());
+    let crossings = r3d_sim::untangle::crossings(&model, x);
+    eprintln!(
+        "slid {slid:.3} m, {crossings:?} crossings, {:?}",
+        solver.stats()
+    );
+    assert!(slid < 0.03, "slid {slid} m");
+    assert!(solver.stats().max_speed < 0.3, "{:?}", solver.stats());
 }
 
 #[test]

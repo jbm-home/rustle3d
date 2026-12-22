@@ -1499,6 +1499,109 @@ fn cones(laid: &[Laid]) -> Vec<Option<f64>> {
         .collect()
 }
 
+/// A piece gathered onto the one it hangs from around the body (a tier, a
+/// flounce, a skirt on its bodice): it starts in folds as far round as the
+/// edge it goes on, its lengths along the pattern kept. Started as wide as
+/// it is cut, a bell, it swung in once sewn, and the waist above slid down
+/// (docs/physics.md, Starting positions).
+#[derive(Debug, Clone, Copy)]
+struct Gather {
+    /// How many times longer it is than the first edge, above all the
+    /// gathered ones, it hangs from.
+    times: f32,
+    /// Its folds around the body.
+    waves: f32,
+}
+
+/// Least gathering a piece starts in folds for: eased, it starts as wide
+/// as it is.
+const GATHER_LEAST: f64 = 1.15;
+/// How many folds a gathered garment may start in (even, as `FLUTES`, and
+/// a whole number of samples of a section each).
+const GATHER_WAVES: [f32; 3] = [FLUTES, 12.0, 18.0];
+/// Folds for each time it is gathered: fewer would be so deep that they
+/// go through each other near the body.
+const WAVES_PER_GATHER: f64 = 3.0;
+/// Gathered more than this, it starts on a wider ring than its edge, for
+/// the same reason.
+const GATHER_MOST: f64 = 5.0;
+
+/// How each panel of `laid` around the body is gathered, if it is: a tier
+/// by its seam's ratio times that of the tier it hangs from, in the same
+/// folds all over its garment.
+fn gathers(project: &Project, laid: &[Laid]) -> Vec<Option<Gather>> {
+    let mut times = vec![1.0; laid.len()];
+    let mut order: Vec<(usize, &Laid)> = laid.iter().enumerate().collect();
+    order.sort_by(|(_, a), (_, b)| b.place.top_cm.total_cmp(&a.place.top_cm));
+    for (k, l) in order {
+        if l.place.around != Around::Body || l.flare.is_some() || l.layer == SEATED {
+            continue;
+        }
+        // Its gathered edge, what it goes on, and how long that is
+        // gathered itself (mm).
+        let (mut own, mut onto, mut first) = (0.0, 0.0, 0.0);
+        for (side, other) in project
+            .seams()
+            .values()
+            .filter(|s| s.gathered)
+            .flat_map(|s| [(&s.a, &s.b), (&s.b, &s.a)])
+            .filter(|(side, _)| project.side_panel(side) == Some(l.panel))
+        {
+            let above = laid.iter().zip(&times).find(|(o, _)| {
+                project.side_panel(other) == Some(o.panel)
+                    && o.layer == l.layer
+                    && o.place.around == Around::Body
+                    && o.place.top_cm > l.place.top_cm
+            });
+            let hangs = project
+                .side_polyline(side)
+                .is_some_and(|line| line.iter().all(|p| l.top - p.y < HANGS_FROM_MM));
+            if let (Some((_, above)), true, Some(length), Some(edge)) = (
+                above,
+                hangs,
+                project.side_length(side),
+                project.side_length(other),
+            ) {
+                own += length;
+                onto += edge;
+                first += edge / above;
+            }
+        }
+        if own > GATHER_LEAST * onto
+            && first > 0.0
+            && let Some(t) = times.get_mut(k)
+        {
+            *t = own / first;
+        }
+    }
+    laid.iter()
+        .zip(&times)
+        .map(|(l, t)| {
+            let most = laid
+                .iter()
+                .zip(&times)
+                .filter(|(o, _)| o.layer == l.layer)
+                .fold(1.0, |m: f64, (_, t)| m.max(*t));
+            let [few, some, many] = GATHER_WAVES;
+            let waves = [few, some]
+                .into_iter()
+                .find(|w| f64::from(*w) >= WAVES_PER_GATHER * most)
+                .unwrap_or(many);
+            (*t > 1.0).then_some(Gather {
+                times: t.min(GATHER_MOST) as f32,
+                waves,
+            })
+        })
+        .collect()
+}
+
+/// In a gathered garment, a piece's width at its top and its hem is read
+/// this far inside it (m).
+const RING_READ_M: f32 = 0.001;
+
+/// A piece hangs from an edge all of it this close to its top (mm).
+const HANGS_FROM_MM: f64 = 20.0;
+
 /// How far below a panel's lowest row its width is still read at that row
 /// (mm): float error, not a shorter piece of the garment.
 const HEM_READ_MM: f64 = 0.5;
@@ -1628,6 +1731,7 @@ fn wrap_body(
     under: &Under,
     around: &dyn Fn(f32) -> f32,
     cone: Option<f64>,
+    gather: Option<Gather>,
     hung_over: &[Cover],
 ) -> Vec<Vec3> {
     let centre = centre_x(l);
@@ -1643,6 +1747,7 @@ fn wrap_body(
     // beside the torso (not at the shoulders, where a hood begins): between
     // them and the torso all the way down, so the rows start on one surface.
     let between_arms = cone.is_none()
+        && gather.is_none()
         && l.mesh.vertices.iter().any(|v| {
             let y = top_y - ((l.top - v.y) / 1000.0) as f32;
             let own = around(y) / std::f32::consts::TAU;
@@ -1676,7 +1781,10 @@ fn wrap_body(
                         below as f32,
                         arc as f32,
                         (rho * sin) as f32,
-                        (sin > FLARE_MAX_SIN).then(|| fluted_cone(top, rho, sin)),
+                        (sin > FLARE_MAX_SIN).then(|| {
+                            let (mean, length) = fluted_cone(top, rho, sin);
+                            (FLUTES, mean, length)
+                        }),
                     )
                 }
                 _ => {
@@ -1685,7 +1793,10 @@ fn wrap_body(
                         below,
                         ((v.x - centre) / 1000.0) as f32,
                         around(top_y - below) / std::f32::consts::TAU,
-                        None,
+                        gather.map(|g| {
+                            let ring = around(top_y) / std::f32::consts::TAU;
+                            (g.waves, ring / g.times, around(top_y - below))
+                        }),
                     )
                 }
             };
@@ -1704,11 +1815,11 @@ fn wrap_body(
             } else {
                 (top_y, below)
             };
-            if let Some((mean, length)) = fluted {
+            if let Some((waves, mean, length)) = fluted {
                 let section = flutings
-                    .entry(f64::from(length).to_bits())
+                    .entry(v.y.to_bits() ^ f64::from(length).to_bits())
                     .or_insert_with(|| {
-                        fluted_section(mean, length, &under.fluted(y, (from, span), gap))
+                        fluted_section(waves, mean, length, &under.fluted(y, (from, span), gap))
                     });
                 let p = section.point(angle0, arc);
                 return Vec3::new(p.x, y, p.y);
@@ -1767,15 +1878,16 @@ fn fluted_cone(top: f64, rho: f64, sin: f64) -> (f32, f32) {
     (mean as f32, (std::f64::consts::TAU * rho * sin) as f32)
 }
 
-/// A section of a fluted cone, `length` around (m): `FLUTES` waves about
+/// A section of a fluted cone or a gathered tier, `length` around (m):
+/// `waves` (even) about
 /// a circle of radius `mean`, as deep as the length needs, pushed out
 /// where `body` (the least radius at an angle) is farther. A garment
 /// fuller than its cone (a circle skirt, two half circles) starts in the
 /// folds it falls into, its lengths along the pattern kept.
-fn fluted_section(mean: f32, length: f32, body: &[f32; SECTION_SAMPLES]) -> Section {
+fn fluted_section(waves: f32, mean: f32, length: f32, body: &[f32; SECTION_SAMPLES]) -> Section {
     let at = |depth: f32| {
         Section::new(std::array::from_fn(|i| {
-            let wave = (FLUTES * i as f32 * SECTION_STEP).cos();
+            let wave = (waves * i as f32 * SECTION_STEP).cos();
             (mean + depth * wave).max(body[i])
         }))
     };
@@ -1816,7 +1928,13 @@ impl Flutes {
                 let (mean, length) = fluted_cone(radius, rho, sin);
                 let y = top - below;
                 let span = (y + LEG_REACH_SPAN_M, 2.0 * LEG_REACH_SPAN_M);
-                fluted_section(mean, length, &under.fluted(y, span, LIMB_CLEARANCE_M)).radius
+                fluted_section(
+                    FLUTES,
+                    mean,
+                    length,
+                    &under.fluted(y, span, LIMB_CLEARANCE_M),
+                )
+                .radius
             })
             .collect();
         Some(Self { top, sections })
@@ -3396,6 +3514,7 @@ pub fn build(
         }
     }
     let cones = cones(&laid);
+    let gathers = gathers(project, &laid);
     // A garment's circumference at a height around the body or a leg: all
     // its panels wrapped around it side by side.
     let around = |layer: usize, kind: Around, y: f32| {
@@ -3469,6 +3588,18 @@ pub fn build(
             },
             flutes: &flutes,
         };
+        // A tier's top is where the piece above ends: read there, the
+        // garment's width is both, or neither, at a float's whim.
+        let gathered_here = laid
+            .iter()
+            .zip(&gathers)
+            .any(|(l, g)| l.layer == layer && g.is_some());
+        let inside = |l: &Laid, y: f32| {
+            let top = l.place.top_cm as f32 / 100.0;
+            let low = l.boundary.iter().fold(l.top, |m, v| m.min(v.y));
+            let hem = top - ((l.top - low) / 1000.0) as f32;
+            y.min(top - RING_READ_M).max(hem + RING_READ_M)
+        };
         let around_hips =
             |y: f32| around(layer, Around::LeftLeg, y) + around(layer, Around::RightLeg, y);
         // The lowest top of a leg's pieces' sides (m).
@@ -3498,7 +3629,8 @@ pub fn build(
             top(a).total_cmp(&top(b))
         });
         for k in order {
-            let (Some(l), Some(cone)) = (laid.get(k), cones.get(k)) else {
+            let (Some(l), Some(cone), Some(gather)) = (laid.get(k), cones.get(k), gathers.get(k))
+            else {
                 continue;
             };
             let hung_over: Vec<Cover> = if l.place.around == Around::Body {
@@ -3519,8 +3651,12 @@ pub fn build(
                 Around::Body => wrap_body(
                     l,
                     &under,
-                    &|y| around(layer, Around::Body, y),
+                    &|y| {
+                        let y = if gathered_here { inside(l, y) } else { y };
+                        around(layer, Around::Body, y)
+                    },
                     *cone,
+                    *gather,
                     &hung_over,
                 ),
                 Around::LeftArm => wrap_arm(l, &under, 1.0, &arm(Around::LeftArm)),

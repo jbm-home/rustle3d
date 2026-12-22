@@ -268,7 +268,10 @@ or a strap drawn by hand starts the same way.
   at the height of the edge it hangs from, its middle where that
   edge's is, around the body or the limb; flared ones start on their
   cone (specs 45, 46). Checked on skirts, sleeves and necklines
-  (2026-12-22): no rule was needed.
+  (2026-12-22): no rule was needed. A gathered one starts in folds, as
+  far round as the edge it hangs from (2026-12-22, after a trial agreed
+  by the maintainer: as wide as it is cut, it pulled the waist down, 11 cm
+  on three tiers of 2; docs/physics.md, Starting positions).
 - A flounce over the cloth starts as spec 68 says for pieces over.
 - A piece sewn at its two opposite ends to two pieces, and nowhere
   else, starts along the taut tape between the two seams, 3 mm off the

@@ -1603,6 +1603,22 @@ is thrown up any more (2 before), 21 patterns are clean (19), 41 slide
 of the 78 others drape bit for bit as before, the rest (mostly garments
 that slid to the floor) change by the floor's pre-stabilisation.
 
+Gathered tiers (M87, 2026-12-22). A piece around the body sewn gathered
+(1.15 times or more, `GATHER_LEAST`) by its top to a piece above it (a
+tier, a flounce, a skirt on its bodice) starts on a ring as long as the
+first edge above that is not gathered itself, in even waves as deep as its
+own length needs (`fluted_section`): 8, 12 or 18, at least 3 for each time
+it is gathered, the same all over the garment; past 5 times the ring is
+wider. Before, it started as wide as it is cut, a bell: once sewn it swung
+in and the waist slid down with it. Tiers on a 60 cm skirt (women's M, CPU,
+5 s), the waist's height, before and after: straight, 3 tiers of 2, 97.7
+and 108.9 cm; A-line, 4 of 1.5, 98.8 and 108.9; straight, 3 of 2.5, 84.6
+and 108.1; straight, 3 of 1.5, 107.7 and 110.1. The fastest point after
+1 s goes from 1.3-3.2 to 1.2-1.8 m/s (2.6 on 4 tiers of 2.5), and
+no crossing is left at 5 s. In 8 folds a third tier gathered 4 times went
+through itself. In such a garment a piece's width is read 1 mm inside its
+top and its hem: exactly there, the piece above or below counted too.
+
 Sleeves and trouser legs (M18). Around an arm a panel starts as a closed
 tube at its own width / 2π, and the collisions push it out where the arm
 is thicker. Starting outside the arm's reach (plus the placement offset,
