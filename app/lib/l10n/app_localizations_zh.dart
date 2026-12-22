@@ -2552,7 +2552,7 @@ class LZh extends L {
   }
 
   @override
-  String get barHint => '在纸样板上选择角点、边、剪口或辅助线（⇧-或 ⌘-单击可追加）进行约束。';
+  String get barHint => '在纸样板上选择角点、边、剪口或辅助线（⇧-或 ⌘-单击可追加）进行约束，或打开工具后点击要应用的位置。';
 
   @override
   String barCorners(int count) {
@@ -2698,10 +2698,10 @@ class LZh extends L {
   String get barMirrorHint => '添加跟随此衣片的镜像副本。';
 
   @override
-  String get barJoinHint => '将另一个衣片合并到此衣片：在列表中选择。';
+  String get barJoinHint => '将另一个衣片合并到保留的衣片。';
 
   @override
-  String get barCutOutHint => '从此衣片中剪去另一个衣片的形状：在列表中选择。';
+  String get barCutOutHint => '从保留的衣片中剪去另一个衣片的形状。';
 
   @override
   String get barDeleteHint => '删除衣片。';
@@ -3958,7 +3958,7 @@ class LZh extends L {
   String get barElastic => '松紧带';
 
   @override
-  String get barElasticHint => '沿此边缝上松紧带：悬垂时会收拢抽褶。';
+  String get barElasticHint => '沿边缝上松紧带：悬垂时会收拢抽褶。';
 
   @override
   String get barShirring => '松紧抽褶';
@@ -3967,7 +3967,7 @@ class LZh extends L {
   String get barOffsetLine => '平行线';
 
   @override
-  String get barOffsetLineHint => '在衣片内绘制与该边平行的线：下摆折线、贴边、定位线';
+  String get barOffsetLineHint => '在衣片内绘制与每条边平行的线：下摆折线、贴边、定位线';
 
   @override
   String get offsetLineDistance => '与边的距离';
@@ -3976,13 +3976,13 @@ class LZh extends L {
   String get errOffsetTooFar => '该边弯曲过大，无法在此距离绘制平行线。';
 
   @override
-  String get barShirringHint => '横贯衣片、与此边平行的多行松紧线。';
+  String get barShirringHint => '横贯衣片、与一条边平行的多行松紧线。';
 
   @override
   String get barFlounce => '荷叶边';
 
   @override
-  String get barFlounceHint => '为此边添加荷叶边，已裁剪、缝合并就位。⌘ 点击多条边（前片和后片的下摆）可绕一整圈。';
+  String get barFlounceHint => '为边添加荷叶边，已裁剪、缝合并就位。点击前片和后片的下摆可绕一整圈。';
 
   @override
   String get flounceTitle => '荷叶边';
@@ -4024,11 +4024,65 @@ class LZh extends L {
   String get barStrap => '肩带';
 
   @override
-  String get barStrapHint =>
-      '从您在此边上点击的位置添加肩带：然后点击后片上肩带所到的边。肩带按人体裁剪；两个衣片都对称时会成对制作。';
+  String get barStrapHint => '从前片边上的一点到后片边上的一点添加肩带。肩带按人体裁剪；两个衣片都对称时会成对制作。';
 
   @override
-  String get strapPickBack => '点击后片的边 · Esc 取消';
+  String get barInterfacingBand => '条状粘合衬';
+
+  @override
+  String get strapFront => '前片';
+
+  @override
+  String get strapBack => '后片';
+
+  @override
+  String get strapDialogHint => '其长度越过肩部量得；之后可在肩带上修改。';
+
+  @override
+  String get pieceKept => '保留的衣片';
+
+  @override
+  String get pieceOther => '另一个衣片';
+
+  @override
+  String get pickedEdgesLabel => '边';
+
+  @override
+  String get pickedEdgeLabel => '边';
+
+  @override
+  String get pickedPiecesLabel => '衣片';
+
+  @override
+  String get pickedSpotLabel => '位置';
+
+  @override
+  String get pickEdges => '在纸样上点击边';
+
+  @override
+  String get pickEdge => '在纸样上点击一条边';
+
+  @override
+  String get pickPieces => '在纸样上点击衣片';
+
+  @override
+  String get pickPiece => '在纸样上点击一个衣片';
+
+  @override
+  String get pickSpot => '点击边上的一点';
+
+  @override
+  String pickedEdges(int count) {
+    return '已选 $count';
+  }
+
+  @override
+  String pickedPieces(int count) {
+    return '已选 $count';
+  }
+
+  @override
+  String get pickClear => '清空';
 
   @override
   String get strapTitle => '肩带';
@@ -4052,7 +4106,7 @@ class LZh extends L {
   String get barBinding => '滚边';
 
   @override
-  String get barBindingHint => '用折叠的斜裁布条包住这条自由边，面料可自选；选一条边即可包住整个领口或袖窿。';
+  String get barBindingHint => '用折叠的斜裁布条包住自由边，面料可自选；选一条边即可包住整个领口或袖窿。';
 
   @override
   String get bindingTitle => '斜裁滚边';
@@ -4144,7 +4198,7 @@ class LZh extends L {
   String get barTopstitch => '明线';
 
   @override
-  String get barTopstitchHint => '沿此边的多行线迹，在正面可见。';
+  String get barTopstitchHint => '沿边的多行线迹，在正面可见。';
 
   @override
   String get topstitchTitle => '明线';
@@ -4233,7 +4287,7 @@ class LZh extends L {
   String get barInterfacingHint => '在整个衣片上粘烫粘合衬：更挺括，能保持形状。';
 
   @override
-  String get barInterfacingBandHint => '沿此边粘烫一条粘合衬（贴边、腰头）。';
+  String get barInterfacingBandHint => '沿边粘烫一条粘合衬（贴边、腰头）。';
 
   @override
   String get interfacingTitle => '粘合衬';

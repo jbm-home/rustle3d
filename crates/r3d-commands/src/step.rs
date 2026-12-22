@@ -4,7 +4,8 @@
 //! `history.undo`, `history.redo`, `history.list`, `history.go_to`
 //! (`{"type": "history.go_to", "at": 3}`), or `batch` (`{"type": "batch",
 //! "commands": [...]}`, executed atomically as one undo step, named by an
-//! optional `label`).
+//! optional `label`), or `try` (`{"type": "try", "step": {...}}`: a command
+//! or a batch checked as it would run, and nothing changed).
 
 use serde_json::Value;
 
@@ -16,6 +17,7 @@ pub const REDO: &str = "history.redo";
 pub const LIST: &str = "history.list";
 pub const GO_TO: &str = "history.go_to";
 pub const BATCH: &str = "batch";
+pub const TRY: &str = "try";
 
 /// One step of a script.
 #[derive(Clone, Debug)]
@@ -33,6 +35,10 @@ pub enum Step {
     /// Commands run atomically as one undo step called `label`.
     Batch {
         label: String,
+        commands: Vec<Command>,
+    },
+    /// Would these commands, run atomically, be accepted? Nothing changes.
+    Try {
         commands: Vec<Command>,
     },
 }
@@ -130,6 +136,20 @@ impl Step {
                     .map(|(i, v)| parse_command(v).map_err(|e| e.at(i)))
                     .collect::<Result<_, _>>()?;
                 Ok(Step::Batch { label, commands })
+            }
+            TRY => {
+                let step = value.get("step").cloned().unwrap_or_default();
+                let commands = match Step::from_value(step)? {
+                    Step::Command(c) => vec![c],
+                    Step::Batch { commands, .. } => commands,
+                    _ => {
+                        return Err(CommandError::Malformed {
+                            name,
+                            detail: "expected `step`, a command or a batch".into(),
+                        });
+                    }
+                };
+                Ok(Step::Try { commands })
             }
             n if is_command(n) => parse_command(value).map(Step::Command),
             n if is_query(n) => parse_query(value).map(Step::Query),

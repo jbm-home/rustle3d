@@ -2708,7 +2708,7 @@ class LFr extends L {
 
   @override
   String get barHint =>
-      'Choisissez des coins, des bords, des crans ou des lignes de construction sur le patron (⇧- ou ⌘-clic en ajoute) pour les contraindre.';
+      'Choisissez des coins, des bords, des crans ou des lignes de construction sur le patron (⇧- ou ⌘-clic en ajoute) pour les contraindre, ou ouvrez un outil et cliquez là où il s’applique.';
 
   @override
   String barCorners(int count) {
@@ -2878,11 +2878,11 @@ class LFr extends L {
 
   @override
   String get barJoinHint =>
-      'Fusionner une autre pièce avec celle-ci : choisissez-la dans la liste.';
+      'Fusionner une autre pièce avec celle que vous gardez.';
 
   @override
   String get barCutOutHint =>
-      'Retirer la forme d’une autre pièce de celle-ci : choisissez-la dans la liste.';
+      'Retirer la forme d’une autre pièce de celle que vous gardez.';
 
   @override
   String get barDeleteHint => 'Supprimer la pièce.';
@@ -4204,7 +4204,7 @@ class LFr extends L {
 
   @override
   String get barElasticHint =>
-      'Coudre un élastique le long de ce bord : il fronce au drapé.';
+      'Coudre un élastique le long de bords : ils froncent au drapé.';
 
   @override
   String get barShirring => 'Smocks';
@@ -4214,7 +4214,7 @@ class LFr extends L {
 
   @override
   String get barOffsetLineHint =>
-      'Trace une ligne parallèle au bord, à l’intérieur de la pièce : pli d’ourlet, parementure, emplacement';
+      'Trace une ligne parallèle à chaque bord, à l’intérieur de la pièce : pli d’ourlet, parementure, emplacement';
 
   @override
   String get offsetLineDistance => 'Distance au bord';
@@ -4225,14 +4225,14 @@ class LFr extends L {
 
   @override
   String get barShirringHint =>
-      'Des rangs d’élastique à travers la pièce, parallèles à ce bord.';
+      'Des rangs d’élastique à travers la pièce, parallèles à un bord.';
 
   @override
   String get barFlounce => 'Volant';
 
   @override
   String get barFlounceHint =>
-      'Ajouter un volant à ce bord, coupé, cousu et placé. ⌘-clic sur plusieurs bords (le bas du devant et du dos) pour faire le tour.';
+      'Ajouter un volant à des bords, coupé, cousu et placé. Cliquez le bas du devant et du dos pour faire le tour.';
 
   @override
   String get flounceTitle => 'Volant';
@@ -4276,10 +4276,78 @@ class LFr extends L {
 
   @override
   String get barStrapHint =>
-      'Ajouter une bretelle à partir du point cliqué sur ce bord : cliquez ensuite sur le bord du dos où elle va. Elle est coupée à la mesure du corps, et par paire quand les deux pièces sont symétriques.';
+      'Ajouter une bretelle d’un point du bord du devant à un point du bord du dos. Elle est coupée à la mesure du corps, et par paire quand les deux pièces sont symétriques.';
 
   @override
-  String get strapPickBack => 'Cliquez sur le bord du dos · Échap annule';
+  String get barInterfacingBand => 'Entoilage en bande';
+
+  @override
+  String get strapFront => 'Devant';
+
+  @override
+  String get strapBack => 'Dos';
+
+  @override
+  String get strapDialogHint =>
+      'Sa longueur est mesurée par-dessus l’épaule ; vous pourrez la changer ensuite sur la bretelle.';
+
+  @override
+  String get pieceKept => 'Pièce gardée';
+
+  @override
+  String get pieceOther => 'Autre pièce';
+
+  @override
+  String get pickedEdgesLabel => 'Bords';
+
+  @override
+  String get pickedEdgeLabel => 'Bord';
+
+  @override
+  String get pickedPiecesLabel => 'Pièces';
+
+  @override
+  String get pickedSpotLabel => 'Place';
+
+  @override
+  String get pickEdges => 'Cliquez des bords sur le patron';
+
+  @override
+  String get pickEdge => 'Cliquez un bord sur le patron';
+
+  @override
+  String get pickPieces => 'Cliquez des pièces sur le patron';
+
+  @override
+  String get pickPiece => 'Cliquez une pièce sur le patron';
+
+  @override
+  String get pickSpot => 'Cliquez un point sur un bord';
+
+  @override
+  String pickedEdges(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sélectionnés',
+      one: '1 sélectionné',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pickedPieces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sélectionnées',
+      one: '1 sélectionnée',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pickClear => 'Vider';
 
   @override
   String get strapTitle => 'Bretelle';
@@ -4305,7 +4373,7 @@ class LFr extends L {
 
   @override
   String get barBindingHint =>
-      'Finir ce bord libre avec un biais plié par-dessus, dans le tissu de votre choix ; un seul bord suffit pour toute une encolure ou une emmanchure.';
+      'Finir des bords libres avec un biais plié par-dessus, dans le tissu de votre choix ; un seul bord suffit pour toute une encolure ou une emmanchure.';
 
   @override
   String get bindingTitle => 'Biais';
@@ -4401,7 +4469,7 @@ class LFr extends L {
 
   @override
   String get barTopstitchHint =>
-      'Des rangs de points le long de ce bord, visibles à l’endroit.';
+      'Des rangs de points le long de bords, visibles à l’endroit.';
 
   @override
   String get topstitchTitle => 'Surpiqûre';
@@ -4488,11 +4556,11 @@ class LFr extends L {
 
   @override
   String get barInterfacingHint =>
-      'Thermocoller un entoilage sur toute la pièce : plus raide, elle tient sa forme.';
+      'Thermocoller un entoilage sur des pièces entières : plus raides, elles tiennent leur forme.';
 
   @override
   String get barInterfacingBandHint =>
-      'Thermocoller un entoilage en bande le long de ce bord (parementure, ceinture).';
+      'Thermocoller un entoilage en bande le long de bords (parementure, ceinture).';
 
   @override
   String get interfacingTitle => 'Entoilage';
@@ -4543,7 +4611,7 @@ class LFr extends L {
 
   @override
   String get barQuiltingHint =>
-      'Matelasser la pièce sur un rembourrage : elle gonfle entre les piqûres.';
+      'Matelasser des pièces sur un rembourrage : elles gonflent entre les piqûres.';
 
   @override
   String get quiltingTitle => 'Matelassage';

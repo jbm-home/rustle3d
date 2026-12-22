@@ -124,61 +124,20 @@ impl Session {
         cmds: &[Command],
         step: Run<'_>,
     ) -> Result<Vec<CommandOutput>, CommandError> {
-        let Run {
-            label,
-            merge_key,
-            indexed,
-            progress,
-        } = step;
-        let wrap = |i: usize, e: CommandError| if indexed { e.at(i) } else { e };
-        for (i, cmd) in cmds.iter().enumerate() {
-            if cmd.destructive() && !cmd.confirmed() {
-                return Err(wrap(
-                    i,
-                    CommandError::ConfirmationRequired {
-                        command: cmd.name(),
-                    },
-                ));
-            }
-        }
-        let was_between = crate::commands::between_buttons(&self.project);
-        let was_shared = crate::commands::one_layer_shared(&self.project);
-        let mut tx = Transaction::begin(&mut self.project);
-        let mut outputs = Vec::with_capacity(cmds.len());
-        for (i, cmd) in cmds.iter().enumerate() {
-            outputs.push(cmd.apply(&mut tx, progress).map_err(|e| wrap(i, e))?);
-        }
-        // Constraints hold after every step; shirring rows follow their
-        // pieces' outlines; then the derived geometry follows (symmetric
-        // halves, then linked mirror copies, which may copy a symmetric
-        // piece).
-        crate::commands::settle_constraints(&mut tx)?;
-        crate::commands::settle_trims(&mut tx);
-        crate::commands::settle_shirring(&mut tx);
-        crate::commands::settle_details(&mut tx);
-        crate::commands::sync_symmetry(&mut tx)?;
-        crate::commands::sync_mirrors(&mut tx)?;
-        crate::commands::settle_layers(&mut tx);
-        // Whatever brought it there: a seam, a button, a piece reshaped.
-        if was_between.is_none() && crate::commands::between_buttons(tx.project()).is_some() {
-            return Err(CommandError::invalid("panel", Invalid::BetweenButtons));
-        }
-        if was_shared.is_none() && crate::commands::one_layer_shared(tx.project()).is_some() {
-            return Err(CommandError::invalid("panel", Invalid::SharedLayer));
-        }
-        // Never commit a document that breaks an invariant: that would be a
-        // bug in a command, and the transaction is rolled back on return.
-        tx.project()
-            .check_integrity()
-            .map_err(|e| CommandError::Internal {
-                detail: e.to_string(),
-            })?;
+        let (tx, outputs) = apply_all(&mut self.project, cmds, step.indexed, step.progress)?;
         let changes = tx.commit();
         if !changes.is_empty() {
             self.changed();
         }
-        self.history.push(label, merge_key, changes);
+        self.history.push(step.label, step.merge_key, changes);
         Ok(outputs)
+    }
+
+    /// Whether `cmds`, run atomically, would be accepted: checked as they
+    /// would run, then taken back. The document, its revision and its
+    /// history stay as they are.
+    fn try_all(&mut self, cmds: &[Command], progress: &Progress) -> Result<(), CommandError> {
+        apply_all(&mut self.project, cmds, cmds.len() > 1, progress).map(drop)
     }
 
     /// Undo the last step.
@@ -249,6 +208,10 @@ impl Session {
             Step::Batch { label, commands } => {
                 to_value(&self.execute_batch_with(label, commands, progress)?)
             }
+            Step::Try { commands } => {
+                self.try_all(commands, progress)?;
+                Ok(json!({ "accepted": true }))
+            }
             Step::Query(q) => self.query(q),
             Step::Undo => {
                 let m = self.undo()?;
@@ -266,4 +229,58 @@ impl Session {
             Step::Action(a) => Err(CommandError::NeedsProject { name: a.name() }),
         }
     }
+}
+
+/// Apply `cmds` to `project` and settle what follows from them, in a
+/// transaction left to commit; dropped, it takes everything back.
+fn apply_all<'a>(
+    project: &'a mut Project,
+    cmds: &[Command],
+    indexed: bool,
+    progress: &Progress,
+) -> Result<(Transaction<'a>, Vec<CommandOutput>), CommandError> {
+    let wrap = |i: usize, e: CommandError| if indexed { e.at(i) } else { e };
+    for (i, cmd) in cmds.iter().enumerate() {
+        if cmd.destructive() && !cmd.confirmed() {
+            return Err(wrap(
+                i,
+                CommandError::ConfirmationRequired {
+                    command: cmd.name(),
+                },
+            ));
+        }
+    }
+    let was_between = crate::commands::between_buttons(project);
+    let was_shared = crate::commands::one_layer_shared(project);
+    let mut tx = Transaction::begin(project);
+    let mut outputs = Vec::with_capacity(cmds.len());
+    for (i, cmd) in cmds.iter().enumerate() {
+        outputs.push(cmd.apply(&mut tx, progress).map_err(|e| wrap(i, e))?);
+    }
+    // Constraints hold after every step; shirring rows follow their
+    // pieces' outlines; then the derived geometry follows (symmetric
+    // halves, then linked mirror copies, which may copy a symmetric
+    // piece).
+    crate::commands::settle_constraints(&mut tx)?;
+    crate::commands::settle_trims(&mut tx);
+    crate::commands::settle_shirring(&mut tx);
+    crate::commands::settle_details(&mut tx);
+    crate::commands::sync_symmetry(&mut tx)?;
+    crate::commands::sync_mirrors(&mut tx)?;
+    crate::commands::settle_layers(&mut tx);
+    // Whatever brought it there: a seam, a button, a piece reshaped.
+    if was_between.is_none() && crate::commands::between_buttons(tx.project()).is_some() {
+        return Err(CommandError::invalid("panel", Invalid::BetweenButtons));
+    }
+    if was_shared.is_none() && crate::commands::one_layer_shared(tx.project()).is_some() {
+        return Err(CommandError::invalid("panel", Invalid::SharedLayer));
+    }
+    // Never commit a document that breaks an invariant: that would be a
+    // bug in a command, and the transaction is rolled back on return.
+    tx.project()
+        .check_integrity()
+        .map_err(|e| CommandError::Internal {
+            detail: e.to_string(),
+        })?;
+    Ok((tx, outputs))
 }

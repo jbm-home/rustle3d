@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `cloth_ref`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_moving`, `export_to`, `extend_stroke`, `fall_back_if_failed`, `field_of_view`, `follow_agent_drape`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `hidden_particles`, `import_from`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `motion_named`, `moving_avatar`, `new`, `new`, `offset_along`, `own_drape`, `parse_track`, `pick_cloth`, `piece_meshes`, `placed_image`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `show_agent_drape`, `shown_in_3d`, `sim`, `solver`, `standing`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `wire_name`, `workspace`, `write_failed`, `write_usd`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Graphics`, `View`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// The GPU adapter the UI composites on (Windows: its LUID; Linux: the
 /// device number of its DRM render node), so the views render on it and
@@ -73,6 +73,9 @@ abstract class Engine implements RustOpaqueInterface {
   /// Let AI agents reach this project (`r3d mcp --attach`), writing the
   /// endpoint into `library_dir`; or stop, disconnecting any agent.
   void allowAgents({required String libraryDir, required bool allow});
+
+  /// Where the point `at_mm` along an edge is on the board (mm: x, y).
+  Float64List? alongEdge({required String edge, required double atMm});
 
   /// Attach a view rendering into a UI texture (`surface`: platform handle
   /// from the UI side, an `IOSurfaceRef` pointer on macOS, a shared NT
@@ -352,6 +355,16 @@ abstract class Engine implements RustOpaqueInterface {
   /// live garment.
   PhotoStatus? photoStatus();
 
+  /// What a click of a tool's dialog would pick at pixel (`x`, `y`) of a
+  /// view: an edge or a piece, on the board or on the garment, or a spot
+  /// on an edge of the board.
+  Pick? pickAt({
+    required int view,
+    required double x,
+    required double y,
+    required PickKind what,
+  });
+
   /// Pick the edge within `max_mm` of pattern point (`x_mm`, `y_mm`), as
   /// a click on it would (its piece selected). Returns the edge.
   String? pickEdgeNear({
@@ -359,6 +372,9 @@ abstract class Engine implements RustOpaqueInterface {
     required double yMm,
     required double maxMm,
   });
+
+  /// An edge or a piece as picked for a tool; `None` when it is no more.
+  Pick? pickOf({required String id});
 
   /// The piece under pattern point (`x_mm`, `y_mm`), if any, selected as
   /// a click would (the Button tool's two clicks).
@@ -471,6 +487,9 @@ abstract class Engine implements RustOpaqueInterface {
   /// picked); unknown ids are ignored. Returns the resulting selection.
   List<String> select({required List<String> panels});
 
+  /// Select these edges, and the piece the first is on, as clicks would.
+  void selectEdges({required List<String> edges});
+
   /// The edge picked within the selection (by a click near a border, in
   /// either view), if any.
   String? selectedEdge();
@@ -548,6 +567,10 @@ abstract class Engine implements RustOpaqueInterface {
     required double maxMm,
     String? along,
   });
+
+  /// Light up `picks` in the views in place of the selection, which stays
+  /// as it is; `None`: the selection again.
+  void showPicks({Picks? picks});
 
   bool showSizes();
 
@@ -1276,6 +1299,51 @@ class PhotoStatus {
           error == other.error;
 }
 
+/// Something picked for a tool.
+class Pick {
+  /// An edge's or a piece's.
+  final String id;
+
+  /// The piece it is on, or is.
+  final String piece;
+
+  /// How far along the edge (mm), for a spot.
+  final double atMm;
+
+  /// The edge's length (mm); 0 for a piece.
+  final double lengthMm;
+
+  const Pick({
+    required this.id,
+    required this.piece,
+    required this.atMm,
+    required this.lengthMm,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ piece.hashCode ^ atMm.hashCode ^ lengthMm.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Pick &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          piece == other.piece &&
+          atMm == other.atMm &&
+          lengthMm == other.lengthMm;
+}
+
+/// What a tool's dialog asks for (spec 71).
+enum PickKind {
+  edge,
+  piece,
+
+  /// A place along an edge.
+  spot,
+}
+
 /// A corner picked on the board, and where it is (mm).
 class PickedPoint {
   final String id;
@@ -1295,6 +1363,39 @@ class PickedPoint {
           id == other.id &&
           xMm == other.xMm &&
           yMm == other.yMm;
+}
+
+/// What the views light up while a tool's dialog picks.
+class Picks {
+  final List<String> edges;
+  final List<String> pieces;
+
+  /// Pieces picked for the other thing the tool asks for.
+  final List<String> paler;
+
+  /// The edge or the piece under the pointer.
+  final String? pointed;
+
+  const Picks({
+    required this.edges,
+    required this.pieces,
+    required this.paler,
+    this.pointed,
+  });
+
+  @override
+  int get hashCode =>
+      edges.hashCode ^ pieces.hashCode ^ paler.hashCode ^ pointed.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Picks &&
+          runtimeType == other.runtimeType &&
+          edges == other.edges &&
+          pieces == other.pieces &&
+          paler == other.paler &&
+          pointed == other.pointed;
 }
 
 /// The photo scene's settings (spec 35), as its panel shows them.

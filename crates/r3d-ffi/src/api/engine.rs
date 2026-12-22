@@ -31,7 +31,7 @@ use crate::cloth::{
     ray_triangle,
 };
 use crate::forms::{FormKey, Forms};
-use crate::frame::{FrameKey, Shown};
+use crate::frame::{FrameKey, Picked, Shown};
 use crate::framing::Framing;
 use crate::photo::{Look, OpenScene, PhotoJob, SCENE_SAMPLES, Subject};
 use crate::sim::SimThread;
@@ -41,7 +41,7 @@ use r3d_core::{
     NotchId, PanelId, PointId, SeamSide,
 };
 use r3d_render::avatar::Appearance;
-use r3d_render::board::BoardView;
+use r3d_render::board::{BoardView, Pointed};
 use r3d_render::fitmap;
 use r3d_render::photo::{Lighting, Quality, Settings};
 use r3d_render::theme::PIECE_COLORS;
@@ -405,6 +405,39 @@ pub struct BoardPick {
     pub id: String,
     pub panel: String,
     pub points: Vec<f64>,
+}
+
+/// What a tool's dialog asks for (spec 71).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PickKind {
+    Edge,
+    Piece,
+    /// A place along an edge.
+    Spot,
+}
+
+/// Something picked for a tool.
+#[derive(Debug, Clone)]
+pub struct Pick {
+    /// An edge's or a piece's.
+    pub id: String,
+    /// The piece it is on, or is.
+    pub piece: String,
+    /// How far along the edge (mm), for a spot.
+    pub at_mm: f64,
+    /// The edge's length (mm); 0 for a piece.
+    pub length_mm: f64,
+}
+
+/// What the views light up while a tool's dialog picks.
+#[derive(Debug, Clone)]
+pub struct Picks {
+    pub edges: Vec<String>,
+    pub pieces: Vec<String>,
+    /// Pieces picked for the other thing the tool asks for.
+    pub paler: Vec<String>,
+    /// The edge or the piece under the pointer.
+    pub pointed: Option<String>,
 }
 
 /// A corner picked on the board, and where it is (mm).
@@ -782,6 +815,8 @@ pub struct Engine {
     selection: Mutex<Vec<PanelId>>,
     /// The edges picked on the board (to constrain, alone or together).
     selected_edges: Mutex<Vec<EdgeId>>,
+    /// What a tool's dialog picks, while one is open.
+    picking: Mutex<Option<Picked>>,
     /// The construction lines picked.
     selected_guides: Mutex<Vec<GuideId>>,
     /// The notches picked.
@@ -930,6 +965,8 @@ fn poisoned() -> ApiError {
 /// off the cloth (m).
 const LINE_WIDTH_M: f32 = 0.003;
 const EDGE_WIDTH_M: f32 = 0.006;
+/// The edge under the pointer while a tool's dialog picks.
+const POINTED_WIDTH_M: f32 = 0.012;
 const LINE_LIFT_M: f32 = 0.0015;
 /// The tape measure's band on the cloth: its height and its lift off the
 /// cloth (m).
@@ -955,6 +992,7 @@ impl Engine {
             graphics: Mutex::new(None),
             selection: Mutex::new(Vec::new()),
             selected_edges: Mutex::new(Vec::new()),
+            picking: Mutex::new(None),
             selected_guides: Mutex::new(Vec::new()),
             selected_notches: Mutex::new(Vec::new()),
             drag_snap: Mutex::new(None),
@@ -1463,7 +1501,7 @@ impl Engine {
         let step = Step::from_value(value).map_err(err)?;
         let mut ws = self.workspace()?;
         let result = ws.run_step_with(&step, progress).map_err(err)?;
-        if !matches!(step, Step::Query(_) | Step::List) {
+        if !matches!(step, Step::Query(_) | Step::List | Step::Try { .. }) {
             self.edited()?;
         }
         if save && ws.session().is_dirty() {
@@ -2554,8 +2592,15 @@ impl Engine {
         self.fall_back_if_failed()?;
         self.resync_if_due()?;
         self.follow_agent_drape()?;
-        let selected = self.selected()?.clone();
-        let edges = self.selected_edges.lock().map_err(|_| poisoned())?.clone();
+        let picking = self.picking.lock().map_err(|_| poisoned())?.clone();
+        let picked = match picking {
+            Some(picked) => picked,
+            None => Picked {
+                panels: self.selected()?.clone(),
+                edges: self.selected_edges.lock().map_err(|_| poisoned())?.clone(),
+                ..Picked::default()
+            },
+        };
         let ws = self.workspace()?;
         let project = ws.session().project();
         let mut slot = self.graphics()?;
@@ -2581,7 +2626,7 @@ impl Engine {
             v.framing
                 .follow(changes, bounds, v.width, v.height, Instant::now());
         }
-        let key = self.frame_key(g, view, &ws, selected.clone(), edges.clone(), &looks)?;
+        let key = self.frame_key(g, view, &ws, &picked, &looks)?;
         let theme = g.theme;
         let v = g
             .views
@@ -2599,8 +2644,9 @@ impl Engine {
             ViewKind::Board => {
                 let prints = crate::cloth::board_prints(&looks.prints);
                 let scene = self
-                    .board_scene(project, &selected)
-                    .with_selected_edges(&edges)
+                    .board_scene(project, &picked.panels)
+                    .with_selected_edges(&picked.edges)
+                    .with_picking(&picked.paler, picked.pointed)
                     .with_prints(project, prints)
                     .with_images(project, |id| {
                         let i = looks.images.get(&id)?;
@@ -2633,7 +2679,7 @@ impl Engine {
                 } else {
                     drop(photo);
                     let revision = ws.session().revision();
-                    self.render_garment(g, project, revision, &looks, &selected, view)?;
+                    self.render_garment(g, project, revision, &looks, &picked, view)?;
                 }
             }
         }
@@ -2677,8 +2723,7 @@ impl Engine {
         g: &Graphics,
         view: u32,
         ws: &Workspace,
-        selected: Vec<PanelId>,
-        edges: Vec<EdgeId>,
+        picked: &Picked,
         looks: &Looks,
     ) -> Result<Option<FrameKey>, ApiError> {
         let Some(v) = g.views.get(&view) else {
@@ -2725,8 +2770,7 @@ impl Engine {
             revision: ws.session().revision(),
             size: (v.width, v.height),
             theme: g.theme,
-            selected,
-            edges,
+            picked: picked.clone(),
             prints,
             reliefs,
             images,
@@ -2976,7 +3020,7 @@ impl Engine {
         project: &r3d_core::Project,
         revision: u64,
         looks: &Looks,
-        selected: &[PanelId],
+        picked: &Picked,
         view: u32,
     ) -> Result<(), ApiError> {
         let theme = g.theme;
@@ -2998,13 +3042,16 @@ impl Engine {
             .unwrap_or_default();
         let hidden = self.hidden.lock().map_err(|_| poisoned())?.clone();
         let cloth = self.cloth.lock().map_err(|_| poisoned())?;
-        let edge = self
-            .selected_edges
-            .lock()
-            .map_err(|_| poisoned())?
-            .first()
-            .copied()
-            .filter(|e| {
+        let pointed = match picked.pointed {
+            Some(Pointed::Edge(e)) => Some(e),
+            _ => None,
+        };
+        // Wider under the pointer; picked ones over it.
+        let edges = pointed
+            .iter()
+            .map(|e| (*e, POINTED_WIDTH_M, false))
+            .chain(picked.edges.iter().map(|e| (*e, EDGE_WIDTH_M, true)))
+            .filter(|(e, ..)| {
                 project
                     .edge(*e)
                     .is_none_or(|edge| shown_in_3d(project, &hidden, edge.panel))
@@ -3014,7 +3061,7 @@ impl Engine {
         let at = cloth
             .as_ref()
             .map(|d| ClothAt::new(d, &published.positions));
-        let (lines, edge_line, trims) = match (cloth.as_ref(), at.as_ref()) {
+        let (lines, edge_lines, trims) = match (cloth.as_ref(), at.as_ref()) {
             (Some(d), Some(at)) => {
                 let marks = self.marks_of(d, project, revision, &hidden)?;
                 let lines: Vec<Mesh> = marks
@@ -3022,15 +3069,22 @@ impl Engine {
                     .iter()
                     .map(|l| Mesh::ribbon(l, LINE_WIDTH_M, LINE_LIFT_M))
                     .collect();
-                let edge = edge
-                    .and_then(|e| at.edge(d, e))
-                    .map(|l| Mesh::ribbon(&l, EDGE_WIDTH_M, LINE_LIFT_M));
+                let edges: Vec<(Mesh, bool)> = edges
+                    .filter_map(|(e, width, picked)| {
+                        let lift = if picked {
+                            2.0 * LINE_LIFT_M
+                        } else {
+                            LINE_LIFT_M
+                        };
+                        Some((Mesh::ribbon(&at.edge(d, e)?, width, lift), picked))
+                    })
+                    .collect();
                 let trims = r3d_render::trims::meshes(
                     &marks.buttons(at),
                     &marks.zippers(at),
                     &marks.stitches(at),
                 );
-                (lines, edge, trims)
+                (lines, edges, trims)
             }
             _ => Default::default(),
         };
@@ -3102,8 +3156,17 @@ impl Engine {
                 overlays: &[],
             }
         }));
+        let paler = theme.pointed();
         draws.extend(pieces.iter().map(|piece| {
-            let tint = selected.contains(&piece.panel).then_some(theme.selection);
+            let tint = if picked.panels.contains(&piece.panel) {
+                Some(theme.selection)
+            } else if picked.paler.contains(&piece.panel)
+                || picked.pointed == Some(Pointed::Piece(piece.panel))
+            {
+                Some(paler)
+            } else {
+                None
+            };
             piece.drawn(project, cloth_view, tint)
         }));
         let ink = |base: [f32; 4]| Material::matte(base, base, 0.0);
@@ -3114,9 +3177,13 @@ impl Engine {
             relief: None,
             overlays: &[],
         }));
-        draws.extend(edge_line.iter().chain(&tape).map(|mesh| Draw {
+        let lit = edge_lines
+            .iter()
+            .map(|(mesh, picked)| (mesh, *picked))
+            .chain(tape.iter().map(|mesh| (mesh, true)));
+        draws.extend(lit.map(|(mesh, picked)| Draw {
             mesh,
-            material: ink(theme.selection),
+            material: ink(if picked { theme.selection } else { paler }),
             print: None,
             relief: None,
             overlays: &[],
@@ -3943,6 +4010,136 @@ impl Engine {
                 .to_array()
                 .to_vec()
         }))
+    }
+
+    /// What a click of a tool's dialog would pick at pixel (`x`, `y`) of a
+    /// view: an edge or a piece, on the board or on the garment, or a spot
+    /// on an edge of the board.
+    #[frb(sync)]
+    pub fn pick_at(
+        &self,
+        view: u32,
+        x: f64,
+        y: f64,
+        what: PickKind,
+    ) -> Result<Option<Pick>, ApiError> {
+        let frozen = self.frozen_board(view)?;
+        if what == PickKind::Spot {
+            let Some((board, w, h)) = frozen else {
+                return Ok(None);
+            };
+            let at = board.to_board(x, y, w, h);
+            let Some((edge, at_mm, _)) = self.edge_spot(at, EDGE_PICK_PX * board.mm_per_px)? else {
+                return Ok(None);
+            };
+            let pick = self.pick_of(edge.to_string())?;
+            return Ok(pick.map(|p| Pick { at_mm, ..p }));
+        }
+        let id = {
+            let ws = self.workspace()?;
+            let project = ws.session().project();
+            let (panel, edge) = if let Some((board, w, h)) = frozen {
+                let scene = BoardScene::from_project(project, &[]);
+                let p = board.to_board(x, y, w, h);
+                let edge = scene.edge_at(p, EDGE_PICK_PX * board.mm_per_px);
+                let panel = scene.panel_at(p).or(edge.map(|e| e.panel));
+                (panel, edge.map(|e| e.id))
+            } else {
+                let hidden = self.hidden_particles(project)?;
+                let slot = self.graphics()?;
+                let v = slot
+                    .as_ref()
+                    .and_then(|g| g.views.get(&view))
+                    .ok_or_else(|| ApiError::new("no_view", format!("unknown view {view}")))?;
+                let Some(hit) = self.cloth_hit(v, &slot, x, y, &hidden)? else {
+                    return Ok(None);
+                };
+                let at = project.from_shown(hit.panel, hit.at);
+                let edge = project.edge_near(hit.panel, at, EDGE_PICK_MM);
+                (Some(hit.panel), edge)
+            };
+            match what {
+                PickKind::Piece => panel.map(|p| p.to_string()),
+                _ => edge.map(|e| e.to_string()),
+            }
+        };
+        id.map_or(Ok(None), |id| self.pick_of(id))
+    }
+
+    /// An edge or a piece as picked for a tool; `None` when it is no more.
+    #[frb(sync)]
+    pub fn pick_of(&self, id: String) -> Result<Option<Pick>, ApiError> {
+        let ws = self.workspace()?;
+        let project = ws.session().project();
+        let edge = id.parse().ok().and_then(|e| Some((e, project.edge(e)?)));
+        let panel = id.parse().ok().filter(|p| project.panel(*p).is_some());
+        Ok(match (edge, panel) {
+            (Some((e, edge)), _) => Some(Pick {
+                piece: edge.panel.to_string(),
+                at_mm: 0.0,
+                length_mm: project.edge_length(e).unwrap_or_default(),
+                id,
+            }),
+            (None, Some(_)) => Some(Pick {
+                piece: id.clone(),
+                at_mm: 0.0,
+                length_mm: 0.0,
+                id,
+            }),
+            (None, None) => None,
+        })
+    }
+
+    /// Where the point `at_mm` along an edge is on the board (mm: x, y).
+    #[frb(sync)]
+    pub fn along_edge(&self, edge: String, at_mm: f64) -> Result<Option<Vec<f64>>, ApiError> {
+        let ws = self.workspace()?;
+        let geometry = edge
+            .parse()
+            .ok()
+            .and_then(|e| ws.session().project().edge_geometry(e));
+        Ok(geometry.map(|g| {
+            let (at, _) = g.point_at_length(at_mm);
+            vec![at.x, at.y]
+        }))
+    }
+
+    /// Light up `picks` in the views in place of the selection, which stays
+    /// as it is; `None`: the selection again.
+    #[frb(sync)]
+    pub fn show_picks(&self, picks: Option<Picks>) -> Result<(), ApiError> {
+        fn ids<T: std::str::FromStr>(of: &[String]) -> Vec<T> {
+            of.iter().filter_map(|id| id.parse().ok()).collect()
+        }
+        *self.picking.lock().map_err(|_| poisoned())? = picks.map(|p| Picked {
+            edges: ids(&p.edges),
+            panels: ids(&p.pieces),
+            paler: ids(&p.paler),
+            pointed: p.pointed.and_then(|id| {
+                let edge = id.parse().ok().map(Pointed::Edge);
+                edge.or(id.parse().ok().map(Pointed::Piece))
+            }),
+        });
+        Ok(())
+    }
+
+    /// Select these edges, and the piece the first is on, as clicks would.
+    #[frb(sync)]
+    pub fn select_edges(&self, edges: Vec<String>) -> Result<(), ApiError> {
+        let (edges, panel) = {
+            let ws = self.workspace()?;
+            let project = ws.session().project();
+            let edges: Vec<EdgeId> = edges
+                .iter()
+                .filter_map(|e| e.parse().ok())
+                .filter(|e| project.edge(*e).is_some())
+                .collect();
+            let first = edges.first().and_then(|e| project.edge(*e));
+            (edges, first.map(|e| e.panel.to_string()))
+        };
+        self.select(panel.into_iter().collect())?;
+        *self.selected_edges.lock().map_err(|_| poisoned())? = edges;
+        Ok(())
     }
 
     /// The editable edge within `max_mm` of pattern point `at`, and how far

@@ -29,7 +29,7 @@ fn tools_mirror_the_registries() {
     let (_tmp, s) = server();
     let names = s.tool_names();
     let expected =
-        Command::registry().len() + Query::registry().len() + Action::registry().len() + 8;
+        Command::registry().len() + Query::registry().len() + Action::registry().len() + 9;
     assert_eq!(names.len(), expected);
     for n in &names {
         assert!(
@@ -42,6 +42,22 @@ fn tools_mirror_the_registries() {
     assert!(names.contains(&"export_pdf".to_owned()));
     assert!(names.contains(&"render_photo".to_owned()));
     assert!(names.contains(&"history_go_to".to_owned()));
+}
+
+#[test]
+fn a_step_tried_is_checked_and_not_applied() {
+    let (tmp, s) = server();
+    let file = tmp.path().join("P.r3d/project.json");
+    let before = std::fs::read_to_string(&file).unwrap();
+    let rect = |width: i32| json!({"type": "panel.create_rect", "width": width, "height": 600});
+    let (err, out) = call(&s, "try", json!({ "step": rect(400) }));
+    assert!(!err, "{out}");
+    assert_eq!(out["accepted"], true);
+    let (err, _) = call(&s, "try", json!({ "step": rect(0) }));
+    assert!(err);
+    let (_, history) = call(&s, "history_list", json!({}));
+    assert_eq!(history["at"], 0);
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), before);
 }
 
 #[test]

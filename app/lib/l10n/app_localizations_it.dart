@@ -2696,7 +2696,7 @@ class LIt extends L {
 
   @override
   String get barHint =>
-      'Scegli angoli, bordi, tacche o linee di costruzione sul cartamodello (⇧- o ⌘-clic ne aggiunge uno) per vincolarli.';
+      'Scegli angoli, bordi, tacche o linee di costruzione sul cartamodello (⇧- o ⌘-clic ne aggiunge uno) per vincolarli, oppure apri uno strumento e clicca dove si applica.';
 
   @override
   String barCorners(int count) {
@@ -2862,12 +2862,11 @@ class LIt extends L {
       'Aggiungi una copia speculare che segue questo pezzo.';
 
   @override
-  String get barJoinHint =>
-      'Unisci un altro pezzo a questo: sceglilo nell’elenco.';
+  String get barJoinHint => 'Unisci un altro pezzo a quello che tieni.';
 
   @override
   String get barCutOutHint =>
-      'Ritaglia la forma di un altro pezzo da questo: sceglilo nell’elenco.';
+      'Ritaglia la forma di un altro pezzo da quello che tieni.';
 
   @override
   String get barDeleteHint => 'Elimina il pezzo.';
@@ -4188,7 +4187,7 @@ class LIt extends L {
 
   @override
   String get barElasticHint =>
-      'Cuci un elastico lungo questo bordo: arriccia durante il drappeggio.';
+      'Cuci un elastico lungo i bordi: arricciano durante il drappeggio.';
 
   @override
   String get barShirring => 'Smock';
@@ -4198,7 +4197,7 @@ class LIt extends L {
 
   @override
   String get barOffsetLineHint =>
-      'Traccia una linea parallela al bordo, dentro il pezzo: piega dell’orlo, paramontura, posizione';
+      'Traccia una linea parallela a ogni bordo, dentro il pezzo: piega dell’orlo, paramontura, posizione';
 
   @override
   String get offsetLineDistance => 'Distanza dal bordo';
@@ -4209,14 +4208,14 @@ class LIt extends L {
 
   @override
   String get barShirringHint =>
-      'File di elastico attraverso il pezzo, parallele a questo bordo.';
+      'File di elastico attraverso il pezzo, parallele a un bordo.';
 
   @override
   String get barFlounce => 'Balza';
 
   @override
   String get barFlounceHint =>
-      'Aggiungi una balza a questo bordo, tagliata, cucita e posizionata. ⌘-clic su più bordi (l’orlo davanti e dietro) per fare il giro.';
+      'Aggiungi una balza ai bordi, tagliata, cucita e posizionata. Clicca l’orlo davanti e quello dietro per fare il giro.';
 
   @override
   String get flounceTitle => 'Balza';
@@ -4260,10 +4259,78 @@ class LIt extends L {
 
   @override
   String get barStrapHint =>
-      'Aggiungi una spallina dal punto cliccato su questo bordo: poi clicca il bordo del dietro dove va. È tagliata sulla misura del corpo, e in coppia quando i due pezzi sono simmetrici.';
+      'Aggiungi una spallina da un punto del bordo davanti a un punto del bordo dietro. È tagliata sulla misura del corpo, e in coppia quando i due pezzi sono simmetrici.';
 
   @override
-  String get strapPickBack => 'Clicca il bordo del dietro · Esc annulla';
+  String get barInterfacingBand => 'Fascia di teletta';
+
+  @override
+  String get strapFront => 'Davanti';
+
+  @override
+  String get strapBack => 'Dietro';
+
+  @override
+  String get strapDialogHint =>
+      'La sua lunghezza è misurata sopra la spalla; potrai cambiarla dopo sulla spallina.';
+
+  @override
+  String get pieceKept => 'Da tenere';
+
+  @override
+  String get pieceOther => 'Altro pezzo';
+
+  @override
+  String get pickedEdgesLabel => 'Bordi';
+
+  @override
+  String get pickedEdgeLabel => 'Bordo';
+
+  @override
+  String get pickedPiecesLabel => 'Pezzi';
+
+  @override
+  String get pickedSpotLabel => 'Posto';
+
+  @override
+  String get pickEdges => 'Clicca dei bordi sul cartamodello';
+
+  @override
+  String get pickEdge => 'Clicca un bordo sul cartamodello';
+
+  @override
+  String get pickPieces => 'Clicca dei pezzi sul cartamodello';
+
+  @override
+  String get pickPiece => 'Clicca un pezzo sul cartamodello';
+
+  @override
+  String get pickSpot => 'Clicca un punto su un bordo';
+
+  @override
+  String pickedEdges(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selezionati',
+      one: '1 selezionato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pickedPieces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count selezionati',
+      one: '1 selezionato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pickClear => 'Svuota';
 
   @override
   String get strapTitle => 'Spallina';
@@ -4289,7 +4356,7 @@ class LIt extends L {
 
   @override
   String get barBindingHint =>
-      'Rifinisci questo bordo libero con uno sbieco piegato sopra, nel tessuto che scegli; un solo bordo basta per tutta una scollatura o un giromanica.';
+      'Rifinisci bordi liberi con uno sbieco piegato sopra, nel tessuto che scegli; un solo bordo basta per tutta una scollatura o un giromanica.';
 
   @override
   String get bindingTitle => 'Sbieco';
@@ -4385,7 +4452,7 @@ class LIt extends L {
 
   @override
   String get barTopstitchHint =>
-      'File di punti lungo questo bordo, visibili sul dritto.';
+      'File di punti lungo i bordi, visibili sul dritto.';
 
   @override
   String get topstitchTitle => 'Impuntura';
@@ -4472,11 +4539,11 @@ class LIt extends L {
 
   @override
   String get barInterfacingHint =>
-      'Applica una teletta termoadesiva su tutto il pezzo: più rigido, mantiene la forma.';
+      'Applica una teletta termoadesiva su pezzi interi: più rigidi, mantengono la forma.';
 
   @override
   String get barInterfacingBandHint =>
-      'Applica una teletta termoadesiva in una fascia lungo questo bordo (una paramontura, un cinturino).';
+      'Applica una teletta termoadesiva in una fascia lungo i bordi (una paramontura, un cinturino).';
 
   @override
   String get interfacingTitle => 'Teletta';
@@ -4527,7 +4594,7 @@ class LIt extends L {
 
   @override
   String get barQuiltingHint =>
-      'Trapunta il pezzo su un’imbottitura: si gonfia tra le linee cucite.';
+      'Trapunta i pezzi su un’imbottitura: si gonfiano tra le linee cucite.';
 
   @override
   String get quiltingTitle => 'Trapuntatura';

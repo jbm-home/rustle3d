@@ -21,22 +21,33 @@ Widget _foldChoice(
   onSelectionChanged: (s) => onPick(s.first),
 );
 
-/// A new binding's cloth, fold, width and length; gives what
-/// `binding.add` takes beside the sides.
+/// A new binding's edges, cloth, fold, width and length; gives the step
+/// that adds it.
 class _BindingDialog extends StatefulWidget {
-  const _BindingDialog({required this.garment, required this.cloth});
+  const _BindingDialog({
+    required this.picking,
+    required this.garments,
+    required this.pieceOf,
+  });
 
-  final Map<String, dynamic> garment;
+  final _Picking picking;
+  final List<Map<String, dynamic>> garments;
 
-  /// The piece's cloth, picked first; null: the main one.
-  final String? cloth;
+  /// A piece (`panel.get`), by its id.
+  final Map<String, dynamic>? Function(String panel) pieceOf;
 
   @override
   State<_BindingDialog> createState() => _BindingDialogState();
 }
 
 class _BindingDialogState extends State<_BindingDialog> {
-  late String? _cloth = widget.cloth;
+  /// The first edge's piece, and its garment: the cloths to choose from.
+  Map<String, dynamic>? _piece;
+  late Map<String, dynamic> _garment;
+
+  /// The cloth, its piece's until another is chosen; null: the main one.
+  String? _cloth;
+  bool _chosen = false;
   String _fold = _folds.first;
   double _width = 12;
   double _length = 100;
@@ -46,44 +57,84 @@ class _BindingDialogState extends State<_BindingDialog> {
   /// it is the one picked: a copy of the main one until its kind is chosen.
   Map<String, dynamic>? _new;
 
-  void _add() {
-    final l = context.l;
-    closeDialog(context, <String, Object?>{
-      'cloth': switch (_new) {
-        final cloth? => {
-          'name': _newClothName(l, widget.garment),
-          if (cloth['picked'] == true) 'fabric': cloth['fabric'],
-          'color': ?cloth['color'],
-        },
-        null => _cloth ?? 'main',
-      },
-      'fold': _fold,
-      'width_mm': _width,
-      'length_pct': _length,
-      'follow': _follow,
-    });
+  @override
+  void initState() {
+    super.initState();
+    _garment = widget.garments.first;
+    _onPiece();
+    widget.picking.addListener(_repicked);
   }
+
+  @override
+  void dispose() {
+    widget.picking.removeListener(_repicked);
+    super.dispose();
+  }
+
+  void _repicked() => setState(_onPiece);
+
+  /// The garment and the cloth of the first edge picked; none is: as they
+  /// were.
+  void _onPiece() {
+    final id = widget.picking.picks.firstOrNull?.piece;
+    if (id == null || id == _piece?['id']) return;
+    final piece = _piece = widget.pieceOf(id);
+    final garment = widget.garments
+        .where((g) => g['id'] == piece?['garment'])
+        .firstOrNull;
+    if (garment != null && garment['id'] != _garment['id']) {
+      _garment = garment;
+      _chosen = false;
+    }
+    if (!_chosen) _cloth = piece?['cloth'] as String?;
+  }
+
+  Map<String, Object?> _step(L l) => {
+    'type': 'binding.add',
+    'sides': [
+      for (final e in widget.picking.ids) {'edge': e},
+    ],
+    'cloth': switch (_new) {
+      final cloth? => {
+        'name': _newClothName(l, _garment),
+        if (cloth['picked'] == true) 'fabric': cloth['fabric'],
+        'color': ?cloth['color'],
+      },
+      null => _cloth ?? 'main',
+    },
+    'fold': _fold,
+    'width_mm': _width,
+    'length_pct': _length,
+    'follow': _follow,
+  };
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
+    final step = widget.picking.complete ? _step(l) : null;
+    final problem = step == null ? null : widget.picking.problem(step);
+    final add = step == null || problem != null
+        ? null
+        : () => closeDialog(context, step);
     return AppDialog(
-      onConfirm: _add,
+      onConfirm: add,
       title: l.bindingTitle,
       width: 340,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          _PickButtons(picking: widget.picking, problem: problem),
           _ClothChoice(
-            garment: widget.garment,
+            garment: _garment,
             current: _cloth,
             onPick: (c) => setState(() {
               _cloth = c;
+              _chosen = true;
               _new = null;
             }),
             making: _new != null,
-            onNew: () => setState(() => _new ??= {...widget.garment}),
+            onNew: () => setState(() => _new ??= {..._garment}),
           ),
           if (_new case final cloth?) ...[
             FabricPicker(
@@ -136,7 +187,7 @@ class _BindingDialogState extends State<_BindingDialog> {
         ),
         FilledButton(
           key: const Key('binding-add'),
-          onPressed: _add,
+          onPressed: add,
           child: Text(l.bindingAdd),
         ),
       ],

@@ -269,13 +269,11 @@ void main() {
     expect(panels().length, 2);
 
     // The new piece is selected: the bar offers the piece's actions.
-    // Join lists the other pieces under the button.
+    // Join asks for the other piece, this one kept.
     await tester.tap(find.byKey(const ValueKey('bar_join')));
     await frames();
-    expect(
-      find.widgetWithText(PopupMenuItem<String>, piece['name'] as String),
-      findsOneWidget,
-    );
+    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.text('Click a piece on the pattern'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await frames();
     await tester.tap(find.byKey(const ValueKey('bar_mirror')));

@@ -51,6 +51,7 @@ part 'measured_fabric.dart';
 part 'colour_picker.dart';
 part 'cloth_settings.dart';
 part 'binding.dart';
+part 'picking.dart';
 part 'garment_list.dart';
 part 'placed_images.dart';
 part 'right_panel.dart';
@@ -163,10 +164,6 @@ class _ShellState extends State<Shell> {
   /// of the edge it picked.
   (Offset, double)? _pressed;
 
-  /// A strap's front, picked: the edge, how far along it (mm) and where
-  /// that is; the next click gives its back.
-  (String, double, Offset)? _strapFront;
-
   /// What is picked on the board besides corners: edges, notches (with
   /// where they are) and construction lines.
   List<String> _edges = const [];
@@ -249,20 +246,35 @@ class _ShellState extends State<Shell> {
   final _keys = FocusNode(debugLabel: 'shortcuts');
 
   /// The tool's dialog that is open (spec 70): only the views answer.
-  ({WidgetBuilder builder, Completer<Object?> answer, Offset corner})? _asking;
+  ({
+    WidgetBuilder builder,
+    _Picking picking,
+    Completer<Map<String, Object?>?> answer,
+    Offset corner,
+  })?
+  _asking;
 
-  /// Open a tool's dialog over the views; its answer, null when cancelled.
-  Future<T?> _askTool<T>(WidgetBuilder builder) async {
+  /// Open a tool's dialog over the views, whose clicks go to `picking`; the
+  /// step it makes, null when cancelled.
+  Future<Map<String, Object?>?> _askTool(
+    _Picking picking,
+    WidgetBuilder builder,
+  ) {
     final view = _maximized == ViewKind.garment ? _tourGarment : _tourPattern;
     final box = view.currentContext?.findRenderObject();
     final corner = box is RenderBox
         ? box.localToGlobal(Offset(box.size.width - Space.m, Space.m))
         : Offset.zero;
-    final answer = Completer<Object?>();
+    final answer = Completer<Map<String, Object?>?>();
     setState(
-      () => _asking = (builder: builder, answer: answer, corner: corner),
+      () => _asking = (
+        builder: builder,
+        picking: picking,
+        answer: answer,
+        corner: corner,
+      ),
     );
-    return await answer.future as T?;
+    return answer.future;
   }
 
   void _closeTool(Object? answer) {
@@ -270,7 +282,11 @@ class _ShellState extends State<Shell> {
     if (asking == null) return;
     setState(() => _asking = null);
     _keys.requestFocus();
-    asking.answer.complete(answer);
+    asking.answer.complete(answer as Map<String, Object?>?);
+    // The dialog listens to it until it is gone.
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => asking.picking.dispose(),
+    );
   }
 
   /// A press on a view gives the keys to the tools, unless a tool's
@@ -337,7 +353,9 @@ class _ShellState extends State<Shell> {
   @override
   void dispose() {
     // The project closes under a tool's dialog: nothing is done.
-    _asking?.answer.complete();
+    _asking
+      ?..answer.complete()
+      ..picking.dispose();
     _bodyEdit.dispose();
     FocusManager.instance.removeListener(_keepKeys);
     _keys.dispose();
@@ -774,6 +792,7 @@ class _ShellState extends State<Shell> {
       ];
       _historyAt = (history?['at'] as int?) ?? 0;
     });
+    _asking?.picking.prune();
   }
 
   void _readImages() {
@@ -1299,7 +1318,6 @@ class _ShellState extends State<Shell> {
     _hover = null;
     _buttonFirst = null;
     _zipFirst = null;
-    _strapFront = null;
   });
 
   /// The points placed so far by the tool drawing.
@@ -1537,140 +1555,6 @@ class _ShellState extends State<Shell> {
     });
     _refresh();
     if (out != null) _toast(context.l.toastZipperAdded);
-  }
-
-  /// A strap from `edge`, where it was clicked: its back is asked for next.
-  void _startStrap(String edge) {
-    final spot = switch (_pressed) {
-      (final mm, final k) => _spot(mm, k),
-      null => null,
-    };
-    final e = _pickedEdge;
-    if (e == null) return;
-    // Picked otherwise than by a click on it: from its middle.
-    final at = spot != null && spot.edge == edge
-        ? (spot.offsetMm, _pressed!.$1)
-        : (
-            (e['length_mm'] as num) / 2,
-            (_at(e['start']['pos']) + _at(e['end']['pos'])) / 2,
-          );
-    _setTool('strap');
-    setState(() => _strapFront = (edge, at.$1, at.$2));
-  }
-
-  /// The click on a strap's back edge: the strap, or the pair, is made and
-  /// picked, its width in the right panel.
-  void _strapTap(Offset mm, double mmPerPx) {
-    final front = _strapFront;
-    final spot = _spot(mm, mmPerPx);
-    if (front == null || spot == null) return;
-    final out = _run({
-      'type': 'strap.add',
-      'front': {'edge': front.$1, 'at_mm': front.$2},
-      'back': {'edge': spot.edge, 'at_mm': spot.offsetMm},
-    });
-    // Refused: another back can be clicked.
-    if (out == null) return;
-    _setTool('select');
-    _selectPieces([(out['created'] as List).first as String]);
-  }
-
-  /// Dart: drawn, folded and sewn where the edge was clicked.
-  Future<void> _dartTap(Offset mm, double mmPerPx) async {
-    final spot = _spot(mm, mmPerPx);
-    if (spot == null) return;
-    final l = context.l;
-    final picked = await _askNumbers(
-      context,
-      over: this,
-      title: l.toolDart,
-      fields: [(l.dartWidth, Quantity.cm, 2), (l.dartLength, Quantity.cm, 10)],
-    );
-    if (picked == null || !mounted) return;
-    final [w, len] = picked.$1;
-    _run({
-      'type': 'dart.add',
-      'edge': spot.edge,
-      'at_mm': spot.offsetMm,
-      'width_mm': w * 10,
-      'length_mm': len * 10,
-    });
-    _refresh();
-  }
-
-  /// Pleats: folded and sewn from where the edge was clicked.
-  Future<void> _pleatTap(Offset mm, double mmPerPx) async {
-    final spot = _spot(mm, mmPerPx);
-    if (spot == null) return;
-    final l = context.l;
-    final picked = await _askNumbers(
-      context,
-      over: this,
-      title: l.toolPleat,
-      fields: [
-        (l.pleatDepth, Quantity.cm, 3),
-        (l.pleatStitched, Quantity.cm, 0),
-        (l.pleatCount, Quantity.count, 1),
-        (l.pleatGap, Quantity.cm, 2),
-      ],
-      choices: [l.pleatKnife, l.pleatBox],
-      result: (values, choice) {
-        final [depth, _, count, gap] = values;
-        final n = count.round();
-        final takeUp = n * depth * 10 * (choice == 0 ? 2 : 4);
-        final row = takeUp + (n - 1) * gap * 10;
-        final left = spot.lengthMm - spot.offsetMm;
-        return row > left + 1e-6
-            ? l.errEdgeTooShort(context.length(left), context.length(row))
-            : l.pleatedLength(
-                context.length(spot.lengthMm),
-                context.length(spot.lengthMm - takeUp),
-              );
-      },
-    );
-    if (picked == null || !mounted) return;
-    final ([depth, stitched, count, gap], choice) = picked;
-    _run({
-      'type': 'pleat.add',
-      'edge': spot.edge,
-      'at_mm': spot.offsetMm,
-      'depth_mm': depth * 10,
-      'kind': choice == 0 ? 'knife' : 'box',
-      if (stitched > 0) 'stitched_mm': stitched * 10,
-      if (count.round() != 1) ...{'count': count.round(), 'gap_mm': gap * 10},
-    });
-    _refresh();
-  }
-
-  /// Arc: an edge clicked becomes a circular arc, bulging as typed.
-  Future<void> _arcTap(Offset mm, double mmPerPx) async {
-    _guard(
-      () => widget.engine.pickEdgeNear(
-        xMm: mm.dx,
-        yMm: mm.dy,
-        maxMm: _pickPx * mmPerPx,
-      ),
-    );
-    _refresh();
-    final e = _pickedEdge;
-    if (e == null) return;
-    await _askArc(e['id'] as String, (e['length_mm'] as num).toDouble());
-  }
-
-  Future<void> _askArc(String edge, double lengthMm) async {
-    final l = context.l;
-    final picked = await _askNumbers(
-      context,
-      over: this,
-      title: l.arcTitle,
-      fields: [(l.arcBulge, Quantity.cm, (lengthMm / 80).clamp(0.5, 20))],
-      hint: l.arcHint,
-    );
-    if (picked == null || !mounted) return;
-    final bulge = picked.$1.first;
-    if (bulge == 0) return;
-    _run({'type': 'edge.set_arc', 'edge': edge, 'bulge_mm': bulge * 10});
-    _refresh();
   }
 
   /// Right of the pieces on the board, at the height of the first one.
@@ -2322,9 +2206,14 @@ class _ShellState extends State<Shell> {
       canvas.drawCircle(toScreen(at), 7, line);
       point(toScreen(at), 2.5);
     }
-    if (_strapFront case (_, _, final at)?) {
-      canvas.drawCircle(toScreen(at), 7, line);
-      point(toScreen(at), 2.5);
+    // The active button's place in the accent, the other's paler.
+    for (final (at, active)
+        in _asking?.picking.spots ?? const <(Offset, bool)>[]) {
+      final color = active ? p.accent : p.accent.withValues(alpha: 0.45);
+      canvas
+        ..drawCircle(toScreen(at), 7, Paint.from(line)..color = color)
+        ..drawCircle(toScreen(at), 4, ring)
+        ..drawCircle(toScreen(at), 2.5, Paint()..color = color);
     }
     if (_polygon.isNotEmpty) {
       final pts = [for (final q in _polygon) toScreen(q)];
@@ -3457,6 +3346,14 @@ class _ShellState extends State<Shell> {
   Widget _window(BuildContext context) {
     final l = context.l;
     final asking = _asking != null;
+    final picking = switch (_asking?.picking) {
+      final p? => ViewPicking(
+        onTap: p.click,
+        onHover: p.hover,
+        onExit: p.leave,
+      ),
+      null => null,
+    };
     return _ToolKeys(
       bindings: {
         // ⌘ on macOS, Ctrl elsewhere (where Ctrl+Y redoes too).
@@ -3507,7 +3404,6 @@ class _ShellState extends State<Shell> {
           _sewChain.clear();
           _dimPicks.clear();
           _image = null;
-          if (_strapFront != null) _setTool('select');
         }),
         const SingleActivator(LogicalKeyboardKey.backspace): _backspace,
         const SingleActivator(LogicalKeyboardKey.delete): _deleteSelected,
@@ -3635,6 +3531,7 @@ class _ShellState extends State<Shell> {
                                             child: RustView(
                                               engine: widget.engine,
                                               kind: ViewKind.board,
+                                              picking: picking,
                                               // Corners and edges are dragged with Select.
                                               holding:
                                                   _tool == 'select' && !asking,
@@ -3664,9 +3561,6 @@ class _ShellState extends State<Shell> {
                                                 ),
                                                 'zipper' => PatternPointer(
                                                   onTap: _zipperTap,
-                                                ),
-                                                'strap' => PatternPointer(
-                                                  onTap: _strapTap,
                                                 ),
                                                 'hole' => PatternPointer(
                                                   onTap: _holeTap,
@@ -3966,6 +3860,7 @@ class _ShellState extends State<Shell> {
                                           child: RustView(
                                             engine: widget.engine,
                                             kind: ViewKind.garment,
+                                            picking: picking,
                                             onSelection: (_) => _refresh(),
                                             onFrameTime: (ms) =>
                                                 _onFrame(false, ms),

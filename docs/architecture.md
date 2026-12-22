@@ -229,9 +229,11 @@ Validation lives at the start of `apply` rather than in a separate
   last `after`), so dragging a point for 300 frames is one small undo step.
   `Session::seal_history` ends a merge run (e.g. on mouse release).
 - **Steps**: scripts and agents send *steps*. A step is a command, a query,
-  `history.undo`, `history.redo`, `history.list`, `history.go_to`, or
+  `history.undo`, `history.redo`, `history.list`, `history.go_to`,
   `batch` (`{"type": "batch", "label": "...", "commands": [...]}`), which
-  runs atomically as one undo step named by its label. If any command in a
+  runs atomically as one undo step named by its label, or `try`
+  (`{"type": "try", "step": {...}}`), which checks a command or a batch in
+  the same transaction and takes it back. If any command in a
   batch fails, nothing is applied and the error carries the index of the
   failing command. Undo, redo and go-to return the panels the steps
   changed (`ChangeSet::panels`); the app selects them.
@@ -455,7 +457,7 @@ Vertex Block Descent can come as a third without touching the callers.
   tool per operation, with the dots turned into underscores
   (`panel.create_rect` → `panel_create_rect`, as MCP clients require
   `[a-zA-Z0-9_-]`) and the same JSON schema. `history_undo`,
-  `history_redo` and `batch` complete the set. `render_board`,
+  `history_redo`, `batch` and `try` complete the set. `render_board`,
   `render_3d` and `render_photo` return PNG image content (module
   `r3d_mcp::render`, shared with `r3d render`).
 - Tool failures are returned as tool results with `isError` and the
@@ -716,3 +718,4 @@ in the app, remembered in their library folder). The code stays
 | 2026-12-21 | M79 (spec 68): a piece lies under or over its garment's others (`Panel::tier`, schema v44, nothing to migrate); `panel.set_layer`, `seam.add`'s `b_goes`; a drape's pieces under and over start on the one they are sewn to (`drape::seat`) and get a scene garment number per layer; an edge may have several seams (`Project::seams_of`), each to a piece of another layer | On the piece, not the seam: a piece cannot be under at one seam and over at another; numbered as garments because stacking them point for point, as buttoned bands, left hundreds of crossings in the trial |
 | 2026-12-22 | M87 bias bindings (spec 69): `Detail::Binding` (`r3d_core::binding`, schema v45, nothing to migrate), `binding.add`, `binding.set`, `binding.remove`, `binding.list`. Its band on the draped cloth is built once (`r3d_commands::drape::band`) for the 3D view, the photos and the 3D and game exports; the exports' cutting line and allowance come from `Project::cutting_line`, 0 along a bound edge; a marker's pieces are panels or strips (`production::Marked`) | A finish of the edge, not a piece: nothing to simulate, sew or place; one geometry, so that no view disagrees with another |
 | 2026-12-22 | M91 movable dialogs (spec 70): every dialog of the app is an `AppDialog` (`app/lib/src/design/dialog.dart`), opened by `showAppDialog` (a route that blocks) or, for a tool, by the shell's `_askTool`; `closeDialog` closes either | A tool's dialog lies in a `ToolDialogLayer` over the shell's window, not in a route, which would take the clicks meant for the views |
+| 2026-12-22 | M90 picking from a tool's dialog (spec 71): the step `try` (`Session`, so scripts, the MCP tool `try` and the app) applies a command or a batch and drops the transaction; `_Picking` (`app/lib/src/picking.dart`) holds what a dialog picks, the engine only shows it (`Engine::show_picks`, `pick_at`) in place of the selection | The app refuses an edge with the command's own reason, no rule written twice. The selection is not touched while a dialog picks, so there is nothing to restore on Cancel |

@@ -816,126 +816,203 @@ class _NextPointFieldState extends State<_NextPointField> {
   }
 }
 
-/// Ask for numbers (and maybe one choice among a few): a small dialog with
-/// a field per number. Returns them, or null when cancelled. The views
-/// of [over] answer while it is open: a tool's dialog.
+/// A number a dialog asks for: its label, unit and value to start from.
+typedef _Field = (String, Quantity, double);
+
+/// Ask for numbers, and maybe one choice among a few, in a small blocking
+/// dialog. Returns them, or null when cancelled.
 Future<(List<double>, int)?> _askNumbers(
   BuildContext context, {
-  _ShellState? over,
   required String title,
-  required List<(String, Quantity, double)> fields,
+  required List<_Field> fields,
   List<String> choices = const [],
-  // The choice picked when the dialog opens.
-  int choice = 0,
   String? hint,
-  // What the values typed so far give, under the fields.
-  String Function(List<double> values, int choice)? result,
-}) {
-  final shown = [
-    for (final (_, unit, v) in fields) context.fieldText(unit, v, 1),
-  ];
-  final controllers = [
-    for (final text in shown) TextEditingController(text: text),
-  ];
-  Widget dialog(BuildContext context) => StatefulBuilder(
-    builder: (context, setState) {
-      final l = context.l;
-      // Null while a field is not a number.
-      List<double>? typed() {
-        // A value left as shown stays exact (not rounded to inches).
-        final values = [
-          for (final (i, c) in controllers.indexed)
-            c.text == shown[i]
-                ? fields[i].$3
-                : context.fieldValue(fields[i].$2, c.text),
-        ].nonNulls.toList();
-        return values.length == fields.length ? values : null;
-      }
+}) => showAppDialog(
+  context: context,
+  builder: (_) => _NumbersDialog(
+    title: title,
+    fields: () => fields,
+    choices: choices,
+    hint: hint,
+  ),
+);
 
-      void done() {
-        final values = typed();
-        if (values != null) closeDialog(context, (values, choice));
-      }
+/// A field per number, and maybe one choice among a few. A tool's gives
+/// the step it makes on what is picked; else the dialog gives the numbers.
+class _NumbersDialog extends StatefulWidget {
+  const _NumbersDialog({
+    required this.title,
+    required this.fields,
+    this.choices = const [],
+    this.choice = 0,
+    this.hint,
+    this.result,
+    this.confirm,
+    this.picking,
+    this.step,
+  });
 
-      return AppDialog(
-        onConfirm: done,
-        title: title,
-        width: 320,
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (choices.isNotEmpty) ...[
-              SegmentedButton<int>(
-                segments: [
-                  for (final (i, c) in choices.indexed)
-                    ButtonSegment(value: i, label: Text(c)),
-                ],
-                selected: {choice},
-                onSelectionChanged: (s) => setState(() => choice = s.first),
-              ),
-              const SizedBox(height: Space.m),
-            ],
-            for (final ((label, unit, _), c) in fields.indexed.map(
-              (e) => (e.$2, controllers[e.$1]),
-            ))
-              Padding(
-                padding: const EdgeInsets.only(bottom: Space.s),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(label)),
-                    SizedBox(
-                      width: 110,
-                      child: _NumberField(
-                        controller: c,
-                        unit: context.unitOf(unit),
-                        signed: true,
-                        onSubmitted: done,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            if (hint != null)
-              Text(
-                hint,
-                style: ts(
-                  fontSize: 12.5,
-                  height: 1.4,
-                  color: Tokens.of(context).textMuted,
-                ),
-              ),
-            if (result != null)
-              ListenableBuilder(
-                listenable: Listenable.merge(controllers),
-                builder: (context, _) {
-                  final values = typed();
-                  return Text(
-                    values == null ? '' : result(values, choice),
-                    key: const ValueKey('numbersResult'),
-                    style: ts(
-                      fontSize: 12.5,
-                      height: 1.4,
-                      color: Tokens.of(context).textMuted,
-                    ),
-                  );
-                },
-              ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => closeDialog(context),
-            child: Text(l.cancel),
-          ),
-          FilledButton(onPressed: done, child: Text(l.create)),
-        ],
+  final String title;
+
+  /// Asked again when what is picked changes: a value left as it was
+  /// follows it.
+  final List<_Field> Function() fields;
+  final List<String> choices;
+
+  /// The choice picked when the dialog opens.
+  final int choice;
+  final String? hint;
+
+  /// What the values typed so far give, under the fields.
+  final String Function(List<double> values, int choice)? result;
+
+  /// The confirm button's text; null: "Create".
+  final String? confirm;
+  final _Picking? picking;
+  final Map<String, Object?> Function(List<double> values, int choice)? step;
+
+  @override
+  State<_NumbersDialog> createState() => _NumbersDialogState();
+}
+
+class _NumbersDialogState extends State<_NumbersDialog> {
+  late List<_Field> _fields = widget.fields();
+  late int _choice = widget.choice;
+  List<String> _shown = const [];
+  final List<TextEditingController> _controllers = [];
+
+  @override
+  void initState() {
+    super.initState();
+    widget.picking?.addListener(_repicked);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_controllers.isNotEmpty) return;
+    _shown = _texts();
+    for (final text in _shown) {
+      _controllers.add(
+        TextEditingController(text: text)..addListener(() => setState(() {})),
       );
-    },
-  );
-  return over == null
-      ? showAppDialog(context: context, builder: dialog)
-      : over._askTool(dialog);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.picking?.removeListener(_repicked);
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  List<String> _texts() => [
+    for (final (_, unit, v) in _fields) context.fieldText(unit, v, 1),
+  ];
+
+  void _repicked() {
+    final before = _shown;
+    _fields = widget.fields();
+    _shown = _texts();
+    for (final (i, c) in _controllers.indexed) {
+      // A value typed is kept.
+      if (c.text == before[i] && c.text != _shown[i]) c.text = _shown[i];
+    }
+    setState(() {});
+  }
+
+  /// Null while a field is not a number.
+  List<double>? _typed() {
+    // A value left as shown stays exact (not rounded to inches).
+    final values = [
+      for (final (i, c) in _controllers.indexed)
+        c.text == _shown[i]
+            ? _fields[i].$3
+            : context.fieldValue(_fields[i].$2, c.text),
+    ].nonNulls.toList();
+    return values.length == _fields.length ? values : null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final values = _typed();
+    final picking = widget.picking;
+    final step = values != null && (picking?.complete ?? true)
+        ? widget.step?.call(values, _choice)
+        : null;
+    final problem = step == null ? null : picking?.problem(step);
+    final Object? answer = picking != null
+        ? step
+        : values == null
+        ? null
+        : (values, _choice);
+    final done = answer == null || problem != null
+        ? null
+        : () => closeDialog(context, answer);
+    final muted = ts(
+      fontSize: 12.5,
+      height: 1.4,
+      color: Tokens.of(context).textMuted,
+    );
+    return AppDialog(
+      onConfirm: done,
+      title: widget.title,
+      width: picking == null ? 320 : 360,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (picking != null) _PickButtons(picking: picking, problem: problem),
+          if (widget.choices.isNotEmpty) ...[
+            SegmentedButton<int>(
+              segments: [
+                for (final (i, c) in widget.choices.indexed)
+                  ButtonSegment(value: i, label: Text(c)),
+              ],
+              selected: {_choice},
+              onSelectionChanged: (s) => setState(() => _choice = s.first),
+            ),
+            const SizedBox(height: Space.m),
+          ],
+          for (final (i, (label, unit, _)) in _fields.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Space.s),
+              child: Row(
+                children: [
+                  Expanded(child: Text(label)),
+                  SizedBox(
+                    width: 110,
+                    child: _NumberField(
+                      controller: _controllers[i],
+                      unit: context.unitOf(unit),
+                      signed: true,
+                      onSubmitted: () => done?.call(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (widget.hint case final hint?) Text(hint, style: muted),
+          if (widget.result case final result?)
+            Text(
+              values == null ? '' : result(values, _choice),
+              key: const ValueKey('numbersResult'),
+              style: muted,
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => closeDialog(context),
+          child: Text(l.cancel),
+        ),
+        FilledButton(onPressed: done, child: Text(widget.confirm ?? l.create)),
+      ],
+    );
+  }
 }
 
 /// Ask for a dimension's name ('' for none; null when cancelled).

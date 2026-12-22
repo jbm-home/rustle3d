@@ -2689,7 +2689,7 @@ class LEn extends L {
 
   @override
   String get barHint =>
-      'Pick corners, edges, notches or construction lines on the board (⇧- or ⌘-click adds one) to constrain them.';
+      'Pick corners, edges, notches or construction lines on the board (⇧- or ⌘-click adds one) to constrain them, or open a tool and click what it goes on.';
 
   @override
   String barCorners(int count) {
@@ -2855,12 +2855,11 @@ class LEn extends L {
   String get barMirrorHint => 'Add a mirrored copy that follows this piece.';
 
   @override
-  String get barJoinHint =>
-      'Merge another piece into this one: pick it in the list.';
+  String get barJoinHint => 'Merge another piece into the one you keep.';
 
   @override
   String get barCutOutHint =>
-      'Cut another piece\'s shape out of this one: pick it in the list.';
+      'Cut another piece’s shape out of the one you keep.';
 
   @override
   String get barDeleteHint => 'Delete the piece.';
@@ -4176,7 +4175,7 @@ class LEn extends L {
 
   @override
   String get barElasticHint =>
-      'Sew an elastic along this edge: it gathers when draped.';
+      'Sew an elastic along edges: they gather when draped.';
 
   @override
   String get barShirring => 'Shirring';
@@ -4186,7 +4185,7 @@ class LEn extends L {
 
   @override
   String get barOffsetLineHint =>
-      'Draw a line parallel to the edge, inside the piece: a hem’s fold, a facing, a placement';
+      'Draw a line parallel to each edge, inside the piece: a hem’s fold, a facing, a placement';
 
   @override
   String get offsetLineDistance => 'Distance from the edge';
@@ -4197,14 +4196,14 @@ class LEn extends L {
 
   @override
   String get barShirringHint =>
-      'Rows of elastic across the piece, parallel to this edge.';
+      'Rows of elastic across the piece, parallel to an edge.';
 
   @override
   String get barFlounce => 'Flounce';
 
   @override
   String get barFlounceHint =>
-      'Add a flounce to this edge, cut, sewn and placed. ⌘-click several edges (a hem’s front and back) to go round.';
+      'Add a flounce to edges, cut, sewn and placed. Click a hem’s front and back to go round.';
 
   @override
   String get flounceTitle => 'Flounce';
@@ -4248,10 +4247,66 @@ class LEn extends L {
 
   @override
   String get barStrapHint =>
-      'Add a strap from the point you clicked on this edge: then click the back edge where it goes. It is cut to the body, and made in pairs when both pieces are symmetric.';
+      'Add a strap from a point of the front’s edge to a point of the back’s. It is cut to the body, and made in pairs when both pieces are symmetric.';
 
   @override
-  String get strapPickBack => 'Click the back edge · Esc cancels';
+  String get barInterfacingBand => 'Interfacing band';
+
+  @override
+  String get strapFront => 'Front';
+
+  @override
+  String get strapBack => 'Back';
+
+  @override
+  String get strapDialogHint =>
+      'Its length is measured over the shoulder; you can change it afterwards on the strap.';
+
+  @override
+  String get pieceKept => 'Piece kept';
+
+  @override
+  String get pieceOther => 'Other piece';
+
+  @override
+  String get pickedEdgesLabel => 'Edges';
+
+  @override
+  String get pickedEdgeLabel => 'Edge';
+
+  @override
+  String get pickedPiecesLabel => 'Pieces';
+
+  @override
+  String get pickedSpotLabel => 'Place';
+
+  @override
+  String get pickEdges => 'Click edges on the pattern';
+
+  @override
+  String get pickEdge => 'Click an edge on the pattern';
+
+  @override
+  String get pickPieces => 'Click pieces on the pattern';
+
+  @override
+  String get pickPiece => 'Click a piece on the pattern';
+
+  @override
+  String get pickSpot => 'Click a point on an edge';
+
+  @override
+  String pickedEdges(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String pickedPieces(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String get pickClear => 'Clear';
 
   @override
   String get strapTitle => 'Strap';
@@ -4277,7 +4332,7 @@ class LEn extends L {
 
   @override
   String get barBindingHint =>
-      'Finish this free edge with a bias strip folded over it, in the fabric you choose; one edge is enough for a whole neckline or armhole.';
+      'Finish free edges with a bias strip folded over them, in the fabric you choose; one edge is enough for a whole neckline or armhole.';
 
   @override
   String get bindingTitle => 'Bias binding';
@@ -4373,7 +4428,7 @@ class LEn extends L {
 
   @override
   String get barTopstitchHint =>
-      'Rows of stitches along this edge, seen on the right side.';
+      'Rows of stitches along edges, seen on the right side.';
 
   @override
   String get topstitchTitle => 'Topstitch';
@@ -4460,11 +4515,11 @@ class LEn extends L {
 
   @override
   String get barInterfacingHint =>
-      'Fuse an interfacing on the whole piece: stiffer, it holds its shape.';
+      'Fuse an interfacing on whole pieces: stiffer, they hold their shape.';
 
   @override
   String get barInterfacingBandHint =>
-      'Fuse an interfacing in a band along this edge (a facing, a waistband).';
+      'Fuse an interfacing in a band along edges (a facing, a waistband).';
 
   @override
   String get interfacingTitle => 'Interfacing';
@@ -4515,7 +4570,7 @@ class LEn extends L {
 
   @override
   String get barQuiltingHint =>
-      'Quilt the piece over a padding: it puffs between the stitched lines.';
+      'Quilt pieces over a padding: they puff between the stitched lines.';
 
   @override
   String get quiltingTitle => 'Quilting';

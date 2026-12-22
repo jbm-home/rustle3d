@@ -115,6 +115,36 @@ void main() {
     // On the toolbar button and in the dialog.
     expect(find.text('Agent connected'), findsNWidgets(2));
 
+    // A piece a tool's dialog has picked, removed by the agent: it goes.
+    // (The agents' dialog is over the bar.)
+    Future<void> agent(int id, String tool, Map<String, Object?> args) async {
+      send({
+        'jsonrpc': '2.0',
+        'id': id,
+        'method': 'tools/call',
+        'params': {'name': tool, 'arguments': args},
+      });
+      expect((await next())['result']['isError'], false);
+      await frames();
+    }
+
+    final all = jsonDecode(engine.run(stepJson: '{"type":"panel.list"}'));
+    final made = (all as List).last['id'] as String;
+    engine.select(panels: [made]);
+    await agent(10, 'panel_rename', {'panel': made, 'name': 'Patch'});
+    final quilt = find.descendant(
+      of: find.byKey(const ValueKey('bar_quilting')),
+      matching: find.byType(GestureDetector),
+    );
+    tester.widget<GestureDetector>(quilt).onTap!();
+    await frames();
+    expect(find.text('1 selected'), findsOneWidget);
+    await agent(11, 'panel_delete', {'panel': made, 'confirm': true});
+    expect(find.text('Click pieces on the pattern'), findsOneWidget);
+    final cancel = find.widgetWithText(TextButton, 'Cancel');
+    tester.widget<TextButton>(cancel).onPressed!();
+    await frames();
+
     // A long call: the app says what the agent does, and can stop it.
     send({
       'jsonrpc': '2.0',

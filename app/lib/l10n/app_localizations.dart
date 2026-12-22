@@ -4564,7 +4564,7 @@ abstract class L {
   /// No description provided for @barHint.
   ///
   /// In en, this message translates to:
-  /// **'Pick corners, edges, notches or construction lines on the board (⇧- or ⌘-click adds one) to constrain them.'**
+  /// **'Pick corners, edges, notches or construction lines on the board (⇧- or ⌘-click adds one) to constrain them, or open a tool and click what it goes on.'**
   String get barHint;
 
   /// No description provided for @barCorners.
@@ -4792,13 +4792,13 @@ abstract class L {
   /// No description provided for @barJoinHint.
   ///
   /// In en, this message translates to:
-  /// **'Merge another piece into this one: pick it in the list.'**
+  /// **'Merge another piece into the one you keep.'**
   String get barJoinHint;
 
   /// No description provided for @barCutOutHint.
   ///
   /// In en, this message translates to:
-  /// **'Cut another piece\'s shape out of this one: pick it in the list.'**
+  /// **'Cut another piece’s shape out of the one you keep.'**
   String get barCutOutHint;
 
   /// No description provided for @barDeleteHint.
@@ -7090,7 +7090,7 @@ abstract class L {
   /// No description provided for @barElasticHint.
   ///
   /// In en, this message translates to:
-  /// **'Sew an elastic along this edge: it gathers when draped.'**
+  /// **'Sew an elastic along edges: they gather when draped.'**
   String get barElasticHint;
 
   /// No description provided for @barShirring.
@@ -7108,7 +7108,7 @@ abstract class L {
   /// No description provided for @barOffsetLineHint.
   ///
   /// In en, this message translates to:
-  /// **'Draw a line parallel to the edge, inside the piece: a hem’s fold, a facing, a placement'**
+  /// **'Draw a line parallel to each edge, inside the piece: a hem’s fold, a facing, a placement'**
   String get barOffsetLineHint;
 
   /// No description provided for @offsetLineDistance.
@@ -7126,7 +7126,7 @@ abstract class L {
   /// No description provided for @barShirringHint.
   ///
   /// In en, this message translates to:
-  /// **'Rows of elastic across the piece, parallel to this edge.'**
+  /// **'Rows of elastic across the piece, parallel to an edge.'**
   String get barShirringHint;
 
   /// No description provided for @barFlounce.
@@ -7138,7 +7138,7 @@ abstract class L {
   /// No description provided for @barFlounceHint.
   ///
   /// In en, this message translates to:
-  /// **'Add a flounce to this edge, cut, sewn and placed. ⌘-click several edges (a hem’s front and back) to go round.'**
+  /// **'Add a flounce to edges, cut, sewn and placed. Click a hem’s front and back to go round.'**
   String get barFlounceHint;
 
   /// No description provided for @flounceTitle.
@@ -7204,14 +7204,116 @@ abstract class L {
   /// No description provided for @barStrapHint.
   ///
   /// In en, this message translates to:
-  /// **'Add a strap from the point you clicked on this edge: then click the back edge where it goes. It is cut to the body, and made in pairs when both pieces are symmetric.'**
+  /// **'Add a strap from a point of the front’s edge to a point of the back’s. It is cut to the body, and made in pairs when both pieces are symmetric.'**
   String get barStrapHint;
 
-  /// No description provided for @strapPickBack.
+  /// No description provided for @barInterfacingBand.
   ///
   /// In en, this message translates to:
-  /// **'Click the back edge · Esc cancels'**
-  String get strapPickBack;
+  /// **'Interfacing band'**
+  String get barInterfacingBand;
+
+  /// No description provided for @strapFront.
+  ///
+  /// In en, this message translates to:
+  /// **'Front'**
+  String get strapFront;
+
+  /// No description provided for @strapBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get strapBack;
+
+  /// No description provided for @strapDialogHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Its length is measured over the shoulder; you can change it afterwards on the strap.'**
+  String get strapDialogHint;
+
+  /// No description provided for @pieceKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Piece kept'**
+  String get pieceKept;
+
+  /// No description provided for @pieceOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other piece'**
+  String get pieceOther;
+
+  /// No description provided for @pickedEdgesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edges'**
+  String get pickedEdgesLabel;
+
+  /// No description provided for @pickedEdgeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Edge'**
+  String get pickedEdgeLabel;
+
+  /// No description provided for @pickedPiecesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pieces'**
+  String get pickedPiecesLabel;
+
+  /// No description provided for @pickedSpotLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Place'**
+  String get pickedSpotLabel;
+
+  /// No description provided for @pickEdges.
+  ///
+  /// In en, this message translates to:
+  /// **'Click edges on the pattern'**
+  String get pickEdges;
+
+  /// No description provided for @pickEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Click an edge on the pattern'**
+  String get pickEdge;
+
+  /// No description provided for @pickPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Click pieces on the pattern'**
+  String get pickPieces;
+
+  /// No description provided for @pickPiece.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a piece on the pattern'**
+  String get pickPiece;
+
+  /// No description provided for @pickSpot.
+  ///
+  /// In en, this message translates to:
+  /// **'Click a point on an edge'**
+  String get pickSpot;
+
+  /// No description provided for @pickedEdges.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String pickedEdges(int count);
+
+  /// No description provided for @pickedPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String pickedPieces(int count);
+
+  /// No description provided for @pickClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get pickClear;
 
   /// No description provided for @strapTitle.
   ///
@@ -7258,7 +7360,7 @@ abstract class L {
   /// No description provided for @barBindingHint.
   ///
   /// In en, this message translates to:
-  /// **'Finish this free edge with a bias strip folded over it, in the fabric you choose; one edge is enough for a whole neckline or armhole.'**
+  /// **'Finish free edges with a bias strip folded over them, in the fabric you choose; one edge is enough for a whole neckline or armhole.'**
   String get barBindingHint;
 
   /// No description provided for @bindingTitle.
@@ -7438,7 +7540,7 @@ abstract class L {
   /// No description provided for @barTopstitchHint.
   ///
   /// In en, this message translates to:
-  /// **'Rows of stitches along this edge, seen on the right side.'**
+  /// **'Rows of stitches along edges, seen on the right side.'**
   String get barTopstitchHint;
 
   /// No description provided for @topstitchTitle.
@@ -7594,13 +7696,13 @@ abstract class L {
   /// No description provided for @barInterfacingHint.
   ///
   /// In en, this message translates to:
-  /// **'Fuse an interfacing on the whole piece: stiffer, it holds its shape.'**
+  /// **'Fuse an interfacing on whole pieces: stiffer, they hold their shape.'**
   String get barInterfacingHint;
 
   /// No description provided for @barInterfacingBandHint.
   ///
   /// In en, this message translates to:
-  /// **'Fuse an interfacing in a band along this edge (a facing, a waistband).'**
+  /// **'Fuse an interfacing in a band along edges (a facing, a waistband).'**
   String get barInterfacingBandHint;
 
   /// No description provided for @interfacingTitle.
@@ -7696,7 +7798,7 @@ abstract class L {
   /// No description provided for @barQuiltingHint.
   ///
   /// In en, this message translates to:
-  /// **'Quilt the piece over a padding: it puffs between the stitched lines.'**
+  /// **'Quilt pieces over a padding: they puff between the stitched lines.'**
   String get barQuiltingHint;
 
   /// No description provided for @quiltingTitle.

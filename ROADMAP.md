@@ -99,10 +99,10 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M87 | Flounces, straps, bias bindings, spec 69 (approved 2026-12-22, revised after a critical review; all four steps done and tried by the maintainer 2026-12-22) | A flounce, a strap or a binding is made from the edge it goes on, already sewn and placed |
 | M88 | Necklines in the templates, spec 67 (done 2026-12-21, tried by the maintainer 2026-12-22) | A T-shirt or a dress is made with a round, V, square or sweetheart neckline, at the depth given |
 | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos |
-| M90 | Picking from a tool's dialog, spec 71 (approved 2026-12-22; after M91) | Binding is opened with nothing picked, two edges are clicked while its dialog is open, the count follows, its cross empties it and greys the Add button |
+| M90 | Picking from a tool's dialog, spec 71 (done 2026-12-22, to be tried by the maintainer) | Binding is opened with nothing picked, two edges are clicked while its dialog is open, the count follows, its cross empties it and greys the Add button |
 | M91 | Dialogs that can be moved, spec 70 (done 2026-12-22, to be tried by the maintainer) | The Binding dialog is dragged by its title off the edge it hid, and that edge is clicked while the dialog stays open |
 
-Next (maintainer, 2026-12-22): M90 (spec 71), M91 being done. M78, M79, M81, M82, M84, M87
+M90 and M91 are done and to be tried by the maintainer (2026-12-22). M78, M79, M81, M82, M84, M87
 and M88 tried by the maintainer: small adjustments will come later as
 change requests, nothing blocks. To decide: the 2026-12-15 test report's small fixes, M68 (the
 skeleton in USD, spec 59 step 4, once tried in Maya or 3ds Max), M52 and

@@ -99,7 +99,7 @@ class _RightPanel extends StatelessWidget {
   final List<dynamic> constraintGroups;
 
   /// Make an edge an arc (asks how much it bulges): edge id, length (mm).
-  final void Function(String edge, double lengthMm) onArc;
+  final ValueChanged<String> onArc;
   final Map<String, dynamic>? panel;
 
   /// The images on the selected piece, and the one picked.
@@ -773,7 +773,7 @@ class _PieceSettings extends StatelessWidget {
   final List<PickedPoint> points;
   final List<dynamic> constraints;
   final List<dynamic> constraintGroups;
-  final void Function(String edge, double lengthMm) onArc;
+  final ValueChanged<String> onArc;
   final String? edge;
   final List<dynamic> seams;
   final ValueChanged<Map<String, Object?>> run;
@@ -852,10 +852,7 @@ class _PieceSettings extends StatelessWidget {
                 }),
           onArc: e['derived'] == true || _linked
               ? null
-              : () => onArc(
-                  e['id'] as String,
-                  (e['length_mm'] as num).toDouble(),
-                ),
+              : () => onArc(e['id'] as String),
         ),
         const SizedBox(height: Space.m),
       ],

@@ -5,7 +5,7 @@ use std::fmt::Write;
 
 use crate::registry::{Action, Command, Query};
 use crate::spec::Info;
-use crate::step::{BATCH, GO_TO, LIST, REDO, UNDO};
+use crate::step::{BATCH, GO_TO, LIST, REDO, TRY, UNDO};
 
 fn section(out: &mut String, infos: &[Info]) {
     for info in infos {
@@ -49,7 +49,10 @@ pub fn commands_markdown() -> String {
          done (0 undoes them all).\n\
          - `{{\"type\": \"{BATCH}\", \"label\": \"...\", \"commands\": [...]}}`: run \
          commands atomically as one undo step, named `label` in the history (optional, \
-         default `batch`); if one fails, none is applied.\n\n\
+         default `batch`); if one fails, none is applied.\n\
+         - `{{\"type\": \"{TRY}\", \"step\": {{...}}}}`: check a command or a batch without \
+         applying it: `{{\"accepted\": true}}`, or the error running it would give. The \
+         project and its history stay as they are.\n\n\
          Undo, redo and go-to return the panels they changed (`panels`); the app \
          selects them.\n\n\
          A string such as `\"$3.created[0]\"` refers to the result of an earlier step \

@@ -97,6 +97,42 @@ fn batch_is_atomic_and_one_undo_step() {
 }
 
 #[test]
+fn a_step_tried_changes_nothing_accepted_or_not() {
+    let (mut s, panel, _) = session_with_rect();
+    let (before, revision) = (s.project().clone(), s.revision());
+    let history = run(&mut s, json!({"type": "history.list"})).unwrap();
+    let rename = json!({"type": "panel.rename", "panel": panel, "name": "A"});
+    let bad = json!({"type": "panel.create_rect", "width": 0, "height": 1});
+    let made = json!({"type": "panel.create_rect", "width": 1, "height": 1});
+    let batch = |commands: Vec<&serde_json::Value>| json!({"type": "batch", "commands": commands});
+
+    for step in [rename.clone(), batch(vec![&rename, &made])] {
+        let out = run(&mut s, json!({"type": "try", "step": step})).unwrap();
+        assert_eq!(out, json!({"accepted": true}));
+    }
+    // Refused for the reason the step itself is.
+    for step in [bad.clone(), batch(vec![&rename, &bad])] {
+        let tried = run(&mut s, json!({"type": "try", "step": step})).unwrap_err();
+        let ran = run(&mut s, step).unwrap_err();
+        assert_eq!(tried.message(), ran.message());
+    }
+    for step in [
+        json!({"type": "history.undo"}),
+        json!({"type": "panel.list"}),
+        json!(null),
+    ] {
+        let err = run(&mut s, json!({"type": "try", "step": step})).unwrap_err();
+        assert!(matches!(err, CommandError::Malformed { .. }), "{err:?}");
+    }
+    assert_eq!(s.project(), &before);
+    assert_eq!(s.revision(), revision);
+    assert_eq!(
+        run(&mut s, json!({"type": "history.list"})).unwrap(),
+        history
+    );
+}
+
+#[test]
 fn consecutive_moves_merge_into_one_undo_step() {
     let (mut s, _, point) = session_with_rect();
     let before = s.project().clone();

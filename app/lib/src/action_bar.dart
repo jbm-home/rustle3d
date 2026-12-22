@@ -11,8 +11,7 @@ typedef _BarAction = ({
   String label,
   String name,
   String hint,
-  // Given the button's context, to open a menu under it.
-  void Function(BuildContext) onTap,
+  VoidCallback onTap,
 });
 
 class _ActionBar extends StatelessWidget {
@@ -87,13 +86,11 @@ class _ActionBar extends StatelessWidget {
                         tip(
                           a.name,
                           a.hint,
-                          Builder(
-                            builder: (at) => _BarTile(
-                              key: ValueKey('bar_${a.id}'),
-                              icon: a.icon,
-                              label: a.label,
-                              onTap: () => a.onTap(at),
-                            ),
+                          _BarTile(
+                            key: ValueKey('bar_${a.id}'),
+                            icon: a.icon,
+                            label: a.label,
+                            onTap: a.onTap,
                           ),
                         ),
                     ],
@@ -188,7 +185,6 @@ extension _Bar on _ShellState {
   /// What is picked, in words ("2 corners · 1 edge", or the piece's
   /// name); empty: nothing.
   String _pickedText(L l) {
-    if (_strapFront != null) return l.strapPickBack;
     final parts = [
       if (_points.isNotEmpty) l.barCorners(_points.length),
       if (_edges.isNotEmpty) l.barEdges(_edges.length),
@@ -256,139 +252,10 @@ extension _Bar on _ShellState {
     _refresh();
   }
 
-  /// Join the piece with another, or cut that one out of it
-  /// (`panel.boolean`), the other picked in a menu under the button.
-  Future<void> _combine(BuildContext at, String piece, String op) async {
-    final box = at.findRenderObject();
-    final overlay = Overlay.of(at).context.findRenderObject();
-    if (box is! RenderBox || overlay is! RenderBox) return;
-    final corner = box.localToGlobal(
-      Offset(0, box.size.height),
-      ancestor: overlay,
-    );
-    final other = await showMenu<String>(
-      context: at,
-      position: RelativeRect.fromLTRB(
-        corner.dx,
-        corner.dy,
-        overlay.size.width - corner.dx,
-        0,
-      ),
-      items: [
-        for (final o in (_summary['panels'] as List? ?? const []))
-          if (o is Map<String, dynamic> && o['id'] != piece)
-            PopupMenuItem(
-              value: o['id'] as String,
-              child: Text(o['name'] as String),
-            ),
-      ],
-    );
-    if (other == null || !mounted) return;
-    _run({'type': 'panel.boolean', 'panel': piece, 'with': other, 'op': op});
-    _refresh();
-  }
-
-  /// The edges picked when a tool's dialog is confirmed: others may have
-  /// been clicked while it was open; none is, those it was opened for.
-  List<String> _pickedOr(List<String> edges) => _edges.isEmpty ? edges : _edges;
-
-  /// Sew an elastic along an edge, its relaxed length and width asked.
-  Future<void> _addElastic(String edge) async {
-    final l = context.l;
-    final picked = await _askNumbers(
-      context,
-      over: this,
-      title: l.elasticTitle,
-      fields: [
-        (l.elasticRatio, Quantity.percent, 75),
-        (l.elasticWidth, Quantity.mm, 10),
-      ],
-    );
-    if (picked == null || !mounted) return;
-    final [ratio, width] = picked.$1;
-    _run({
-      'type': 'elastic.add',
-      'side': {
-        'edge': _pickedOr([edge]).first,
-      },
-      'ratio': ratio / 100,
-      'width_mm': width,
-    });
-    _refresh();
-  }
-
-  /// Add a flounce to each of `edges` (spec 69): gathered or circular,
-  /// its depth suggested from the edges, its fullness and flare as last
-  /// time.
-  Future<void> _addFlounce(List<String> edges) async {
-    final l = context.l;
-    final last = _lastFlounce;
-    final picked = await _askNumbers(
-      context,
-      over: this,
-      title: l.flounceTitle,
-      fields: [
-        (l.flounceDepth, Quantity.cm, _flounceDepthCm(edges)),
-        (l.flounceFullness, Quantity.percent, last.fullness),
-        (l.flounceFlare, Quantity.degrees, last.flare),
-      ],
-      choices: [l.flounceGathered, l.flounceCircular],
-      choice: last.kind,
-      hint: l.flounceHint,
-    );
-    if (picked == null || !mounted) return;
-    final [depth, fullness, flare] = picked.$1;
-    final circular = picked.$2 == 1;
-    _lastFlounce = (kind: picked.$2, fullness: fullness, flare: flare);
-    _run({
-      'type': 'flounce.add',
-      'sides': [
-        for (final e in _pickedOr(edges)) {'edge': e},
-      ],
-      'kind': circular ? 'circular' : 'straight',
-      'depth_mm': depth * 10,
-      if (circular) 'sweep_deg': flare else 'ratio': fullness / 100,
-    });
-    _refresh();
-  }
-
-  /// Bind `edges` with a bias strip (spec 69), its cloth and values asked.
-  Future<void> _addBinding(List<String> edges) async {
-    final panel = _pieceOf(edges[0]);
-    final garment = ((_summary['garments'] as List?) ?? const [])
-        .cast<Map<String, dynamic>>()
-        .where((g) => g['id'] == panel?['garment'])
-        .firstOrNull;
-    if (panel == null || garment == null) return;
-    final picked = await _askTool<Map<String, Object?>>(
-      (_) => _BindingDialog(garment: garment, cloth: panel['cloth'] as String?),
-    );
-    if (picked == null || !mounted) return;
-    _run({
-      'type': 'binding.add',
-      'sides': [
-        for (final e in _pickedOr(edges)) {'edge': e},
-      ],
-      ...picked,
-    });
-    _refresh();
-  }
-
-  /// The piece `edge` is on: the picked one, or another.
-  Map<String, dynamic>? _pieceOf(String edge) {
-    bool has(Map<String, dynamic>? p) =>
-        (p?['edges'] as List? ?? const []).any((e) => e['id'] == edge);
-    if (has(_panel)) return _panel;
-    for (final p in _run({'type': 'panel.list'}) as List? ?? const []) {
-      final panel = _run({'type': 'panel.get', 'panel': p['id']});
-      if (panel is Map<String, dynamic> && has(panel)) return panel;
-    }
-    return null;
-  }
-
   /// The depth flounce.add gives `edges` when none is given (cm): 15, at
   /// most a third of their length, hanging from hems; 5 over the cloth.
   double _flounceDepthCm(List<String> edges) {
+    if (edges.isEmpty) return 15;
     final byId = <String, Map<String, dynamic>>{};
     void read(Object? panel) {
       for (final e in (panel as Map?)?['edges'] as List? ?? const []) {
@@ -427,150 +294,11 @@ extension _Bar on _ShellState {
     return max(2, min(15, total / 30)).toDouble();
   }
 
-  /// Fuse an interfacing on the selected piece: all of it, or a band
-  /// inside `edge` (its width asked); its weight picked.
-  Future<void> _interface({String? edge}) async {
-    final l = context.l;
-    final panel = _panel?['id'] as String?;
-    if (panel == null) return;
-    final picked = await _askNumbers(
-      context,
-      over: this,
-      title: l.interfacingTitle,
-      fields: [if (edge != null) (l.interfacingWidth, Quantity.cm, 4)],
-      choices: [l.interfacingLight, l.interfacingMedium, l.interfacingHeavy],
-    );
-    if (picked == null || !mounted) return;
-    final on = edge == null ? null : _pickedOr([edge]).first;
-    _run({
-      'type': 'interfacing.add',
-      'panel': on == null ? panel : _pieceOf(on)?['id'],
-      'weight': const ['light', 'medium', 'heavy'][picked.$2],
-      if (on != null)
-        'area': {
-          'kind': 'band',
-          'edges': [on],
-          'width_mm': picked.$1.first * 10,
-        },
-    });
-    _refresh();
-  }
-
-  /// Quilt the selected piece: spacing and padding asked, diamonds or
-  /// channels picked.
-  Future<void> _quilt() async {
-    final l = context.l;
-    final panel = _panel?['id'] as String?;
-    if (panel == null) return;
-    final picked = await _askNumbers(
-      context,
-      over: this,
-      title: l.quiltingTitle,
-      fields: [
-        (l.quiltingSpacing, Quantity.cm, 5),
-        (l.quiltingLoft, Quantity.mm, 8),
-      ],
-      choices: [l.quiltingDiamonds, l.quiltingChannels],
-    );
-    if (picked == null || !mounted) return;
-    final [spacing, loft] = picked.$1;
-    _run({
-      'type': 'quilting.add',
-      'panel': panel,
-      'pattern': picked.$2 == 1 ? 'channels' : 'diamonds',
-      'spacing_mm': spacing * 10,
-      'loft_mm': loft,
-    });
-    _refresh();
-  }
-
-  /// Topstitch along an edge: rows, distance, stitch length and thread
-  /// asked.
-  Future<void> _addTopstitch(String edge) async {
-    final l = context.l;
-    final picked = await _askNumbers(
-      context,
-      over: this,
-      title: l.topstitchTitle,
-      fields: [
-        (l.topstitchRows, Quantity.count, 1),
-        (l.topstitchDistance, Quantity.mm, 6),
-        (l.topstitchGap, Quantity.mm, 6),
-        (l.topstitchStitch, Quantity.mm, 3),
-      ],
-      choices: [l.threadNormal, l.threadHeavy],
-    );
-    if (picked == null || !mounted) return;
-    final [rows, distance, gap, stitch] = picked.$1;
-    _run({
-      'type': 'topstitch.add',
-      'side': {
-        'edge': _pickedOr([edge]).first,
-      },
-      'rows': rows.round(),
-      'offset_mm': distance,
-      'gap_mm': gap,
-      'stitch_mm': stitch,
-      'thread': picked.$2 == 1 ? 'heavy' : 'normal',
-    });
-    _refresh();
-  }
-
-  /// A line inside the piece, parallel to an edge (spec 64).
-  Future<void> _offsetLine(String edge) async {
-    final l = context.l;
-    final picked = await _askNumbers(
-      context,
-      over: this,
-      title: l.barOffsetLine,
-      fields: [(l.offsetLineDistance, Quantity.cm, 4)],
-      hint: l.barOffsetLineHint,
-    );
-    if (picked == null || !mounted) return;
-    final out = _run({
-      'type': 'internal_line.offset',
-      'edge': _pickedOr([edge]).first,
-      'distance_mm': picked.$1.first * 10,
-    });
-    _refresh();
-    if (out != null) _toast(l.toastLineAdded);
-  }
-
-  /// Shirr a piece: rows of elastic parallel to an edge.
-  Future<void> _shirr(String edge) async {
-    final l = context.l;
-    final picked = await _askNumbers(
-      context,
-      over: this,
-      title: l.shirringTitle,
-      fields: [
-        (l.shirringRows, Quantity.count, 5),
-        (l.shirringFirst, Quantity.cm, 1.5),
-        (l.shirringGap, Quantity.cm, 1.5),
-        (l.elasticRatio, Quantity.percent, 75),
-      ],
-    );
-    if (picked == null || !mounted) return;
-    final [rows, first, gap, ratio] = picked.$1;
-    final on = _pickedOr([edge]).first;
-    _run({
-      'type': 'elastic.shirr',
-      'panel': _pieceOf(on)?['id'],
-      'edge': on,
-      'rows': rows.round(),
-      'first_mm': first * 10,
-      'gap_mm': gap * 10,
-      'ratio': ratio / 100,
-    });
-    _refresh();
-  }
-
   /// The buttons for the piece selected alone, nothing on it picked:
   /// turn, scale, mirror; join or cut out; delete.
   List<List<_BarAction>> _pieceActions(L l, Map<String, dynamic> panel) {
     final id = panel['id'] as String;
     final linked = panel['mirror_of'] != null;
-    final others = (_summary['panels'] as List? ?? const []).length > 1;
     return [
       if (!linked)
         [
@@ -580,7 +308,7 @@ extension _Bar on _ShellState {
             label: l.barShortRotate,
             name: l.rotatePiece,
             hint: l.barRotateHint,
-            onTap: (_) async {
+            onTap: () async {
               final picked = await _askNumbers(
                 context,
                 title: l.rotatePiece,
@@ -599,7 +327,7 @@ extension _Bar on _ShellState {
             label: l.barShortScale,
             name: l.scalePiece,
             hint: l.barScaleHint,
-            onTap: (_) async {
+            onTap: () async {
               final picked = await _askNumbers(
                 context,
                 title: l.scalePiece,
@@ -625,7 +353,7 @@ extension _Bar on _ShellState {
             label: l.mirror,
             name: l.mirror,
             hint: l.barMirrorHint,
-            onTap: (_) {
+            onTap: () {
               _run({
                 'type': 'panel.mirror',
                 'panel': id,
@@ -635,44 +363,7 @@ extension _Bar on _ShellState {
             },
           ),
         ],
-      if (!linked)
-        [
-          (
-            id: 'interfacing',
-            icon: Icons.texture_rounded,
-            label: l.barInterfacing,
-            name: l.barInterfacing,
-            hint: l.barInterfacingHint,
-            onTap: (_) => _interface(),
-          ),
-          (
-            id: 'quilting',
-            icon: Icons.grid_on_rounded,
-            label: l.barQuilting,
-            name: l.barQuilting,
-            hint: l.barQuiltingHint,
-            onTap: (_) => _quilt(),
-          ),
-        ],
-      if (!linked && others)
-        [
-          (
-            id: 'join',
-            icon: Icons.join_full_rounded,
-            label: l.join,
-            name: l.join,
-            hint: l.barJoinHint,
-            onTap: (at) => _combine(at, id, 'union'),
-          ),
-          (
-            id: 'cut_out',
-            icon: Icons.join_left_rounded,
-            label: l.cutOut,
-            name: l.cutOut,
-            hint: l.barCutOutHint,
-            onTap: (at) => _combine(at, id, 'difference'),
-          ),
-        ],
+      if (!linked) _pieceTools(l),
       [
         (
           id: 'duplicate',
@@ -680,7 +371,7 @@ extension _Bar on _ShellState {
           label: l.duplicate,
           name: l.duplicate,
           hint: context.keys(l.barDuplicateHint),
-          onTap: (_) => _duplicate(),
+          onTap: _duplicate,
         ),
         (
           id: 'delete',
@@ -688,11 +379,110 @@ extension _Bar on _ShellState {
           label: l.delete,
           name: l.delete,
           hint: l.barDeleteHint,
-          onTap: (_) => _deleteSelected(),
+          onTap: _deleteSelected,
         ),
       ],
     ];
   }
+
+  _BarAction _tool(
+    String id,
+    IconData icon,
+    String name,
+    String hint,
+    VoidCallback onTap,
+  ) => (id: id, icon: icon, label: name, name: name, hint: hint, onTap: onTap);
+
+  /// The tools that take pieces, picked before or in their dialog.
+  List<_BarAction> _pieceTools(L l) => [
+    _tool(
+      'interfacing',
+      Icons.texture_rounded,
+      l.barInterfacing,
+      l.barInterfacingHint,
+      () => _interface(band: false),
+    ),
+    _tool(
+      'quilting',
+      Icons.grid_on_rounded,
+      l.barQuilting,
+      l.barQuiltingHint,
+      _quilt,
+    ),
+    if ((_summary['panels'] as List? ?? const []).length > 1) ...[
+      _tool(
+        'join',
+        Icons.join_full_rounded,
+        l.join,
+        l.barJoinHint,
+        () => _combine('union'),
+      ),
+      _tool(
+        'cut_out',
+        Icons.join_left_rounded,
+        l.cutOut,
+        l.barCutOutHint,
+        () => _combine('difference'),
+      ),
+    ],
+  ];
+
+  /// The tools that take edges, picked before or in their dialog; those
+  /// that take one only are left out once `several` are.
+  List<_BarAction> _edgeTools(L l, {bool several = false}) => [
+    _tool(
+      'flounce',
+      Icons.water_rounded,
+      l.barFlounce,
+      l.barFlounceHint,
+      _addFlounce,
+    ),
+    _tool(
+      'binding',
+      Icons.border_outer_rounded,
+      l.barBinding,
+      l.barBindingHint,
+      _addBinding,
+    ),
+    if (!several)
+      _tool('strap', Icons.link_rounded, l.barStrap, l.barStrapHint, _addStrap),
+    _tool(
+      'elastic',
+      Icons.waves_rounded,
+      l.barElastic,
+      l.barElasticHint,
+      _addElastic,
+    ),
+    _tool(
+      'interfacing_band',
+      Icons.texture_rounded,
+      l.barInterfacingBand,
+      l.barInterfacingBandHint,
+      () => _interface(band: true),
+    ),
+    _tool(
+      'topstitch',
+      Icons.more_horiz_rounded,
+      l.barTopstitch,
+      l.barTopstitchHint,
+      _addTopstitch,
+    ),
+    _tool(
+      'offset_line',
+      Icons.drag_handle_rounded,
+      l.barOffsetLine,
+      l.barOffsetLineHint,
+      _offsetLine,
+    ),
+    if (!several)
+      _tool(
+        'shirring',
+        Icons.reorder_rounded,
+        l.barShirring,
+        l.barShirringHint,
+        _shirr,
+      ),
+  ];
 
   /// Under and over, for the smaller piece of the seam of `edge` (a facing,
   /// a band), or the one off the main cloth already. The one in force offers
@@ -769,7 +559,6 @@ extension _Bar on _ShellState {
 
   /// The bar's buttons for what is picked.
   List<List<_BarAction>> _barActions(L l) {
-    if (_strapFront != null) return const [];
     final pts = [for (final q in _points) q.id];
     final edges = _edges;
     final notches = [for (final n in _notches) n.id];
@@ -787,13 +576,14 @@ extension _Bar on _ShellState {
       label: label ?? name,
       name: name,
       hint: hint,
-      onTap: (_) => onTap(),
+      onTap: onTap,
     );
     String kind(String k) => l.constraintKind(k);
     return switch ((pts.length, edges.length, notches.length, guides.length)) {
       (0, 0, 0, 0) => switch (_panel) {
         final panel? when _selection.length == 1 => _pieceActions(l, panel),
         _ when _selection.length > 1 => [
+          _pieceTools(l),
           [
             act(
               'duplicate',
@@ -810,6 +600,11 @@ extension _Bar on _ShellState {
               _deleteSelected,
             ),
           ],
+        ],
+        // Nothing picked: the tools that pick for themselves.
+        _ when (_summary['panels'] as List? ?? const []).isNotEmpty => [
+          _edgeTools(l),
+          _pieceTools(l),
         ],
         _ => const [],
       },
@@ -918,83 +713,10 @@ extension _Bar on _ShellState {
             () => _constrain({'kind': 'vertical', 'edge': edges[0]}),
           ),
         ],
-        [
-          act(
-            'flounce',
-            Icons.water_rounded,
-            l.barFlounce,
-            l.barFlounceHint,
-            () => _addFlounce(edges),
-          ),
-          act(
-            'binding',
-            Icons.border_outer_rounded,
-            l.barBinding,
-            l.barBindingHint,
-            () => _addBinding(edges),
-          ),
-          act(
-            'strap',
-            Icons.link_rounded,
-            l.barStrap,
-            l.barStrapHint,
-            () => _startStrap(edges[0]),
-          ),
-          act(
-            'elastic',
-            Icons.waves_rounded,
-            l.barElastic,
-            l.barElasticHint,
-            () => _addElastic(edges[0]),
-          ),
-          act(
-            'interfacing_band',
-            Icons.texture_rounded,
-            l.barInterfacing,
-            l.barInterfacingBandHint,
-            () => _interface(edge: edges[0]),
-          ),
-          act(
-            'topstitch',
-            Icons.more_horiz_rounded,
-            l.barTopstitch,
-            l.barTopstitchHint,
-            () => _addTopstitch(edges[0]),
-          ),
-          act(
-            'offset_line',
-            Icons.drag_handle_rounded,
-            l.barOffsetLine,
-            l.barOffsetLineHint,
-            () => _offsetLine(edges[0]),
-          ),
-          if (_panel != null)
-            act(
-              'shirring',
-              Icons.reorder_rounded,
-              l.barShirring,
-              l.barShirringHint,
-              () => _shirr(edges[0]),
-            ),
-        ],
+        _edgeTools(l),
       ],
       (0, 2, 0, 0) => [
-        [
-          act(
-            'flounce',
-            Icons.water_rounded,
-            l.barFlounce,
-            l.barFlounceHint,
-            () => _addFlounce(edges),
-          ),
-          act(
-            'binding',
-            Icons.border_outer_rounded,
-            l.barBinding,
-            l.barBindingHint,
-            () => _addBinding(edges),
-          ),
-        ],
+        _edgeTools(l, several: true),
         [
           act(
             'angle',
@@ -1043,22 +765,7 @@ extension _Bar on _ShellState {
         ],
       ],
       (0, final n, 0, 0) when n >= 3 => [
-        [
-          act(
-            'flounce',
-            Icons.water_rounded,
-            l.barFlounce,
-            l.barFlounceHint,
-            () => _addFlounce(edges),
-          ),
-          act(
-            'binding',
-            Icons.border_outer_rounded,
-            l.barBinding,
-            l.barBindingHint,
-            () => _addBinding(edges),
-          ),
-        ],
+        _edgeTools(l, several: true),
         [
           for (final (k, icon, hint) in [
             ('equal_length', Icons.drag_handle_rounded, l.barSameLengthHint),

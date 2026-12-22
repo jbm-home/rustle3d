@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rustle3d/main.dart';
+import 'package:rustle3d/src/design/dialog.dart';
 import 'package:rustle3d/src/projects.dart';
 import 'package:rustle3d/src/rust/api/engine.dart';
 import 'package:rustle3d/src/rust/frb_generated.dart';
@@ -76,20 +77,63 @@ void main() {
         if ('${p['name']}'.startsWith('Strap')) p['id'],
     ];
     final strap = find.byKey(const ValueKey('bar_strap'));
+    final add = find.widgetWithText(FilledButton, 'Add');
+    bool canAdd() => tester.widget<FilledButton>(add).onPressed != null;
+    Color? edgeOf(int button) => tester
+        .widget<OutlinedButton>(find.byKey(Key('pick-$button')))
+        .style
+        ?.side
+        ?.resolve({})
+        ?.color;
+    final prompt = find.text('Click a point on an edge');
 
-    // Escape gives up.
+    Future<void> openStrap() async {
+      await tester.tap(strap);
+      await frames(3);
+      // Off the pattern, by its title.
+      final title = find.descendant(
+        of: find.byType(AppDialog),
+        matching: find.byType(Text),
+      );
+      await tester.drag(title.first, const Offset(2000, 2000));
+      await frames(3);
+    }
+
+    // From the point clicked on the front; Escape gives up.
     await tester.tapAt(onBoard(160, 500));
     await frames(5);
-    await tester.tap(strap);
-    await frames(3);
-    expect(find.textContaining('Click the back edge'), findsOneWidget);
+    await openStrap();
+    expect(prompt, findsOneWidget);
+    expect(canAdd(), isFalse);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await frames(3);
-    expect(find.textContaining('Click the back edge'), findsNothing);
+    expect(prompt, findsNothing);
+    expect(straps(), isEmpty);
 
-    await tester.tap(strap);
+    // With nothing picked: the front, then the back's button is active.
+    engine.select(panels: []);
+    await tester.tapAt(onBoard(550, 250));
+    await frames(5);
+    await openStrap();
+    expect(prompt, findsNWidgets(2));
+    final accent = edgeOf(0);
+    expect(edgeOf(1), isNot(accent));
+    await tester.tapAt(onBoard(100, 500));
+    await frames(5);
+    expect(prompt, findsOneWidget);
+    expect(edgeOf(1), accent);
+    // The front's again: another click moves its point.
+    await tester.tap(find.byKey(const Key('pick-0')));
     await frames(3);
+    expect(edgeOf(0), accent);
+    await tester.tapAt(onBoard(160, 500));
+    await frames(5);
+    expect(prompt, findsOneWidget);
+    expect(edgeOf(1), accent);
     await tester.tapAt(onBoard(940, 500));
+    await frames(5);
+    expect(canAdd(), isTrue);
+    await tester.tap(add);
     await frames();
     expect(straps(), hasLength(2));
     final got = run({'type': 'strap.get', 'panel': straps().first});

@@ -20,6 +20,7 @@ A script (CLI `r3d run`) is a JSON array of steps. A step is a command, a query,
 - `{"type": "history.list"}`: the steps of the history, oldest first (`steps`, each with its `label`: the command's name, or the batch's), and how many are done (`at`).
 - `{"type": "history.go_to", "at": 3}`: undo or redo until `at` steps are done (0 undoes them all).
 - `{"type": "batch", "label": "...", "commands": [...]}`: run commands atomically as one undo step, named `label` in the history (optional, default `batch`); if one fails, none is applied.
+- `{"type": "try", "step": {...}}`: check a command or a batch without applying it: `{"accepted": true}`, or the error running it would give. The project and its history stay as they are.
 
 Undo, redo and go-to return the panels they changed (`panels`); the app selects them.
 

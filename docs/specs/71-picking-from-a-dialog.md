@@ -11,7 +11,15 @@ drawing programs; our own tools (specs 30, 31, 64, 69).
 Approved by the maintainer, 2026-12-22, who settled: clicks pick as soon
 as the dialog opens, without a click on the button first; all the tools
 of the table below have it, Join, Cut out, Dart, Pleat and Arc included.
-Not started. Needs [spec 70](70-movable-dialogs.md) (M91).
+Implemented 2026-12-22, the three steps, to be tried by the maintainer.
+Builds on [spec 70](70-movable-dialogs.md) (M91). Settled while doing it:
+- An edge or a piece refused at the click is one the tool refuses alone
+  with values that ask the least of it (a line 1 mm inside, one row): a
+  value too large is not the edge's fault, it greys the confirm button.
+- With two buttons, and for a place on an edge, the click is kept and the
+  reason greys the confirm button.
+- Places (Strap, Dart, Pleat) are clicked on the board only.
+- After confirming, what was picked is selected; the strap, for Strap.
 
 ## User story
 
@@ -96,8 +104,8 @@ this way starts with an empty selection.
 
 Nothing new for making things: several elastics, topstitchings or lines
 are a batch, one undo step. To refuse at the click with the command's own
-reason, a step can be tried without being applied: the same check for the
-app, the CLI and agents. No rule is written a second time in the app. No
+reason, a step can be tried without being applied (`{"type": "try", "step": …}`):
+the same check for the app, the CLI and agents. No rule is written a second time in the app. No
 schema change.
 
 ## Steps

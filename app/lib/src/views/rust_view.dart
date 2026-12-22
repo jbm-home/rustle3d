@@ -56,6 +56,20 @@ class PatternPointer {
   final VoidCallback? onRelease;
 }
 
+/// What a view does with clicks while a tool's dialog picks, instead of
+/// selecting: called with the view and the pixel (physical).
+class ViewPicking {
+  const ViewPicking({
+    required this.onTap,
+    required this.onHover,
+    required this.onExit,
+  });
+
+  final void Function(int view, double x, double y) onTap;
+  final void Function(int view, double x, double y) onHover;
+  final VoidCallback onExit;
+}
+
 /// Paints over a board; `toScreen` places a pattern point (mm).
 typedef BoardOverlay = void Function(
   Canvas canvas,
@@ -81,6 +95,7 @@ class RustView extends StatefulWidget {
     this.onMeasure,
     this.holding = true,
     this.pattern,
+    this.picking,
     this.overlay,
     this.bodyPoints = false,
     this.onBodyPoint,
@@ -117,6 +132,9 @@ class RustView extends StatefulWidget {
   /// A board tool's own pointer handling, instead of selecting and
   /// holding.
   final PatternPointer? pattern;
+
+  /// A tool's dialog picks in the view: drags only pan or turn it.
+  final ViewPicking? picking;
 
   /// Drawn over the board every frame.
   final BoardOverlay? overlay;
@@ -489,310 +507,337 @@ class _RustViewState extends State<RustView>
           );
         }
         final texture = _textureId;
-        return Listener(
-          onPointerDown: (e) {
-            _downAt = e.localPosition;
-            _dragged = false;
-            if (widget.kind == ViewKind.garment &&
-                e.buttons & (kSecondaryMouseButton | kMiddleMouseButton) != 0) {
-              _panning = true;
-              return;
-            }
-            if (_pointNear(e.localPosition) case final name?) {
-              setState(() {
-                _pointHeld = name;
-                _pointAt = e.localPosition;
-              });
-              return;
-            }
-            final press = widget.pattern?.onPress;
-            if (press != null) {
-              final mm = _toPattern(e.localPosition);
-              _patternHeld = mm != null && press(mm, _mmPerPx(e.localPosition));
-              if (_patternHeld) return;
-            }
-            final view = _viewId;
-            // ⌥-click pins the cloth under the cursor.
-            if (widget.onMeasure != null) return;
-            if (view != null && widget.drawing) {
-              final started = widget.engine.strokeStart(
-                view: view,
-                x: e.localPosition.dx * _ratio,
-                y: e.localPosition.dy * _ratio,
-              );
-              if (started) setState(() => _stroke = [e.localPosition]);
-              return;
-            }
-            if (view != null &&
-                widget.onPinned != null &&
-                HardwareKeyboard.instance.isAltPressed) {
-              final pin = widget.engine.pinAt(
-                view: view,
-                x: e.localPosition.dx * _ratio,
-                y: e.localPosition.dy * _ratio,
-              );
-              if (pin != null) {
-                _dragged = true; // not a selection click
-                widget.onPinned?.call(pin);
+        return MouseRegion(
+          onExit: (_) => widget.picking?.onExit(),
+          child: Listener(
+            onPointerDown: (e) {
+              _downAt = e.localPosition;
+              _dragged = false;
+              if (widget.kind == ViewKind.garment &&
+                  e.buttons & (kSecondaryMouseButton | kMiddleMouseButton) !=
+                      0) {
+                _panning = true;
                 return;
               }
-            }
-            _holding =
-                view != null &&
-                // (A tool's own press, above, came first.)
-                widget.holding &&
-                widget.engine.press(
+              if (_pointNear(e.localPosition) case final name?) {
+                setState(() {
+                  _pointHeld = name;
+                  _pointAt = e.localPosition;
+                });
+                return;
+              }
+              final press = widget.pattern?.onPress;
+              if (press != null) {
+                final mm = _toPattern(e.localPosition);
+                _patternHeld =
+                    mm != null && press(mm, _mmPerPx(e.localPosition));
+                if (_patternHeld) return;
+              }
+              final view = _viewId;
+              // ⌥-click pins the cloth under the cursor.
+              if (widget.onMeasure != null) return;
+              if (view != null && widget.drawing) {
+                final started = widget.engine.strokeStart(
                   view: view,
                   x: e.localPosition.dx * _ratio,
                   y: e.localPosition.dy * _ratio,
-                  // ⇧-drag on a hem lengthens the garment; ⌘-drag (Ctrl
-                  // elsewhere) moves the piece around the body.
-                  gesture: switch (HardwareKeyboard.instance) {
-                    final k when k.isMetaPressed || k.isControlPressed =>
-                      Gesture.move,
-                    final k when k.isShiftPressed => Gesture.adjust,
-                    _ => Gesture.pull,
-                  },
                 );
-          },
-          onPointerMove: (e) {
-            final view = _viewId;
-            if (view == null) return;
-            if (_pointHeld != null) {
-              setState(() => _pointAt = e.localPosition);
-              return;
-            }
-            if ((e.localPosition - _downAt).distance > 3) _dragged = true;
-            // A click's jitter is not a pan: the board would stop following
-            // an agent's pieces.
-            final jitter = !_dragged && widget.kind == ViewKind.board;
-            if (_panning) {
-              widget.engine.pan(
+                if (started) setState(() => _stroke = [e.localPosition]);
+                return;
+              }
+              if (view != null &&
+                  widget.onPinned != null &&
+                  HardwareKeyboard.instance.isAltPressed) {
+                final pin = widget.engine.pinAt(
+                  view: view,
+                  x: e.localPosition.dx * _ratio,
+                  y: e.localPosition.dy * _ratio,
+                );
+                if (pin != null) {
+                  _dragged = true; // not a selection click
+                  widget.onPinned?.call(pin);
+                  return;
+                }
+              }
+              _holding =
+                  view != null &&
+                  // (A tool's own press, above, came first.)
+                  widget.holding &&
+                  widget.engine.press(
+                    view: view,
+                    x: e.localPosition.dx * _ratio,
+                    y: e.localPosition.dy * _ratio,
+                    // ⇧-drag on a hem lengthens the garment; ⌘-drag (Ctrl
+                    // elsewhere) moves the piece around the body.
+                    gesture: switch (HardwareKeyboard.instance) {
+                      final k when k.isMetaPressed || k.isControlPressed =>
+                        Gesture.move,
+                      final k when k.isShiftPressed => Gesture.adjust,
+                      _ => Gesture.pull,
+                    },
+                  );
+            },
+            onPointerMove: (e) {
+              final view = _viewId;
+              if (view == null) return;
+              if (_pointHeld != null) {
+                setState(() => _pointAt = e.localPosition);
+                return;
+              }
+              if ((e.localPosition - _downAt).distance > 3) _dragged = true;
+              // A click's jitter is not a pan: the board would stop following
+              // an agent's pieces.
+              final jitter = !_dragged && widget.kind == ViewKind.board;
+              if (_panning) {
+                widget.engine.pan(
+                  view: view,
+                  dx: e.delta.dx * _ratio,
+                  dy: e.delta.dy * _ratio,
+                );
+                return;
+              }
+              if (_patternHeld) {
+                if (_toPattern(e.localPosition) case final mm?) {
+                  widget.pattern?.onDrag?.call(mm);
+                }
+                return;
+              }
+              if (_stroke case final stroke?) {
+                widget.engine.strokeTo(
+                  view: view,
+                  x: e.localPosition.dx * _ratio,
+                  y: e.localPosition.dy * _ratio,
+                );
+                setState(() => stroke.add(e.localPosition));
+                return;
+              }
+              if (widget.drawing) return;
+              if (_holding) {
+                final change = widget.engine.pull(
+                  view: view,
+                  x: e.localPosition.dx * _ratio,
+                  y: e.localPosition.dy * _ratio,
+                );
+                if (change != null) {
+                  setState(() {
+                    _change = change;
+                    _labelAt = e.localPosition;
+                  });
+                }
+                return;
+              }
+              if (jitter) return;
+              widget.engine.drag(
                 view: view,
                 dx: e.delta.dx * _ratio,
                 dy: e.delta.dy * _ratio,
               );
-              return;
-            }
-            if (_patternHeld) {
-              if (_toPattern(e.localPosition) case final mm?) {
-                widget.pattern?.onDrag?.call(mm);
-              }
-              return;
-            }
-            if (_stroke case final stroke?) {
-              widget.engine.strokeTo(
-                view: view,
-                x: e.localPosition.dx * _ratio,
-                y: e.localPosition.dy * _ratio,
-              );
-              setState(() => stroke.add(e.localPosition));
-              return;
-            }
-            if (widget.drawing) return;
-            if (_holding) {
-              final change = widget.engine.pull(
-                view: view,
-                x: e.localPosition.dx * _ratio,
-                y: e.localPosition.dy * _ratio,
-              );
-              if (change != null) {
-                setState(() {
-                  _change = change;
-                  _labelAt = e.localPosition;
-                });
-              }
-              return;
-            }
-            if (jitter) return;
-            widget.engine.drag(
-              view: view,
-              dx: e.delta.dx * _ratio,
-              dy: e.delta.dy * _ratio,
-            );
-          },
-          onPointerUp: (e) {
-            if (_panning) {
-              _panning = false;
-              return;
-            }
-            if (_pointHeld case final name?) {
-              setState(() => _pointHeld = null);
-              final view = _viewId;
-              if (view == null || (e.localPosition - _downAt).distance < 3) {
+            },
+            onPointerUp: (e) {
+              if (_panning) {
+                _panning = false;
                 return;
               }
-              try {
-                widget.engine.moveBodyPoint(
-                  view: view,
-                  name: name,
-                  x: e.localPosition.dx * _ratio,
-                  y: e.localPosition.dy * _ratio,
+              if (_pointHeld case final name?) {
+                setState(() => _pointHeld = null);
+                final view = _viewId;
+                if (view == null || (e.localPosition - _downAt).distance < 3) {
+                  return;
+                }
+                try {
+                  widget.engine.moveBodyPoint(
+                    view: view,
+                    name: name,
+                    x: e.localPosition.dx * _ratio,
+                    y: e.localPosition.dy * _ratio,
+                  );
+                  widget.engine.release();
+                  widget.onBodyPoint?.call();
+                } on ApiError catch (error) {
+                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                    SnackBar(
+                      content: Text(context.error(error)),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+                return;
+              }
+              if (_patternHeld) {
+                _patternHeld = false;
+                widget.pattern?.onRelease?.call();
+                return;
+              }
+              final tap = widget.pattern?.onTap;
+              if (tap != null) {
+                final mm = _dragged ? null : _toPattern(e.localPosition);
+                if (mm != null) tap(mm, _mmPerPx(e.localPosition));
+                return;
+              }
+              if (_stroke != null) {
+                setState(() => _stroke = null);
+                try {
+                  final line = widget.engine.strokeEnd();
+                  if (line != null) widget.onDrawn?.call(line);
+                } on ApiError catch (error) {
+                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                    SnackBar(
+                      content: Text(context.error(error)),
+                      behavior: SnackBarBehavior.floating,
+                    ),
+                  );
+                }
+                return;
+              }
+              if (widget.drawing) return;
+              if (widget.onMeasure case final measure?) {
+                final view = _viewId;
+                if (view == null || _dragged) return;
+                measure(
+                  view,
+                  e.localPosition.dx * _ratio,
+                  e.localPosition.dy * _ratio,
                 );
+                return;
+              }
+              if (_holding) {
+                _holding = false;
                 widget.engine.release();
-                widget.onBodyPoint?.call();
-              } on ApiError catch (error) {
-                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                  SnackBar(
-                    content: Text(context.error(error)),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
+                if (_change != null) {
+                  setState(() => _change = null);
+                  // The pattern changed: let the shell refresh.
+                  widget.onSelection?.call(widget.engine.selection());
+                }
               }
-              return;
-            }
-            if (_patternHeld) {
-              _patternHeld = false;
-              widget.pattern?.onRelease?.call();
-              return;
-            }
-            final tap = widget.pattern?.onTap;
-            if (tap != null) {
-              final mm = _dragged ? null : _toPattern(e.localPosition);
-              if (mm != null) tap(mm, _mmPerPx(e.localPosition));
-              return;
-            }
-            if (_stroke != null) {
-              setState(() => _stroke = null);
-              try {
-                final line = widget.engine.strokeEnd();
-                if (line != null) widget.onDrawn?.call(line);
-              } on ApiError catch (error) {
-                ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                  SnackBar(
-                    content: Text(context.error(error)),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              }
-              return;
-            }
-            if (widget.drawing) return;
-            if (widget.onMeasure case final measure?) {
               final view = _viewId;
               if (view == null || _dragged) return;
-              measure(
-                view,
-                e.localPosition.dx * _ratio,
-                e.localPosition.dy * _ratio,
-              );
-              return;
-            }
-            if (_holding) {
-              _holding = false;
-              widget.engine.release();
-              if (_change != null) {
-                setState(() => _change = null);
-                // The pattern changed: let the shell refresh.
-                widget.onSelection?.call(widget.engine.selection());
+              if (widget.picking case final picking?) {
+                picking.onTap(
+                  view,
+                  e.localPosition.dx * _ratio,
+                  e.localPosition.dy * _ratio,
+                );
+                return;
               }
-            }
-            final view = _viewId;
-            if (view == null || _dragged) return;
-            final keys = HardwareKeyboard.instance;
-            final selection = widget.engine.click(
-              view: view,
-              x: e.localPosition.dx * _ratio,
-              y: e.localPosition.dy * _ratio,
-              // ⇧- or Ctrl-click (⌘ on macOS) adds a corner or an edge:
-              // to measure between them or constrain them together.
-              extend:
-                  keys.isShiftPressed ||
-                  keys.isControlPressed ||
-                  keys.isMetaPressed,
-            );
-            widget.onSelection?.call(selection);
-          },
-          onPointerHover: (e) {
-            final hover = widget.pattern?.onHover;
-            if (hover == null) return;
-            final mm = _toPattern(e.localPosition);
-            if (mm != null) hover(mm, _mmPerPx(e.localPosition));
-          },
-          onPointerSignal: (e) {
-            if (e is PointerScrollEvent) {
-              _zoom(e.localPosition, -e.scrollDelta.dy / 120);
-            }
-          },
-          // Trackpads send gestures, not scrolls: a pinch zooms by its
-          // scale, two fingers moving up or down zoom like a wheel; with
-          // ⇧ they slide the 3D view.
-          onPointerPanZoomStart: (_) => _pinch = 1,
-          onPointerPanZoomUpdate: (e) {
-            final view = _viewId;
-            if (widget.kind == ViewKind.garment &&
-                view != null &&
-                HardwareKeyboard.instance.isShiftPressed) {
-              widget.engine.pan(
+              final keys = HardwareKeyboard.instance;
+              final selection = widget.engine.click(
                 view: view,
-                dx: e.localPanDelta.dx * _ratio,
-                dy: e.localPanDelta.dy * _ratio,
+                x: e.localPosition.dx * _ratio,
+                y: e.localPosition.dy * _ratio,
+                // ⇧- or Ctrl-click (⌘ on macOS) adds a corner or an edge:
+                // to measure between them or constrain them together.
+                extend:
+                    keys.isShiftPressed ||
+                    keys.isControlPressed ||
+                    keys.isMetaPressed,
               );
+              widget.onSelection?.call(selection);
+            },
+            onPointerHover: (e) {
+              if ((widget.picking, _viewId) case (
+                final picking?,
+                final view?,
+              )) {
+                picking.onHover(
+                  view,
+                  e.localPosition.dx * _ratio,
+                  e.localPosition.dy * _ratio,
+                );
+                return;
+              }
+              final hover = widget.pattern?.onHover;
+              if (hover == null) return;
+              final mm = _toPattern(e.localPosition);
+              if (mm != null) hover(mm, _mmPerPx(e.localPosition));
+            },
+            onPointerSignal: (e) {
+              if (e is PointerScrollEvent) {
+                _zoom(e.localPosition, -e.scrollDelta.dy / 120);
+              }
+            },
+            // Trackpads send gestures, not scrolls: a pinch zooms by its
+            // scale, two fingers moving up or down zoom like a wheel; with
+            // ⇧ they slide the 3D view.
+            onPointerPanZoomStart: (_) => _pinch = 1,
+            onPointerPanZoomUpdate: (e) {
+              final view = _viewId;
+              if (widget.kind == ViewKind.garment &&
+                  view != null &&
+                  HardwareKeyboard.instance.isShiftPressed) {
+                widget.engine.pan(
+                  view: view,
+                  dx: e.localPanDelta.dx * _ratio,
+                  dy: e.localPanDelta.dy * _ratio,
+                );
+                _pinch = e.scale;
+                return;
+              }
+              final ratio = e.scale / _pinch;
               _pinch = e.scale;
-              return;
-            }
-            final ratio = e.scale / _pinch;
-            _pinch = e.scale;
-            // The engine scales by (1 − amount / 10).
-            _zoom(e.localPosition, 10 * (1 - 1 / ratio) + e.panDelta.dy / 120);
-          },
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: AnimatedOpacity(
-                  opacity: texture == null && _image == null ? 0 : 1,
-                  duration: const Duration(milliseconds: 220),
-                  child: switch ((texture, _image)) {
-                    (final int id, _) => Texture(textureId: id),
-                    (_, final ui.Image image) => RawImage(
-                      image: image,
-                      fit: BoxFit.fill,
-                    ),
-                    _ => const SizedBox.expand(),
-                  },
-                ),
-              ),
-              if (_stroke case final stroke?)
+              // The engine scales by (1 − amount / 10).
+              _zoom(
+                e.localPosition,
+                10 * (1 - 1 / ratio) + e.panDelta.dy / 120,
+              );
+            },
+            child: Stack(
+              children: [
                 Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _StrokePainter(
-                        stroke,
-                        Tokens.of(context).accent,
+                  child: AnimatedOpacity(
+                    opacity: texture == null && _image == null ? 0 : 1,
+                    duration: const Duration(milliseconds: 220),
+                    child: switch ((texture, _image)) {
+                      (final int id, _) => Texture(textureId: id),
+                      (_, final ui.Image image) => RawImage(
+                        image: image,
+                        fit: BoxFit.fill,
+                      ),
+                      _ => const SizedBox.expand(),
+                    },
+                  ),
+                ),
+                if (_stroke case final stroke?)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _StrokePainter(
+                          stroke,
+                          Tokens.of(context).accent,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              if (widget.overlay case final overlay?)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _OverlayPainter(overlay, _toScreen, _frames),
-                    ),
-                  ),
-                ),
-              if (widget.bodyPoints)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _PointsPainter(
-                        _bodyPoints,
-                        held: _pointHeld,
-                        heldAt: _pointAt,
-                        color: Tokens.of(context).accent,
-                        flagged: Tokens.of(context).danger,
-                        frames: _frames,
+                if (widget.overlay case final overlay?)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _OverlayPainter(overlay, _toScreen, _frames),
                       ),
                     ),
                   ),
-                ),
-              if (_change case final change?)
-                Positioned(
-                  left: _labelAt.dx + 14,
-                  top: _labelAt.dy - 30,
-                  child: _ChangeLabel(change: change),
-                ),
-            ],
+                if (widget.bodyPoints)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: CustomPaint(
+                        painter: _PointsPainter(
+                          _bodyPoints,
+                          held: _pointHeld,
+                          heldAt: _pointAt,
+                          color: Tokens.of(context).accent,
+                          flagged: Tokens.of(context).danger,
+                          frames: _frames,
+                        ),
+                      ),
+                    ),
+                  ),
+                if (_change case final change?)
+                  Positioned(
+                    left: _labelAt.dx + 14,
+                    top: _labelAt.dy - 30,
+                    child: _ChangeLabel(change: change),
+                  ),
+              ],
+            ),
           ),
         );
       },

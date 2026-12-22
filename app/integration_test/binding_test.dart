@@ -100,9 +100,12 @@ void main() {
     await tester.drag(title, const Offset(2000, 2000));
     await frames(3);
     expect(tester.getTopLeft(title), isNot(opened));
+    expect(find.text('1 selected'), findsOneWidget);
     await tester.tapAt(onBoard(mid(0), mid(1)));
     await frames(5);
-    expect(engine.selectedEdges(), [neck['id']]);
+    expect(find.text('2 selected'), findsOneWidget);
+    // The selection waits for the dialog to be confirmed.
+    expect(engine.selectedEdges(), [hem['id']]);
     expect(add, findsOneWidget);
     final pieces = (run({'type': 'panel.list'}) as List).length;
     for (final key in [

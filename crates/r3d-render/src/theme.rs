@@ -54,6 +54,12 @@ pub(crate) const fn hex(rgb: u32) -> Rgba {
 }
 
 impl Theme {
+    /// What is under the pointer, or picked for a tool's other thing: the
+    /// selection's colour, paler.
+    pub fn pointed(&self) -> Rgba {
+        std::array::from_fn(|i| (self.selection[i] + self.board_background[i]) / 2.0)
+    }
+
     pub const LIGHT: Theme = Theme {
         board_background: hex(0xF7F6F3),
         grid_minor: hex(0xECEAE5),

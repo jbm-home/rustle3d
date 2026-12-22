@@ -10,10 +10,9 @@ dragged by its title).
 Approved by the maintainer, 2026-12-22, who settled: a tool's dialog
 opens at the top right of the pattern, not in the middle; while it is
 open, only the views answer. Implemented 2026-12-22 for the tools that
-have a dialog today; Strap, Join and Cut out get theirs, and the count of
-what is picked, with [spec 71](71-picking-from-a-dialog.md) (M90). Until
-then a click on a view picks as usual, and the tool takes the edges picked
-when it is confirmed.
+have a dialog today; Strap, Join
+and Cut out got theirs, and what a click on a view picks, with
+[spec 71](71-picking-from-a-dialog.md) (M90).
 
 ## User story
 

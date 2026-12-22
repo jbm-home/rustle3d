@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 4080bc265520b651
+source-sha256: 00ed06a5693a232d
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -213,10 +213,30 @@ vide de la liste, et les réglages du projet reviennent (**Tailles**,
 - Les fenêtres des outils qui travaillent sur le patron (**Biais**,
   **Volant**, **Élastique**, **Pince**…) s’ouvrent en haut à droite du patron,
   et laissent le patron et la vue 3D utilisables : déplacez, zoomez,
-  tournez, ou cliquez un autre bord, qu’un outil qui se pose sur un bord
-  (**Biais**, **Volant**, **Élastique**…) prend alors à la place.
-  Le reste de l’application est estompé et attend que vous validiez
-  (**Entrée**) ou annuliez.
+  tournez, et cliquez ce sur quoi l’outil se pose. Le reste de
+  l’application est estompé et attend que vous validiez (**Entrée**) ou
+  annuliez.
+
+### Choisir depuis la fenêtre d’un outil
+- Le bouton en haut de la fenêtre dit quoi cliquer (**Cliquez des bords
+  sur le patron**), puis combien sont **sélectionnés**. Ce qui était
+  choisi avant d’ouvrir l’outil y est déjà ; vous pouvez aussi l’ouvrir
+  sans rien de choisi.
+- Cliquez un bord ou une pièce pour l’ajouter, sans ⌘ ; cliquez à nouveau
+  pour le retirer. Ce qu’un clic prendrait s’éclaire sous le pointeur. Les
+  bords et les pièces se cliquent aussi en 3D. Rien ne bouge sur le patron
+  pendant ce temps. Le **×** vide la sélection.
+- Un bord que l’outil ne peut pas prendre (déjà cousu, pour un biais)
+  n’est pas ajouté : la raison s’affiche sous le bouton. Quand ce que vous
+  avez choisi ne va pas encore ensemble, la raison s’affiche là aussi, et
+  le bouton de validation reste grisé jusque-là.
+- Quand un outil demande deux choses (**Bretelle**, **Joindre**,
+  **Découper**), le bouton en couleur reçoit les clics ; une fois rempli,
+  l’autre prend le relais. Cliquez un bouton pour changer ce qu’il
+  contient.
+- Plusieurs bords ou pièces sont traités en une seule étape : un seul
+  **⌘Z** les annule tous. **Annuler** laisse le patron, et ce qui était
+  choisi, comme avant.
 
 ## Le corps
 Cliquez **Corps**, la première ligne du panneau de droite : ses réglages
@@ -567,10 +587,16 @@ un, ou le retire. La **barre d’actions**, la rangée au-dessus du patron et
 du vêtement, indique ce qui est choisi (**Aucune sélection** en grisé quand
 rien ne l’est) et propose ce qui convient, chaque bouton nommé sous son
 icône (survolez-le pour voir ce qu’il fait) :
+- rien : les outils qui se posent sur des bords (**Volant**, **Biais**,
+  **Bretelle**, **Élastique**, **Entoilage en bande**, **Surpiqûre**,
+  **Ligne décalée**, **Smocks**) ou sur des pièces (**Entoilage**,
+  **Matelassage**, **Joindre**, **Découper**), qui vous laissent alors
+  choisir ;
 - une pièce seule (rien de choisi dessus) : **Pivoter**, **Échelle**,
-  **Symétrique** ; **Joindre**, **Découper** (voir plus bas) ;
+  **Symétrique** ; les outils qui se posent sur des pièces ;
   **Supprimer** ;
-- plusieurs pièces : **Supprimer** ;
+- plusieurs pièces : les outils qui se posent sur des pièces,
+  **Dupliquer**, **Supprimer** ;
 - un coin : **Fixe** (il reste en place pendant que le reste s’ajuste),
   **Lisse** (pas d’angle à cet endroit : les courbes y passent sans
   cassure) ou **Coin**, **Retirer le point** ;
@@ -634,19 +660,19 @@ certaines contraintes en répètent d’autres.
   de plis et l’**Écart entre les plis**, le tissu à plat laissé entre deux
   d’entre eux : la fenêtre montre la longueur du bord une fois plissé, ou
   dit que la rangée ne tient pas.
-- **Ligne décalée** : choisissez un bord, puis **Ligne décalée** dans la
-  barre d’actions, et saisissez une distance : une ligne parallèle au bord
-  est tracée dans la pièce, d’un côté à l’autre (un pli d’ourlet, une
+- Tant que la fenêtre d’une pince ou d’un pli est ouverte, cliquez
+  ailleurs sur un bord pour l’y déplacer.
+- **Ligne décalée** : ouvrez **Ligne décalée** dans la barre d’actions,
+  cliquez un ou plusieurs bords et saisissez une distance : une ligne
+  parallèle à chaque bord est tracée dans la pièce, d’un côté à l’autre (un pli d’ourlet, une
   parementure, l’emplacement d’une poche). C’est une ligne comme les
   autres : elle ne suit pas le bord si vous le modifiez ensuite.
 - **Trou** (avec les outils de dessin) : sélectionnez une pièce, puis cliquez les coins du trou à
   l’intérieur et appuyez sur Entrée. Il n’y a pas de tissu dans un trou ;
   ses bords peuvent être cousus (une parementure) comme les autres.
-- **Joindre ou découper** : avec une pièce sélectionnée, **Joindre** ou
-  **Découper** dans la barre d’actions liste les autres pièces : choisissez-en
-  une. **Joindre** fait une
-  seule pièce des deux (elles doivent se chevaucher), **Découper** découpe
-  l’autre pièce dans celle-ci (une encoche dans son bord, ou un trou quand
+- **Joindre ou découper** : ouvrez **Joindre** ou **Découper** dans la
+  barre d’actions, cliquez la pièce que vous gardez, puis l’autre. **Joindre** fait une
+  seule pièce des deux (elles doivent se chevaucher), **Découper** découpe l’autre pièce dans celle que vous gardez (une encoche dans son bord, ou un trou quand
   elle est à l’intérieur). L’autre pièce disparaît. Une pièce cousue, en
   miroir ou symétrique doit d’abord être décousue ou déliée.
 - **Embu** : la fiche d’une couture (cliquez un bord cousu) a un réglage
@@ -781,9 +807,8 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   éclair de 18 cm, fermée.
 
 ## Volants
-- Choisissez un bord, puis **Volant** dans la barre d’actions. ⌘-cliquez
-  d’abord sur plusieurs bords (le bas du devant et du dos d’une jupe)
-  pour ajouter un volant à chacun, cousus entre eux aux coutures qui les
+- Ouvrez **Volant** dans la barre d’actions et cliquez un bord, ou
+  plusieurs (le bas du devant et du dos d’une jupe) pour ajouter un volant à chacun, cousus entre eux aux coutures qui les
   séparent : le volant fait le tour sans interruption ; sur une manche
   d’une seule pièce, il se referme en tube.
 - **Froncé** est une bande plus longue que le bord, froncée dessus :
@@ -814,11 +839,13 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   ordinaire et ces réglages ne s’affichent plus.
 
 ## Bretelles
-- Sur la pièce du devant, cliquez sur son bord du haut là où va la
-  bretelle, puis **Bretelle** dans la barre d’actions, puis cliquez sur le
-  bord du dos là où elle arrive. **Échap** annule. Quand les deux pièces
+- Ouvrez **Bretelle** dans la barre d’actions, cliquez le bord du haut du
+  devant là où va la bretelle, puis le bord du dos là où elle arrive. Un
+  bord choisi avant donne le devant, là où vous l’avez cliqué. Pour
+  déplacer un point, cliquez son bouton, puis à nouveau le bord. Réglez
+  les deux largeurs, puis **Ajouter**. Quand les deux pièces
   sont symétriques, la deuxième bretelle de la paire est faite avec elle.
-- La bretelle fait 1 cm de large, cousue à ses deux bouts, aussi longue
+- La bretelle fait 1 cm de large sauf si vous le changez, cousue à ses deux bouts, aussi longue
   qu’un mètre ruban posé par-dessus l’épaule entre les deux points. Si le
   ruban devait passer sur le cou, choisissez des points plus loin du
   milieu.
@@ -830,8 +857,8 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   elle se coud en tube, puis se retourne.
 
 ## Biais
-- Choisissez un bord libre (une encolure, une emmanchure, un ourlet), puis
-  **Biais** dans la barre d’actions. **Suivre le contour au-delà des
+- Ouvrez **Biais** dans la barre d’actions et cliquez un bord libre (une
+  encolure, une emmanchure, un ourlet). **Suivre le contour au-delà des
   coutures** est coché : un seul bord suffit pour toute l’encolure, devant
   et dos. Décochez-le pour ne border que les bords choisis.
 - Choisissez le tissu (le principal du vêtement, l’un de ses tissus
@@ -855,13 +882,13 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
 - Un bord cousu, ou qui a un élastique, ne peut pas être bordé.
 
 ## Élastique et smocks
-- **Élastique** : choisissez un bord d’une pièce, puis **Élastique** dans
-  la barre d’actions. Indiquez la longueur de l’élastique au repos, en part
+- **Élastique** : ouvrez **Élastique** dans la barre d’actions et cliquez
+  un ou plusieurs bords : chacun a le sien. Indiquez la longueur de l’élastique au repos, en part
   du bord (75 % sauf si vous la changez : un bord de 40 cm prend un
   élastique de 30 cm), et sa largeur (plus il est large, plus il tire). Le
   patron le montre comme un zigzag vert le long du bord.
-- **Smocks** : choisissez le bord que suivent les rangs, puis **Smocks** :
-  combien de rangs, à quelle distance du bord est le premier, l’écart entre
+- **Smocks** : ouvrez **Smocks**, cliquez le bord que suivent les rangs, et
+  indiquez combien de rangs, à quelle distance du bord est le premier, l’écart entre
   les rangs et la longueur de l’élastique au repos. Chaque rang traverse
   toute la pièce, et continue de le faire quand vous remodelez la pièce :
   ses extrémités suivent le contour, et un rang que la pièce n’atteint
@@ -880,11 +907,11 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   vêtement, par largeur, et par taille quand le patron est gradé.
 
 ## Entoilage
-- Sélectionnez une pièce seule, puis **Entoilage** dans la barre
-  d’actions : il est thermocollé sur toute la pièce (un col, un poignet).
-  Choisissez plutôt un bord, puis **Entoilage**, pour une bande le long de
-  celui-ci, de la largeur que vous indiquez (une parementure, une
-  ceinture, une patte de boutonnage). Choisissez léger, moyen ou fort.
+- Ouvrez **Entoilage** dans la barre d’actions et cliquez une ou
+  plusieurs pièces : il est thermocollé sur toute la pièce (un col, un
+  poignet). **Entoilage en bande** suit plutôt des bords, de la largeur
+  que vous indiquez (une parementure, une ceinture, une patte de
+  boutonnage) ; des bords qui se suivent partagent une seule bande. Choisissez léger, moyen ou fort.
 - Le patron hachure la partie entoilée. La fiche **Détails de montage** la
   liste avec sa surface ; retirez-la avec son ×. Les agents peuvent aussi
   en thermocoller un à l’intérieur d’une ligne fermée tracée sur la pièce,
@@ -897,8 +924,8 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   poids, avec sa surface.
 
 ## Matelassage
-- Sélectionnez une pièce seule, puis **Matelassage** dans la barre
-  d’actions : la distance entre les piqûres, l’épaisseur du rembourrage,
+- Ouvrez **Matelassage** dans la barre d’actions, cliquez une ou plusieurs
+  pièces, et choisissez la distance entre les piqûres, l’épaisseur du rembourrage,
   et losanges ou canaux. Les agents peuvent aussi régler l’angle des
   piqûres, le grammage du rembourrage, la longueur de point, la couleur du
   fil, et ne matelasser que l’intérieur d’une ligne fermée tracée sur la
@@ -912,8 +939,8 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   dans la nomenclature et chaque matelassage dans les notes de montage.
 
 ## Surpiqûres
-- Choisissez un bord d’une pièce, puis **Surpiqûre** dans la barre
-  d’actions : combien de rangs (1 à 3), à quelle distance du bord est le
+- Ouvrez **Surpiqûre** dans la barre d’actions, cliquez un ou plusieurs
+  bords, et indiquez combien de rangs (1 à 3), à quelle distance du bord est le
   premier, l’écart entre les rangs, la longueur de point et le fil (fil à
   coudre, ou le fil à surpiquer, plus épais). Les rangs courent à
   l’intérieur de la pièce et s’arrêtent à son contour.

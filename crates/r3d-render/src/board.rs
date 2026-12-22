@@ -68,6 +68,13 @@ pub struct BoardPrint {
     pub aspect: f64,
 }
 
+/// What is under the pointer while a tool's dialog picks (spec 71).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Pointed {
+    Edge(EdgeId),
+    Piece(PanelId),
+}
+
 /// Everything the board draws.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct BoardScene {
@@ -79,6 +86,10 @@ pub struct BoardScene {
     pub seam_sides: Vec<BoardSeamSide>,
     /// Edges picked (one, or two to constrain together).
     pub selected_edges: Vec<EdgeId>,
+    /// Pieces picked for the other thing a tool asks for, drawn paler.
+    pub paler: Vec<PanelId>,
+    /// What a click would pick, under the pointer.
+    pub pointed: Option<Pointed>,
     /// Construction lines: each the line through two points, drawn across
     /// the board.
     pub guides: Vec<[DVec2; 2]>,
@@ -359,6 +370,8 @@ impl BoardScene {
             edges,
             seam_sides,
             selected_edges: Vec::new(),
+            paler: Vec::new(),
+            pointed: None,
             guides: project.guides().values().map(|g| [g.a, g.b]).collect(),
             axes,
             prints: Vec::new(),
@@ -483,6 +496,13 @@ impl BoardScene {
     /// The same scene with `edges` highlighted.
     pub fn with_selected_edges(mut self, edges: &[EdgeId]) -> Self {
         self.selected_edges = edges.to_vec();
+        self
+    }
+
+    /// The same scene with the `paler` pieces and what is `pointed` at.
+    pub fn with_picking(mut self, paler: &[PanelId], pointed: Option<Pointed>) -> Self {
+        self.paler = paler.to_vec();
+        self.pointed = pointed;
         self
     }
 
@@ -913,6 +933,8 @@ impl BoardRenderer {
             let base = theme.pieces[panel.color % PIECE_COLORS];
             let fill = if selected {
                 mix(base, theme.selection, 0.18)
+            } else if scene.paler.contains(&panel.id) {
+                mix(base, theme.selection, 0.07)
             } else {
                 base
             };
@@ -959,8 +981,11 @@ impl BoardRenderer {
                 };
                 batch.polyline(outline, true, width, color);
             }
+            let pointed = scene.pointed == Some(Pointed::Piece(panel.id));
             let (line_color, width) = if selected {
-                (theme.selection, 2.5 * px)
+                (theme.selection, if pointed { 4.0 * px } else { 2.5 * px })
+            } else if pointed || scene.paler.contains(&panel.id) {
+                (theme.pointed(), 2.5 * px)
             } else {
                 (theme.panel_line, 1.5 * px)
             };
@@ -1104,6 +1129,11 @@ impl BoardRenderer {
         // Symmetry axes: long dash, dot.
         for [a, b] in &scene.axes {
             batch.dashed(*a, *b, 12.0 * px, 3.0 * px, 1.5 * px, theme.panel_line);
+        }
+        if let Some(Pointed::Edge(id)) = scene.pointed
+            && let Some(edge) = scene.edges.iter().find(|e| e.id == id)
+        {
+            batch.polyline(&edge.points, false, 9.0 * px, theme.pointed());
         }
         for edge in scene
             .edges

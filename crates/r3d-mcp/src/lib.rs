@@ -4,7 +4,7 @@
 //! command, query and action registries (one source of truth with the CLI
 //! and `docs/commands.md`): `panel.create_rect` becomes the tool
 //! `panel_create_rect`, with the same JSON schema. `history_undo`,
-//! `history_redo` and `batch` complete the set, and `render_board`,
+//! `history_redo`, `batch` and `try` complete the set, and `render_board`,
 //! `render_3d` and `render_photo` return PNG images so the agent can look
 //! at its work.
 //!
@@ -81,6 +81,7 @@ enum Target {
     List,
     GoTo,
     Batch,
+    Try,
     Render(render::View),
     /// `export.techpack`, with pictures of the garment rendered here.
     TechPack,
@@ -228,6 +229,20 @@ fn catalog() -> (Vec<Tool>, BTreeMap<String, Target>) {
             "additionalProperties": false
         })),
         Target::Batch,
+    );
+    add(
+        step::TRY.into(),
+        "Check a command or a batch without applying it: `{\"accepted\": true}`, or the error \
+         running it would give. The project and its history stay as they are. `step` is an \
+         object with its dotted `type`, e.g. {\"type\": \"binding.add\", \"sides\": [{\"edge\": \"edge:4\"}]}."
+            .into(),
+        object(json!({
+            "type": "object",
+            "properties": { "step": { "type": "object" } },
+            "required": ["step"],
+            "additionalProperties": false
+        })),
+        Target::Try,
     );
     let size_schema = || {
         object(json!({
@@ -413,6 +428,7 @@ impl Server {
             Some(Target::List) => step::LIST,
             Some(Target::GoTo) => step::GO_TO,
             Some(Target::Batch) => step::BATCH,
+            Some(Target::Try) => step::TRY,
         };
         match self.run_step(type_name, args, progress) {
             Ok(value) => {

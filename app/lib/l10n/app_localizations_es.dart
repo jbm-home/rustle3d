@@ -2699,7 +2699,7 @@ class LEs extends L {
 
   @override
   String get barHint =>
-      'Elige esquinas, bordes, piquetes o líneas auxiliares en el tablero (⇧- o ⌘-clic añade uno) para restringirlos.';
+      'Elige esquinas, bordes, piquetes o líneas auxiliares en el tablero (⇧- o ⌘-clic añade uno) para restringirlos, o abre una herramienta y haz clic donde se aplica.';
 
   @override
   String barCorners(int count) {
@@ -2867,11 +2867,11 @@ class LEs extends L {
       'Añadir una copia reflejada que sigue a esta pieza.';
 
   @override
-  String get barJoinHint => 'Unir otra pieza a esta: elígela en la lista.';
+  String get barJoinHint => 'Unir otra pieza a la que conservas.';
 
   @override
   String get barCutOutHint =>
-      'Recortar la forma de otra pieza en esta: elígela en la lista.';
+      'Recortar la forma de otra pieza en la que conservas.';
 
   @override
   String get barDeleteHint => 'Eliminar la pieza.';
@@ -4197,7 +4197,7 @@ class LEs extends L {
 
   @override
   String get barElasticHint =>
-      'Cose un elástico a lo largo de este borde: frunce al drapear.';
+      'Cose un elástico a lo largo de los bordes: fruncen al drapear.';
 
   @override
   String get barShirring => 'Fruncido elástico';
@@ -4207,7 +4207,7 @@ class LEs extends L {
 
   @override
   String get barOffsetLineHint =>
-      'Traza una línea paralela al borde, dentro de la pieza: doblez del bajo, vista, colocación';
+      'Traza una línea paralela a cada borde, dentro de la pieza: doblez del bajo, vista, colocación';
 
   @override
   String get offsetLineDistance => 'Distancia al borde';
@@ -4218,14 +4218,14 @@ class LEs extends L {
 
   @override
   String get barShirringHint =>
-      'Filas de elástico a lo ancho de la pieza, paralelas a este borde.';
+      'Filas de elástico a lo ancho de la pieza, paralelas a un borde.';
 
   @override
   String get barFlounce => 'Volante';
 
   @override
   String get barFlounceHint =>
-      'Añadir un volante a este borde, cortado, cosido y colocado. ⌘-clic en varios bordes (el bajo delantero y trasero) para dar la vuelta.';
+      'Añadir un volante a los bordes, cortado, cosido y colocado. Haz clic en el bajo delantero y en el trasero para dar la vuelta.';
 
   @override
   String get flounceTitle => 'Volante';
@@ -4269,11 +4269,78 @@ class LEs extends L {
 
   @override
   String get barStrapHint =>
-      'Añade un tirante desde el punto de este borde en el que hiciste clic: después haz clic en el borde de la espalda donde va. Se corta a la medida del cuerpo, y por pares cuando las dos piezas son simétricas.';
+      'Añade un tirante desde un punto del borde delantero hasta un punto del borde de la espalda. Se corta a la medida del cuerpo, y por pares cuando las dos piezas son simétricas.';
 
   @override
-  String get strapPickBack =>
-      'Haz clic en el borde de la espalda · Esc cancela';
+  String get barInterfacingBand => 'Banda de entretela';
+
+  @override
+  String get strapFront => 'Delante';
+
+  @override
+  String get strapBack => 'Espalda';
+
+  @override
+  String get strapDialogHint =>
+      'Su largo se mide por encima del hombro; podrás cambiarlo después en el tirante.';
+
+  @override
+  String get pieceKept => 'Se conserva';
+
+  @override
+  String get pieceOther => 'Otra pieza';
+
+  @override
+  String get pickedEdgesLabel => 'Bordes';
+
+  @override
+  String get pickedEdgeLabel => 'Borde';
+
+  @override
+  String get pickedPiecesLabel => 'Piezas';
+
+  @override
+  String get pickedSpotLabel => 'Lugar';
+
+  @override
+  String get pickEdges => 'Haz clic en bordes del patrón';
+
+  @override
+  String get pickEdge => 'Haz clic en un borde del patrón';
+
+  @override
+  String get pickPieces => 'Haz clic en piezas del patrón';
+
+  @override
+  String get pickPiece => 'Haz clic en una pieza del patrón';
+
+  @override
+  String get pickSpot => 'Haz clic en un punto de un borde';
+
+  @override
+  String pickedEdges(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seleccionados',
+      one: '1 seleccionado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pickedPieces(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seleccionadas',
+      one: '1 seleccionada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pickClear => 'Vaciar';
 
   @override
   String get strapTitle => 'Tirante';
@@ -4299,7 +4366,7 @@ class LEs extends L {
 
   @override
   String get barBindingHint =>
-      'Rematar este borde libre con un bies doblado sobre él, en el tejido que elijas; un solo borde basta para todo un escote o una sisa.';
+      'Rematar bordes libres con un bies doblado sobre ellos, en el tejido que elijas; un solo borde basta para todo un escote o una sisa.';
 
   @override
   String get bindingTitle => 'Bies';
@@ -4394,7 +4461,7 @@ class LEs extends L {
 
   @override
   String get barTopstitchHint =>
-      'Filas de puntadas a lo largo de este borde, vistas por el derecho.';
+      'Filas de puntadas a lo largo de los bordes, vistas por el derecho.';
 
   @override
   String get topstitchTitle => 'Pespunte';
@@ -4481,11 +4548,11 @@ class LEs extends L {
 
   @override
   String get barInterfacingHint =>
-      'Termoadhiere una entretela en toda la pieza: más rígida, mantiene su forma.';
+      'Termoadhiere una entretela en piezas enteras: más rígidas, mantienen su forma.';
 
   @override
   String get barInterfacingBandHint =>
-      'Termoadhiere una entretela en una banda a lo largo de este borde (una vista, una pretina).';
+      'Termoadhiere una entretela en una banda a lo largo de los bordes (una vista, una pretina).';
 
   @override
   String get interfacingTitle => 'Entretela';
@@ -4536,7 +4603,7 @@ class LEs extends L {
 
   @override
   String get barQuiltingHint =>
-      'Acolcha la pieza sobre una guata: se abomba entre las líneas de pespunte.';
+      'Acolcha piezas sobre una guata: se abomban entre las líneas de pespunte.';
 
   @override
   String get quiltingTitle => 'Acolchado';

@@ -5,10 +5,21 @@ use std::collections::BTreeSet;
 
 use glam::Vec3;
 use r3d_core::{ClothRef, DetailId, EdgeId, GarmentId, PanelId};
-use r3d_render::board::BoardView;
+use r3d_render::board::{BoardView, Pointed};
 use r3d_render::{OrbitCamera, Theme};
 
 use crate::cloth::ClothView;
+
+/// What the views light up: the selection, or in its place what a tool's
+/// dialog picks (spec 71).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct Picked {
+    pub edges: Vec<EdgeId>,
+    pub panels: Vec<PanelId>,
+    /// Picked for the other thing the tool asks for.
+    pub paler: Vec<PanelId>,
+    pub pointed: Option<Pointed>,
+}
 
 /// Every input of a frame: the same key, the same picture.
 #[derive(Debug, Clone, PartialEq)]
@@ -17,8 +28,7 @@ pub(crate) struct FrameKey {
     pub revision: u64,
     pub size: (u32, u32),
     pub theme: Theme,
-    pub selected: Vec<PanelId>,
-    pub edges: Vec<EdgeId>,
+    pub picked: Picked,
     /// Each cloth's print, by the key that changes with its pixels.
     pub prints: Vec<(ClothRef, u64)>,
     /// Each cloth's relief, the same way.
