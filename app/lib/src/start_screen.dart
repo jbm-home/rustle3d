@@ -16,6 +16,7 @@ import 'design/tokens.dart';
 import 'i18n.dart';
 import 'body_picker.dart';
 import 'busy.dart';
+import 'file_stem.dart';
 import 'pattern_library.dart' show showPatternLibrary;
 import 'neckline.dart';
 import 'projects.dart';
@@ -618,7 +619,7 @@ class _ProjectMenu extends StatelessWidget {
   Future<void> _export(BuildContext context) async {
     final l = context.l;
     final location = await getSaveLocation(
-      suggestedName: '${project.name}.r3dz',
+      suggestedName: '${fileStem(project.name)}.r3dz',
       acceptedTypeGroups: [
         XTypeGroup(label: l.projectFiles, extensions: const ['r3dz']),
       ],

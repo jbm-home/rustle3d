@@ -151,7 +151,7 @@ fn catalog() -> (Vec<Tool>, BTreeMap<String, Target>) {
         (Query::registry(), "Query (read-only)."),
         (
             Action::registry(),
-            "Action (writes a file inside the project).",
+            "Action (not undoable: writes files in the project or, for library.*, in the user's own pattern library).",
         ),
     ];
     for (infos, kind) in registries {

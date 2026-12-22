@@ -11,7 +11,6 @@ use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use r3d_core::project_dir::{self, PROJECT_FILE};
 use r3d_core::{ClothId, Fabric, GarmentId, Project};
@@ -20,6 +19,7 @@ use serde_json::Value;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
+use crate::blender::WorkFolder;
 use crate::commands::SizeChart;
 use crate::library::{self, PatternKind};
 use crate::production::{self, MarkerSpec};
@@ -214,17 +214,12 @@ pub fn write_garment(
     kind: PatternKind,
     out: &Path,
 ) -> Result<(), WorkspaceError> {
-    static MADE: AtomicU64 = AtomicU64::new(0);
-    let tmp = std::env::temp_dir().join(format!(
-        "r3d-pattern-{}-{}",
-        std::process::id(),
-        MADE.fetch_add(1, Ordering::Relaxed)
-    ));
-    let _ = std::fs::remove_dir_all(&tmp);
-    let written = library::write_pattern(&tmp, project_dir, project, garment, name, kind)
-        .and_then(|()| write(&tmp, kind, out));
-    let _ = std::fs::remove_dir_all(&tmp);
-    written
+    let tmp = WorkFolder::new().map_err(|e| WorkspaceError::Write {
+        path: out.display().to_string(),
+        detail: e.to_string(),
+    })?;
+    library::write_pattern(tmp.path(), project_dir, project, garment, name, kind)?;
+    write(tmp.path(), kind, out)
 }
 
 /// Check the pattern file `archive` and unpack its pattern into a new

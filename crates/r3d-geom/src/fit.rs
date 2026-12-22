@@ -214,29 +214,47 @@ fn end_tangent(p0: DVec2, p1: DVec2, p2: Option<DVec2>) -> DVec2 {
     }
 }
 
-/// Schneider's recursive fit of `d` with end tangents `t1` (at the start,
-/// pointing forward) and `t2` (at the end, pointing backward).
+/// Schneider's fit of `d` with end tangents `t1` (at the start, pointing
+/// forward) and `t2` (at the end, pointing backward): one cubic where it is
+/// near enough, else split where it is the furthest. The parts left are
+/// kept in a list, not on the call stack: a hostile file splits at every
+/// sample.
 fn fit_cubic(d: &[DVec2], t1: DVec2, t2: DVec2, tol: f64, out: &mut Vec<CubicBez>) {
+    let mut left = vec![(d, t1, t2)];
+    while let Some((d, t1, t2)) = left.pop() {
+        match fit_one(d, t1, t2, tol) {
+            Ok(bez) => out.extend(bez),
+            Err(split) => {
+                let centre = (d[split - 1] - d[split + 1])
+                    .try_normalize()
+                    .unwrap_or_else(|| (d[split - 1] - d[split]).normalize_or_zero());
+                left.push((&d[split..], -centre, t2));
+                left.push((&d[..=split], t1, centre));
+            }
+        }
+    }
+}
+
+/// One cubic through `d` (none without samples), or where to split it.
+fn fit_one(d: &[DVec2], t1: DVec2, t2: DVec2, tol: f64) -> Result<Option<CubicBez>, usize> {
     let (Some(&first), Some(&last)) = (d.first(), d.last()) else {
-        return;
+        return Ok(None);
     };
     if d.len() == 2 {
         let dist = first.distance(last) / 3.0;
-        out.push(CubicBez::new(
+        return Ok(Some(CubicBez::new(
             first,
             first + t1 * dist,
             last + t2 * dist,
             last,
-        ));
-        return;
+        )));
     }
     let mut u = chord_parameters(d);
     let mut bez = generate(d, &u, t1, t2);
     let (mut err, mut split) = max_error(d, &bez, &u);
     let tol2 = tol * tol;
     if err < tol2 {
-        out.push(bez);
-        return;
+        return Ok(Some(bez));
     }
     // A few reparametrisations always (the worst point moves to where the
     // fit really fails), more when the fit is nearly good enough.
@@ -248,15 +266,10 @@ fn fit_cubic(d: &[DVec2], t1: DVec2, t2: DVec2, tol: f64, out: &mut Vec<CubicBez
         bez = generate(d, &u, t1, t2);
         (err, split) = max_error(d, &bez, &u);
         if err < tol2 {
-            out.push(bez);
-            return;
+            return Ok(Some(bez));
         }
     }
-    let centre = (d[split - 1] - d[split + 1])
-        .try_normalize()
-        .unwrap_or_else(|| (d[split - 1] - d[split]).normalize_or_zero());
-    fit_cubic(&d[..=split], t1, centre, tol, out);
-    fit_cubic(&d[split..], -centre, t2, tol, out);
+    Err(split)
 }
 
 fn chord_parameters(d: &[DVec2]) -> Vec<f64> {

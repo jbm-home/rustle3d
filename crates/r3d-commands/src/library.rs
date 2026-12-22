@@ -636,7 +636,7 @@ impl ActionSpec for LibraryExport {
         let library = ws.patterns()?;
         let pattern = library.get(&self.name)?;
         let path = pattern_file_path(self.path.as_deref(), &pattern.name)?;
-        let out = ws.confined(&path)?;
+        let out = ws.export_path(&path)?;
         library.export(&pattern.name, &out)?;
         Ok(json!({ "path": path }))
     }
@@ -702,7 +702,7 @@ impl ActionSpec for ExportPatternFile {
                 .clone(),
         };
         let path = pattern_file_path(self.path.as_deref(), &name)?;
-        let out = ws.confined(&path)?;
+        let out = ws.export_path(&path)?;
         pattern_file::write_garment(
             ws.dir(),
             ws.session().project(),

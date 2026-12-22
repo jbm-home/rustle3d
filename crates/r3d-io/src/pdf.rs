@@ -18,6 +18,15 @@ pub const PAGE_MARGIN_MM: f64 = 10.0;
 pub const TILE_OVERLAP_MM: f64 = 10.0;
 const FONT: Name<'static> = Name(b"F1");
 
+/// The most pages a pattern is printed on: a mistake in its size beyond
+/// that, and a file that would fill the memory.
+pub const MAX_PAGES: usize = 2000;
+
+/// A pattern too large to print ([`MAX_PAGES`]).
+#[derive(Debug, thiserror::Error)]
+#[error("more than {MAX_PAGES} pages")]
+pub struct TooManyPages;
+
 /// Output page layout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Paper {
@@ -359,8 +368,11 @@ pub(crate) fn draw(c: &mut Content, d: &Drawing, unit: f32, min_label_mm: f64) {
 }
 
 /// Render the drawing as a PDF document.
-pub fn to_pdf(d: &Drawing, paper: Paper) -> Vec<u8> {
+pub fn to_pdf(d: &Drawing, paper: Paper) -> Result<Vec<u8>, TooManyPages> {
     let (page_mm, window, tiles) = printed(d, paper);
+    if tiles.len() > MAX_PAGES {
+        return Err(TooManyPages);
+    }
     let k = PT_PER_MM as f32;
     let m = PAGE_MARGIN_MM;
     let mut pdf = Pdf::new();
@@ -449,7 +461,7 @@ pub fn to_pdf(d: &Drawing, paper: Paper) -> Vec<u8> {
         c.restore_state();
         pdf.stream(content_id, &c.finish());
     }
-    pdf.finish()
+    Ok(pdf.finish())
 }
 
 #[cfg(test)]

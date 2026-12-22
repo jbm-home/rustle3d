@@ -770,7 +770,7 @@ pub fn marker_file(
     let drawing = marker_drawing(&marker.sheet(project.name()));
     let bytes = match format {
         MarkerFormat::Svg => to_svg(&drawing).into_bytes(),
-        MarkerFormat::Pdf => to_pdf(&drawing, paper),
+        MarkerFormat::Pdf => to_pdf(&drawing, paper)?,
     };
     Ok((bytes, marker))
 }
@@ -814,7 +814,7 @@ impl ActionSpec for ExportMarker {
             .path
             .clone()
             .unwrap_or_else(|| format!("exports/{}-marker.{ext}", export_stem(ws)));
-        let written = ws.write(&path, &bytes)?;
+        let written = ws.export(&path, &bytes)?;
         let mut out = marker.to_json(false);
         if let Some(o) = out.as_object_mut() {
             o.remove("pieces");

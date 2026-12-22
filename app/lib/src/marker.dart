@@ -162,7 +162,7 @@ class _MarkerDialogState extends State<_MarkerDialog> {
     final ext = pdf ? 'pdf' : 'svg';
     final name = (widget.summary['name'] as String?) ?? 'Rustle3D';
     final location = await getSaveLocation(
-      suggestedName: '$name-marker.$ext',
+      suggestedName: '${fileStem(name)}-marker.$ext',
       acceptedTypeGroups: [
         XTypeGroup(label: ext.toUpperCase(), extensions: [ext]),
       ],

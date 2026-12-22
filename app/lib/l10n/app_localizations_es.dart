@@ -3019,6 +3019,19 @@ class LEs extends L {
   }
 
   @override
+  String get errTooLarge =>
+      'Sería demasiado grande o quedaría demasiado lejos: 100 m como máximo.';
+
+  @override
+  String get errTooMuchCloth =>
+      'Las piezas colocadas son demasiado grandes para simularlas: redúcelas o quita algunas del cuerpo.';
+
+  @override
+  String errTooManyPages(String limit) {
+    return 'El patrón ocuparía más de $limit páginas: redúcelo.';
+  }
+
+  @override
   String get errFormulaUnit =>
       'Las unidades no coinciden (una longitud necesita una unidad, como 10 mm).';
 

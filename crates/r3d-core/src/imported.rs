@@ -136,14 +136,15 @@ pub fn model_path_ok(path: &str) -> bool {
 }
 
 impl AvatarMesh {
-    /// Every value is usable: a valid path and hash, a positive scale,
+    /// Every value is usable: a valid path and hash, a positive scale (a
+    /// file unit of a kilometre at most),
     /// finite numbers.
     pub fn valid(&self) -> bool {
         model_path_ok(&self.file)
             && self.hash.len() == 16
             && self.hash.chars().all(|c| c.is_ascii_hexdigit())
-            && self.scale.is_finite()
             && self.scale > 0.0
+            && self.scale <= 1000.0
             && self.turn_deg.is_finite()
             && self.points.values().flatten().all(|v| v.is_finite())
     }

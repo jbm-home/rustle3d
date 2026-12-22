@@ -3013,6 +3013,19 @@ class LIt extends L {
   }
 
   @override
+  String get errTooLarge =>
+      'Sarebbe troppo grande o troppo lontano: al massimo 100 m.';
+
+  @override
+  String get errTooMuchCloth =>
+      'I pezzi posizionati sono troppo grandi per la simulazione: riducili o togline alcuni dal corpo.';
+
+  @override
+  String errTooManyPages(String limit) {
+    return 'Il cartamodello occuperebbe più di $limit pagine: riducilo.';
+  }
+
+  @override
   String get errFormulaUnit =>
       'Le unità non corrispondono (una lunghezza richiede un’unità, come 10 mm).';
 

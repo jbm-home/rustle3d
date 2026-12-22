@@ -28,6 +28,8 @@ pub enum IntegrityError {
     NoGarment,
     #[error("{entity} has an out-of-range value")]
     OutOfRange { entity: AnyId },
+    #[error("{entity} is too large or too far away (at most {} m)", MAX_REACH_MM / 1000.0)]
+    TooLarge { entity: AnyId },
     #[error("{panel} has an invalid mirror link (missing axis, self or chained source)")]
     BadMirror { panel: AnyId },
     #[error("the avatar has invalid measurements")]
@@ -81,6 +83,9 @@ impl Localizable for IntegrityError {
             Self::OutOfRange { entity } => {
                 Message::new("integrity.out_of_range", text).arg("entity", entity)
             }
+            Self::TooLarge { entity } => {
+                Message::new("integrity.too_large", text).arg("entity", entity)
+            }
             Self::BadAvatar => Message::new("integrity.bad_avatar", text),
             Self::BadSeam { seam } => Message::new("integrity.bad_seam", text).arg("seam", seam),
             Self::BadValue { entity } => {
@@ -100,7 +105,67 @@ impl Localizable for IntegrityError {
     }
 }
 
+/// How far from the board's origin geometry may be (mm): far beyond any
+/// garment, yet what is computed from it (particles, pages, samples along
+/// a line) stays within a computer's memory whatever the file holds.
+pub const MAX_REACH_MM: f64 = 100_000.0;
+/// The widest seam allowance (mm).
+pub const MAX_SEAM_ALLOWANCE_MM: f64 = 1000.0;
+/// What a body may measure (cm), and how much a size may change it: wider
+/// than the commands accept, so that a file made under other limits opens.
+const BODY_CM: std::ops::RangeInclusive<f64> = 10.0..=400.0;
+
+/// Whether every one of `points` (or offsets) is within reach.
+fn within_reach(points: &[glam::DVec2]) -> bool {
+    points.iter().all(|p| p.abs().max_element() <= MAX_REACH_MM)
+}
+
 impl Project {
+    /// The points and offsets of every entity that has a place on the
+    /// board are within [`MAX_REACH_MM`].
+    fn check_reach(&self) -> Result<(), IntegrityError> {
+        let too_large = |entity: AnyId| Err(IntegrityError::TooLarge { entity });
+        for (id, p) in &self.points {
+            if !within_reach(&[p.pos]) || !within_reach(&p.grade) {
+                return too_large((*id).into());
+            }
+        }
+        for (id, e) in &self.edges {
+            let handles = match &e.curve {
+                EdgeCurve::Cubic { c1, c2 } => within_reach(&[*c1, *c2]),
+                EdgeCurve::Line => true,
+            };
+            if !handles || !e.grade.iter().all(|g| within_reach(g)) {
+                return too_large((*id).into());
+            }
+        }
+        for (id, l) in &self.internal_lines {
+            let segments = l.segments.iter().all(|s| match s {
+                PathSegment::Line { to } => within_reach(&[*to]),
+                PathSegment::Cubic { c1, c2, to } => within_reach(&[*c1, *c2, *to]),
+            });
+            if !segments || !within_reach(&[l.start]) {
+                return too_large((*id).into());
+            }
+        }
+        for (id, g) in &self.guides {
+            if !within_reach(&[g.a, g.b]) {
+                return too_large((*id).into());
+            }
+        }
+        for (id, p) in &self.panels {
+            let placed = p.placement.as_ref().is_none_or(|p| {
+                p.offset_mm.abs() <= MAX_REACH_MM
+                    && p.top_cm.abs() * 10.0 <= MAX_REACH_MM
+                    && p.centre_x_mm.is_none_or(|x| x.abs() <= MAX_REACH_MM)
+            });
+            if p.seam_allowance_mm > MAX_SEAM_ALLOWANCE_MM || !placed {
+                return too_large((*id).into());
+            }
+        }
+        Ok(())
+    }
+
     /// A seam side names existing geometry: consecutive contour (or hole)
     /// edges of one piece, or an internal line; a range within it.
     fn side_ok(&self, side: &crate::model::SeamSide) -> bool {
@@ -243,7 +308,7 @@ impl Project {
             let sizes = [b.height_cm, b.bust_cm, b.waist_cm, b.hips_cm];
             let (young, old) = crate::model::Body::AGE_RANGE;
             if !(0.0..=1.0).contains(&b.masculinity)
-                || sizes.iter().any(|v| !(v.is_finite() && *v > 0.0))
+                || sizes.iter().any(|v| !BODY_CM.contains(v))
                 || b.age_years.is_some_and(|a| !(young..=old).contains(&a))
                 || a.mesh.as_ref().is_some_and(|m| !m.valid())
             {
@@ -304,7 +369,7 @@ impl Project {
                 let finite = g.sizes.iter().all(|s| {
                     [s.height_cm, s.bust_cm, s.waist_cm, s.hips_cm]
                         .iter()
-                        .all(|v| v.is_finite())
+                        .all(|v| v.abs() <= *BODY_CM.end())
                 });
                 let base_ok = g.sizes.get(g.base).is_some_and(|s| {
                     [s.height_cm, s.bust_cm, s.waist_cm, s.hips_cm]
@@ -519,6 +584,7 @@ impl Project {
             }
         }
 
+        let mut names = std::collections::BTreeSet::new();
         for (id, c) in &self.constraints {
             let entity = AnyId::from(*id);
             let missing = c
@@ -552,14 +618,7 @@ impl Project {
                 c => c.value().is_none_or(|mm| mm.is_finite() && mm > 0.0),
             };
             let name_ok = c.name().is_none_or(|n| {
-                crate::formula::valid_name(n)
-                    && !self.variables.contains_key(n)
-                    && self
-                        .constraints
-                        .values()
-                        .filter(|o| o.name() == Some(n))
-                        .count()
-                        == 1
+                crate::formula::valid_name(n) && !self.variables.contains_key(n) && names.insert(n)
             });
             if derived || !value_ok || !name_ok {
                 return Err(E::BadValue { entity });
@@ -581,6 +640,6 @@ impl Project {
                 });
             }
         }
-        Ok(())
+        self.check_reach()
     }
 }

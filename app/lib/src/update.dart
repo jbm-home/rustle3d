@@ -29,7 +29,7 @@ const _checkGap = Duration(days: 1);
 /// How long a check may take before it is given up.
 const _timeout = Duration(seconds: 10);
 
-final _versionPattern = RegExp(r'^\d+(\.\d+)*$');
+final _versionPattern = RegExp(r'^\d{1,9}(\.\d{1,9})*$');
 
 /// Whether version [a] is newer than [b] (dotted numbers: 26.11.21 is newer
 /// than 26.11.20 and 26.12); false if either is not a version.

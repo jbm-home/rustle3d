@@ -1267,7 +1267,7 @@ impl ExportTechPack {
             .path
             .clone()
             .unwrap_or_else(|| format!("exports/{}-techpack.pdf", export_stem(ws)));
-        let written = ws.write(&path, &bytes)?;
+        let written = ws.export(&path, &bytes)?;
         out["path"] = json!(written);
         out["images"] = json!(count);
         Ok(out)

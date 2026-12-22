@@ -20,6 +20,8 @@ pub enum WorkspaceError {
     Command(#[from] CommandError),
     #[error(transparent)]
     File(#[from] FileError),
+    #[error("`{path}` is one of the project's own files or folders: export under another name")]
+    Reserved { path: String },
     #[error("cannot write {path}: {detail}")]
     Write { path: String, detail: String },
     #[error("cannot read {path}: {detail}")]
@@ -79,6 +81,9 @@ impl Localizable for WorkspaceError {
         match self {
             Self::Command(e) => e.message(),
             Self::File(e) => e.message(),
+            Self::Reserved { path } => {
+                Message::new("reserved_path", self.to_string()).arg("path", path)
+            }
             Self::Write { path, detail } => Message::new("write_failed", self.to_string())
                 .arg("path", path)
                 .arg("detail", detail),
@@ -144,6 +149,19 @@ pub(crate) fn read_inside(dir: &Path, relative: &str) -> Result<Vec<u8>, Workspa
         detail: e.to_string(),
     })
 }
+
+/// What a project is made of, at the top of its folder: exports go
+/// elsewhere.
+const OWN_NAMES: [&str; 8] = [
+    project_dir::PROJECT_FILE,
+    "versions",
+    "textures",
+    "imports",
+    "avatars",
+    "motions",
+    "environments",
+    ".r3d-cache",
+];
 
 /// The measurement files a Seamly2D or Valentina pattern can name.
 const MEASUREMENT_EXTENSIONS: [&str; 4] = ["vit", "vst", "smis", "smms"];
@@ -315,10 +333,37 @@ impl Workspace {
         }
     }
 
+    /// Where to write an export a caller calls `relative`: as
+    /// [`Self::confined`], but never over what the project is made of (its
+    /// document, versions and source files), which undo would not bring
+    /// back.
+    pub(crate) fn export_path(&self, relative: &str) -> Result<PathBuf, WorkspaceError> {
+        let first = Path::new(relative).components().next();
+        let top = first.map(|c| c.as_os_str().to_string_lossy().to_lowercase());
+        // Windows drops the dots and spaces at the end of a name.
+        let top = top
+            .as_deref()
+            .unwrap_or_default()
+            .trim_end_matches(['.', ' ']);
+        if OWN_NAMES.contains(&top) {
+            return Err(WorkspaceError::Reserved {
+                path: relative.to_owned(),
+            });
+        }
+        self.confined(relative)
+    }
+
+    /// Write the export `relative` ([`Self::export_path`]); returns its
+    /// path in the project.
+    pub(crate) fn export(&self, relative: &str, bytes: &[u8]) -> Result<String, WorkspaceError> {
+        self.export_path(relative)?;
+        self.write(relative, bytes)
+    }
+
     /// Where to write `relative` in the project folder, its folder made if
     /// needed; refuses anything that could leave the project
     /// ([`project_dir::inside`]).
-    pub(crate) fn confined(&self, relative: &str) -> Result<PathBuf, WorkspaceError> {
+    fn confined(&self, relative: &str) -> Result<PathBuf, WorkspaceError> {
         let path = project_dir::inside(&self.dir, relative)?;
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|e| WorkspaceError::Write {
@@ -517,6 +562,26 @@ mod tests {
                     Err(WorkspaceError::File(FileError::OutsideProject { .. }))
                 ),
                 "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn exports_leave_the_projects_own_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let ws = Workspace::create(&tmp.path().join("P.r3d"), "P").unwrap();
+        assert!(ws.export("exports/a.svg", b"a").is_ok());
+        assert!(ws.export("a.svg", b"a").is_ok());
+        for own in [
+            "project.json",
+            "Project.JSON",
+            "versions/x/project.json",
+            "textures/a.png",
+            ".r3d-cache/drape.bin",
+        ] {
+            assert!(
+                matches!(ws.export(own, b"a"), Err(WorkspaceError::Reserved { .. })),
+                "{own}"
             );
         }
     }

@@ -102,7 +102,10 @@ print and cut.
   - Imported pieces are placed to the right of the pieces already on the
     board (`pattern.import` takes `keep_position` for exact coordinates).
 - All export paths stay inside the project folder (`exports/` by default)
-  unless the user chooses a location in a save dialog.
+  unless the user chooses a location in a save dialog, and never replace
+  the project's own files (`project.json`, `versions/`, `textures/`…:
+  `reserved_path`).
+- A pattern of more than 2,000 pages is refused (`too_many_pages`).
 
 ## UX
 - One "Export" menu with clear presets ("Print at home (A4 tiles)", "Plotter",

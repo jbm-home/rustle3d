@@ -17,7 +17,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rmcp::ServiceExt;
 use serde::{Deserialize, Serialize};
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::Notify;
 use tokio::task::JoinSet;
@@ -29,6 +29,8 @@ use crate::{ServeError, Server};
 pub const ENDPOINT_FILE: &str = "agent.json";
 /// The first line a client sends: this word, a space, the token.
 pub(crate) const HELLO: &str = "R3D-ATTACH";
+/// The longest first line read (bytes).
+const MAX_HELLO: u64 = 128;
 /// How long a client has to say hello.
 const HELLO_TIMEOUT: Duration = Duration::from_secs(5);
 
@@ -245,7 +247,9 @@ async fn session(server: Server, shared: Arc<Shared>, token: String, stream: Tcp
     let (read, mut write) = stream.into_split();
     let mut reader = BufReader::new(read);
     let mut hello = String::new();
-    let said = tokio::time::timeout(HELLO_TIMEOUT, reader.read_line(&mut hello)).await;
+    // No longer than the right one: whoever connects could send without end.
+    let mut first = (&mut reader).take(MAX_HELLO);
+    let said = tokio::time::timeout(HELLO_TIMEOUT, first.read_line(&mut hello)).await;
     let expected = format!("{HELLO} {token}");
     if !matches!(said, Ok(Ok(_))) || hello.trim_end() != expected {
         let _ = write.write_all(b"denied\n").await;

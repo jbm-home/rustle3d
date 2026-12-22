@@ -3006,6 +3006,19 @@ class LEn extends L {
   }
 
   @override
+  String get errTooLarge =>
+      'That would be too large or too far away: 100 m at most.';
+
+  @override
+  String get errTooMuchCloth =>
+      'The pieces placed are too large to simulate: make them smaller, or take some off the body.';
+
+  @override
+  String errTooManyPages(String limit) {
+    return 'The pattern would print on more than $limit pages: make it smaller.';
+  }
+
+  @override
   String get errFormulaUnit =>
       'The units do not match (a length needs a unit, like 10 mm).';
 

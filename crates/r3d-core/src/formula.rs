@@ -10,7 +10,7 @@
 //! `mm`, `cm`, `m`, `in`, or `deg` (a plain number). Lengths are computed
 //! in millimetres.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::body::Measure;
 use crate::id::ConstraintId;
@@ -339,13 +339,31 @@ pub fn valid_name(name: &str) -> bool {
         && !["mm", "cm", "m", "in", "deg"].contains(&name)
 }
 
-/// Where one computation is: the names being computed (to catch a
-/// cycle) and those already computed, each computed once however often
+/// The variables and dimensions computed so far, each once however often
 /// it is used (`b = a + a`, `c = b + b`… would otherwise take 2ⁿ steps).
-#[derive(Default)]
-struct Walk {
-    stack: Vec<String>,
-    known: BTreeMap<String, Quantity>,
+#[derive(Debug, Default)]
+pub struct Known(BTreeMap<String, Result<Quantity, FormulaError>>);
+
+/// A formula being computed: what it is the formula of (nothing for the
+/// one asked for) and the names it uses that are still to look at.
+struct Open {
+    name: Option<String>,
+    node: Node,
+    needs: Vec<String>,
+}
+
+/// The names `node` uses, added to `out` in reading order.
+fn names(node: &Node, out: &mut Vec<String>) {
+    match node {
+        Node::Number(..) => {}
+        Node::Name(n) => out.push(n.clone()),
+        Node::Neg(a) => names(a, out),
+        Node::Bin(_, a, b) => {
+            names(a, out);
+            names(b, out);
+        }
+        Node::Call(_, args) => args.iter().for_each(|a| names(a, out)),
+    }
 }
 
 /// What formulas are computed with: a body (the avatar's measurements,
@@ -358,18 +376,92 @@ pub struct Scope<'a> {
     pub dimensions: &'a BTreeMap<ConstraintId, Constraint>,
 }
 
+impl Open {
+    fn new(name: Option<String>, formula: &str) -> Result<Self, FormulaError> {
+        let node = parse(formula)?;
+        let mut needs = Vec::new();
+        names(&node, &mut needs);
+        // Taken from the end: the first read comes first.
+        needs.reverse();
+        Ok(Self { name, node, needs })
+    }
+}
+
 impl<'a> Scope<'a> {
     /// Compute `text`.
     pub fn eval(&self, text: &str) -> Result<Quantity, FormulaError> {
-        self.eval_in(text, &mut Walk::default())
+        self.eval_with(text, &mut Known::default())
     }
 
-    fn eval_in(&self, text: &str, walk: &mut Walk) -> Result<Quantity, FormulaError> {
-        let node = parse(text)?;
-        self.node(&node, walk)
+    /// [`Self::eval`], what it computes on the way kept in `known`: for
+    /// several formulas of the same scope.
+    ///
+    /// The names a formula uses are computed before it, from a list and
+    /// not by recursion: a file may chain any number of them.
+    pub fn eval_with(&self, text: &str, known: &mut Known) -> Result<Quantity, FormulaError> {
+        let mut under_way = BTreeSet::new();
+        let mut open = vec![Open::new(None, text)?];
+        while let Some(mut last) = open.pop() {
+            let next = loop {
+                match last.needs.pop() {
+                    Some(n) if known.0.contains_key(&n) => {}
+                    Some(n) => {
+                        if let Some(formula) = self.formula_of(&n) {
+                            break Some((n, formula));
+                        }
+                    }
+                    None => break None,
+                }
+            };
+            let result = match next {
+                Some((name, formula)) => {
+                    open.push(last);
+                    if under_way.insert(name.clone()) {
+                        Open::new(Some(name), formula).map(|o| {
+                            open.push(o);
+                            None
+                        })
+                    } else {
+                        Err(FormulaError::Cycle { name })
+                    }
+                }
+                None => {
+                    let q = self.node(&last.node, known);
+                    match last.name {
+                        None => return q,
+                        Some(name) => {
+                            under_way.remove(&name);
+                            known.0.insert(name, q.clone());
+                            q.map(Some)
+                        }
+                    }
+                }
+            };
+            if let Err(e) = result {
+                // What waits for it fails with it.
+                for name in under_way {
+                    known.0.insert(name, Err(e.clone()));
+                }
+                return Err(e);
+            }
+        }
+        Err(FormulaError::Syntax { at: 1 })
     }
 
-    fn name(&self, name: &str, walk: &mut Walk) -> Result<Quantity, FormulaError> {
+    /// The formula of the variable or dimension `name`; none for a body
+    /// measurement, a dimension with a plain value or an unknown name.
+    fn formula_of(&self, name: &str) -> Option<&'a str> {
+        if is_body_name(name) {
+            return None;
+        }
+        self.variables
+            .get(name)
+            .map(String::as_str)
+            .or_else(|| self.dimension(name).and_then(Constraint::formula))
+    }
+
+    /// The value of `name`, what has a formula being in `known` already.
+    fn name(&self, name: &str, known: &Known) -> Result<Quantity, FormulaError> {
         if is_body_name(name) {
             let avatar = self.body.ok_or_else(|| FormulaError::NoBody {
                 name: name.to_owned(),
@@ -388,43 +480,18 @@ impl<'a> Scope<'a> {
                 power: 1,
             });
         }
-        let formula = match self.variables.get(name) {
-            Some(f) => f,
-            None => {
-                let c = self
-                    .dimension(name)
-                    .ok_or_else(|| FormulaError::UnknownName {
-                        name: name.to_owned(),
-                    })?;
-                match (c.formula(), c.value(), c.value_power()) {
-                    (Some(f), ..) => f,
-                    (None, Some(value), Some(power)) => return Ok(Quantity { value, power }),
-                    _ => {
-                        return Err(FormulaError::UnknownName {
-                            name: name.to_owned(),
-                        });
-                    }
-                }
-            }
-        };
-        if let Some(q) = walk.known.get(name) {
-            return Ok(*q);
+        if let Some(q) = known.0.get(name) {
+            return q.clone();
         }
-        if walk.stack.iter().any(|n| n == name) {
-            return Err(FormulaError::Cycle {
+        self.dimension(name)
+            .and_then(|c| c.value().zip(c.value_power()))
+            .map(|(value, power)| Quantity { value, power })
+            .ok_or_else(|| FormulaError::UnknownName {
                 name: name.to_owned(),
-            });
-        }
-        walk.stack.push(name.to_owned());
-        let q = self.eval_in(formula, walk);
-        walk.stack.pop();
-        if let Ok(q) = q {
-            walk.known.insert(name.to_owned(), q);
-        }
-        q
+            })
     }
 
-    fn node(&self, node: &Node, walk: &mut Walk) -> Result<Quantity, FormulaError> {
+    fn node(&self, node: &Node, known: &Known) -> Result<Quantity, FormulaError> {
         let same = |a: Quantity, b: Quantity| {
             if a.power == b.power {
                 Ok(())
@@ -440,16 +507,16 @@ impl<'a> Scope<'a> {
                 value: *value,
                 power: *power,
             },
-            Node::Name(name) => self.name(name, walk)?,
+            Node::Name(name) => self.name(name, known)?,
             Node::Neg(inner) => {
-                let q = self.node(inner, walk)?;
+                let q = self.node(inner, known)?;
                 Quantity {
                     value: -q.value,
                     ..q
                 }
             }
             Node::Bin(op, a, b) => {
-                let (a, b) = (self.node(a, walk)?, self.node(b, walk)?);
+                let (a, b) = (self.node(a, known)?, self.node(b, known)?);
                 match op {
                     '+' | '-' => {
                         same(a, b)?;
@@ -478,7 +545,7 @@ impl<'a> Scope<'a> {
             Node::Call(f, args) => {
                 let args: Vec<Quantity> = args
                     .iter()
-                    .map(|a| self.node(a, walk))
+                    .map(|a| self.node(a, known))
                     .collect::<Result<_, _>>()?;
                 match (f.as_str(), args.as_slice()) {
                     ("min" | "max", [first, rest @ ..]) if !rest.is_empty() => {
@@ -545,29 +612,25 @@ impl<'a> Scope<'a> {
     /// Whether `text` depends on the body, directly or through variables
     /// (a formula that does not grades nothing).
     pub fn uses_body(&self, text: &str) -> bool {
-        fn walk(scope: &Scope<'_>, node: &Node, seen: &mut Vec<String>) -> bool {
-            match node {
-                Node::Number(..) => false,
-                Node::Name(n) if is_body_name(n) => true,
-                Node::Name(n) => {
-                    if seen.contains(n) {
-                        return false;
-                    }
-                    seen.push(n.clone());
-                    scope
-                        .variables
-                        .get(n)
-                        .map(String::as_str)
-                        .or_else(|| scope.dimension(n).and_then(Constraint::formula))
-                        .and_then(|f| parse(f).ok())
-                        .is_some_and(|inner| walk(scope, &inner, seen))
-                }
-                Node::Neg(a) => walk(scope, a, seen),
-                Node::Bin(_, a, b) => walk(scope, a, seen) || walk(scope, b, seen),
-                Node::Call(_, args) => args.iter().any(|a| walk(scope, a, seen)),
+        let look_into = |text: &str, left: &mut Vec<String>| {
+            if let Ok(node) = parse(text) {
+                names(&node, left);
+            }
+        };
+        let mut left = Vec::new();
+        look_into(text, &mut left);
+        let mut seen = BTreeSet::new();
+        while let Some(name) = left.pop() {
+            if is_body_name(&name) {
+                return true;
+            }
+            if let Some(formula) = self.formula_of(&name)
+                && seen.insert(name)
+            {
+                look_into(formula, &mut left);
             }
         }
-        parse(text).is_ok_and(|n| walk(self, &n, &mut Vec::new()))
+        false
     }
 }
 
@@ -620,6 +683,29 @@ mod tests {
         let knee = Measure::Knee.estimate(&b.body) * 10.0;
         assert_eq!(s.eval_as("knee", 1), Ok(knee));
         assert!(s.uses_body("arm_length - 2 cm"));
+    }
+
+    #[test]
+    fn a_long_chain_of_variables_is_computed() {
+        let n = 30_000;
+        let vars: BTreeMap<String, String> = (0..n)
+            .map(|i| (format!("v{i}"), format!("v{}", i + 1)))
+            .chain([(format!("v{n}"), "waist".to_owned())])
+            .collect();
+        let body = body();
+        let mut s = Scope {
+            body: Some(&body),
+            variables: &vars,
+            dimensions: &BTreeMap::new(),
+        };
+        assert!(s.uses_body("v0"));
+        assert_eq!(s.eval_as("v0", 1), Ok(720.0));
+        // All of them, each computed once; without a body, each fails once.
+        let mut known = Known::default();
+        assert!(vars.keys().all(|v| s.eval_with(v, &mut known).is_ok()));
+        s.body = None;
+        let mut known = Known::default();
+        assert!(vars.keys().all(|v| s.eval_with(v, &mut known).is_err()));
     }
 
     #[test]

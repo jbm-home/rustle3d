@@ -96,7 +96,7 @@ impl ActionSpec for ExportSvg {
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let svg = to_svg(&drawing(ws, self.sizes.as_deref(), Paper::Single)?);
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "svg"));
-        Ok(json!({ "path": ws.write(&path, svg.as_bytes())? }))
+        Ok(json!({ "path": ws.export(&path, svg.as_bytes())? }))
     }
 }
 
@@ -181,7 +181,8 @@ impl ActionSpec for ExportPdf {
         let drawing = drawing(ws, self.sizes.as_deref(), paper)?;
         let pages = printed(&drawing, paper).2.len();
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "pdf"));
-        let written = ws.write(&path, &to_pdf(&drawing, paper))?;
+        let bytes = to_pdf(&drawing, paper).map_err(CommandError::from)?;
+        let written = ws.export(&path, &bytes)?;
         Ok(json!({ "path": written, "pages": pages }))
     }
 }
@@ -415,7 +416,7 @@ impl ActionSpec for ExportGltf {
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let (scene, state) = draped(ws, self.avatar)?;
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "glb"));
-        let written = ws.write(&path, &to_glb(&scene))?;
+        let written = ws.export(&path, &to_glb(&scene))?;
         Ok(json!({ "path": written, "drape": state, "pieces": scene.pieces.len() }))
     }
 }
@@ -449,15 +450,15 @@ impl ActionSpec for ExportObj {
         };
         let stem = stem.strip_suffix(".obj").unwrap_or(stem);
         let files = to_obj(&scene, stem);
-        let written = ws.write(&path, files.obj.as_bytes())?;
-        let mtl = ws.write(
+        let written = ws.export(&path, files.obj.as_bytes())?;
+        let mtl = ws.export(
             &format!("{folder}{}.mtl", stem.replace(char::is_whitespace, "_")),
             files.mtl.as_bytes(),
         )?;
         let textures = files
             .textures
             .iter()
-            .map(|(name, bytes)| ws.write(&format!("{folder}{name}"), bytes))
+            .map(|(name, bytes)| ws.export(&format!("{folder}{name}"), bytes))
             .collect::<Result<Vec<_>, _>>()?;
         Ok(json!({
             "path": written,
@@ -492,7 +493,7 @@ impl ActionSpec for ExportStl {
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let (scene, state) = draped(ws, self.avatar)?;
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "stl"));
-        let written = ws.write(&path, &to_stl(&scene))?;
+        let written = ws.export(&path, &to_stl(&scene))?;
         Ok(json!({ "path": written, "drape": state, "pieces": scene.pieces.len() }))
     }
 }
@@ -576,10 +577,10 @@ impl ActionSpec for ExportUsd {
         })?;
         let mut images = Vec::new();
         for (name, bytes) in &files.images {
-            images.push(ws.write(&format!("{folder}{name}"), bytes)?);
+            images.push(ws.export(&format!("{folder}{name}"), bytes)?);
         }
         let mut result = json!({
-            "path": ws.write(&path, &files.main)?,
+            "path": ws.export(&path, &files.main)?,
             "images": images,
             "drape": state,
             "pieces": scene.pieces.len(),
@@ -642,7 +643,7 @@ impl ActionSpec for ExportFbx {
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "fbx"));
         let pieces = scene.pieces.len();
         let fbx = crate::blender::to_fbx(&to_glb(&scene.without_relief()))?;
-        let written = ws.write(&path, &fbx)?;
+        let written = ws.export(&path, &fbx)?;
         Ok(json!({ "path": written, "drape": state, "pieces": pieces }))
     }
 }
@@ -675,7 +676,7 @@ impl ActionSpec for ExportDxf {
             None => r3d_io::dxf::to_dxf(project),
         };
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "dxf"));
-        Ok(json!({ "path": ws.write(&path, dxf.as_bytes())? }))
+        Ok(json!({ "path": ws.export(&path, dxf.as_bytes())? }))
     }
 }
 

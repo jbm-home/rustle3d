@@ -27,6 +27,9 @@ use rayon::prelude::*;
 
 /// Nodes per brick side.
 pub const BRICK: usize = 8;
+/// Bricks along the grid's longest side at most: 6 m of body at the usual
+/// 5 mm between nodes.
+const MAX_BRICKS_A_SIDE: usize = 150;
 const BRICK_NODES: usize = BRICK * BRICK * BRICK;
 /// Distance from the surface (m) within which the field is computed. A
 /// point deeper inside than this is not seen as inside.
@@ -193,6 +196,10 @@ impl StaticMesh {
             .fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| {
                 (lo.min(*p), hi.max(*p))
             });
+        // A body far beyond a person's size (a file in other units, or made
+        // to) gets a coarser grid rather than all the memory.
+        let widest = if n == 0 { 0.0 } else { (hi - lo).max_element() };
+        let voxel = voxel.max(widest / (MAX_BRICKS_A_SIDE * BRICK) as f32);
         let pad = Vec3::splat(BAND + voxel);
         let origin = if n == 0 { Vec3::ZERO } else { lo - pad };
         let brick = voxel * BRICK as f32;

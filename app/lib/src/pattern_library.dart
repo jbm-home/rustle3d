@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'design/dialog.dart';
 import 'design/tokens.dart';
+import 'file_stem.dart';
 import 'i18n.dart';
 import 'neckline.dart';
 import 'region.dart' show sizeName;
@@ -209,7 +210,7 @@ class _PatternLibraryState extends State<_PatternLibrary>
 
   Future<void> _export(String name) async {
     final to = await getSaveLocation(
-      suggestedName: '$name.r3dp',
+      suggestedName: '${fileStem(name)}.r3dp',
       acceptedTypeGroups: [
         XTypeGroup(
           label: context.l.libraryPatternFiles,
@@ -760,7 +761,7 @@ Future<String?> exportPatternFile(
   if (picked == null || !context.mounted) return null;
   final (garment, name, kind) = picked;
   final to = await getSaveLocation(
-    suggestedName: '$name.r3dp',
+    suggestedName: '${fileStem(name)}.r3dp',
     acceptedTypeGroups: [
       XTypeGroup(label: l.libraryPatternFiles, extensions: const ['r3dp']),
     ],

@@ -1430,6 +1430,16 @@
       }
     }
   },
+  "errTooLarge": "That would be too large or too far away: 100 m at most.",
+  "errTooMuchCloth": "The pieces placed are too large to simulate: make them smaller, or take some off the body.",
+  "errTooManyPages": "The pattern would print on more than {limit} pages: make it smaller.",
+  "@errTooManyPages": {
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
   "errFormulaUnit": "The units do not match (a length needs a unit, like 10 mm).",
   "errFormulaDomain": "The formula has no value (a division by zero?).",
   "errFormulaRange": "The formula gives {value}: too small for this dimension.",

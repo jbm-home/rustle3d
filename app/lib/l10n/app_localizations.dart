@@ -5029,6 +5029,24 @@ abstract class L {
   /// **'“{name}” is computed from itself.'**
   String errFormulaCycle(String name);
 
+  /// No description provided for @errTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'That would be too large or too far away: 100 m at most.'**
+  String get errTooLarge;
+
+  /// No description provided for @errTooMuchCloth.
+  ///
+  /// In en, this message translates to:
+  /// **'The pieces placed are too large to simulate: make them smaller, or take some off the body.'**
+  String get errTooMuchCloth;
+
+  /// No description provided for @errTooManyPages.
+  ///
+  /// In en, this message translates to:
+  /// **'The pattern would print on more than {limit} pages: make it smaller.'**
+  String errTooManyPages(String limit);
+
   /// No description provided for @errFormulaUnit.
   ///
   /// In en, this message translates to:

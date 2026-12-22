@@ -1206,7 +1206,7 @@ impl ActionSpec for ExportGame {
             .path
             .clone()
             .unwrap_or_else(|| format!("exports/{}-{}.glb", export_stem(ws), self.preset.name()));
-        let written = ws.write(&path, &r3d_io::game::to_glb(&scene))?;
+        let written = ws.export(&path, &r3d_io::game::to_glb(&scene))?;
         let mut out = report.to_json();
         out["path"] = json!(written);
         out["drape"] = json!(latest.state());

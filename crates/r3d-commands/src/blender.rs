@@ -138,17 +138,21 @@ fn last_words(log: &Path) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// A folder of our own for a conversion's files, deleted afterwards.
-struct WorkFolder(PathBuf);
+/// A folder of our own for files on the way, deleted afterwards.
+pub(crate) struct WorkFolder(PathBuf);
 
 impl WorkFolder {
-    fn new() -> std::io::Result<Self> {
+    pub(crate) fn path(&self) -> &Path {
+        &self.0
+    }
+
+    pub(crate) fn new() -> std::io::Result<Self> {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let n = COUNT.fetch_add(1, Ordering::Relaxed);
         let since = std::time::SystemTime::UNIX_EPOCH
             .elapsed()
             .map_or(0, |d| d.as_nanos());
-        let name = format!("rustle3d-blender-{}-{n}-{since}", std::process::id());
+        let name = format!("rustle3d-work-{}-{n}-{since}", std::process::id());
         let dir = std::env::temp_dir().join(name);
         // Fails if it exists: never a folder someone else prepared.
         fs::create_dir(&dir)?;

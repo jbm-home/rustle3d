@@ -23,6 +23,7 @@ import 'body_picker.dart' show nearestSizeName;
 import 'busy.dart';
 import 'design/tokens.dart';
 import 'fabric_picker.dart';
+import 'file_stem.dart';
 import 'i18n.dart';
 import 'learn.dart';
 import 'motion_library.dart';
@@ -1163,7 +1164,7 @@ class _ShellState extends State<Shell> {
     final l = context.l;
     final name = (_summary['name'] as String?) ?? 'Rustle3D';
     final location = await getSaveLocation(
-      suggestedName: '$name.png',
+      suggestedName: '${fileStem(name)}.png',
       acceptedTypeGroups: [
         const XTypeGroup(label: 'PNG', extensions: ['png']),
       ],
@@ -2922,7 +2923,7 @@ class _ShellState extends State<Shell> {
     final name = (_summary['name'] as String?) ?? 'Rustle3D';
     final l = context.l;
     final location = await getSaveLocation(
-      suggestedName: '$name.${exts.first}',
+      suggestedName: '${fileStem(name)}.${exts.first}',
       acceptedTypeGroups: [
         for (final ext in exts)
           XTypeGroup(label: ext.toUpperCase(), extensions: [ext]),
@@ -3004,7 +3005,7 @@ class _ShellState extends State<Shell> {
     final name = (_summary['name'] as String?) ?? 'Rustle3D';
     final l = context.l;
     final location = await getSaveLocation(
-      suggestedName: '$name-techpack.pdf',
+      suggestedName: '${fileStem(name)}-techpack.pdf',
       acceptedTypeGroups: [
         const XTypeGroup(label: 'PDF', extensions: ['pdf']),
       ],

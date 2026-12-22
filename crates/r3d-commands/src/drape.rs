@@ -58,6 +58,9 @@ use crate::queries::{body_model, fitted};
 
 /// Default distance between cloth vertices (mm): interactive on a laptop.
 pub const DEFAULT_SPACING_MM: f64 = 25.0;
+/// Triangles the placed pieces may take, by their bounding boxes: many
+/// times what a computer simulates, well below what fills its memory.
+const MAX_CLOTH_TRIANGLES: f64 = 4e6;
 /// On a body shorter than this (cm), a child's, the cloth's vertices come
 /// closer in proportion: a baby's arm is only a few spacings round.
 const FINE_BELOW_CM: f64 = 150.0;
@@ -3208,6 +3211,7 @@ pub fn build(
     // Mesh every placed panel first: the starting radius depends on the
     // width of all of them.
     let mut laid = Vec::new();
+    let mut triangles = 0.0;
     for (panel_id, panel) in project.panels() {
         let Some(place) = panel.placement else {
             continue;
@@ -3322,6 +3326,13 @@ pub fn build(
             .map(|q| q.spacing_mm / QUILT_POINTS_PER_SPACING)
             .fold(spacing, f64::min)
             .max(2.0);
+        if let Some(b) = r3d_geom::polygon::bounding_box(&boundary) {
+            let size = b.max - b.min;
+            triangles += size.x * size.y / (3f64.sqrt() / 4.0 * piece_spacing * piece_spacing);
+        }
+        if triangles > MAX_CLOTH_TRIANGLES {
+            return Err(CommandError::TooMuchCloth);
+        }
         let quilt_start = line_pts.len();
         for q in &quilts {
             for line in project.quilting_lines(q) {

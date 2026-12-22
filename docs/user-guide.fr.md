@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 4b9800e796d0380d
+source-sha256: 485d5aeb5d87343f
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1672,7 +1672,7 @@ arrivent tracés pour leurs mesures, tels que vous les avez tracés :
 - **Importez** le patron : le fichier de mensurations qu’il utilise
   (`.vit`, `.vst`, `.smis` ou `.smms`) vient avec lui s’il est à sa place
   habituelle, à côté du patron ou là où le patron l’indique (un chemin
-  complet, comme `C:\…` ou un dossier réseau, n’est pas suivi : mettez le
+  complet, comme `C:\…` ou un dossier réseau, ou un lien n’est pas suivi : mettez le
   fichier à côté du patron). Sans fichier
   de mensurations, le patron est tracé pour la stature, le tour de
   poitrine, le tour de taille et le tour de hanches de l’avatar.
@@ -1886,6 +1886,13 @@ Blender ; le placement en SVG ou PDF et le dossier technique en PDF.
   sol montre l’ombre mais pas
   la lumière renvoyée par le vêtement, et ce qui se tient sur le sol du lieu
   dans l’image (une chaise, un trépied) paraît aplati sur lui.
+- Les tailles qu’aucun vêtement n’a sont refusées : une pièce qui va à plus
+  de 100 m du milieu du plan de travail, une marge de couture de plus de
+  1 m, un patron de plus de 2 000 pages imprimées.
+- Dossiers de projet : les liens (liens symboliques, jonctions) placés dans
+  un projet ne sont pas suivis : mettez-y les fichiers eux-mêmes. Un export
+  fait par un agent ne peut pas remplacer les fichiers du projet
+  (`project.json`, `versions`, `textures`…).
 - Import : un PDF dont chaque page contient une partie différente du patron
   (et non le même dessin décalé) ne peut pas être réassemblé ; les fichiers
   DXF binaires et les PDF protégés ne peuvent pas être lus. Les règles de

@@ -53,6 +53,9 @@ struct Writer(String);
 
 impl Writer {
     fn pair(&mut self, code: i32, value: impl std::fmt::Display) {
+        // One line each: a name with a line break would write groups of its
+        // own.
+        let value = value.to_string().replace(['\r', '\n'], " ");
         let _ = write!(self.0, "{code}\n{value}\n");
     }
 

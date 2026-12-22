@@ -30,7 +30,8 @@ pub fn to_obj(scene: &Scene3d, stem: &str) -> ObjFiles {
     let stem = token(stem);
     let mut out = format!(
         "# {}\n# {}: metres, Y up\nmtllib {stem}.mtl\n",
-        scene.generator, scene.name
+        scene.generator,
+        token(&scene.name)
     );
     // Material names must be unique in the library.
     let names: Vec<String> = scene

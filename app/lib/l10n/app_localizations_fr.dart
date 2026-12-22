@@ -3030,6 +3030,19 @@ class LFr extends L {
   }
 
   @override
+  String get errTooLarge =>
+      'Ce serait trop grand ou trop loin : 100 m au plus.';
+
+  @override
+  String get errTooMuchCloth =>
+      'Les pièces placées sont trop grandes pour être simulées : réduisez-les, ou retirez-en du corps.';
+
+  @override
+  String errTooManyPages(String limit) {
+    return 'Le patron s’imprimerait sur plus de $limit pages : réduisez-le.';
+  }
+
+  @override
   String get errFormulaUnit =>
       'Les unités ne correspondent pas (une longueur prend une unité, comme 10 mm).';
 

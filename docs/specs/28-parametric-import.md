@@ -102,6 +102,10 @@ again for it, and what I changed in Rustle3D since stays.
   around them (inverse squared distance), notches keep their place along
   their edge. A piece whose outline gained or lost points is left as it
   is. The garment remembers the new body and is graded again.
+- **From someone else.** The measurement file a pattern names is taken
+  only if it is one (`.vit`, `.vst`, `.smis`, `.smms`), by a relative
+  path, and not through a link. Formulas nested or long beyond any real
+  one are refused (`import_val_formula`).
 - **Measurement files** (`import.measurements`, then
   `avatar.use_measurements`, one undo step): the avatar takes the file's
   height, bust, waist and hips (refused when one is missing,

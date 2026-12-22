@@ -119,7 +119,7 @@ fn tiles_cover_the_drawing_with_overlap() {
 fn pdf_has_one_page_per_tile() {
     let d = pattern_drawing(&project(1000.0, 700.0, 10.0));
     let (_, _, tiles) = layout(&d, Paper::A4);
-    let bytes = to_pdf(&d, Paper::A4);
+    let bytes = to_pdf(&d, Paper::A4).unwrap();
     assert!(bytes.starts_with(b"%PDF-"));
     let text = String::from_utf8_lossy(&bytes);
     assert_eq!(
@@ -188,7 +188,7 @@ fn blank_tiles_around_the_pieces_are_not_printed() {
     );
     // The first page keeps the test square; labels stay the grid's.
     assert_eq!(kept[0].label, "A1");
-    let bytes = to_pdf(&d, Paper::A4);
+    let bytes = to_pdf(&d, Paper::A4).unwrap();
     let text = String::from_utf8_lossy(&bytes);
     assert_eq!(
         text.matches("/Type /Page\n").count() + text.matches("/Type /Page ").count(),

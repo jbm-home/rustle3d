@@ -1810,8 +1810,10 @@ impl Engine {
             let drawing = |paper| print_drawing(project, Some(&every), paper);
             match format {
                 ExportFormat::Svg => r3d_io::svg::to_svg(&drawing(Paper::Single)).into_bytes(),
-                ExportFormat::PdfA4 => to_pdf(&drawing(Paper::A4), Paper::A4),
-                ExportFormat::PdfSingle => to_pdf(&drawing(Paper::Single), Paper::Single),
+                ExportFormat::PdfA4 => to_pdf(&drawing(Paper::A4), Paper::A4)
+                    .map_err(|e| err(CommandError::from(e)))?,
+                ExportFormat::PdfSingle => to_pdf(&drawing(Paper::Single), Paper::Single)
+                    .map_err(|e| err(CommandError::from(e)))?,
                 ExportFormat::Dxf => r3d_io::dxf::to_dxf_sizes(project, &every).into_bytes(),
                 ExportFormat::Glb
                 | ExportFormat::Usd

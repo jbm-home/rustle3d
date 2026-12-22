@@ -1,5 +1,6 @@
 //! A project being edited: the document plus its history.
 
+use r3d_core::integrity::IntegrityError;
 use r3d_core::{Project, Transaction};
 use serde_json::{Value, json};
 
@@ -275,12 +276,14 @@ fn apply_all<'a>(
     if was_shared.is_none() && crate::commands::one_layer_shared(tx.project()).is_some() {
         return Err(CommandError::invalid("panel", Invalid::SharedLayer));
     }
-    // Never commit a document that breaks an invariant: that would be a
-    // bug in a command, and the transaction is rolled back on return.
-    tx.project()
-        .check_integrity()
-        .map_err(|e| CommandError::Internal {
+    // Never commit a document that breaks an invariant: but for a size
+    // asked for, that would be a bug in a command. The transaction is
+    // rolled back on return.
+    tx.project().check_integrity().map_err(|e| match e {
+        IntegrityError::TooLarge { entity } => CommandError::TooLarge { id: entity },
+        e => CommandError::Internal {
             detail: e.to_string(),
-        })?;
+        },
+    })?;
     Ok((tx, outputs))
 }

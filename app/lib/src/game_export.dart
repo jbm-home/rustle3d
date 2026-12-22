@@ -83,7 +83,7 @@ class _GameExportDialogState extends State<_GameExportDialog> {
       'avatar': _avatar,
     });
     final location = await getSaveLocation(
-      suggestedName: '${widget.name}-$_preset.glb',
+      suggestedName: '${fileStem(widget.name)}-$_preset.glb',
       acceptedTypeGroups: [
         const XTypeGroup(label: 'GLB', extensions: ['glb']),
       ],

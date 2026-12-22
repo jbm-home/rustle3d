@@ -494,11 +494,12 @@ fn check_variables(
         variables,
         dimensions: tx.project().constraints(),
     };
+    let mut known = r3d_core::formula::Known::default();
     for name in first
         .into_iter()
         .chain(variables.keys().map(String::as_str))
     {
-        match scope.eval(name) {
+        match scope.eval_with(name, &mut known) {
             Ok(_) | Err(r3d_core::formula::FormulaError::NoBody { .. }) => {}
             Err(error) => {
                 return Err(CommandError::Formula {
@@ -524,12 +525,13 @@ impl crate::spec::QuerySpec for VariableList {
     fn run(&self, p: &r3d_core::Project) -> Result<serde_json::Value, CommandError> {
         let scope = p.formula_scope();
         let round = |x: f64| (x * 1000.0).round() / 1000.0;
+        let mut known = r3d_core::formula::Known::default();
         let variables: Vec<serde_json::Value> = p
             .variables()
             .iter()
             .map(|(name, formula)| {
                 let mut out = serde_json::json!({ "name": name, "formula": formula });
-                match scope.eval(name) {
+                match scope.eval_with(name, &mut known) {
                     Ok(q) if q.power == 1 => out["mm"] = serde_json::json!(round(q.value)),
                     Ok(q) if q.power == 0 => out["number"] = serde_json::json!(round(q.value)),
                     Ok(_) => {}

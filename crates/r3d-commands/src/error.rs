@@ -1,6 +1,7 @@
 //! Command errors: structured (code + args) for translation, with an
 //! English `Display` fallback. See `docs/architecture.md` §7.7.
 
+use r3d_core::integrity::MAX_REACH_MM;
 use r3d_core::{AnyId, Localizable, Message};
 
 /// Why an argument is invalid.
@@ -292,6 +293,12 @@ pub enum CommandError {
     LineOutside { line: AnyId },
     #[error("nothing to simulate: place at least one panel around the body (panel.place)")]
     NothingToSimulate,
+    #[error("{id} would be too large or too far away (at most {} m)", MAX_REACH_MM / 1000.0)]
+    TooLarge { id: AnyId },
+    #[error("the pieces placed are too large to simulate: make them smaller, or take some off")]
+    TooMuchCloth,
+    #[error("the pattern would print on more than {limit} pages: make it smaller")]
+    TooManyPages { limit: usize },
     #[error("stopped before the end: nothing was changed")]
     Cancelled,
     #[error("the avatar has no imported body")]
@@ -317,6 +324,14 @@ pub enum CommandError {
     File(Message),
     #[error("internal error: {detail}")]
     Internal { detail: String },
+}
+
+impl From<r3d_io::pdf::TooManyPages> for CommandError {
+    fn from(_: r3d_io::pdf::TooManyPages) -> Self {
+        CommandError::TooManyPages {
+            limit: r3d_io::pdf::MAX_PAGES,
+        }
+    }
 }
 
 impl From<r3d_core::file::FileError> for CommandError {
@@ -393,6 +408,11 @@ impl Localizable for CommandError {
             Self::NothingToUndo => Message::new("nothing_to_undo", text),
             Self::NothingToRedo => Message::new("nothing_to_redo", text),
             Self::NothingToSimulate => Message::new("nothing_to_simulate", text),
+            Self::TooLarge { id } => Message::new("too_large", text).arg("id", id),
+            Self::TooMuchCloth => Message::new("too_much_cloth", text),
+            Self::TooManyPages { limit } => {
+                Message::new("too_many_pages", text).arg("limit", limit)
+            }
             Self::LineOutside { line } => Message::new("line_outside", text).arg("line", line),
             Self::MarkerTooNarrow { panel, width_mm } => Message::new("marker_too_narrow", text)
                 .arg("panel", panel)

@@ -2843,6 +2843,17 @@ class LZh extends L {
   }
 
   @override
+  String get errTooLarge => '尺寸过大或位置过远：最多 100 米。';
+
+  @override
+  String get errTooMuchCloth => '放置的裁片过大，无法模拟：请缩小裁片，或从人体上取下一些。';
+
+  @override
+  String errTooManyPages(String limit) {
+    return '纸样需要打印超过 $limit 页：请缩小尺寸。';
+  }
+
+  @override
   String get errFormulaUnit => '单位不匹配（长度需要单位，如 10 mm）。';
 
   @override
