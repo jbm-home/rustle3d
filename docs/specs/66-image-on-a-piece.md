@@ -8,7 +8,7 @@ edges; one that crosses a seam is printed in two parts).
 
 ## Status
 
-Done 2026-12-21 (schema v42), to be tried in the app by the maintainer.
+Done 2026-12-21 (schema v42); tried by the maintainer 2026-12-22 (adjustments later, as change requests).
 
 ## User story
 

@@ -9,7 +9,7 @@ are drawn parallel to an edge).
 
 ## Status
 
-Approved and done 2026-12-21, not tried in the app by the maintainer yet.
+Approved and done 2026-12-21; tried by the maintainer 2026-12-22 (adjustments later, as change requests).
 Five tools, each its own commit, in the order below. No schema change: everything they make already exists in
 the document.
 

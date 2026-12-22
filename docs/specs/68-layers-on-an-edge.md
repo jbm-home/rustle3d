@@ -10,8 +10,7 @@ its facing do); our own trial drapes (below).
 
 ## Status
 
-Approved by the maintainer, 2026-12-21. Both steps done, to be
-tried in the app by the maintainer.
+Approved by the maintainer, 2026-12-21. Both steps done; tried by the maintainer 2026-12-22 (adjustments later, as change requests).
 
 ## User story
 

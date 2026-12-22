@@ -10,8 +10,7 @@ seams still match).
 
 ## Status
 
-Approved and done 2026-12-21 (schema v43); to be tried in the app by the
-maintainer.
+Approved and done 2026-12-21 (schema v43); tried by the maintainer 2026-12-22 (adjustments later, as change requests).
 
 ## User story
 
