@@ -1538,7 +1538,9 @@ Patterns made in **Seamly2D** (`.sm2d`) or **Valentina** (`.val`) come
 in drafted for their measurements, the way you drafted them:
 - **Import** the pattern: the measurement file it uses (`.vit`, `.vst`,
   `.smis` or `.smms`) comes along when it is in its usual place, next to
-  the pattern or where the pattern says. Without a measurement file, the
+  the pattern or where the pattern says (a full path, such as `C:\…` or
+  a network folder, is not followed: put the file next to the pattern).
+  Without a measurement file, the
   pattern is drafted for the avatar's height, bust, waist and hips.
 - The pieces keep their curves, seam allowance, notches, grainline and
   internal paths; a piece cut on the fold is unfolded. They make a

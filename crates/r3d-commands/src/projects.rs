@@ -5,6 +5,7 @@
 //! folder as it is on disk, `Name.r3d/…`, without the disposable
 //! `.r3d-cache/`.
 
+use std::ffi::OsStr;
 use std::fs::{self, File};
 use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
@@ -183,6 +184,14 @@ impl Folder {
     }
 }
 
+/// Whether `name`, at the top of a project, is its cache folder: Windows
+/// and macOS ignore case, and Windows the dots and spaces at the end.
+fn is_cache(name: &OsStr) -> bool {
+    name.to_string_lossy()
+        .trim_end_matches(['.', ' '])
+        .eq_ignore_ascii_case(CACHE_DIR)
+}
+
 /// Every folder and file under `dir/rel` (paths relative to `dir`), except
 /// the cache, temporary files and links.
 fn list(dir: &Path, rel: &Path, out: &mut Vec<(PathBuf, bool)>) -> Result<(), WorkspaceError> {
@@ -198,7 +207,7 @@ fn list(dir: &Path, rel: &Path, out: &mut Vec<(PathBuf, bool)>) -> Result<(), Wo
     entries.sort_by_key(fs::DirEntry::file_name);
     for entry in entries {
         let name = entry.file_name();
-        if rel.as_os_str().is_empty() && name == CACHE_DIR {
+        if rel.as_os_str().is_empty() && is_cache(&name) {
             continue;
         }
         if name.to_string_lossy().ends_with(".tmp") {
@@ -328,7 +337,11 @@ fn extract(zip: &mut ZipArchive<File>, prefix: &str, target: &Path) -> Result<()
                 detail: format!("unsafe entry `{name}`"),
             });
         }
-        if rel.starts_with(CACHE_DIR) || entry.is_symlink() {
+        let in_cache = rel
+            .components()
+            .next()
+            .is_some_and(|c| is_cache(c.as_os_str()));
+        if in_cache || entry.is_symlink() {
             continue;
         }
         let path = target.join(rel);
@@ -502,6 +515,20 @@ mod tests {
         let out = unpack(&zip, tmp.path()).unwrap();
         assert_eq!(out, tmp.path().join("From a friend.r3d"));
         assert_eq!(name_of(&out), "Skirt");
+    }
+
+    #[test]
+    fn unpack_leaves_out_the_cache_however_it_is_written() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = project(tmp.path(), "Skirt");
+        let json = fs::read(dir.join(PROJECT_FILE)).unwrap();
+        for cache in [".r3d-cache", ".R3D-CACHE", ".r3d-cache.", ".R3d-Cache. "] {
+            let zip = tmp.path().join("cached.zip");
+            let entry = format!("{cache}/drape.bin");
+            write_zip(&zip, &[(PROJECT_FILE, &json), (&entry, b"cache")]);
+            let out = unpack(&zip, tmp.path()).unwrap();
+            assert!(!out.join(&entry).exists(), "{cache}");
+        }
     }
 
     #[test]

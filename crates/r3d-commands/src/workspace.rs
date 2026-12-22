@@ -140,6 +140,28 @@ impl Localizable for WorkspaceError {
     }
 }
 
+/// Read the file `relative` of the project folder `dir`, refusing a path
+/// that leaves it. An absolute path is refused before the disk is touched.
+pub(crate) fn read_inside(dir: &Path, relative: &str) -> Result<Vec<u8>, WorkspaceError> {
+    let failed = |e: std::io::Error| WorkspaceError::Read {
+        path: relative.to_owned(),
+        detail: e.to_string(),
+    };
+    let outside = || WorkspaceError::OutsideProject {
+        path: relative.to_owned(),
+    };
+    let rel = Path::new(relative);
+    if relative.is_empty() || !rel.components().all(|c| matches!(c, Component::Normal(_))) {
+        return Err(outside());
+    }
+    let root = dir.canonicalize().map_err(failed)?;
+    let path = dir.join(rel).canonicalize().map_err(failed)?;
+    if !path.starts_with(&root) {
+        return Err(outside());
+    }
+    fs::read(&path).map_err(failed)
+}
+
 /// A project folder opened for editing.
 #[derive(Debug)]
 pub struct Workspace {
@@ -320,24 +342,7 @@ impl Workspace {
 
     /// Read a file inside the project folder.
     pub(crate) fn read(&self, relative: &str) -> Result<Vec<u8>, WorkspaceError> {
-        let failed = |e: std::io::Error| WorkspaceError::Read {
-            path: relative.to_owned(),
-            detail: e.to_string(),
-        };
-        let rel = Path::new(relative);
-        if relative.is_empty() || !rel.components().all(|c| matches!(c, Component::Normal(_))) {
-            return Err(WorkspaceError::OutsideProject {
-                path: relative.to_owned(),
-            });
-        }
-        let root = self.dir.canonicalize().map_err(failed)?;
-        let path = self.dir.join(rel).canonicalize().map_err(failed)?;
-        if !path.starts_with(&root) {
-            return Err(WorkspaceError::OutsideProject {
-                path: relative.to_owned(),
-            });
-        }
-        fs::read(&path).map_err(failed)
+        read_inside(&self.dir, relative)
     }
 
     /// Copy a print image from anywhere (one the user picked) into the
@@ -414,7 +419,9 @@ impl Workspace {
     /// Copy a pattern file from anywhere into the project's `imports/`
     /// folder, as [`Self::adopt`] does; a Seamly2D or Valentina pattern
     /// brings the measurement file it names (at that path from the
-    /// pattern, else by its name next to it), if it is there. Returns the
+    /// pattern, else by its name next to it), if it is there. An absolute
+    /// path is not followed: the pattern may come from anyone, and could
+    /// name a file on the network (see [`read_inside`]). Returns the
     /// pattern's relative path and the measurement file's.
     pub fn adopt_pattern(&self, source: &Path) -> Result<(String, Option<String>), WorkspaceError> {
         let pattern = self.adopt(source, "imports")?;
@@ -435,8 +442,12 @@ impl Workspace {
             return Ok((pattern, None));
         };
         let folder = source.parent().unwrap_or(Path::new(""));
-        let by_name = Path::new(&link).file_name().map(|n| folder.join(n));
-        let found = [Some(folder.join(&link)), by_name]
+        let link = Path::new(&link);
+        let relative = !link
+            .components()
+            .any(|c| matches!(c, Component::Prefix(_) | Component::RootDir));
+        let by_name = link.file_name().map(|n| folder.join(n));
+        let found = [relative.then(|| folder.join(link)), by_name]
             .into_iter()
             .flatten()
             .find(|p| p.is_file());
@@ -536,6 +547,31 @@ mod tests {
                 ws.read(bad),
                 Err(WorkspaceError::OutsideProject { .. })
             ));
+        }
+    }
+
+    #[test]
+    fn a_pattern_brings_its_measurements_only_from_a_relative_path() {
+        let tmp = tempfile::tempdir().unwrap();
+        let ws = Workspace::create(&tmp.path().join("P.r3d"), "P").unwrap();
+        for folder in ["patterns", "sizes"] {
+            std::fs::create_dir_all(tmp.path().join(folder)).unwrap();
+        }
+        let sizes = tmp.path().join("sizes/me.vit");
+        std::fs::write(&sizes, "m").unwrap();
+        let source = tmp.path().join("patterns/skirt.val");
+        let adopted = |link: &str| {
+            let xml = format!("<pattern><measurements>{link}</measurements></pattern>");
+            std::fs::write(&source, xml).unwrap();
+            ws.adopt_pattern(&source).unwrap().1
+        };
+        assert_eq!(adopted("../sizes/me.vit").unwrap(), "imports/me.vit");
+        // An absolute path, which could be on the network, is not opened…
+        assert_eq!(adopted(sizes.to_str().unwrap()), None);
+        // …but the file of that name next to the pattern is taken.
+        std::fs::write(tmp.path().join("patterns/me.vit"), "m").unwrap();
+        for link in [sizes.to_str().unwrap(), r"\\server\share\me.vit"] {
+            assert_eq!(adopted(link).unwrap(), "imports/me.vit", "{link}");
         }
     }
 

@@ -7,7 +7,9 @@ use glam::Vec3;
 use std::path::Path;
 
 use r3d_avatar::motion::Motion;
-use r3d_commands::drape::{Animation, MOTION_START_S, STOP_S, load_cache, simulate};
+use r3d_commands::drape::{
+    Animation, CACHE_FILE, MOTION_START_S, STOP_S, encode_cache, fingerprint, load_cache, simulate,
+};
 use r3d_commands::{Progress, Session, Step, Workspace};
 use r3d_core::Project;
 use r3d_sim::motion::{Posed, touch};
@@ -230,6 +232,18 @@ fn a_captured_motion_is_played_from_its_file_and_cached_with_it() {
     )
     .unwrap();
     assert!(load_cache(&path, ws.session().project(), particles).is_none());
+    // A cache naming a file outside the project is refused, even when the
+    // file is the one it describes (a network path would be opened).
+    let project = ws.session().project();
+    let bytes = std::fs::read(&source).unwrap();
+    let motion = ws.captured_motion(&file).unwrap();
+    let out = simulate(project, 1, Some(motion), &Progress::default()).unwrap();
+    std::fs::write(dir.path().join("walk.bvh"), &bytes).unwrap();
+    for outside in [source.to_str().unwrap(), "../walk.bvh"] {
+        let cache = encode_cache(fingerprint(project).unwrap(), &out, Some((outside, &bytes)));
+        std::fs::write(path.join(CACHE_FILE), cache).unwrap();
+        assert!(load_cache(&path, project, particles).is_none(), "{outside}");
+    }
     // Not with a built-in motion, nor a file that is not a capture.
     let both = json!({"type": "simulate", "frames": 10, "motion": "walk", "motion_file": file});
     assert!(ws.run_step(&Step::from_value(both).unwrap()).is_err());

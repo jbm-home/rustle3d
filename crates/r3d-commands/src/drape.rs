@@ -4849,7 +4849,7 @@ pub fn load_cache(dir: &Path, project: &Project, particles: usize) -> Option<Cac
             let len = r.u32()? as usize;
             let path = std::str::from_utf8(r.take(len)?).ok()?;
             let hash = r.take(8)?;
-            let file = std::fs::read(dir.join(path)).ok()?;
+            let file = crate::workspace::read_inside(dir, path).ok()?;
             if fnv(file.iter()).to_le_bytes() != hash {
                 return None;
             }

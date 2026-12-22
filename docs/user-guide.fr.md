@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 00ed06a5693a232d
+source-sha256: 4b9800e796d0380d
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1671,7 +1671,9 @@ Les patrons faits dans **Seamly2D** (`.sm2d`) ou **Valentina** (`.val`)
 arrivent tracés pour leurs mesures, tels que vous les avez tracés :
 - **Importez** le patron : le fichier de mensurations qu’il utilise
   (`.vit`, `.vst`, `.smis` ou `.smms`) vient avec lui s’il est à sa place
-  habituelle, à côté du patron ou là où le patron l’indique. Sans fichier
+  habituelle, à côté du patron ou là où le patron l’indique (un chemin
+  complet, comme `C:\…` ou un dossier réseau, n’est pas suivi : mettez le
+  fichier à côté du patron). Sans fichier
   de mensurations, le patron est tracé pour la stature, le tour de
   poitrine, le tour de taille et le tour de hanches de l’avatar.
 - Les pièces gardent leurs courbes, leur valeur de couture, leurs crans,

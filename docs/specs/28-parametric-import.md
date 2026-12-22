@@ -43,7 +43,8 @@ again for it, and what I changed in Rustle3D since stays.
   measurement file the pattern is drafted for the avatar's height, bust,
   waist and hips (`height`, `bust_circ`, `waist_circ`, `hip_circ`). The
   app and `r3d import` copy the pattern and its measurement file into
-  `imports/`. The texts go to `pattern.import_parametric`, one undo step.
+  `imports/`; an absolute path in the pattern is not followed (it could
+  name a network share), only its file name next to the pattern. The texts go to `pattern.import_parametric`, one undo step.
 - **Drafting.** The steps are run in file order with the measurement
   values, in millimetres with y up (the files' screen y points down;
   their angles are counter-clockwise from the right, so they stay

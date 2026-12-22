@@ -151,7 +151,8 @@ whether the shirt rides up at the waist.
   `raise_arms`, `idle`) or `motion_file` (a BVH file in the project folder;
   `r3d simulate --motion file.bvh` copies the file into `motions/`
   first); the cached drape remembers it (a captured one by its path and
-  a hash of the file, so a changed file makes the cache stale), so `render --view 3d`,
+  a hash of the file, so a changed file makes the cache stale; a path
+  outside the project folder is refused), so `render --view 3d`,
   `render --view photo` and the 3D exports show the body and the garment
   as they are at the last frame. With fewer than 90 frames (1.5 s) the
   motion has not started yet.
