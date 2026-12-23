@@ -2305,6 +2305,19 @@ class LEn extends L {
       'The base size cannot move: it is the pattern as drawn.';
 
   @override
+  String sizesUngraded(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$names are not graded: they stay the same in every size, while the body changes. Grade their points: click one on the board.',
+      one:
+          '$names is not graded: it stays the same in every size, while the body changes. Grade its points: click one on the board.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sizesOnBoard => 'Show the sizes on the board';
 
   @override

@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 485d5aeb5d87343f
+source-sha256: 37de6d5cf6e23c36
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1192,7 +1192,11 @@ autres tailles suivent.
   une pièce dont le contour a gagné ou perdu des points, restent telles que
   dessinées (gradez ces points vous-même). Les vêtements que vous avez
   dessinés vous-même restent dans une seule taille jusqu’à ce que vous
-  gradiez leurs points.
+  gradiez leurs points ; **Tailles** les nomme.
+- Ce qui est cousu sur une partie d’un bord (une couture, une fermeture
+  éclair, un élastique, une surpiqûre, un biais) suit le bord quand il
+  grandit. Une bretelle ou un lacet qui garde sa largeur reste cousu sur
+  sa largeur.
 - Sur le plan de travail, chaque pièce montre les contours des autres
   tailles autour d’elle ; **Afficher les tailles sur le plateau** les
   masque ou les affiche.

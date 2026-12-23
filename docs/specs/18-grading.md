@@ -55,6 +55,14 @@ the seams still match in every size, and print or send the graded nest.
   Internal lines and pins move like the piece's points around them
   (inverse squared distance). Notches keep their distance along their
   edge. Linked mirror copies take their source's grades, mirrored.
+- **Stretches of an edge** (2026-12-23). A seam, zipper, elastic,
+  topstitching or binding on part of a path (`from_mm`, `to_mm`) moves
+  with the path's length. Each edge has one map from its base length to
+  its length in the size, so stretches that touch still do: a stretch
+  sewn flat to a whole side grows by as much as that side (not at all
+  for a strap, a lace, a belt loop), and the rest of the edge takes the
+  difference, evenly. When these stretches do not fit on the edge they
+  share it, and the check reports the seams.
 - **Templates.** A garment remembers the template it was drafted from
   and the measurements given (`Garment.template`). Added to a project
   with a size range, or when a range is set on a project whose template
@@ -91,7 +99,9 @@ the seams still match in every size, and print or send the graded nest.
   again.
 - **Checks.** `grading.check` lists, for each size, the seams (not
   gathered) whose sides differ by more than a tolerance (1 mm by
-  default) and the pieces whose outline crosses itself.
+  default) and the pieces whose outline crosses itself, and names the
+  garments with no grade at all (`ungraded`), which stay the same in
+  every size: it is `ok` only without any of these.
 - **Exports.** SVG, PDF and DXF-AAMA take a list of sizes: one size
   alone, or several nested (a graded nest). The nest draws the base
   size in full (cutting and sewing lines, notches, internal lines,
@@ -106,7 +116,8 @@ the seams still match in every size, and print or send the graded nest.
   babies), the smallest and
   largest sizes and the base size. Once set: the sizes as chips (the base
   one marked), **Shown in 3D** (a menu of the sizes), **Change** (the
-  same dialog) and a delete button.
+  same dialog) and a delete button. Garments not graded are named
+  there, in red.
 - The board draws the other sizes' outlines around each piece, faint;
   the size shown in 3D a little stronger. **Show the sizes on the board**
   (a switch in the Sizes section) hides them: a view setting of the

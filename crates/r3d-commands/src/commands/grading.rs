@@ -331,47 +331,55 @@ fn normalized(grade: Vec<DVec2>) -> Vec<DVec2> {
     }
 }
 
-/// Redraw the pattern in size `i` of the current range (its points,
-/// curves, internal lines, pins and avatar), which becomes the base.
+/// The entries of `after` that differ from `before`'s.
+fn changed<K: Ord + Copy, V: Clone + PartialEq>(
+    before: &BTreeMap<K, V>,
+    after: &BTreeMap<K, V>,
+) -> Vec<(K, V)> {
+    after
+        .iter()
+        .filter(|(id, v)| before.get(id) != Some(*v))
+        .map(|(id, v)| (*id, v.clone()))
+        .collect()
+}
+
+/// Redraw the pattern in size `i` of the current range (all that
+/// `Project::at_size` moves, and the avatar), which becomes the base.
 fn rebase(tx: &mut Transaction<'_>, i: usize) {
     let at = tx.project().at_size(i);
     let p = tx.project();
-    let points: Vec<_> = at
-        .points()
-        .iter()
-        .filter(|(id, pt)| p.point(**id) != Some(*pt))
-        .map(|(id, pt)| (*id, pt.clone()))
-        .collect();
-    let edges: Vec<_> = at
-        .edges()
-        .iter()
-        .filter(|(id, e)| p.edge(**id) != Some(*e))
-        .map(|(id, e)| (*id, e.clone()))
-        .collect();
-    let lines: Vec<_> = at
-        .internal_lines()
-        .iter()
-        .filter(|(id, l)| p.internal_line(**id) != Some(*l))
-        .map(|(id, l)| (*id, l.clone()))
-        .collect();
-    let pins: Vec<_> = at
-        .pins()
-        .iter()
-        .filter(|(id, pin)| p.pins().get(*id) != Some(*pin))
-        .map(|(id, pin)| (*id, *pin))
-        .collect();
+    let points = changed(p.points(), at.points());
+    let edges = changed(p.edges(), at.edges());
+    let internal_lines = changed(p.internal_lines(), at.internal_lines());
+    let pins = changed(p.pins(), at.pins());
+    let seams = changed(p.seams(), at.seams());
+    let buttons = changed(p.buttons(), at.buttons());
+    let zippers = changed(p.zippers(), at.zippers());
+    let details = changed(p.details(), at.details());
     let avatar = (at.avatar() != p.avatar()).then(|| at.avatar().cloned());
-    for (id, pt) in points {
-        tx.put_point(id, pt);
+    for (id, v) in points {
+        tx.put_point(id, v);
     }
-    for (id, e) in edges {
-        tx.put_edge(id, e);
+    for (id, v) in edges {
+        tx.put_edge(id, v);
     }
-    for (id, l) in lines {
-        tx.put_internal_line(id, l);
+    for (id, v) in internal_lines {
+        tx.put_internal_line(id, v);
     }
-    for (id, pin) in pins {
-        tx.put_pin(id, pin);
+    for (id, v) in pins {
+        tx.put_pin(id, v);
+    }
+    for (id, v) in seams {
+        tx.put_seam(id, v);
+    }
+    for (id, v) in buttons {
+        tx.put_button(id, v);
+    }
+    for (id, v) in zippers {
+        tx.put_zipper(id, v);
+    }
+    for (id, v) in details {
+        tx.put_detail(id, v);
     }
     if let Some(avatar) = avatar {
         tx.set_avatar(avatar);

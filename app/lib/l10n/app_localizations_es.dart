@@ -2318,6 +2318,19 @@ class LEs extends L {
       'La talla base no se puede mover: es el patrón tal como está dibujado.';
 
   @override
+  String sizesUngraded(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$names no están escalados: quedan iguales en todas las tallas, mientras el cuerpo cambia. Escala sus puntos: haz clic en uno en el tablero.',
+      one:
+          '$names no está escalado: queda igual en todas las tallas, mientras el cuerpo cambia. Escala sus puntos: haz clic en uno en el tablero.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sizesOnBoard => 'Mostrar las tallas en el tablero';
 
   @override

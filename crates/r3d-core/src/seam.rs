@@ -22,6 +22,16 @@ pub struct Span {
     pub to: f64,
 }
 
+impl SeamSide {
+    /// The edges, or the line, the side's path runs along, in order.
+    pub fn tracks(&self) -> Vec<Track> {
+        match self.line {
+            Some(l) => vec![Track::Line(l)],
+            None => self.edges.iter().map(|e| Track::Edge(*e)).collect(),
+        }
+    }
+}
+
 impl Span {
     pub fn length(&self) -> f64 {
         (self.to - self.from).max(0.0)
@@ -76,10 +86,7 @@ impl Project {
     /// (before `reversed` is applied), cut to its range. `None` when it
     /// names something missing.
     pub fn side_spans(&self, side: &SeamSide) -> Option<Vec<Span>> {
-        let tracks: Vec<Track> = match side.line {
-            Some(l) => vec![Track::Line(l)],
-            None => side.edges.iter().map(|e| Track::Edge(*e)).collect(),
-        };
+        let tracks = side.tracks();
         let lengths: Vec<f64> = tracks
             .iter()
             .map(|t| self.track_length(*t))

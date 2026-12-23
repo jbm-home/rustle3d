@@ -2321,6 +2321,19 @@ class LFr extends L {
       'La taille de base ne bouge pas : c’est le patron tel qu’il est tracé.';
 
   @override
+  String sizesUngraded(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$names ne sont pas gradés : ils restent les mêmes dans toutes les tailles, alors que le corps change. Gradez leurs points : cliquez-en un sur le patron.',
+      one:
+          '$names n’est pas gradé : il reste le même dans toutes les tailles, alors que le corps change. Gradez ses points : cliquez-en un sur le patron.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sizesOnBoard => 'Afficher les tailles sur le patron';
 
   @override

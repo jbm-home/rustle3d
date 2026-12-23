@@ -468,6 +468,26 @@ impl Elastic {
 }
 
 impl Detail {
+    /// The sides it runs along; none when it covers a piece.
+    pub fn sides(&self) -> &[SeamSide] {
+        match self {
+            Detail::Elastic(e) => std::slice::from_ref(&e.side),
+            Detail::Topstitch(t) => std::slice::from_ref(&t.side),
+            Detail::Binding(b) => &b.sides,
+            Detail::Interfacing(_) | Detail::Quilting(_) | Detail::Image(_) => &[],
+        }
+    }
+
+    /// The same, to change.
+    pub(crate) fn sides_mut(&mut self) -> &mut [SeamSide] {
+        match self {
+            Detail::Elastic(e) => std::slice::from_mut(&mut e.side),
+            Detail::Topstitch(t) => std::slice::from_mut(&mut t.side),
+            Detail::Binding(b) => &mut b.sides,
+            Detail::Interfacing(_) | Detail::Quilting(_) | Detail::Image(_) => &mut [],
+        }
+    }
+
     /// The piece it is on (a binding: where it starts).
     pub fn panel(&self, p: &Project) -> Option<PanelId> {
         match self {

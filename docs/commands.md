@@ -10398,7 +10398,7 @@ Read-only. Lengths in mm, areas in mm², rounded to 0.001.
 
 ### `project.summary`
 
-Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear`, as avatar.set_underwear sets it; null without one; avatar.get tells more), entity counts and a summary of every panel.
+Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown, and `ungraded`: the garments that stay the same in every size; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear`, as avatar.set_underwear sets it; null without one; avatar.get tells more), entity counts and a summary of every panel.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -10950,7 +10950,7 @@ The project's size range: each size with how its body differs from the base size
 
 ### `grading.check`
 
-Check the grading in every size of the range: the seams (not gathered) whose two sides differ by more than `tolerance_mm` (default 1), with both lengths, and the pieces whose outline crosses itself. `ok` is true when no size has either.
+Check the grading in every size of the range: the seams (not gathered) whose two sides differ by more than `tolerance_mm` (default 1), with both lengths, the pieces whose outline crosses itself, and in `ungraded` the garments with no grade at all, which stay the same in every size while the body changes (grade their points with point.set_grade). `ok` is true when there is none of these.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -10958,7 +10958,7 @@ Check the grading in every size of the range: the seams (not gathered) whose two
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
-  "description": "Seams that no longer match in a size, and pieces that cross themselves.",
+  "description": "Seams that no longer match in a size, pieces that cross themselves, and\ngarments not graded.",
   "properties": {
     "tolerance_mm": {
       "description": "Report seams whose two sides differ by more than this (mm, default\n1).",

@@ -2191,6 +2191,16 @@ class LZh extends L {
   String get errBaseOffset => '基础码不能移动：它就是所绘制的纸样。';
 
   @override
+  String sizesUngraded(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$names 未放码：人体随尺码变化，而它在所有尺码中保持不变。请为它的点设置档差：在纸样板上点击一个点。',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sizesOnBoard => '在纸样板上显示尺码';
 
   @override

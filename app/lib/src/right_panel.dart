@@ -495,6 +495,7 @@ class _ProjectSettings extends StatelessWidget {
           rows: () => [
             _SizeRange(
               grading: summary['grading'] as Map<String, dynamic>?,
+              garments: summary['garments'] as List<dynamic>,
               run: run,
               query: query,
               showOnBoard: showSizes,
@@ -3110,14 +3111,19 @@ class _PointsCard extends StatelessWidget {
 class _SizeRange extends StatelessWidget {
   const _SizeRange({
     required this.grading,
+    required this.garments,
     required this.run,
     required this.query,
     required this.showOnBoard,
     required this.onShowOnBoard,
   });
 
-  /// As `project.summary` gives it: `sizes`, `base`, `shown`; or null.
+  /// As `project.summary` gives it: `sizes`, `base`, `shown`, `ungraded`;
+  /// or null.
   final Map<String, dynamic>? grading;
+
+  /// The project's garments, as `project.summary` lists them.
+  final List<dynamic> garments;
   final ValueChanged<Map<String, Object?>> run;
   final dynamic Function(Map<String, Object?>) query;
 
@@ -3174,9 +3180,21 @@ class _SizeRange extends StatelessWidget {
     final base = g['base'] as String?;
     final chart = _chartOf(sizes);
     String name(String s) => chart == null ? s : sizeName(context, chart, s);
+    final ungraded = [
+      for (final x in garments)
+        if ((g['ungraded'] as List).contains(x['id'])) x['name'] as String,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (ungraded.isNotEmpty) ...[
+          Text(
+            l.sizesUngraded(ungraded.length, ungraded.join(', ')),
+            key: const Key('sizes-ungraded'),
+            style: ts(fontSize: 12.5, height: 1.45, color: p.danger),
+          ),
+          const SizedBox(height: Space.m),
+        ],
         Wrap(
           spacing: Space.xs,
           runSpacing: Space.xs,

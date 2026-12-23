@@ -118,7 +118,7 @@ fn summarize(p: &Project, id: PanelId) -> Result<PanelSummary, CommandError> {
 pub struct ProjectSummary {}
 
 impl Described for ProjectSummary {
-    const SUMMARY: &'static str = "Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear`, as avatar.set_underwear sets it; null without one; avatar.get tells more), entity counts and a summary of every panel.";
+    const SUMMARY: &'static str = "Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown, and `ungraded`: the garments that stay the same in every size; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear`, as avatar.set_underwear sets it; null without one; avatar.get tells more), entity counts and a summary of every panel.";
 }
 
 #[derive(Serialize)]
@@ -205,6 +205,7 @@ impl QuerySpec for ProjectSummary {
                     "sizes": g.sizes.iter().map(|s| &s.name).collect::<Vec<_>>(),
                     "base": name(g.base),
                     "shown": name(g.shown),
+                    "ungraded": p.ungraded_garments(),
                 })
             }),
             object: p.object().copied(),
@@ -1107,7 +1108,8 @@ impl QuerySpec for GradingGet {
     }
 }
 
-/// Seams that no longer match in a size, and pieces that cross themselves.
+/// Seams that no longer match in a size, pieces that cross themselves, and
+/// garments not graded.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct GradingCheck {
@@ -1118,7 +1120,7 @@ pub struct GradingCheck {
 }
 
 impl Described for GradingCheck {
-    const SUMMARY: &'static str = "Check the grading in every size of the range: the seams (not gathered) whose two sides differ by more than `tolerance_mm` (default 1), with both lengths, and the pieces whose outline crosses itself. `ok` is true when no size has either.";
+    const SUMMARY: &'static str = "Check the grading in every size of the range: the seams (not gathered) whose two sides differ by more than `tolerance_mm` (default 1), with both lengths, the pieces whose outline crosses itself, and in `ungraded` the garments with no grade at all, which stay the same in every size while the body changes (grade their points with point.set_grade). `ok` is true when there is none of these.";
 }
 
 impl QuerySpec for GradingCheck {
@@ -1127,7 +1129,8 @@ impl QuerySpec for GradingCheck {
         crate::error::finite("tolerance_mm", &[tolerance])?;
         crate::error::non_negative("tolerance_mm", tolerance)?;
         let g = crate::commands::grading(p)?;
-        let mut ok = true;
+        let ungraded = p.ungraded_garments();
+        let mut ok = ungraded.is_empty();
         let sizes: Vec<Value> = g
             .sizes
             .iter()
@@ -1161,7 +1164,7 @@ impl QuerySpec for GradingCheck {
                 })
             })
             .collect();
-        Ok(serde_json::json!({ "ok": ok, "sizes": sizes }))
+        Ok(serde_json::json!({ "ok": ok, "ungraded": ungraded, "sizes": sizes }))
     }
 }
 

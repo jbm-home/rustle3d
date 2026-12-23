@@ -4141,6 +4141,12 @@ abstract class L {
   /// **'The base size cannot move: it is the pattern as drawn.'**
   String get errBaseOffset;
 
+  /// No description provided for @sizesUngraded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{names} is not graded: it stays the same in every size, while the body changes. Grade its points: click one on the board.} other{{names} are not graded: they stay the same in every size, while the body changes. Grade their points: click one on the board.}}'**
+  String sizesUngraded(int count, String names);
+
   /// No description provided for @sizesOnBoard.
   ///
   /// In en, this message translates to:

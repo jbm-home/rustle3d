@@ -35,6 +35,7 @@ pub mod relief;
 pub mod remap;
 pub mod seam;
 pub mod skin;
+mod stretch;
 pub mod trim;
 pub mod underwear;
 

@@ -569,3 +569,136 @@ fn a_template_with_pieces_deleted_and_added_is_still_graded() {
         width(&p.at_size(last), "Pocket")
     );
 }
+
+/// A rectangle at `x`, its corners from the bottom left counterclockwise,
+/// each size `step` mm wider than the one before: its edges.
+fn widening(s: &mut Session, x: f64, width: f64, step: f64) -> Vec<Value> {
+    let out = ok(
+        s,
+        json!({"type": "panel.create_rect", "origin": [x, 0], "width": width, "height": 300}),
+    );
+    let created = out["created"].as_array().unwrap().clone();
+    if step != 0.0 {
+        for k in [2, 3] {
+            ok(
+                s,
+                json!({"type": "point.set_grade", "point": created[k], "step": [step, 0]}),
+            );
+        }
+    }
+    created[5..9].to_vec()
+}
+
+fn check(s: &Session) -> Value {
+    s.query(&serde_json::from_value(json!({"type": "grading.check"})).unwrap())
+        .unwrap()
+}
+
+/// What is sewn along part of an edge follows the edge's length in each
+/// size; a stretch sewn to a piece that does not grow (a strap) keeps its
+/// length, and stretches that touch still do.
+#[test]
+fn stretches_follow_their_edge_in_every_size() {
+    let mut s = ranged();
+    let bodice = widening(&mut s, 0.0, 400.0, 20.0);
+    let left = widening(&mut s, 1000.0, 100.0, 5.0);
+    let right = widening(&mut s, 2000.0, 300.0, 15.0);
+    let strap = widening(&mut s, 3000.0, 20.0, 0.0);
+    // The bodice's bottom to two skirts; a strap on its top.
+    for (edge, from, to, other) in [
+        (&bodice[0], 0, 100, &left[2]),
+        (&bodice[0], 100, 400, &right[2]),
+        (&bodice[2], 50, 70, &strap[0]),
+    ] {
+        ok(
+            &mut s,
+            json!({"type": "seam.add", "a": {"edge": edge, "from_mm": from, "to_mm": to},
+                "b": {"edge": other}}),
+        );
+    }
+    ok(
+        &mut s,
+        json!({"type": "elastic.add", "side": {"edge": left[0], "from_mm": 20, "to_mm": 80},
+            "ratio": 0.8, "width_mm": 10}),
+    );
+    assert_eq!(check(&s)["ok"], true, "{:#}", check(&s));
+    // Size 48, four up: the bodice is 480 mm wide.
+    let big = s.project().at_size(6);
+    let ranges: Vec<(f64, f64)> = big
+        .seams()
+        .values()
+        .map(|m| (m.a.from_mm.unwrap_or(0.0), m.a.to_mm.unwrap_or(480.0)))
+        .collect();
+    let near = |a: f64, b: f64| (a - b).abs() < 1e-6;
+    assert!(near(ranges[0].1, 120.0) && near(ranges[1].0, 120.0));
+    assert!(near(ranges[1].1, 480.0), "{ranges:?}");
+    assert!(near(ranges[2].1 - ranges[2].0, 20.0), "{ranges:?}");
+    assert!(near(ranges[2].0, 50.0 * 460.0 / 380.0), "{ranges:?}");
+    let (_, elastic) = big.elastics().next().unwrap();
+    assert!(near(elastic.side.from_mm.unwrap(), 24.0));
+    assert!(near(elastic.side.to_mm.unwrap(), 96.0));
+    big.check_integrity().unwrap();
+}
+
+/// A new base size redraws what lies along part of an edge too, buttons
+/// included, and one undo brings it all back.
+#[test]
+fn a_new_base_moves_stretches_and_buttons() {
+    let mut s = ranged();
+    let a = widening(&mut s, 0.0, 400.0, 20.0);
+    let b = widening(&mut s, 1000.0, 200.0, 10.0);
+    ok(
+        &mut s,
+        json!({"type": "seam.add", "a": {"edge": a[0], "from_mm": 0, "to_mm": 200},
+            "b": {"edge": b[2]}}),
+    );
+    let panels: Vec<_> = s.project().panels().keys().copied().collect();
+    ok(
+        &mut s,
+        json!({"type": "button.add", "panel": panels[0], "at": [380, 200],
+            "hole_panel": panels[1], "hole_at": [1020, 200]}),
+    );
+    let before = s.project().clone();
+    let sized = before.at_size(4);
+    ok(
+        &mut s,
+        json!({"type": "grading.use_chart", "chart": "women", "from": "36", "to": "52", "base": "44"}),
+    );
+    let p = s.project();
+    assert_eq!(p.seams(), sized.seams());
+    assert_eq!(p.buttons(), sized.buttons());
+    assert_ne!(p.seams(), before.seams());
+    assert_ne!(p.buttons(), before.buttons());
+    assert_eq!(check(&s)["ok"], true, "{:#}", check(&s));
+    s.undo().unwrap();
+    assert_eq!(s.project(), &before);
+    s.redo().unwrap();
+    assert_eq!(s.project().seams(), sized.seams());
+}
+
+/// A garment drawn by hand and not graded is said to stay in one size.
+#[test]
+fn a_garment_not_graded_is_reported() {
+    let mut s = ranged();
+    let summary = |s: &Session| {
+        s.query(&serde_json::from_value(json!({"type": "project.summary"})).unwrap())
+            .unwrap()["grading"]["ungraded"]
+            .clone()
+    };
+    // No piece, nothing to grade.
+    assert_eq!(check(&s)["ok"], true);
+    let out = ok(
+        &mut s,
+        json!({"type": "panel.create_rect", "origin": [0, 0], "width": 100, "height": 100}),
+    );
+    let garment = json!(s.project().garments().keys().next().unwrap());
+    assert_eq!(check(&s)["ok"], false);
+    assert_eq!(check(&s)["ungraded"], json!([garment]));
+    assert_eq!(summary(&s), json!([garment]));
+    ok(
+        &mut s,
+        json!({"type": "point.set_grade", "point": out["created"][1], "step": [-5, 0]}),
+    );
+    assert_eq!(check(&s)["ok"], true);
+    assert_eq!(summary(&s), json!([]));
+}

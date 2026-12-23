@@ -7,13 +7,15 @@
 //! control points keep their direction from their end point and scale
 //! with the edge's chord, so corners keep their angles, unless the edge
 //! grades them too (templates do, so their curves are exact in every
-//! size); internal lines and pins move with the points around them.
+//! size); internal lines and pins move with the points around them, and
+//! what runs along part of an edge follows its length (`stretch.rs`).
 
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 use glam::DVec2;
 
-use crate::id::{EdgeId, PanelId};
+use crate::id::{EdgeId, GarmentId, PanelId};
 use crate::model::{Avatar, Body, EdgeCurve, Grading, PathSegment, Point, Project};
 
 /// Below this chord (mm), a curve's handles are not scaled.
@@ -67,6 +69,23 @@ impl Project {
             hips_cm: at_least(body.hips_cm + size.hips_cm),
             age_years: body.aged(size.age_years),
         })
+    }
+
+    /// The garments with pieces that are the same in every size of the
+    /// range: nothing of theirs is graded. Empty without a range.
+    pub fn ungraded_garments(&self) -> Vec<GarmentId> {
+        if self.grading.is_none() {
+            return Vec::new();
+        }
+        let points = self.points.values().filter(|p| !p.grade.is_empty());
+        let edges = self.edges.values().filter(|e| !e.grade.is_empty());
+        let graded: BTreeSet<GarmentId> = points
+            .map(|p| p.panel)
+            .chain(edges.map(|e| e.panel))
+            .filter_map(|id| Some(self.panels.get(&id)?.garment))
+            .collect();
+        let worn: BTreeSet<GarmentId> = self.panels.values().map(|p| p.garment).collect();
+        worn.difference(&graded).copied().collect()
     }
 
     /// The grade of a new point at `pos` inside or on `panel`: moved like
@@ -229,6 +248,7 @@ impl Project {
                 i.at += field(i.panel).at(i.at);
             }
         }
+        out.follow_stretches(self);
         if let Some(avatar) = &mut out.avatar
             && let Some(body) = self.size_body(i)
         {

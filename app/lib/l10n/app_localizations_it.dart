@@ -2315,6 +2315,19 @@ class LIt extends L {
       'La taglia base non può spostarsi: è il cartamodello come è disegnato.';
 
   @override
+  String sizesUngraded(int count, String names) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$names non sono sviluppati: restano uguali in tutte le taglie, mentre il corpo cambia. Sviluppa i loro punti: fai clic su uno sul cartamodello.',
+      one:
+          '$names non è sviluppato: resta uguale in tutte le taglie, mentre il corpo cambia. Sviluppa i suoi punti: fai clic su uno sul cartamodello.',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get sizesOnBoard => 'Mostra le taglie sul cartamodello';
 
   @override
