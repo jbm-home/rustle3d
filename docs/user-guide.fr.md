@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 37de6d5cf6e23c36
+source-sha256: 70e743e2604c62c7
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1192,7 +1192,21 @@ autres tailles suivent.
   une pièce dont le contour a gagné ou perdu des points, restent telles que
   dessinées (gradez ces points vous-même). Les vêtements que vous avez
   dessinés vous-même restent dans une seule taille jusqu’à ce que vous
-  gradiez leurs points ; **Tailles** les nomme.
+  les gradiez ; **Tailles** les nomme.
+- **Grader pour toutes les tailles**, sous cet avertissement, grade un
+  vêtement que vous avez dessiné. Ses pièces doivent être placées sur le
+  corps : chacune grandit avec le corps à la hauteur où elle se trouve,
+  l’aisance en cm reste donc la même, et les coutures gardent la même
+  longueur des deux côtés. Les bretelles et les lacets gardent leur
+  largeur. Une ligne dit ensuite ce qui a été fait, et nomme les tailles
+  dont des coutures sont à vérifier. Vous pouvez toujours changer la
+  gradation d’un point, et tout annuler en une fois.
+- **Garde sa largeur dans toutes les tailles**, dans les réglages d’une
+  pièce gradée, maintient la largeur de la pièce, ou laisse une bretelle
+  s’élargir. La pièce est gradée à nouveau : les gradations saisies sur
+  ses points sont remplacées.
+- Les boutons, les épingles et les lignes dessinées dans une pièce suivent
+  son contour d’une taille à l’autre, courbes comprises.
 - Ce qui est cousu sur une partie d’un bord (une couture, une fermeture
   éclair, un élastique, une surpiqûre, un biais) suit le bord quand il
   grandit. Une bretelle ou un lacet qui garde sa largeur reste cousu sur

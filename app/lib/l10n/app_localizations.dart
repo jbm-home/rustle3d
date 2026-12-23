@@ -4144,8 +4144,62 @@ abstract class L {
   /// No description provided for @sizesUngraded.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, one{{names} is not graded: it stays the same in every size, while the body changes. Grade its points: click one on the board.} other{{names} are not graded: they stay the same in every size, while the body changes. Grade their points: click one on the board.}}'**
+  /// **'{count, plural, one{{names} is not graded: it stays the same in every size, while the body changes. Grade it below, or its points one by one: click one on the board.} other{{names} are not graded: they stay the same in every size, while the body changes. Grade them below, or their points one by one: click one on the board.}}'**
   String sizesUngraded(int count, String names);
+
+  /// No description provided for @sizesGrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Grade for every size'**
+  String get sizesGrade;
+
+  /// No description provided for @sizesGraded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} piece graded.} other{{count} pieces graded.}}'**
+  String sizesGraded(int count);
+
+  /// No description provided for @sizesKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} kept its width.} other{{count} kept their width.}}'**
+  String sizesKept(int count);
+
+  /// No description provided for @sizesLeftOut.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} is not placed on the body: it stays the same.} other{{count} are not placed on the body: they stay the same.}}'**
+  String sizesLeftOut(int count);
+
+  /// No description provided for @sizesSeamsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Seams to look at, their two sides differ in: {sizes}.'**
+  String sizesSeamsOff(String sizes);
+
+  /// No description provided for @keepsWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps its width in every size'**
+  String get keepsWidth;
+
+  /// No description provided for @errGradedByTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'This garment is graded by its template or its pattern already.'**
+  String get errGradedByTemplate;
+
+  /// No description provided for @errAlreadyGraded.
+  ///
+  /// In en, this message translates to:
+  /// **'This garment is graded already.'**
+  String get errAlreadyGraded;
+
+  /// No description provided for @errNothingPlaced.
+  ///
+  /// In en, this message translates to:
+  /// **'Place the garment’s pieces on the body first: their place says how they grow.'**
+  String get errNothingPlaced;
 
   /// No description provided for @sizesOnBoard.
   ///
@@ -4156,7 +4210,7 @@ abstract class L {
   /// A step of the undo history, by its command name with dots as underscores.
   ///
   /// In en, this message translates to:
-  /// **'{step, select, pattern_add{Add pattern} project_rename{Rename project} project_set_display_unit{Change units} avatar_set{Change body} avatar_set_skin{Change skin} avatar_set_hair{Change hair} avatar_set_underwear{Change underwear} avatar_remove{Remove body} panel_create_rect{Add rectangle} panel_create_polygon{Add polygon} panel_create_path{Add curved piece} panel_rename{Rename piece} panel_translate{Move piece} panel_rotate{Rotate piece} panel_scale{Scale piece} panel_set_grain{Set grainline} panel_set_seam_allowance{Set seam allowance} panel_mirror{Mirror piece} panel_unlink{Unlink copy} panel_place{Place piece} panel_delete{Delete piece} panel_cut{Cut piece} panel_paste{Paste} point_move{Move point} point_set_distance{Set distance} point_remove{Remove point} edge_set_curve{Bend edge} edge_split{Add point} edge_move{Move edge} notch_add{Add notch} notch_move{Move notch} notch_remove{Remove notch} internal_line_add{Draw line} internal_line_remove{Remove line} seam_add{Sew} seam_remove{Unsew} seam_flip{Flip seam} seam_set_gathered{Gather seam} edge_lengthen{Lengthen} edge_set_length{Set length} seam_take_in{Take in} seam_match_length{Match lengths} pin_add{Pin} pin_remove{Unpin} garment_set_fabric{Change fabric} garment_arrange{Arrange pieces} garment_set_color{Change colour} garment_add{Add garment} garment_rename{Rename garment} garment_remove{Remove garment} garment_add_cloth{Add fabric} garment_rename_cloth{Rename fabric} garment_remove_cloth{Remove fabric} panel_set_cloth{Change fabric of pieces} garment_set_layer{Change layer} panel_set_garment{Move to garment} grading_set_sizes{Set sizes} grading_use_chart{Use size chart} grading_clear{Remove sizes} grading_show_size{Show size} point_set_grade{Grade point} template_apply{Add template} pattern_import{Import pattern} batch{Several changes} constraint_add{Add constraint} constraint_remove{Remove constraint} constraint_set_value{Change dimension} point_set_smooth{Smooth point} panel_unfold{Unfold piece} guide_add{Add construction line} guide_move{Move construction line} guide_remove{Remove construction line} panel_create_ellipse{Add ellipse} panel_create_sector{Add circle skirt} edge_set_arc{Make arc} constraint_set_formula{Set formula} variable_set{Set variable} variable_remove{Remove variable} seam_set_ease{Set ease} dart_add{Add dart} pleat_add{Add pleat} panel_add_hole{Cut hole} panel_remove_hole{Fill hole} panel_boolean{Join or cut pieces} object_set{Make an object} object_clear{Wear on a body} other{{step}}}'**
+  /// **'{step, select, pattern_add{Add pattern} project_rename{Rename project} project_set_display_unit{Change units} avatar_set{Change body} avatar_set_skin{Change skin} avatar_set_hair{Change hair} avatar_set_underwear{Change underwear} avatar_remove{Remove body} panel_create_rect{Add rectangle} panel_create_polygon{Add polygon} panel_create_path{Add curved piece} panel_rename{Rename piece} panel_translate{Move piece} panel_rotate{Rotate piece} panel_scale{Scale piece} panel_set_grain{Set grainline} panel_set_seam_allowance{Set seam allowance} panel_mirror{Mirror piece} panel_unlink{Unlink copy} panel_place{Place piece} panel_delete{Delete piece} panel_cut{Cut piece} panel_paste{Paste} point_move{Move point} point_set_distance{Set distance} point_remove{Remove point} edge_set_curve{Bend edge} edge_split{Add point} edge_move{Move edge} notch_add{Add notch} notch_move{Move notch} notch_remove{Remove notch} internal_line_add{Draw line} internal_line_remove{Remove line} seam_add{Sew} seam_remove{Unsew} seam_flip{Flip seam} seam_set_gathered{Gather seam} edge_lengthen{Lengthen} edge_set_length{Set length} seam_take_in{Take in} seam_match_length{Match lengths} pin_add{Pin} pin_remove{Unpin} garment_set_fabric{Change fabric} garment_arrange{Arrange pieces} garment_set_color{Change colour} garment_add{Add garment} garment_rename{Rename garment} garment_remove{Remove garment} garment_add_cloth{Add fabric} garment_rename_cloth{Rename fabric} garment_remove_cloth{Remove fabric} panel_set_cloth{Change fabric of pieces} garment_set_layer{Change layer} panel_set_garment{Move to garment} grading_set_sizes{Set sizes} grading_use_chart{Use size chart} grading_clear{Remove sizes} grading_show_size{Show size} garment_grade{Grade garment} point_set_grade{Grade point} template_apply{Add template} pattern_import{Import pattern} batch{Several changes} constraint_add{Add constraint} constraint_remove{Remove constraint} constraint_set_value{Change dimension} point_set_smooth{Smooth point} panel_unfold{Unfold piece} guide_add{Add construction line} guide_move{Move construction line} guide_remove{Remove construction line} panel_create_ellipse{Add ellipse} panel_create_sector{Add circle skirt} edge_set_arc{Make arc} constraint_set_formula{Set formula} variable_set{Set variable} variable_remove{Remove variable} seam_set_ease{Set ease} dart_add{Add dart} pleat_add{Add pleat} panel_add_hole{Cut hole} panel_remove_hole{Fill hole} panel_boolean{Join or cut pieces} object_set{Make an object} object_clear{Wear on a body} other{{step}}}'**
   String stepName(String step);
 
   /// No description provided for @undoStep.

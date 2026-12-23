@@ -258,7 +258,7 @@ pub struct PanelGet {
 }
 
 impl Described for PanelGet {
-    const SUMMARY: &'static str = "Full geometry of a panel: its edges in contour order with point IDs, positions, curve and length; graded points have their `grade`, their offset in each size of the range (grading.get's order). With `size`, the geometry in that size.";
+    const SUMMARY: &'static str = "Full geometry of a panel: its edges in contour order with point IDs, positions, curve and length; graded points have their `grade`, their offset in each size of the range (grading.get's order), and `keeps_width` says whether a piece garment.grade can grade is as wide in every size. With `size`, the geometry in that size.";
 }
 
 #[derive(Serialize)]
@@ -350,6 +350,10 @@ struct PanelOut {
     /// Present on symmetric pieces (panel.unfold).
     #[serde(skip_serializing_if = "Option::is_none")]
     symmetry: Option<SymmetryOut>,
+    /// Whether it is as wide in every size of the range; absent when
+    /// `garment.grade` does not grade it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    keeps_width: Option<bool>,
     edges: Vec<EdgeOut>,
     notches: Vec<NotchOut>,
     internal_lines: Vec<InternalLineOut>,
@@ -458,6 +462,7 @@ impl QuerySpec for PanelGet {
                 axis_origin: r3v(s.origin),
                 axis_dir: r3v(s.dir),
             }),
+            keeps_width: crate::commands::keeps_width(p, self.panel),
             edges,
             notches,
             internal_lines,
@@ -1120,7 +1125,7 @@ pub struct GradingCheck {
 }
 
 impl Described for GradingCheck {
-    const SUMMARY: &'static str = "Check the grading in every size of the range: the seams (not gathered) whose two sides differ by more than `tolerance_mm` (default 1), with both lengths, the pieces whose outline crosses itself, and in `ungraded` the garments with no grade at all, which stay the same in every size while the body changes (grade their points with point.set_grade). `ok` is true when there is none of these.";
+    const SUMMARY: &'static str = "Check the grading in every size of the range: the seams (not gathered) whose two sides differ by more than `tolerance_mm` (default 1), with both lengths, the pieces whose outline crosses itself, and in `ungraded` the garments with no grade at all, which stay the same in every size while the body changes (garment.grade grades them, point.set_grade a point). `ok` is true when there is none of these. Also `kept`: the pieces of graded garments as wide in every size (straps, laces), and `left_out`: those not placed around the body and not graded.";
 }
 
 impl QuerySpec for GradingCheck {
@@ -1130,6 +1135,21 @@ impl QuerySpec for GradingCheck {
         crate::error::non_negative("tolerance_mm", tolerance)?;
         let g = crate::commands::grading(p)?;
         let ungraded = p.ungraded_garments();
+        let kept = crate::grade_drawn::kept_pieces(p);
+        // Placed nowhere, so not graded with the rest of their garment.
+        let left_out: Vec<PanelId> = p
+            .panels()
+            .iter()
+            .filter(|(_, pn)| !ungraded.contains(&pn.garment))
+            .filter(|(id, pn)| {
+                !crate::grade_drawn::wrapped(pn)
+                    && !p
+                        .points()
+                        .values()
+                        .any(|q| q.panel == **id && !q.grade.is_empty())
+            })
+            .map(|(id, _)| *id)
+            .collect();
         let mut ok = ungraded.is_empty();
         let sizes: Vec<Value> = g
             .sizes
@@ -1164,7 +1184,9 @@ impl QuerySpec for GradingCheck {
                 })
             })
             .collect();
-        Ok(serde_json::json!({ "ok": ok, "ungraded": ungraded, "sizes": sizes }))
+        Ok(
+            serde_json::json!({ "ok": ok, "ungraded": ungraded, "kept": kept, "left_out": left_out, "sizes": sizes }),
+        )
     }
 }
 

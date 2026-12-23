@@ -2310,12 +2310,67 @@ class LEn extends L {
       count,
       locale: localeName,
       other:
-          '$names are not graded: they stay the same in every size, while the body changes. Grade their points: click one on the board.',
+          '$names are not graded: they stay the same in every size, while the body changes. Grade them below, or their points one by one: click one on the board.',
       one:
-          '$names is not graded: it stays the same in every size, while the body changes. Grade its points: click one on the board.',
+          '$names is not graded: it stays the same in every size, while the body changes. Grade it below, or its points one by one: click one on the board.',
     );
     return '$_temp0';
   }
+
+  @override
+  String get sizesGrade => 'Grade for every size';
+
+  @override
+  String sizesGraded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pieces graded.',
+      one: '$count piece graded.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kept their width.',
+      one: '$count kept its width.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count are not placed on the body: they stay the same.',
+      one: '$count is not placed on the body: it stays the same.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesSeamsOff(String sizes) {
+    return 'Seams to look at, their two sides differ in: $sizes.';
+  }
+
+  @override
+  String get keepsWidth => 'Keeps its width in every size';
+
+  @override
+  String get errGradedByTemplate =>
+      'This garment is graded by its template or its pattern already.';
+
+  @override
+  String get errAlreadyGraded => 'This garment is graded already.';
+
+  @override
+  String get errNothingPlaced =>
+      'Place the garment’s pieces on the body first: their place says how they grow.';
 
   @override
   String get sizesOnBoard => 'Show the sizes on the board';
@@ -2383,6 +2438,7 @@ class LEn extends L {
       'grading_use_chart': 'Use size chart',
       'grading_clear': 'Remove sizes',
       'grading_show_size': 'Show size',
+      'garment_grade': 'Grade garment',
       'point_set_grade': 'Grade point',
       'template_apply': 'Add template',
       'pattern_import': 'Import pattern',

@@ -253,6 +253,7 @@ command_registry! {
     "pattern.import" => PatternImport,
     "pattern.import_parametric" => PatternImportParametric,
     "garment.redraft" => GarmentRedraft,
+    "garment.grade" => GarmentGrade,
     "pattern.add" => PatternAdd,
     "pattern.arrange" => PatternArrange,
     "avatar.use_measurements" => AvatarUseMeasurements,

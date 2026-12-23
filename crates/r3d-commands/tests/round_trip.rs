@@ -376,6 +376,9 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "point.set_grade", "point": corner, "step": [5, 0]}));
     h.round_trip(json!({"type": "point.set_grade", "point": corner,
         "offsets": {"44": [12, 3]}}));
+    let garment = h.session.project().panels().values().next().unwrap();
+    let garment = garment.garment.to_string();
+    h.round_trip(json!({"type": "garment.grade", "garment": garment, "replace": true}));
     h.round_trip(json!({"type": "grading.show_size", "size": "44"}));
     // A new base redraws the pattern in that size.
     h.round_trip(json!({"type": "grading.set_sizes", "base": "38", "sizes": [

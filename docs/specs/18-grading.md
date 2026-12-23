@@ -52,8 +52,10 @@ the seams still match in every size, and print or send the graded nest.
   direction from their end point and scale with the edge's chord (so the
   angles at corners stay), unless the edge has a grade of its own for
   them (templates set one, so their curves are exact in every size).
-  Internal lines and pins move like the piece's points around them
-  (inverse squared distance). Notches keep their distance along their
+  Internal lines, pins, buttons and images move like the piece's outline
+  around them, read every 10 mm (inverse squared distance). Corners alone
+  are not enough (2026-12-23): a button beside the middle of a curved
+  edge stayed behind when the curve bulged, and ended off the cloth. Notches keep their distance along their
   edge. Linked mirror copies take their source's grades, mirrored.
 - **Stretches of an edge** (2026-12-23). A seam, zipper, elastic,
   topstitching or binding on part of a path (`from_mm`, `to_mm`) moves

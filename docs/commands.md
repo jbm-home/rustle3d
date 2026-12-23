@@ -9090,6 +9090,69 @@ Draft a garment imported from a Seamly2D or Valentina pattern again for a body (
 
 </details>
 
+### `garment.grade`
+
+Grade a garment drawn by hand in every size of the range: each piece placed around the body or a limb widens by its share of the body's growth at the height of each of its points (the ease in cm stays), lengths follow the body's height, then the points move as little as possible until the seams grow alike on both sides. Straps and laces keep their width and follow the places they are sewn to. The grades are ordinary ones (point.set_grade changes them). Refused on pieces of a template or a parametric pattern, graded better already. Pieces not placed are left out. Read what came of it with grading.check: the seams that still differ, the pieces that keep their width (`kept`) and those left out (`left_out`).
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Grade a garment drawn by hand.",
+  "properties": {
+    "garment": {
+      "$ref": "#/$defs/GarmentId"
+    },
+    "keep": {
+      "description": "The pieces that keep their width in every size. Default: the\nstrips less than 4 cm wide held by their ends (straps, laces).",
+      "items": {
+        "$ref": "#/$defs/PanelId"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "panels": {
+      "description": "Only these pieces of it; the others stay as they are. Default: all.",
+      "items": {
+        "$ref": "#/$defs/PanelId"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "replace": {
+      "default": false,
+      "description": "Must be `true` when a piece is graded already: its grades are\nreplaced.",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "garment"
+  ],
+  "title": "GarmentGrade",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `pattern.add`
 
 Add the garments of a saved pattern (a project document, as library patterns are kept; library.add reads one from the library) to this project: each one with its pieces, seams, notches, internal lines, pins, construction details, buttons, zippers, constraints and variables (a variable the project already has keeps the project's formula), its fabric, colour, print and notes, worn over the garments already there. Pieces drafted from the body are drafted again for this project's avatar, keeping what was done to them since: from a template (the template's body measurements follow the body; lengths and ease stay), from a Seamly2D/Valentina pattern, and dimensions given by formulas; the others come as drawn. In a size range they are graded. Returns the garments, then the panels and seams.
@@ -10434,7 +10497,7 @@ List panels with area, perimeter, bounding box and validity; `mirrored` on a mir
 
 ### `panel.get`
 
-Full geometry of a panel: its edges in contour order with point IDs, positions, curve and length; graded points have their `grade`, their offset in each size of the range (grading.get's order). With `size`, the geometry in that size.
+Full geometry of a panel: its edges in contour order with point IDs, positions, curve and length; graded points have their `grade`, their offset in each size of the range (grading.get's order), and `keeps_width` says whether a piece garment.grade can grade is as wide in every size. With `size`, the geometry in that size.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -10950,7 +11013,7 @@ The project's size range: each size with how its body differs from the base size
 
 ### `grading.check`
 
-Check the grading in every size of the range: the seams (not gathered) whose two sides differ by more than `tolerance_mm` (default 1), with both lengths, the pieces whose outline crosses itself, and in `ungraded` the garments with no grade at all, which stay the same in every size while the body changes (grade their points with point.set_grade). `ok` is true when there is none of these.
+Check the grading in every size of the range: the seams (not gathered) whose two sides differ by more than `tolerance_mm` (default 1), with both lengths, the pieces whose outline crosses itself, and in `ungraded` the garments with no grade at all, which stay the same in every size while the body changes (garment.grade grades them, point.set_grade a point). `ok` is true when there is none of these. Also `kept`: the pieces of graded garments as wide in every size (straps, laces), and `left_out`: those not placed around the body and not graded.
 
 <details><summary>Parameters (JSON schema)</summary>
 

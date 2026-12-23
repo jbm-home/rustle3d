@@ -2195,10 +2195,60 @@ class LZh extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$names 未放码：人体随尺码变化，而它在所有尺码中保持不变。请为它的点设置档差：在纸样板上点击一个点。',
+      other: '$names 未放码：人体随尺码变化，而它在所有尺码中保持不变。可在下方为它放码，或逐点设置：在纸样板上点击一个点。',
     );
     return '$_temp0';
   }
+
+  @override
+  String get sizesGrade => '为所有尺码放码';
+
+  @override
+  String sizesGraded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已放码 $count 片。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 片保持宽度不变。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 片未放置在人体上：保持不变。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesSeamsOff(String sizes) {
+    return '请检查缝合线，以下尺码中两侧长度不同：$sizes。';
+  }
+
+  @override
+  String get keepsWidth => '在所有尺码中保持宽度';
+
+  @override
+  String get errGradedByTemplate => '此服装已由其模板或纸样放码。';
+
+  @override
+  String get errAlreadyGraded => '此服装已放码。';
+
+  @override
+  String get errNothingPlaced => '请先将服装的衣片放置在人体上：其位置决定如何放大。';
 
   @override
   String get sizesOnBoard => '在纸样板上显示尺码';
@@ -2266,6 +2316,7 @@ class LZh extends L {
       'grading_use_chart': '使用尺码表',
       'grading_clear': '移除尺码',
       'grading_show_size': '显示尺码',
+      'garment_grade': '服装放码',
       'point_set_grade': '设置点档差',
       'template_apply': '添加模板',
       'pattern_import': '导入纸样',

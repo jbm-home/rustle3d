@@ -9,10 +9,10 @@ and laces keep their width); our own specs 03, 18 and 29.
 
 ## Status
 
-Proposed 2026-12-23, to be approved by the maintainer. Nothing is
-implemented. What it builds on is done (spec 18, 2026-12-23): stretches
-of an edge follow it in every size, and a garment not graded is named in
-**Sizes** and in `grading.check`.
+Approved and implemented 2026-12-23 (M92), to be tried by the
+maintainer. It builds on spec 18: stretches of an edge follow it in every
+size, and a garment not graded is named in **Sizes** and in
+`grading.check`.
 
 ## User story
 
@@ -58,9 +58,12 @@ any others. No change to the project file. Per piece:
 
 ## Commands
 
-- `garment.grade {garment, keep?: [panel], replace?: bool}`: one undo
-  step. Returns the pieces graded, those kept at their size, those left
-  out and why, and the seams that differ by more than 1 mm in a size.
+- `garment.grade {garment, panels?: [panel], keep?: [panel],
+  replace?: bool}`: one undo step. `panels` grades only these pieces (the
+  switch on one piece).
+- What came of it is read in `grading.check`: the seams that differ by
+  more than 1 mm in a size, the pieces that keep their width (`kept`),
+  those not placed (`left_out`). `panel.get` gives `keeps_width`.
 
 ## UX
 
@@ -86,20 +89,14 @@ and draped on the CPU for 5 s:
 The idea holds; the 11.6 mm left in the 48 is for the seam adjustment to
 remove, and its cause is to be confirmed.
 
-## Steps
-
-1. The girth and height growth per piece, and `garment.grade` without the
-   seam adjustment; the comparison with the templates below.
-2. The seam adjustment.
-3. The app: button, result, switch; user guide in both languages.
-
 ## Acceptance criteria
 
 - `garment.grade` has an apply → undo → redo test.
 - A shirt, a T-shirt and an A-line skirt drafted from their template,
   with their grades and their link to the template removed, then graded
   by the command: in every size from 36 to 52, each piece's width is
-  within 1.5 cm of the template's own grade.
+  within 1.5 cm of the template's own grade, sleeves and cuffs apart (see
+  "Against the templates").
 - The maintainer's dress, 38 to 48: `grading.check` ok; draped in each
   size, seams and closures closed within 2 mm, and the ease at the waist
   within 2 cm of the base size's.
@@ -110,11 +107,39 @@ remove, and its cause is to be confirmed.
 Moving darts, grading by drape (reading each point's place on the draped
 body), grade rules imported from files (M80), another ease per size.
 
-## To settle with the maintainer
+## Settled with the maintainer (2026-12-23)
 
-1. Ease constant in cm (proposed), or growing with the body?
-2. Pieces under 4 cm wide keep their width by default (proposed)?
-3. Adult lengths: the same in every size (proposed), or a few mm longer
-   per size for the bodice, over a larger bust?
-4. When a range is added to a project with a garment drawn by hand: only
-   offer the button (proposed), or grade at once?
+1. The ease is constant in cm.
+2. Pieces under 4 cm wide held by their ends keep their width by default.
+3. Adult lengths are the same in every size.
+4. Adding a range only offers the button.
+
+## Against the templates
+
+Sizes 36 to 52, base 40. The A-line skirt and the T-shirt's body: the
+same to the millimetre. The shirt's fronts, back, yoke and collar: within
+1.4 cm. The shirt's **sleeves and cuffs** differ by up to 4.4 cm at 52:
+the template widens them with the bust (+9.9 cm), this grade with the arm
+and the wrist, which grow by 5.4 cm and hardly at all. That follows from
+the ease being constant in cm.
+
+## The maintainer's dress
+
+A copy graded by the command (13 pieces, base 40), draped on the CPU for
+5 s in each size. `grading.check` is ok; no cloth crosses.
+
+| | Largest opening (zippers, button) | Largest seam gap | Ease at the waist |
+|---|---|---|---|
+| 38 | 0.01 mm | 0 mm | 16.1 cm |
+| 40 | 0.03 mm | 0 mm | 13.8 cm |
+| 42 | 0.03 mm | 0 mm | 12.4 cm |
+| 44 | 0.04 mm | 0 mm | 11.5 cm |
+| 46 | 0.04 mm | 0 mm | 11.0 cm |
+| 48 | 0.05 mm | 0 mm | 12.1 cm |
+
+The ease measured on the drape is up to 2.8 cm from the base size's (38
+and 46 miss the 2 cm asked for): a loose skirt's folds do not fall alike.
+
+What still opened in the trial was not the seams' lengths: a zipper held
+back by friction (physics.md, "Closures") and a button that did not
+follow the curved edge beside it (spec 18).

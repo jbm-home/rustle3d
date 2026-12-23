@@ -101,7 +101,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos |
 | M90 | Picking from a tool's dialog, spec 71 (done 2026-12-22, to be tried by the maintainer) | Binding is opened with nothing picked, two edges are clicked while its dialog is open, the count follows, its cross empties it and greys the Add button |
 | M91 | Dialogs that can be moved, spec 70 (done 2026-12-22, to be tried by the maintainer) | The Binding dialog is dragged by its title off the edge it hid, and that edge is clicked while the dialog stays open |
-| M92 | Grading garments drawn by hand, spec 72 (proposed 2026-12-23, to be approved; seams, zippers and elastics on part of an edge already follow the sizes) | An asymmetric dress drawn in 40 is graded 38 to 48 in one click and closes in every size |
+| M92 | Grading garments drawn by hand, spec 72 (approved and done 2026-12-23, to be tried by the maintainer) | An asymmetric dress drawn in 40 is graded 38 to 48 in one click and closes in every size |
 
 M90 and M91 are done and to be tried by the maintainer (2026-12-22). M78, M79, M81, M82, M84, M87
 and M88 tried by the maintainer: small adjustments will come later as

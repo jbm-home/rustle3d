@@ -139,4 +139,85 @@ void main() {
       expect(dxf, contains('Size: $s'));
     }
   });
+
+  testWidgets('a garment drawn by hand graded for every size', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('r3d').path;
+    final store = ProjectStore(projectsDir: dir, libraryDir: dir);
+    final engine = Engine.open(
+      path: await store.create(name: 'Drawn', body: store.standardBody()),
+    );
+    dynamic run(Map<String, Object?> step) =>
+        jsonDecode(engine.run(stepJson: jsonEncode(step)));
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+    }
+
+    run({
+      'type': 'grading.use_chart',
+      'chart': 'women',
+      'from': '36',
+      'to': '44',
+      'base': '40',
+    });
+    for (final (name, x, angle) in [('Front', 0, 0), ('Back', 700, 180)]) {
+      run({
+        'type': 'panel.create_rect',
+        'name': name,
+        'origin': [x, 0],
+        'width': 480,
+        'height': 500,
+      });
+      final piece = (run({'type': 'panel.list'}) as List).last as Map;
+      run({
+        'type': 'panel.place',
+        'panel': piece['id'],
+        'around': 'body',
+        'angle_deg': angle,
+        'top_cm': 125,
+      });
+    }
+    File('$dir/tour-seen').createSync();
+    await tester.pumpWidget(Rustle3dApp(store: store, engine: engine));
+    await settle();
+
+    // The garment is named as not graded, with the button that grades it.
+    final grade = find.byKey(const Key('sizes-grade'));
+    await tester.ensureVisible(grade);
+    await settle();
+    expect(find.byKey(const Key('sizes-ungraded')), findsOneWidget);
+    await tester.tap(grade);
+    await settle();
+    expect(grade, findsNothing);
+    expect(find.byKey(const Key('sizes-ungraded')), findsNothing);
+    expect(find.text('2 pieces graded.'), findsOneWidget);
+    expect((run({'type': 'grading.check'}) as Map)['ungraded'], isEmpty);
+
+    // One piece told to keep its width.
+    final front = (run({'type': 'panel.list'}) as List).first as Map;
+    Map piece() => run({'type': 'panel.get', 'panel': front['id']}) as Map;
+    expect(piece()['keeps_width'], isFalse);
+    // Click its middle on the board.
+    final board = tester.getRect(
+      find.byWidgetPredicate((w) => w is RustView && w.kind == ViewKind.board),
+    );
+    final ratio = RustView.pixelRatio(tester.view.devicePixelRatio);
+    for (var view = 0; view < 8; view++) {
+      final px = engine.toView(view: view, xMm: 240, yMm: 250);
+      if (px == null) continue;
+      final at = board.topLeft + Offset(px[0], px[1]) / ratio;
+      if (!board.contains(at)) continue;
+      await tester.tapAt(at);
+      await settle();
+      if (engine.selection().contains(front['id'])) break;
+    }
+    expect(engine.selection(), [front['id']]);
+    final keeps = find.byKey(const Key('keeps-width'));
+    await tester.ensureVisible(keeps);
+    await settle();
+    await tester.tap(keeps);
+    await settle();
+    expect(piece()['keeps_width'], isTrue);
+  });
 }

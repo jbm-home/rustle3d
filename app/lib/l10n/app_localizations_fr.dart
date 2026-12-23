@@ -2326,12 +2326,68 @@ class LFr extends L {
       count,
       locale: localeName,
       other:
-          '$names ne sont pas gradés : ils restent les mêmes dans toutes les tailles, alors que le corps change. Gradez leurs points : cliquez-en un sur le patron.',
+          '$names ne sont pas gradés : ils restent les mêmes dans toutes les tailles, alors que le corps change. Gradez-les ci-dessous, ou point par point : cliquez-en un sur le patron.',
       one:
-          '$names n’est pas gradé : il reste le même dans toutes les tailles, alors que le corps change. Gradez ses points : cliquez-en un sur le patron.',
+          '$names n’est pas gradé : il reste le même dans toutes les tailles, alors que le corps change. Gradez-le ci-dessous, ou point par point : cliquez-en un sur le patron.',
     );
     return '$_temp0';
   }
+
+  @override
+  String get sizesGrade => 'Grader pour toutes les tailles';
+
+  @override
+  String sizesGraded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pièces gradées.',
+      one: '$count pièce gradée.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ont gardé leur largeur.',
+      one: '$count a gardé sa largeur.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count ne sont pas placées sur le corps : elles restent les mêmes.',
+      one: '$count n’est pas placée sur le corps : elle reste la même.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesSeamsOff(String sizes) {
+    return 'Coutures à vérifier, leurs deux côtés diffèrent en : $sizes.';
+  }
+
+  @override
+  String get keepsWidth => 'Garde sa largeur dans toutes les tailles';
+
+  @override
+  String get errGradedByTemplate =>
+      'Ce vêtement est déjà gradé par son modèle ou son patron.';
+
+  @override
+  String get errAlreadyGraded => 'Ce vêtement est déjà gradé.';
+
+  @override
+  String get errNothingPlaced =>
+      'Placez d’abord les pièces du vêtement sur le corps : leur place dit comment elles grandissent.';
 
   @override
   String get sizesOnBoard => 'Afficher les tailles sur le patron';
@@ -2399,6 +2455,7 @@ class LFr extends L {
       'grading_use_chart': 'Utiliser un barème',
       'grading_clear': 'Retirer les tailles',
       'grading_show_size': 'Afficher la taille',
+      'garment_grade': 'Grader le vêtement',
       'point_set_grade': 'Grader le point',
       'template_apply': 'Ajouter un modèle',
       'pattern_import': 'Importer un patron',

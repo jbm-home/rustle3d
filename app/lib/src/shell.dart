@@ -4036,7 +4036,8 @@ class _ShellState extends State<Shell> {
                                     // body.
                                     if (step['type'] == 'panel.place' ||
                                         step['type'] == 'grading.show_size' ||
-                                        step['type'] == 'grading.use_chart') {
+                                        step['type'] == 'grading.use_chart' ||
+                                        step['type'] == 'garment.grade') {
                                       await _restart();
                                     }
                                   },

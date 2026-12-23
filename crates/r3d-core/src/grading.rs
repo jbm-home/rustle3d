@@ -7,21 +7,24 @@
 //! control points keep their direction from their end point and scale
 //! with the edge's chord, so corners keep their angles, unless the edge
 //! grades them too (templates do, so their curves are exact in every
-//! size); internal lines and pins move with the points around them, and
+//! size); internal lines, pins and buttons move with the outline around them, and
 //! what runs along part of an edge follows its length (`stretch.rs`).
 
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use glam::DVec2;
+use r3d_geom::CubicBez;
 
 use crate::id::{EdgeId, GarmentId, PanelId};
-use crate::model::{Avatar, Body, EdgeCurve, Grading, PathSegment, Point, Project};
+use crate::model::{Avatar, Body, Edge, EdgeCurve, Grading, PathSegment, Point, Project};
 
 /// Below this chord (mm), a curve's handles are not scaled.
 const MIN_CHORD_MM: f64 = 1e-6;
 /// Smallest body measurement a size can have (cm).
 const MIN_BODY_CM: f64 = 1.0;
+/// What lies inside a piece follows its outline read this often (mm).
+const OUTLINE_STEP_MM: f64 = 10.0;
 
 impl Grading {
     /// The index of the size called `name`.
@@ -37,17 +40,35 @@ impl Point {
     }
 }
 
-/// How far each point of a piece moves; inside the piece, by inverse
-/// squared distance to its points.
-struct Field(Vec<(DVec2, DVec2)>);
+/// How far the outline of a piece (its holes too) moves in a size, at
+/// places every [`OUTLINE_STEP_MM`] or less.
+struct Field(Vec<Moved>);
+
+struct Moved {
+    base: DVec2,
+    sized: DVec2,
+    /// The length of outline it stands for (mm).
+    length: f64,
+}
 
 impl Field {
+    /// How far what lies at `p`, in the base size, moves: as the outline
+    /// around it, by inverse squared distance.
     fn at(&self, p: DVec2) -> DVec2 {
+        self.weighed(p, |m| m.base)
+    }
+
+    /// How far what lies at `p`, in the size, has moved.
+    fn back(&self, p: DVec2) -> DVec2 {
+        self.weighed(p, |m| m.sized)
+    }
+
+    fn weighed(&self, p: DVec2, place: impl Fn(&Moved) -> DVec2) -> DVec2 {
         let mut sum = DVec2::ZERO;
         let mut weights = 0.0;
-        for (at, offset) in &self.0 {
-            let w = 1.0 / (at.distance_squared(p) + 1.0);
-            sum += *offset * w;
+        for m in &self.0 {
+            let w = m.length / (place(m).distance_squared(p) + 1.0);
+            sum += (m.sized - m.base) * w;
             weights += w;
         }
         if weights > 0.0 { sum / weights } else { sum }
@@ -89,17 +110,17 @@ impl Project {
     }
 
     /// The grade of a new point at `pos` inside or on `panel`: moved like
-    /// the piece's points around it. Empty when none of them is graded.
+    /// the piece's outline around it. Empty when none of them is graded.
     pub fn grade_at(&self, panel: PanelId, pos: DVec2) -> Vec<DVec2> {
         let Some(n) = self.grading.as_ref().map(|g| g.sizes.len()) else {
             return Vec::new();
         };
-        let points: Vec<&Point> = self.points.values().filter(|p| p.panel == panel).collect();
-        if points.iter().all(|p| p.grade.is_empty()) {
+        let mut points = self.points.values().filter(|p| p.panel == panel);
+        if points.all(|p| p.grade.is_empty()) {
             return Vec::new();
         }
         (0..n)
-            .map(|i| Field(points.iter().map(|p| (p.pos, p.offset(i))).collect()).at(pos))
+            .map(|i| self.outline_field(panel, i).at(pos))
             .collect()
     }
 
@@ -126,19 +147,12 @@ impl Project {
 
     /// A point of `panel` in the shown size (a click on the draped
     /// garment) brought back to the base size, the pattern being edited:
-    /// moved back like the piece's points around it.
+    /// moved back like the piece's outline around it.
     pub fn from_shown(&self, panel: PanelId, pos: DVec2) -> DVec2 {
         let Some(g) = self.grading.as_ref().filter(|g| g.shown != g.base) else {
             return pos;
         };
-        let field = Field(
-            self.points
-                .values()
-                .filter(|p| p.panel == panel)
-                .map(|p| (p.pos + p.offset(g.shown), p.offset(g.shown)))
-                .collect(),
-        );
-        pos - field.at(pos)
+        pos - self.outline_field(panel, g.shown).back(pos)
     }
 
     /// The avatar the garment is draped on: the project's in the shown size: its body and its other measurements
@@ -166,6 +180,63 @@ impl Project {
         }
     }
 
+    /// The curve of `edge` in size `i`.
+    fn curve_in(&self, edge: &Edge, i: usize) -> Option<EdgeCurve> {
+        let EdgeCurve::Cubic { c1, c2 } = edge.curve else {
+            return Some(edge.curve.clone());
+        };
+        if let Some([g1, g2]) = edge.grade.get(i) {
+            return Some(EdgeCurve::Cubic {
+                c1: c1 + *g1,
+                c2: c2 + *g2,
+            });
+        }
+        let (a, b) = (self.points.get(&edge.start)?, self.points.get(&edge.end)?);
+        let (to_a, to_b) = (a.pos + a.offset(i), b.pos + b.offset(i));
+        let chord = a.pos.distance(b.pos);
+        let scale = if chord > MIN_CHORD_MM {
+            to_b.distance(to_a) / chord
+        } else {
+            1.0
+        };
+        Some(EdgeCurve::Cubic {
+            c1: to_a + (c1 - a.pos) * scale,
+            c2: to_b + (c2 - b.pos) * scale,
+        })
+    }
+
+    /// How the outline of `panel` moves in size `i`.
+    fn outline_field(&self, panel: PanelId, i: usize) -> Field {
+        let mut field = Vec::new();
+        for edge in self.edges.values().filter(|e| e.panel == panel) {
+            let (Some(a), Some(b), Some(curve)) = (
+                self.points.get(&edge.start),
+                self.points.get(&edge.end),
+                self.curve_in(edge, i),
+            ) else {
+                continue;
+            };
+            let bez = |a, b, curve: &EdgeCurve| match curve {
+                EdgeCurve::Line => CubicBez::line(a, b),
+                EdgeCurve::Cubic { c1, c2 } => CubicBez::new(a, *c1, *c2, b),
+            };
+            let base = bez(a.pos, b.pos, &edge.curve);
+            let sized = bez(a.pos + a.offset(i), b.pos + b.offset(i), &curve);
+            let length = base.arc_length(OUTLINE_STEP_MM / 10.0);
+            let steps = (length / OUTLINE_STEP_MM).ceil().max(1.0);
+            field.extend((0..=steps as usize).map(|k| {
+                let t = k as f64 / steps;
+                let end = if t <= 0.0 || t >= 1.0 { 0.5 } else { 1.0 };
+                Moved {
+                    base: base.eval(t),
+                    sized: sized.eval(t),
+                    length: length / steps * end,
+                }
+            }));
+        }
+        Field(field)
+    }
+
     /// The project in size `i` of its range, as if it had been drawn in
     /// it: every point at its graded position, curves, internal lines and
     /// pins following them, the avatar in that size's body, and the range
@@ -185,67 +256,50 @@ impl Project {
                 *g -= shift;
             }
         }
-        for edge in out.edges.values_mut() {
-            let EdgeCurve::Cubic { c1, c2 } = &mut edge.curve else {
+        for (id, edge) in &mut out.edges {
+            let Some(base) = self.edges.get(id) else {
                 continue;
             };
-            if let Some([g1, g2]) = edge.grade.get(i).copied() {
-                // Graded handles.
-                *c1 += g1;
-                *c2 += g2;
+            if let Some([g1, g2]) = base.grade.get(i).copied() {
                 for g in &mut edge.grade {
                     g[0] -= g1;
                     g[1] -= g2;
                 }
-                continue;
             }
-            let (Some(a), Some(b)) = (self.points.get(&edge.start), self.points.get(&edge.end))
-            else {
-                continue;
-            };
-            let (da, db) = (a.offset(i), b.offset(i));
-            let chord = a.pos.distance(b.pos);
-            let scale = if chord > MIN_CHORD_MM {
-                (b.pos + db).distance(a.pos + da) / chord
-            } else {
-                1.0
-            };
-            *c1 = a.pos + da + (*c1 - a.pos) * scale;
-            *c2 = b.pos + db + (*c2 - b.pos) * scale;
+            if let Some(curve) = self.curve_in(base, i) {
+                edge.curve = curve;
+            }
         }
-        let field = |panel| {
-            Field(
-                self.points
-                    .values()
-                    .filter(|p| p.panel == panel)
-                    .map(|p| (p.pos, p.offset(i)))
-                    .collect(),
-            )
+        let mut fields: BTreeMap<PanelId, Field> = BTreeMap::new();
+        let mut moved = |panel: PanelId, p: DVec2| {
+            let field = fields
+                .entry(panel)
+                .or_insert_with(|| self.outline_field(panel, i));
+            p + field.at(p)
         };
         for line in out.internal_lines.values_mut() {
-            let f = field(line.panel);
-            line.start += f.at(line.start);
+            line.start = moved(line.panel, line.start);
             for seg in &mut line.segments {
                 match seg {
-                    PathSegment::Line { to } => *to += f.at(*to),
+                    PathSegment::Line { to } => *to = moved(line.panel, *to),
                     PathSegment::Cubic { c1, c2, to } => {
-                        *c1 += f.at(*c1);
-                        *c2 += f.at(*c2);
-                        *to += f.at(*to);
+                        for p in [c1, c2, to] {
+                            *p = moved(line.panel, *p);
+                        }
                     }
                 }
             }
         }
         for pin in out.pins.values_mut() {
-            pin.at += field(pin.panel).at(pin.at);
+            pin.at = moved(pin.panel, pin.at);
         }
         for b in out.buttons.values_mut() {
-            b.at += field(b.panel).at(b.at);
-            b.hole.at += field(b.hole.panel).at(b.hole.at);
+            b.at = moved(b.panel, b.at);
+            b.hole.at = moved(b.hole.panel, b.hole.at);
         }
         for d in out.details.values_mut() {
-            if let crate::Detail::Image(i) = d {
-                i.at += field(i.panel).at(i.at);
+            if let crate::Detail::Image(image) = d {
+                image.at = moved(image.panel, image.at);
             }
         }
         out.follow_stretches(self);

@@ -899,6 +899,28 @@ class _PieceSettings extends StatelessWidget {
           'angle_deg': v.roundToDouble(),
         }),
       ),
+      if (panel['keeps_width'] case final bool keeps)
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                l.keepsWidth,
+                style: ts(fontSize: 13, color: Tokens.of(context).text),
+              ),
+            ),
+            Switch(
+              key: const Key('keeps-width'),
+              value: keeps,
+              onChanged: (on) => run({
+                'type': 'garment.grade',
+                'garment': panel['garment'],
+                'panels': [_id],
+                'keep': [if (on) _id],
+                'replace': true,
+              }),
+            ),
+          ],
+        ),
       if (query({'type': 'flounce.get', 'panel': _id})
           case final Map<String, dynamic> flounce) ...[
         const SizedBox(height: Space.m),
@@ -3108,7 +3130,7 @@ class _PointsCard extends StatelessWidget {
 
 /// The project's size range: the sizes, the base one the pattern is drawn
 /// in, the one shown in 3D; a chart to set or change it.
-class _SizeRange extends StatelessWidget {
+class _SizeRange extends StatefulWidget {
   const _SizeRange({
     required this.grading,
     required this.garments,
@@ -3131,11 +3153,20 @@ class _SizeRange extends StatelessWidget {
   final bool showOnBoard;
   final ValueChanged<bool> onShowOnBoard;
 
+  @override
+  State<_SizeRange> createState() => _SizeRangeState();
+}
+
+class _SizeRangeState extends State<_SizeRange> {
+  /// What came of the garments just graded here.
+  String? _outcome;
+
   /// The built-in chart [sizes] come from: the one dressing the body if
   /// it has them all (women's and men's share 44 to 56), else the first
   /// that does; none for a range of the user's own.
   String? _chartOf(List<String> sizes) {
-    final charts = (query({'type': 'grading.charts'}) as List<dynamic>?) ?? [];
+    final charts =
+        (widget.query({'type': 'grading.charts'}) as List<dynamic>?) ?? [];
     bool all(dynamic c) =>
         sizes.every((s) => (c['sizes'] as List).any((x) => x['name'] == s));
     final fits = charts.where(all).toList();
@@ -3145,20 +3176,54 @@ class _SizeRange extends StatelessWidget {
   }
 
   Future<void> _pick(BuildContext context) async {
-    final charts = query({'type': 'grading.charts'}) as List<dynamic>?;
+    final charts = widget.query({'type': 'grading.charts'}) as List<dynamic>?;
     if (charts == null) return;
     final step = await showAppDialog<Map<String, Object?>>(
       context: context,
-      builder: (_) => _SizeChartDialog(charts: charts, current: grading),
+      builder: (_) => _SizeChartDialog(charts: charts, current: widget.grading),
     );
-    if (step != null) run(step);
+    if (step != null) widget.run(step);
+  }
+
+  /// Grade every garment that has no grade, and say what came of it.
+  void _grade(List<dynamic> garments) {
+    for (final g in garments) {
+      widget.run({'type': 'garment.grade', 'garment': g['id']});
+    }
+    final l = context.l;
+    final check = widget.query({'type': 'grading.check'});
+    final panels = widget.query({'type': 'panel.list'});
+    if (check is! Map || panels is! List) return;
+    final asked = {for (final g in garments) g['id']}
+      ..removeAll(check['ungraded'] as List);
+    if (asked.isEmpty) return;
+    final pieces = {
+      for (final x in panels)
+        if (asked.contains(x['garment'])) x['id'],
+    };
+    int among(String list) =>
+        (check[list] as List).where(pieces.contains).length;
+    final (kept, out) = (among('kept'), among('left_out'));
+    final open = [
+      for (final s in check['sizes'] as List)
+        if ((s['seams'] as List).isNotEmpty) s['name'] as String,
+    ];
+    setState(() {
+      _outcome = [
+        l.sizesGraded(pieces.length - kept - out),
+        if (kept > 0) l.sizesKept(kept),
+        if (out > 0) l.sizesLeftOut(out),
+        if (open.isNotEmpty) l.sizesSeamsOff(open.join(', ')),
+      ].join(' ');
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final p = Tokens.of(context);
     final l = context.l;
-    final g = grading;
+    final g = widget.grading;
+    final run = widget.run;
     if (g == null) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3181,17 +3246,34 @@ class _SizeRange extends StatelessWidget {
     final chart = _chartOf(sizes);
     String name(String s) => chart == null ? s : sizeName(context, chart, s);
     final ungraded = [
-      for (final x in garments)
-        if ((g['ungraded'] as List).contains(x['id'])) x['name'] as String,
+      for (final x in widget.garments)
+        if ((g['ungraded'] as List).contains(x['id'])) x,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (ungraded.isNotEmpty) ...[
           Text(
-            l.sizesUngraded(ungraded.length, ungraded.join(', ')),
+            l.sizesUngraded(
+              ungraded.length,
+              [for (final x in ungraded) x['name']].join(', '),
+            ),
             key: const Key('sizes-ungraded'),
             style: ts(fontSize: 12.5, height: 1.45, color: p.danger),
+          ),
+          const SizedBox(height: Space.s),
+          OutlinedButton.icon(
+            key: const Key('sizes-grade'),
+            onPressed: () => _grade(ungraded),
+            icon: const Icon(Icons.open_in_full_rounded, size: 18),
+            label: Text(l.sizesGrade),
+          ),
+          const SizedBox(height: Space.m),
+        ] else if (_outcome case final outcome?) ...[
+          Text(
+            outcome,
+            key: const Key('sizes-graded'),
+            style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
           ),
           const SizedBox(height: Space.m),
         ],
@@ -3231,8 +3313,8 @@ class _SizeRange extends StatelessWidget {
             ),
             Switch(
               key: const Key('sizes-on-board'),
-              value: showOnBoard,
-              onChanged: onShowOnBoard,
+              value: widget.showOnBoard,
+              onChanged: widget.onShowOnBoard,
             ),
           ],
         ),

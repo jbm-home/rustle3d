@@ -32,6 +32,7 @@ pub mod error;
 pub mod fabric_fit;
 pub mod fit;
 pub mod game;
+mod grade_drawn;
 pub mod history;
 mod ink;
 pub mod library;

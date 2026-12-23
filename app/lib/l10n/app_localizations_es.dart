@@ -2323,12 +2323,67 @@ class LEs extends L {
       count,
       locale: localeName,
       other:
-          '$names no están escalados: quedan iguales en todas las tallas, mientras el cuerpo cambia. Escala sus puntos: haz clic en uno en el tablero.',
+          '$names no están escalados: quedan iguales en todas las tallas, mientras el cuerpo cambia. Escálalos aquí abajo, o punto por punto: haz clic en uno en el tablero.',
       one:
-          '$names no está escalado: queda igual en todas las tallas, mientras el cuerpo cambia. Escala sus puntos: haz clic en uno en el tablero.',
+          '$names no está escalado: queda igual en todas las tallas, mientras el cuerpo cambia. Escálalo aquí abajo, o punto por punto: haz clic en uno en el tablero.',
     );
     return '$_temp0';
   }
+
+  @override
+  String get sizesGrade => 'Escalar para todas las tallas';
+
+  @override
+  String sizesGraded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count piezas escaladas.',
+      one: '$count pieza escalada.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count conservan su ancho.',
+      one: '$count conserva su ancho.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count no están colocadas en el cuerpo: quedan iguales.',
+      one: '$count no está colocada en el cuerpo: queda igual.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesSeamsOff(String sizes) {
+    return 'Costuras por revisar, sus dos lados difieren en: $sizes.';
+  }
+
+  @override
+  String get keepsWidth => 'Conserva su ancho en todas las tallas';
+
+  @override
+  String get errGradedByTemplate =>
+      'Esta prenda ya está escalada por su plantilla o su patrón.';
+
+  @override
+  String get errAlreadyGraded => 'Esta prenda ya está escalada.';
+
+  @override
+  String get errNothingPlaced =>
+      'Coloca primero las piezas de la prenda en el cuerpo: su lugar indica cómo crecen.';
 
   @override
   String get sizesOnBoard => 'Mostrar las tallas en el tablero';
@@ -2396,6 +2451,7 @@ class LEs extends L {
       'grading_use_chart': 'Usar tabla de tallas',
       'grading_clear': 'Quitar tallas',
       'grading_show_size': 'Mostrar talla',
+      'garment_grade': 'Escalar prenda',
       'point_set_grade': 'Escalar punto',
       'template_apply': 'Añadir plantilla',
       'pattern_import': 'Importar patrón',

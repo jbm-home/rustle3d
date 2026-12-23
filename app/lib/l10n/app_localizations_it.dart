@@ -2320,12 +2320,67 @@ class LIt extends L {
       count,
       locale: localeName,
       other:
-          '$names non sono sviluppati: restano uguali in tutte le taglie, mentre il corpo cambia. Sviluppa i loro punti: fai clic su uno sul cartamodello.',
+          '$names non sono sviluppati: restano uguali in tutte le taglie, mentre il corpo cambia. Sviluppali qui sotto, o punto per punto: fai clic su uno sul cartamodello.',
       one:
-          '$names non è sviluppato: resta uguale in tutte le taglie, mentre il corpo cambia. Sviluppa i suoi punti: fai clic su uno sul cartamodello.',
+          '$names non è sviluppato: resta uguale in tutte le taglie, mentre il corpo cambia. Sviluppalo qui sotto, o punto per punto: fai clic su uno sul cartamodello.',
     );
     return '$_temp0';
   }
+
+  @override
+  String get sizesGrade => 'Sviluppa in tutte le taglie';
+
+  @override
+  String sizesGraded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pezzi sviluppati.',
+      one: '$count pezzo sviluppato.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesKept(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count mantengono la loro larghezza.',
+      one: '$count mantiene la sua larghezza.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesLeftOut(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count non sono posizionati sul corpo: restano uguali.',
+      one: '$count non è posizionato sul corpo: resta uguale.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sizesSeamsOff(String sizes) {
+    return 'Cuciture da controllare, i due lati differiscono in: $sizes.';
+  }
+
+  @override
+  String get keepsWidth => 'Mantiene la larghezza in tutte le taglie';
+
+  @override
+  String get errGradedByTemplate =>
+      'Questo capo è già sviluppato dal suo modello o dal suo cartamodello.';
+
+  @override
+  String get errAlreadyGraded => 'Questo capo è già sviluppato.';
+
+  @override
+  String get errNothingPlaced =>
+      'Posiziona prima i pezzi del capo sul corpo: la loro posizione dice come crescono.';
 
   @override
   String get sizesOnBoard => 'Mostra le taglie sul cartamodello';
@@ -2393,6 +2448,7 @@ class LIt extends L {
       'grading_use_chart': 'Usa tabella taglie',
       'grading_clear': 'Rimuovi taglie',
       'grading_show_size': 'Mostra taglia',
+      'garment_grade': 'Sviluppa capo',
       'point_set_grade': 'Sviluppa punto',
       'template_apply': 'Aggiungi modello',
       'pattern_import': 'Importa cartamodello',

@@ -85,6 +85,12 @@ pub enum Invalid {
     Duplicate,
     #[error("must name points and edges of the same piece's outline")]
     NotJoined,
+    #[error("is graded by its template or its pattern already")]
+    GradedByTemplate,
+    #[error("is graded already: pass \"replace\": true to grade it again")]
+    AlreadyGraded,
+    #[error("has no piece placed around the body")]
+    NothingPlaced,
     #[error("is graded by formulas: change them, or the sizes")]
     GradedByFormula,
     #[error("works on seams between two whole edges")]
@@ -199,6 +205,9 @@ impl Invalid {
             Invalid::NotDimension => "invalid.not_dimension",
             Invalid::Duplicate => "invalid.duplicate",
             Invalid::NotJoined => "invalid.not_joined",
+            Invalid::GradedByTemplate => "invalid.graded_by_template",
+            Invalid::AlreadyGraded => "invalid.already_graded",
+            Invalid::NothingPlaced => "invalid.nothing_placed",
             Invalid::GradedByFormula => "invalid.graded_by_formula",
             Invalid::NotWholeEdges => "invalid.not_whole_edges",
             Invalid::Overlaps => "invalid.overlaps",
