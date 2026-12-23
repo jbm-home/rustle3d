@@ -33,8 +33,8 @@ use crate::motion::{Posed, touch};
 use crate::scene::{SimScene, Stack};
 use crate::selfcollide;
 use crate::solver::{
-    BAND_COMPLIANCE, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, Solver, StepError,
-    StepStats, air_drag, closure_target, damped, dihedral, elastic_target, grabbed,
+    BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR, SKIN, Solver,
+    StepError, StepStats, air_drag, closure_target, damped, dihedral, elastic_target, grabbed,
     hinge_compliance, inflation, quiet, sewing, stiffening, stuffing, substeps,
 };
 use crate::untangle::{self, Tangles, Untangling};
@@ -94,6 +94,8 @@ pub struct CpuSolver {
     welds: Welds,
     tangles: Tangles,
     time: f32,
+    /// When the closures began to close.
+    closing_since: f32,
     stats: StepStats,
 }
 
@@ -137,6 +139,7 @@ impl CpuSolver {
             welds: Welds::new(&model.inv_mass),
             tangles: Tangles::default(),
             time: 0.0,
+            closing_since: 0.0,
             stats: StepStats::default(),
             model,
         }
@@ -226,12 +229,14 @@ impl CpuSolver {
                 project(&mut self.x, joined, &[a, b], &[-n, n], len, seam_alpha / h2);
             }
         }
-        for [a, b] in &self.model.closures {
+        let made = CLOSING_SPEED * (self.time - self.closing_since);
+        for ([a, b], gap) in self.model.closures.iter().zip(&self.model.closure_gaps) {
             close(
                 &mut self.x,
                 &self.prev,
                 joined,
                 [*a as usize, *b as usize],
+                gap - made,
                 h,
             );
         }
@@ -623,6 +628,7 @@ impl Solver for CpuSolver {
 
     fn continue_at(&mut self, t: f32) {
         self.time = t.max(0.0);
+        self.closing_since = self.time;
         self.untangling.restart(self.time);
         // Past the sewing, it continues a dressing already done.
         let past = stiffening(self.time, !self.model.seams.is_empty()) < 1.0;
@@ -692,10 +698,10 @@ fn project_up_to(
 /// A closure between particles `a` and `b`: XPBD on the distance
 /// `|x_b − x_a| = target` (Macklin et al. 2016), the target shrinking to
 /// zero at the closing speed from where the pair was at the substep's
-/// start (`prev`).
-fn close(x: &mut [Vec3], prev: &[Vec3], w: &[f32], [a, b]: [usize; 2], h: f32) {
+/// start (`prev`), or should be by now (`due`).
+fn close(x: &mut [Vec3], prev: &[Vec3], w: &[f32], [a, b]: [usize; 2], due: f32, h: f32) {
     let (wa, wb) = (w[a], w[b]);
-    let target = closure_target(prev[b].distance(prev[a]), h);
+    let target = closure_target(prev[b].distance(prev[a]), due, h);
     let d = x[b] - x[a];
     let len = d.length();
     let denom = wa + wb + CLOSURE_COMPLIANCE / (h * h);

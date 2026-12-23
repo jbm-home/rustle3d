@@ -100,11 +100,22 @@ pub enum GpuSimError {
     Setup(String),
 }
 
+/// A closure: its two particles and how far apart they start (m).
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Pod, Zeroable)]
+struct GpuClosure {
+    v: [u32; 2],
+    gap: f32,
+    _pad: u32,
+}
+
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
 struct StepUniform {
     gravity_h: [f32; 4],
     params: [f32; 4],
+    /// xyz: where the grab pulls, w: how much of their first gap the
+    /// closures have had time to close (m).
     grab_target: [f32; 4],
     /// x: how far the elastics have gathered (0–1), y: the stuffing's
     /// pressure (Pa), z: how stiff the cloth still is for sewing (0–1,
@@ -702,6 +713,8 @@ pub struct GpuSolver {
     start: Vec<Vec3>,
     grab: Option<Vec3>,
     time: f32,
+    /// When the closures began to close.
+    closing_since: f32,
     stats: StepStats,
 }
 
@@ -723,7 +736,7 @@ struct Joins {
     membranes: Vec<GpuMembrane>,
     hinges: Vec<GpuHinge>,
     seams: Vec<[u32; 2]>,
-    closures: Vec<[u32; 2]>,
+    closures: Vec<GpuClosure>,
     stacks: Vec<GpuStack>,
     elastics: Vec<GpuElastic>,
     partner: Vec<u32>,
@@ -737,6 +750,14 @@ impl Joins {
         let rep = |v: u32| self.welds.rep(v);
         let pairs =
             |list: &[[u32; 2]]| -> Vec<[u32; 2]> { list.iter().map(|p| p.map(rep)).collect() };
+        let closures: Vec<GpuClosure> = self
+            .closures
+            .iter()
+            .map(|c| GpuClosure {
+                v: c.v.map(rep),
+                ..*c
+            })
+            .collect();
         let membranes: Vec<GpuMembrane> = self
             .membranes
             .iter()
@@ -777,10 +798,7 @@ impl Joins {
                 bind::SEAMS,
                 bytemuck::cast_slice(&pairs(&self.seams)).to_vec(),
             ),
-            (
-                bind::CLOSURES,
-                bytemuck::cast_slice(&pairs(&self.closures)).to_vec(),
-            ),
+            (bind::CLOSURES, bytemuck::cast_slice(&closures).to_vec()),
             (bind::STACKS, bytemuck::cast_slice(&stacks).to_vec()),
             (bind::ELASTICS, bytemuck::cast_slice(&elastics).to_vec()),
             (
@@ -1041,10 +1059,15 @@ impl GpuSolver {
             &model.closures.iter().map(|c| c.map(f)).collect::<Vec<_>>(),
             n,
         );
-        let closures: Vec<[u32; 2]> = closure_order
+        let closures: Vec<GpuClosure> = closure_order
             .iter()
-            .filter_map(|k| model.closures.get(*k))
-            .copied()
+            .filter_map(|k| {
+                Some(GpuClosure {
+                    v: *model.closures.get(*k)?,
+                    gap: *model.closure_gaps.get(*k)?,
+                    _pad: 0,
+                })
+            })
             .collect();
         let (stack_order, stack_ranges) = colour(
             &model
@@ -1745,6 +1768,7 @@ impl GpuSolver {
             x: model.positions,
             grab: None,
             time: 0.0,
+            closing_since: 0.0,
             stats: StepStats::default(),
         })
     }
@@ -1977,7 +2001,12 @@ impl Solver for GpuSolver {
                     1.0 / (h * h),
                     s as f32,
                 ],
-                grab_target: [target.x, target.y, target.z, 0.0],
+                grab_target: [
+                    target.x,
+                    target.y,
+                    target.z,
+                    CLOSING_SPEED * (t - self.closing_since),
+                ],
                 sewing: [
                     gathering(t),
                     self.pressure * inflation(t),
@@ -2041,6 +2070,7 @@ impl Solver for GpuSolver {
 
     fn continue_at(&mut self, t: f32) {
         self.time = t.max(0.0);
+        self.closing_since = self.time;
         self.untangling.restart(self.time);
         // Past the sewing, it continues a dressing already done.
         let dressed = stiffening(self.time, self.has_seams) < 1.0;

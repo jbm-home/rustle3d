@@ -347,6 +347,29 @@ pub fn buttons_hold_two_bands_together(make: Make) {
     assert!((l.z - r.z).abs() > 0.02, "unbuttoned bands met: {l} {r}");
 }
 
+/// A band pulled tight around a body, its two ends zipped there: friction
+/// holds the cloth back all the way round, and the zipper closes all the
+/// same.
+pub fn a_zipper_closes_cloth_that_pulls_back(make: Make) {
+    let (n, radius, short) = (41, 0.15, 0.02);
+    let around = std::f32::consts::TAU * radius;
+    let width = around * (1.0 - short);
+    // Laid just off the body, the ends as far apart as the band is short.
+    let mut scene = sheet(width, 0.2, n, Vec2::X, |r| {
+        let a = (r.x - width / 2.0) / (radius + 0.004);
+        Vec3::new(a.sin(), 0.0, a.cos()) * (radius + 0.004) + Vec3::Y * (0.5 + r.y)
+    });
+    scene.collider = Some(cylinder(radius, 0.3, 0.9));
+    for j in 0..n {
+        scene.closures.push(Closure {
+            pair: [(j * n) as u32, (j * n + n - 1) as u32],
+            overlap: 0.0,
+        });
+    }
+    let st = run(make, scene, 2.0).stats();
+    assert!(st.max_closure_gap < 0.002, "zipper open: {st:?}");
+}
+
 /// A band buttoned over another by three buttons (5 cm overlap, both
 /// facing +z), its top in place but its lower half swung through to
 /// 2.5 cm behind the other: with their points stacked it comes back over

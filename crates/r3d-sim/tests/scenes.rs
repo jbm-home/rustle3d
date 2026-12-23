@@ -48,6 +48,11 @@ fn buttons_hold_two_bands_together() {
 }
 
 #[test]
+fn a_zipper_closes_cloth_that_pulls_back() {
+    reference::a_zipper_closes_cloth_that_pulls_back(&cpu);
+}
+
+#[test]
 fn stacked_bands_come_back_in_order() {
     reference::stacked_bands_come_back_in_order(&cpu);
 }

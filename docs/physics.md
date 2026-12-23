@@ -832,6 +832,14 @@ compliance of a closed seam (10⁻⁹ m/N) whose target is
 cloth's own momentum cannot close it faster (limiting only the
 correction let the momentum build: a 3 cm gap shut in one frame at
 2.8 m/s). Once closed it is a stiff zero-length tie.
+`d₀` is no more than what the pair's first gap has left when it shrinks
+at `v` from the start (2026-12-23). From the gap at the substep's start
+alone, the target only ever asked for half a millimetre more: friction
+undid it every substep, and a zipper on cloth pulled tight around the
+body stayed open for ever (34 mm on a band 2 % short; 96 mm at the waist
+of a graded dress, holding its seams open too). Behind its schedule, a
+closure pulls harder until the cloth slips
+(`a_zipper_closes_cloth_that_pulls_back`).
 
 - Opening or closing a trim is a document edit: the app rebuilds the
   scene and carries the cloth over (§7.8 of the architecture), so the

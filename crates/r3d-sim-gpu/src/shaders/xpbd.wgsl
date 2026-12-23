@@ -19,7 +19,8 @@ struct Step {
     // x: seam compliance / h², y: grab compliance / h², z: 1 / h², w: the
     // substep's index in the frame.
     params: vec4f,
-    // xyz: where the grab pulls its particle.
+    // xyz: where the grab pulls its particle, w: how much of their first
+    // gap the closures have had time to close (m).
     grab_target: vec4f,
     // x: how far the elastics have gathered (0–1), y: the stuffing's
     // pressure (Pa), z: how stiff the cloth still is for sewing (0–1), w: 1
@@ -133,7 +134,7 @@ struct Hinge {
 // quaternion, then translation): the bone's at the substep's end, its
 // inverse, and the bone's at the substep's start.
 @group(1) @binding(21) var<storage, read> body: array<vec4f>;
-@group(1) @binding(22) var<storage, read> closures: array<vec2u>;
+@group(1) @binding(22) var<storage, read> closures: array<vec4u>;
 // Per particle, its garment (numbered from the body out); NONE if it is
 // in no triangle. Then, per particle, the first one of its seam group
 // (itself if it is sewn to none).
@@ -575,7 +576,8 @@ fn seam(@builtin(global_invocation_id) id: vec3u) {
 
 // ---------------------------------------------------------------------------
 // Closures (buttons, zippers): stiff distances whose target shrinks to
-// zero at CLOSING_SPEED from the gap at the substep's start (r3d-sim
+// zero at CLOSING_SPEED from the gap at the substep's start, or from what
+// is left by now of the first gap (z, a float's bits), if less (r3d-sim
 // `solver::closure_target`)
 
 @compute @workgroup_size(WG)
@@ -594,7 +596,9 @@ fn closure(@builtin(global_invocation_id) id: vec3u) {
     if len <= 1e-9 || denom <= 1e-12 {
         return;
     }
-    let goal = max(distance(prev[s.x].xyz, prev[s.y].xyz) - CLOSING_SPEED * step.gravity_h.w, 0.0);
+    let due = bitcast<f32>(s.z) - step.grab_target.w;
+    let before = min(distance(prev[s.x].xyz, prev[s.y].xyz), due);
+    let goal = max(before - CLOSING_SPEED * step.gravity_h.w, 0.0);
     let n = d / len;
     let dl = (len - goal) / denom;
     x[s.x] = vec4f(pa + n * (dl * wa), 0.0);

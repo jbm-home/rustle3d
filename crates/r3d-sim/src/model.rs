@@ -131,6 +131,8 @@ pub struct Model {
     pub weldable: Vec<bool>,
     /// Vertex pairs held by closures (buttons, closed zippers).
     pub closures: Vec<[u32; 2]>,
+    /// How far apart each closure's pair starts (m).
+    pub closure_gaps: Vec<f32>,
     /// Buttoned bands kept in order ([`SimScene::stacks`]).
     pub stacks: Vec<Stack>,
     pub elastics: Vec<ElasticLink>,
@@ -441,6 +443,13 @@ impl Model {
             weldable,
             seams,
             closures: closures.iter().map(|c| c.pair).collect(),
+            closure_gaps: closures
+                .iter()
+                .map(|c| {
+                    let [a, b] = c.pair.map(|v| scene.particles[v as usize].position);
+                    a.distance(b)
+                })
+                .collect(),
             stacks,
             elastics,
             edges,

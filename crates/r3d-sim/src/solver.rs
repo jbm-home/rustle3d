@@ -58,9 +58,13 @@ pub const CLOSING_SPEED: f32 = 0.5;
 /// The distance a closure holds its two points at by the end of a
 /// substep of `h`, when they were `before` apart at its start: the gap
 /// shrinks at [`CLOSING_SPEED`] down to zero. Held both ways, so the
-/// cloth's own momentum cannot close it faster either.
-pub fn closure_target(before: f32, h: f32) -> f32 {
-    (before - CLOSING_SPEED * h).max(0.0)
+/// cloth's own momentum cannot close it faster either. `due` is where the
+/// gap would be by now had nothing held it (its first length less the
+/// way made since, [`CLOSING_SPEED`] times the time gone by): a pair kept
+/// behind by friction is pulled harder and harder until it slips, where
+/// a step from `before` alone could be undone every substep, for ever.
+pub fn closure_target(before: f32, due: f32, h: f32) -> f32 {
+    (before.min(due) - CLOSING_SPEED * h).max(0.0)
 }
 
 /// Cloth bends this many times stiffer while it is sewn: the seams pull

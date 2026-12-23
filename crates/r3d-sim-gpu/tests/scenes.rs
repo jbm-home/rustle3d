@@ -55,6 +55,11 @@ fn buttons_hold_two_bands_together() {
 }
 
 #[test]
+fn a_zipper_closes_cloth_that_pulls_back() {
+    on_gpu(reference::a_zipper_closes_cloth_that_pulls_back);
+}
+
+#[test]
 fn stacked_bands_come_back_in_order() {
     on_gpu(reference::stacked_bands_come_back_in_order);
 }
