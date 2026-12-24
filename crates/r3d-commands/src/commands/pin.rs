@@ -2,16 +2,21 @@ use r3d_core::{PanelId, Pin, PinId, Transaction};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{Vec2, get_panel, v};
+use super::trim::on_piece;
+use super::{Vec2, v};
 use crate::error::{CommandError, finite};
 use crate::spec::{CommandOutput, CommandSpec, Described};
+
+/// A pin on the outline itself counts as on the piece, whichever side
+/// rounding puts it (mm).
+const EDGE_MM: f64 = 1.0;
 
 /// Pin the cloth in 3D.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct PinAdd {
     pub panel: PanelId,
-    /// The pinned point on the pattern, `[x, y]` in mm.
+    /// The pinned point on the pattern, `[x, y]` in mm (on the piece).
     pub at: Vec2,
     /// Where it is held in 3D, `[x, y, z]` in metres (Y up, the avatar's
     /// feet at y = 0).
@@ -19,14 +24,14 @@ pub struct PinAdd {
 }
 
 impl Described for PinAdd {
-    const SUMMARY: &'static str = "Pin the cloth: the panel's cloth within 3 cm of `at` (pattern mm) is held still at `position` (3D metres) during the simulation. Returns the pin.";
+    const SUMMARY: &'static str = "Pin the cloth: the panel's cloth within 3 cm of `at` (pattern mm) is held still at `position` (3D metres) during the simulation. `at` must be on the piece. Returns the pin.";
 }
 
 impl CommandSpec for PinAdd {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
-        get_panel(tx.project(), self.panel)?;
         finite("at", &self.at)?;
         finite("position", &self.position)?;
+        on_piece(tx.project(), "at", self.panel, v(self.at), EDGE_MM)?;
         let id = tx.new_pin_id();
         tx.put_pin(
             id,

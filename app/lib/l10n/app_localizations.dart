@@ -2413,6 +2413,12 @@ abstract class L {
   /// **'Untangle: free cloth caught through itself'**
   String get untangleTip;
 
+  /// No description provided for @fallenPieces.
+  ///
+  /// In en, this message translates to:
+  /// **'Fallen off the body: {pieces}. Check their seams, their size and where they start.'**
+  String fallenPieces(String pieces);
+
   /// No description provided for @motionTip.
   ///
   /// In en, this message translates to:

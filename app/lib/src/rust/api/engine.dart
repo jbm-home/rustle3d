@@ -1531,6 +1531,10 @@ class SimStatus {
   /// any: playing, or next once the body is back at rest.
   final String? motion;
 
+  /// The names of the pieces that fell off the body, separated by
+  /// commas (one text, so that two states compare); empty: none.
+  final String fallen;
+
   const SimStatus({
     required this.loaded,
     required this.running,
@@ -1541,6 +1545,7 @@ class SimStatus {
     required this.backend,
     required this.untangling,
     this.motion,
+    required this.fallen,
   });
 
   @override
@@ -1553,7 +1558,8 @@ class SimStatus {
       maxSeamGapMm.hashCode ^
       backend.hashCode ^
       untangling.hashCode ^
-      motion.hashCode;
+      motion.hashCode ^
+      fallen.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1568,7 +1574,8 @@ class SimStatus {
           maxSeamGapMm == other.maxSeamGapMm &&
           backend == other.backend &&
           untangling == other.untangling &&
-          motion == other.motion;
+          motion == other.motion &&
+          fallen == other.fallen;
 }
 
 /// Where a pointer lands on the board, and why: `kind` is `point`,

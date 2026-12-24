@@ -17,6 +17,18 @@ pub const MAX_BUTTON_MM: f64 = 80.0;
 
 /// `at` must be inside `panel`'s outline (and outside its holes).
 fn inside(p: &Project, field: &'static str, panel: PanelId, at: DVec2) -> Result<(), CommandError> {
+    on_piece(p, field, panel, at, 0.0)
+}
+
+/// `at` must be inside `panel`'s outline, or within `margin` (mm) of it,
+/// and outside its holes.
+pub(super) fn on_piece(
+    p: &Project,
+    field: &'static str,
+    panel: PanelId,
+    at: DVec2,
+    margin: f64,
+) -> Result<(), CommandError> {
     let piece = get_panel(p, panel)?;
     let outline = p
         .panel_outline(panel)
@@ -28,7 +40,13 @@ fn inside(p: &Project, field: &'static str, panel: PanelId, at: DVec2) -> Result
             .collect();
         polygon::contains(&pts, at)
     });
-    if polygon::contains(&outline, at) && !in_hole {
+    let on_outline = || {
+        outline
+            .iter()
+            .zip(outline.iter().cycle().skip(1))
+            .any(|(a, b)| r3d_geom::fit::distance_to_segment(at, *a, *b) < margin)
+    };
+    if !in_hole && (polygon::contains(&outline, at) || on_outline()) {
         Ok(())
     } else {
         Err(CommandError::invalid(field, Invalid::OutsidePiece))

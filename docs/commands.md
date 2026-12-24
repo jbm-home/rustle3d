@@ -3810,7 +3810,7 @@ Make the two sides of a seam the same length: the side other than `keep` is scal
 
 ### `pin.add`
 
-Pin the cloth: the panel's cloth within 3 cm of `at` (pattern mm) is held still at `position` (3D metres) during the simulation. Returns the pin.
+Pin the cloth: the panel's cloth within 3 cm of `at` (pattern mm) is held still at `position` (3D metres) during the simulation. `at` must be on the piece. Returns the pin.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -3828,7 +3828,7 @@ Pin the cloth: the panel's cloth within 3 cm of `at` (pattern mm) is held still 
   "description": "Pin the cloth in 3D.",
   "properties": {
     "at": {
-      "description": "The pinned point on the pattern, `[x, y]` in mm.",
+      "description": "The pinned point on the pattern, `[x, y]` in mm (on the piece).",
       "items": {
         "format": "double",
         "type": "number"
@@ -11340,7 +11340,7 @@ Export all panels as an SVG at 1:1 scale (cutting and sewing lines, notches, int
 
 ### `simulate`
 
-Drape the placed and sewn panels on the avatar for a number of frames (1/60 s each, deterministic) and cache the result in the project, so `r3d render --view 3d` shows it. With `motion`, the avatar walks, turns or raises its arms after 1.5 s and the cloth follows (or, with `motion_file`, plays a motion captured on a person from a BVH file in the project folder); renders and exports then show the body and the garment as they are at the last frame. Returns the garment's extent, how open the seams are, how many points buttons and closed zippers hold and how far apart they still are, each elastic's length on the cloth against its relaxed length, and whether the cloth has settled.
+Drape the placed and sewn panels on the avatar for a number of frames (1/60 s each, deterministic) and cache the result in the project, so `r3d render --view 3d` shows it. With `motion`, the avatar walks, turns or raises its arms after 1.5 s and the cloth follows (or, with `motion_file`, plays a motion captured on a person from a BVH file in the project folder); renders and exports then show the body and the garment as they are at the last frame. Returns the garment's extent, how open the seams are, how many points buttons and closed zippers hold and how far apart they still are, each elastic's length on the cloth against its relaxed length, whether the cloth has settled (over the last second no point strayed by 1.5 cm; `strayed_mm` is the farthest; needs 60 frames), and `fallen`: the pieces that dropped 30 cm or more below where they started (they slid off the body or lie on the floor: check their seams, size and placement).
 
 <details><summary>Parameters (JSON schema)</summary>
 

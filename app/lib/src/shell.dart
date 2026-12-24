@@ -3901,6 +3901,19 @@ class _ShellState extends State<Shell> {
                                               legend: legend,
                                             ),
                                           ),
+                                        if (_sim?.fallen case final pieces?
+                                            when pieces.isNotEmpty &&
+                                                _photo == null &&
+                                                _scene == null)
+                                          // Above the buttons at the bottom.
+                                          Positioned(
+                                            left: Space.m,
+                                            bottom: 64,
+                                            child: _FallenNotice(
+                                              key: const ValueKey('fallen'),
+                                              pieces: pieces,
+                                            ),
+                                          ),
                                         // Bottom left: the size switch is
                                         // bottom right.
                                         Positioned(
@@ -5331,6 +5344,35 @@ class _Pill extends StatelessWidget {
         border: Border.all(color: p.border),
       ),
       child: child,
+    );
+  }
+}
+
+/// Says which pieces fell off the body.
+class _FallenNotice extends StatelessWidget {
+  const _FallenNotice({super.key, required this.pieces});
+
+  final String pieces;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Tokens.of(context);
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 280),
+      padding: const EdgeInsets.all(Space.m),
+      decoration: BoxDecoration(
+        color: p.surface.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: p.danger),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.south_rounded, size: 18, color: p.danger),
+          const SizedBox(width: Space.s),
+          Expanded(child: Text(context.l.fallenPieces(pieces))),
+        ],
+      ),
     );
   }
 }

@@ -707,6 +707,8 @@
   "pauseTip": "Pause  Space",
   "restartTip": "Start again from the pattern",
   "untangleTip": "Untangle: free cloth caught through itself",
+  "fallenPieces": "Fallen off the body: {pieces}. Check their seams, their size and where they start.",
+  "@fallenPieces": {"placeholders": {"pieces": {"type": "String"}}},
   "motionTip": "Make the avatar move",
   "motionStill": "Stand still",
   "motionWalk": "Walk",

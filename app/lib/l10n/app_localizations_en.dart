@@ -1340,6 +1340,11 @@ class LEn extends L {
   String get untangleTip => 'Untangle: free cloth caught through itself';
 
   @override
+  String fallenPieces(String pieces) {
+    return 'Fallen off the body: $pieces. Check their seams, their size and where they start.';
+  }
+
+  @override
   String get motionTip => 'Make the avatar move';
 
   @override

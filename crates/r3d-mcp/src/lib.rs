@@ -60,6 +60,7 @@ render_photo makes a photorealistic studio image of the draped garment (quality 
 `environment` lights it with a built-in place or a .hdr file in the project folder instead of the studio). \
 For production: marker_compute / export_marker lay the pieces out on the fabric (yardage, cost); \
 export_techpack writes the tech pack PDF (views, colourways, bill of materials, measurements, pattern, sewing notes). \
+`confirm`: true is needed by the few commands that say so and accepted by all. \
 Errors carry a stable `code`, `args` and an English `text`.";
 
 /// Errors starting or running the server.
@@ -285,8 +286,8 @@ fn catalog() -> (Vec<Tool>, BTreeMap<String, Target>) {
         object(json!({
             "type": "object",
             "properties": {
-                "width": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 1024, "description": "Default: the photo scene's, else 1024" },
-                "height": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 768, "description": "Default: the photo scene's, else 768" },
+                "width": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 1024, "description": "Default: the photo scene's, else 1024. At most 8388608 pixels in all (width × height), e.g. 2508 × 3344 or 2896 × 2896" },
+                "height": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 768, "description": "Default: the photo scene's, else 768. See `width` for the most pixels in all" },
                 "quality": {
                     "enum": names(&photo::Quality::ALL.map(photo::Quality::name)),
                     "default": "good",
@@ -328,7 +329,9 @@ fn catalog() -> (Vec<Tool>, BTreeMap<String, Target>) {
          (best) depending on the GPU and the size; the text result gives the time taken. \
          When the project has a photo scene (`photo.set_scene`, set in the app), its light, \
          turn, brightness, place size, camera and size are used for what the arguments leave out; \
-         `camera` or `frame` replace its camera."
+         `camera` or `frame` replace its camera. For any other view (from above, a close-up), \
+         set the scene's camera with `photo_set_scene`: the point it looks at, turn, height angle, \
+         distance and focal length; the drape stays."
             .into(),
         photo_schema,
         Target::Render(render::View::Photo(render::PhotoOptions::default())),

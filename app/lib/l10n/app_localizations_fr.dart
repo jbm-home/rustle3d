@@ -1350,6 +1350,11 @@ class LFr extends L {
       'Démêler : libérer le tissu passé à travers lui-même';
 
   @override
+  String fallenPieces(String pieces) {
+    return 'Tombé du corps : $pieces. Vérifiez les coutures, la taille et le placement de départ.';
+  }
+
+  @override
   String get motionTip => 'Faire bouger l’avatar';
 
   @override

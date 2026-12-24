@@ -7306,6 +7306,7 @@ impl SseDecode for crate::api::engine::SimStatus {
         let mut var_backend = <String>::sse_decode(deserializer);
         let mut var_untangling = <bool>::sse_decode(deserializer);
         let mut var_motion = <Option<String>>::sse_decode(deserializer);
+        let mut var_fallen = <String>::sse_decode(deserializer);
         return crate::api::engine::SimStatus {
             loaded: var_loaded,
             running: var_running,
@@ -7316,6 +7317,7 @@ impl SseDecode for crate::api::engine::SimStatus {
             backend: var_backend,
             untangling: var_untangling,
             motion: var_motion,
+            fallen: var_fallen,
         };
     }
 }
@@ -8285,6 +8287,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::engine::SimStatus {
             self.backend.into_into_dart().into_dart(),
             self.untangling.into_into_dart().into_dart(),
             self.motion.into_into_dart().into_dart(),
+            self.fallen.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -9098,6 +9101,7 @@ impl SseEncode for crate::api::engine::SimStatus {
         <String>::sse_encode(self.backend, serializer);
         <bool>::sse_encode(self.untangling, serializer);
         <Option<String>>::sse_encode(self.motion, serializer);
+        <String>::sse_encode(self.fallen, serializer);
     }
 }
 

@@ -102,6 +102,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M90 | Picking from a tool's dialog, spec 71 (done 2026-12-22, to be tried by the maintainer) | Binding is opened with nothing picked, two edges are clicked while its dialog is open, the count follows, its cross empties it and greys the Add button |
 | M91 | Dialogs that can be moved, spec 70 (done 2026-12-22, to be tried by the maintainer) | The Binding dialog is dragged by its title off the edge it hid, and that edge is clicked while the dialog stays open |
 | M92 | Grading garments drawn by hand, spec 72 (approved and done 2026-12-23, to be tried by the maintainer) | An asymmetric dress drawn in 40 is graded 38 to 48 in one click and closes in every size |
+| M93 | Fixes from the agent's outfit tests (done 2026-12-24, to be tried by the maintainer) | The hair changes colour and the drape stays; a beret that falls is named |
 
 M90 and M91 are done and to be tried by the maintainer (2026-12-22). M78, M79, M81, M82, M84, M87
 and M88 tried by the maintainer: small adjustments will come later as
@@ -787,6 +788,37 @@ All to be done too (maintainer, 2026-12-21), from the wishes of the
 - **M91 — Dialogs that can be moved** (spec 70): dragged by the title,
   their place not remembered; the tools' dialogs let clicks through to
   the views.
+
+## Test report 2026-12-24 (an agent made five garments over MCP)
+
+A dress, a choker, a shirt, jeans and a beret. What an agent can do and a
+person would want is offered in the app too, and the other way round.
+
+- **M93 — Fixes** (done 2026-12-24): a change of looks keeps the drape;
+  `settled` true for cloth at rest whose layers tremble; fallen pieces
+  named, in the app too; a pin off its piece refused; the most pixels of
+  a photo said by the tool; `confirm` taken by every command.
+
+Proposed, to be approved; each needs its spec:
+
+- **M94 — Hats and neckwear**: placements around the head and the neck
+  (their own axes, not the body's), hair that holds a hat up (a smooth
+  volume around the hairstyle, not strands), beret, hat and choker
+  templates. Look first at why a band sewn to itself in one piece
+  crossed itself (159 crossings).
+- **M95 — Pins that follow the body**: held to the moving skin, with a
+  radius (3 cm today).
+- **M96 — Photo views**: from above, any angle and a zoom as arguments of
+  `render_photo` and `render_3d` (today through `photo.set_scene`); a view
+  from above in the app. With it, the hair's gloss along the strands in
+  photos, as in the 3D view: a rim light leaves a white edge on it.
+- **M97 — Prints matched across seams**: fronts, pocket and side seams.
+- **M98 — A zipper across several pieces**: it stops at seams today.
+- **M99 — Add ease**: at the hips or the chest, the waist kept.
+- **M100 — Facings and lapels in one piece**, made from the front's edge.
+- **Small**: the garment a new piece goes to, chosen when it is made; a
+  strap's length measured on the body between its two ends; a gathered
+  point that crossed itself 132 times, to reproduce.
 
 ## Test report 2026-11-24 (open points: to take up next)
 

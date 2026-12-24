@@ -1279,6 +1279,11 @@ class LZh extends L {
   String get untangleTip => '解开缠绕：释放自身穿插的布料';
 
   @override
+  String fallenPieces(String pieces) {
+    return '已从身体上滑落：$pieces。请检查缝合、尺寸和起始位置。';
+  }
+
+  @override
   String get motionTip => '让虚拟人体动起来';
 
   @override

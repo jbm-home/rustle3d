@@ -385,6 +385,7 @@
   "pauseTip": "Pausa  Spazio",
   "restartTip": "Ricomincia dal cartamodello",
   "untangleTip": "Districa: libera il tessuto passato attraverso sé stesso",
+  "fallenPieces": "Caduto dal corpo: {pieces}. Controlla le cuciture, la taglia e la posizione iniziale.",
   "motionTip": "Fai muovere l’avatar",
   "motionStill": "Fermo",
   "motionWalk": "Cammina",

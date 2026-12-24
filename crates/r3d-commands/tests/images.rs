@@ -203,6 +203,46 @@ fn the_drape_does_not_depend_on_images() {
 }
 
 #[test]
+fn the_drape_does_not_depend_on_looks() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut ws, panel) = project(&dir, "a");
+    run(
+        &mut ws,
+        json!({"type": "avatar.set", "body": {"masculinity": 0, "height_cm": 168,
+            "bust_cm": 90, "waist_cm": 73, "hips_cm": 98}}),
+    );
+    let garment = ws
+        .session()
+        .project()
+        .garments()
+        .keys()
+        .next()
+        .unwrap()
+        .to_string();
+    let before = fingerprint(ws.session().project()).unwrap();
+    for step in [
+        json!({"type": "avatar.set_skin", "skin": "medium"}),
+        json!({"type": "avatar.set_hair", "style": "bob1", "colour": "black"}),
+        json!({"type": "garment.set_color", "garment": garment, "color": "#336699"}),
+        json!({"type": "garment.rename", "garment": garment, "name": "Renamed"}),
+        json!({"type": "panel.rename", "panel": panel, "name": "Renamed"}),
+        json!({"type": "project.rename", "name": "Renamed"}),
+    ] {
+        run(&mut ws, step.clone());
+        assert_eq!(
+            fingerprint(ws.session().project()).unwrap(),
+            before,
+            "{step}"
+        );
+    }
+    run(
+        &mut ws,
+        json!({"type": "garment.set_fabric", "garment": garment, "fabric": "denim"}),
+    );
+    assert_ne!(fingerprint(ws.session().project()).unwrap(), before);
+}
+
+#[test]
 fn the_library_carries_the_images() {
     let dir = tempfile::tempdir().unwrap();
     let (mut a, panel) = project(&dir, "a");

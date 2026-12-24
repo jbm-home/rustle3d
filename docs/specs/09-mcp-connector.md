@@ -117,6 +117,11 @@ and look at the result, either headless or live in the user's open app.
   fix before draping; `avatar_orient`, `avatar_set_point`,
   `avatar_guess_points` and `avatar_remove_mesh` correct it. `simulate`
   adds `body_warnings` and refuses a `motion` on an imported body.
+- **How the drape ended** (M93): `simulate` returns `settled` (over the
+  last second no point strayed by 1.5 cm; `strayed_mm`) and `fallen` (the
+  pieces 30 cm or more below where they started; the app names them over
+  the 3D view). What only changes looks or names keeps the drape. Every
+  command takes `confirm`; only the destructive ones need it.
 - **Trims** (M20, spec 26): `button_add`, `button_set`,
   `button_set_closed`, `button_remove`, `zipper_add`, `zipper_set_open`,
   `zipper_remove` and `trim_list`; `simulate` reports `closures` and

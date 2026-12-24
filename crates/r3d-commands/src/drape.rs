@@ -169,6 +169,28 @@ pub struct Piece {
     /// particles' rest positions): a piece moved on the board is told
     /// apart from a reshaped one when edits are carried over.
     pub corners: BTreeMap<PointId, Vec2>,
+    /// How high it starts around the body, also once edits are carried
+    /// over onto the cloth as it hangs.
+    pub start: Option<Height>,
+}
+
+/// How high a piece's cloth is (m).
+#[derive(Debug, Clone, Copy)]
+pub struct Height {
+    pub top: f32,
+    pub mean: f32,
+}
+
+impl Height {
+    /// Of points at the heights `ys`; `None` without any.
+    fn of(ys: impl ExactSizeIterator<Item = f32>) -> Option<Self> {
+        let n = ys.len();
+        let (top, sum) = ys.fold((f32::MIN, 0.0), |(top, sum), y| (top.max(y), sum + y));
+        (n > 0).then(|| Self {
+            top,
+            mean: sum / n as f32,
+        })
+    }
 }
 
 /// The dress form garments are draped on: the fitted body (m), its
@@ -3772,6 +3794,7 @@ pub fn build(
                     ))
                 })
                 .collect(),
+            start: None,
         });
         let grain = (panel.grain_angle_deg as f32).to_radians();
         let warp = Vec2::new(grain.cos(), grain.sin());
@@ -3996,6 +4019,12 @@ pub fn build(
         .into_iter()
         .map(|(e, v)| (e, v.into_iter().map(|i| i as usize).collect()))
         .collect();
+    for piece in &mut pieces {
+        piece.start = scene
+            .particles
+            .get(piece.particles.clone())
+            .and_then(|p| Height::of(p.iter().map(|p| p.position.y)));
+    }
     let mut drape = Drape {
         scene,
         pieces,
@@ -4665,8 +4694,77 @@ pub struct Simulated {
     pub frames: u32,
     pub ms_per_frame: f64,
     pub stats: StepStats,
+    /// How far a point of the cloth strayed over the last second (m), the
+    /// most restless one; `None` when less was simulated.
+    pub strayed: Option<f32>,
     /// The avatar's motion, if it moved.
     pub animation: Option<Animation>,
+}
+
+impl Simulated {
+    /// Whether the cloth has come to rest: over the last second every
+    /// point stayed within [`SETTLED_M`]. Not read from the speed of one
+    /// frame: a few points held between thick layers (a collar on its
+    /// lapels and yoke) tremble for good, by millimetres, on cloth at rest.
+    pub fn settled(&self) -> bool {
+        self.strayed.is_some_and(|m| m < SETTLED_M)
+    }
+}
+
+/// Cloth whose points all stay within this distance for a second is at
+/// rest (m).
+const SETTLED_M: f32 = 0.015;
+/// The frames of that second.
+const SETTLED_FRAMES: u32 = 60;
+
+/// The box each point of the cloth moves in.
+struct Extents(Vec<(Vec3, Vec3)>);
+
+impl Extents {
+    fn new(positions: &[Vec3]) -> Self {
+        Self(positions.iter().map(|p| (*p, *p)).collect())
+    }
+
+    fn add(&mut self, positions: &[Vec3]) {
+        for ((lo, hi), p) in self.0.iter_mut().zip(positions) {
+            *lo = lo.min(*p);
+            *hi = hi.max(*p);
+        }
+    }
+
+    /// The diagonal of the largest box.
+    fn largest(&self) -> f32 {
+        self.0
+            .iter()
+            .map(|(lo, hi)| lo.distance(*hi))
+            .fold(0.0, f32::max)
+    }
+}
+
+/// A piece has fallen when its top and its middle are both this much lower
+/// than where it started (m): a garment that settles, or a hood that drops
+/// on the back, moves less.
+const FALLEN_M: f32 = 0.3;
+
+/// The pieces that fell off the body, the cloth at `positions`; none
+/// while a captured motion plays, which may sit or lie the body down.
+pub fn fallen(drape: &Drape, positions: &[Vec3], animation: Option<&Animation>) -> Vec<PanelId> {
+    if animation.is_some_and(|a| matches!(a.motion, Motion::Captured(_))) {
+        return Vec::new();
+    }
+    drape
+        .pieces
+        .iter()
+        .filter(|piece| {
+            let now = positions
+                .get(piece.particles.clone())
+                .and_then(|p| Height::of(p.iter().map(|p| p.y)));
+            piece.start.zip(now).is_some_and(|(start, now)| {
+                start.top - now.top > FALLEN_M && start.mean - now.mean > FALLEN_M
+            })
+        })
+        .map(|piece| piece.panel)
+        .collect()
 }
 
 /// Simulate `frames` frames of 1/60 s from the starting positions, on the
@@ -4702,7 +4800,7 @@ pub fn simulate(
     if let Some(watch) = progress.watch() {
         watch(Draping::End);
     }
-    stepped?;
+    let strayed = stepped?;
     let ms_per_frame = start.elapsed().as_secs_f64() * 1000.0 / f64::from(frames.max(1));
     Ok(Simulated {
         positions: solver.positions().to_vec(),
@@ -4711,21 +4809,32 @@ pub fn simulate(
         form,
         frames,
         ms_per_frame,
+        strayed,
         animation,
     })
 }
 
 /// Step `frames` frames, telling `progress`, until it asks to stop.
+/// Returns how far the cloth strayed over the last second
+/// ([`Simulated::strayed`]).
 fn step_frames(
     solver: &mut CpuSolver,
     frames: u32,
     progress: &Progress,
-) -> Result<(), CommandError> {
+) -> Result<Option<f32>, CommandError> {
+    let last_second = frames.checked_sub(SETTLED_FRAMES);
+    let mut extents = None;
     for frame in 1..=frames {
         progress.check()?;
+        if last_second == Some(frame - 1) {
+            extents = Some(Extents::new(solver.positions()));
+        }
         solver
             .step(1.0 / 60.0)
             .map_err(|e| CommandError::internal(e.to_string()))?;
+        if let Some(extents) = &mut extents {
+            extents.add(solver.positions());
+        }
         if let Some(watch) = progress.watch() {
             watch(Draping::Frame {
                 positions: solver.positions(),
@@ -4741,7 +4850,7 @@ fn step_frames(
             });
         }
     }
-    Ok(())
+    Ok(extents.map(|e| e.largest()))
 }
 
 /// How often a headless drape reports its progress (frames).
@@ -4754,7 +4863,8 @@ const CACHE_MAGIC: &[u8; 8] = b"R3DDRP03";
 const CAPTURED_TAG: u32 = Motion::BUILT_IN.len() as u32 + 1;
 
 /// Fingerprint of everything a drape depends on: the document (schema
-/// JSON) but its placed images, the mesh spacing and the solver's substeps. FNV-1a, stable
+/// JSON) without what only changes its looks
+/// ([`Project::draped_as`]), the mesh spacing and the solver's substeps. FNV-1a, stable
 /// across runs and platforms.
 pub fn fingerprint(project: &Project) -> Result<u64, CommandError> {
     let json = r3d_core::file::to_json(&project.draped_as())

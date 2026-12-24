@@ -73,11 +73,19 @@ fn is_action(name: &str) -> bool {
     Action::registry().iter().any(|i| i.name == name)
 }
 
-/// Parse a command, with clear errors for unknown names.
-pub fn parse_command(value: Value) -> Result<Command, CommandError> {
+/// Parse a command, with clear errors for unknown names. Every command
+/// takes `confirm`: those that need no confirmation ignore it, so callers
+/// need not know which ones do.
+pub fn parse_command(mut value: Value) -> Result<Command, CommandError> {
     let name = type_of(&value)?;
-    if !is_command(&name) {
+    let Some(info) = Command::registry().into_iter().find(|i| i.name == name) else {
         return Err(CommandError::UnknownType { name });
+    };
+    if !info.destructive
+        && let Some(args) = value.as_object_mut()
+        && args.get("confirm").is_some_and(Value::is_boolean)
+    {
+        args.remove("confirm");
     }
     serde_json::from_value(value).map_err(|e| malformed(&name, e))
 }

@@ -378,6 +378,7 @@
   "pauseTip": "Pause  Espace",
   "restartTip": "Recommencer depuis le patron",
   "untangleTip": "Démêler : libérer le tissu passé à travers lui-même",
+  "fallenPieces": "Tombé du corps : {pieces}. Vérifiez les coutures, la taille et le placement de départ.",
   "motionTip": "Faire bouger l’avatar",
   "motionStill": "Immobile",
   "motionWalk": "Marcher",

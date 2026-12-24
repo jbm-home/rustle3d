@@ -254,7 +254,7 @@ fn default_frames() -> u32 {
 }
 
 impl Described for Simulate {
-    const SUMMARY: &'static str = "Drape the placed and sewn panels on the avatar for a number of frames (1/60 s each, deterministic) and cache the result in the project, so `r3d render --view 3d` shows it. With `motion`, the avatar walks, turns or raises its arms after 1.5 s and the cloth follows (or, with `motion_file`, plays a motion captured on a person from a BVH file in the project folder); renders and exports then show the body and the garment as they are at the last frame. Returns the garment's extent, how open the seams are, how many points buttons and closed zippers hold and how far apart they still are, each elastic's length on the cloth against its relaxed length, and whether the cloth has settled.";
+    const SUMMARY: &'static str = "Drape the placed and sewn panels on the avatar for a number of frames (1/60 s each, deterministic) and cache the result in the project, so `r3d render --view 3d` shows it. With `motion`, the avatar walks, turns or raises its arms after 1.5 s and the cloth follows (or, with `motion_file`, plays a motion captured on a person from a BVH file in the project folder); renders and exports then show the body and the garment as they are at the last frame. Returns the garment's extent, how open the seams are, how many points buttons and closed zippers hold and how far apart they still are, each elastic's length on the cloth against its relaxed length, whether the cloth has settled (over the last second no point strayed by 1.5 cm; `strayed_mm` is the farthest; needs 60 frames), and `fallen`: the pieces that dropped 30 cm or more below where they started (they slid off the body or lie on the floor: check their seams, size and placement).";
 }
 
 impl ActionSpec for Simulate {
@@ -285,6 +285,11 @@ impl ActionSpec for Simulate {
         let top = ys.clone().fold(f32::MIN, f32::max);
         let bottom = ys.fold(f32::MAX, f32::min);
         let r3 = |v: f64| (v * 1000.0).round() / 1000.0;
+        let fallen: Vec<Value> = drape::fallen(&out.drape, &out.positions, out.animation.as_ref())
+            .into_iter()
+            .filter_map(|id| project.panel(id).map(|p| (id, p)))
+            .map(|(id, p)| json!({ "panel": id, "name": p.name, "garment": p.garment }))
+            .collect();
         let elastics: Vec<Value> = out
             .drape
             .elastic_lengths(&out.positions)
@@ -316,7 +321,9 @@ impl ActionSpec for Simulate {
             ),
             "elastics": elastics,
             "max_speed_m_s": r3(out.stats.max_speed.into()),
-            "settled": out.stats.max_speed < SETTLED_SPEED,
+            "strayed_mm": out.strayed.map(|m| r3(f64::from(m) * 1000.0)),
+            "settled": out.settled(),
+            "fallen": fallen,
             "motion": out.animation.as_ref().map(|a| a.motion.name()),
             "motion_s": out
                 .animation
@@ -922,6 +929,3 @@ impl ActionSpec for ImportMeasurements {
         }))
     }
 }
-
-/// Below this particle speed (m/s) the cloth counts as settled.
-const SETTLED_SPEED: f32 = 0.05;

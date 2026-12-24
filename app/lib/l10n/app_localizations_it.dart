@@ -1346,6 +1346,11 @@ class LIt extends L {
       'Districa: libera il tessuto passato attraverso sé stesso';
 
   @override
+  String fallenPieces(String pieces) {
+    return 'Caduto dal corpo: $pieces. Controlla le cuciture, la taglia e la posizione iniziale.';
+  }
+
+  @override
   String get motionTip => 'Fai muovere l’avatar';
 
   @override

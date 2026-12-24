@@ -6132,8 +6132,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SimStatus dco_decode_sim_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return SimStatus(
       loaded: dco_decode_bool(arr[0]),
       running: dco_decode_bool(arr[1]),
@@ -6144,6 +6144,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       backend: dco_decode_String(arr[6]),
       untangling: dco_decode_bool(arr[7]),
       motion: dco_decode_opt_String(arr[8]),
+      fallen: dco_decode_String(arr[9]),
     );
   }
 
@@ -7179,6 +7180,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_backend = sse_decode_String(deserializer);
     var var_untangling = sse_decode_bool(deserializer);
     var var_motion = sse_decode_opt_String(deserializer);
+    var var_fallen = sse_decode_String(deserializer);
     return SimStatus(
       loaded: var_loaded,
       running: var_running,
@@ -7189,6 +7191,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       backend: var_backend,
       untangling: var_untangling,
       motion: var_motion,
+      fallen: var_fallen,
     );
   }
 
@@ -8150,6 +8153,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.backend, serializer);
     sse_encode_bool(self.untangling, serializer);
     sse_encode_opt_String(self.motion, serializer);
+    sse_encode_String(self.fallen, serializer);
   }
 
   @protected

@@ -207,11 +207,11 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "edge.lengthen", "edge": poly_edge, "mm": 12}));
     h.round_trip(json!({"type": "edge.set_length", "edge": poly_edge, "length_mm": 150}));
     h.round_trip(json!({"type": "edge.move", "edge": poly_edge, "by": [5, -8]}));
-    let pin = h.round_trip(json!({"type": "pin.add", "panel": panel,
-        "at": [10, 20], "position": [0.0, 1.0, 0.1]}));
+    let poly_panel = poly.created[0].to_string();
+    let pin = h.round_trip(json!({"type": "pin.add", "panel": poly_panel,
+        "at": [100, 300], "position": [0.0, 1.0, 0.1]}));
     let pin = pin.created[0].to_string();
     h.round_trip(json!({"type": "pin.remove", "pin": pin}));
-    let poly_panel = poly.created[0].to_string();
     let button = h.round_trip(json!({"type": "button.add", "panel": poly_panel,
         "at": [100, 300], "hole_panel": poly_panel, "hole_at": [250, 300]}));
     let button = button.created[0].to_string();

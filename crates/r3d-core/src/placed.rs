@@ -113,12 +113,40 @@ impl Project {
         })
     }
 
-    /// The project as a drape sees it: the same one with or without its
-    /// placed images, whichever IDs come next.
+    /// The project as a drape sees it: without what only changes how it
+    /// looks or is called (placed images, the avatar's skin, hair and
+    /// underwear, colours, prints and reliefs, the photo scene, names and
+    /// notes), whichever IDs come next. The face stays: it shapes the head
+    /// the cloth rests on.
     pub fn draped_as(&self) -> Project {
         let mut p = self.clone();
         p.details.retain(|_, d| !matches!(d, Detail::Image(_)));
         p.next_id = 0;
+        p.name.clear();
+        p.display_unit = Default::default();
+        p.photo = None;
+        if let Some(a) = &mut p.avatar {
+            a.skin = Default::default();
+            a.hair = Default::default();
+            a.underwear = Default::default();
+        }
+        for g in p.garments.values_mut() {
+            g.name.clear();
+            g.notes.clear();
+            let contrasts = g.contrasts.values_mut().map(|c| {
+                c.name.clear();
+                &mut c.cloth
+            });
+            for cloth in std::iter::once(&mut g.cloth).chain(contrasts) {
+                cloth.color = None;
+                cloth.print = None;
+                cloth.relief = None;
+            }
+        }
+        for panel in p.panels.values_mut() {
+            panel.name.clear();
+            panel.print = Default::default();
+        }
         p
     }
 }

@@ -1347,6 +1347,11 @@ class LEs extends L {
   String get untangleTip => 'Desenredar: liberar la tela atrapada en sí misma';
 
   @override
+  String fallenPieces(String pieces) {
+    return 'Se ha caído del cuerpo: $pieces. Revisa las costuras, la talla y la posición inicial.';
+  }
+
+  @override
   String get motionTip => 'Hacer que el avatar se mueva';
 
   @override

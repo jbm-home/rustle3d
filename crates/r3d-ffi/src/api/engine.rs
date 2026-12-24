@@ -650,6 +650,9 @@ pub struct SimStatus {
     /// `idle`), if
     /// any: playing, or next once the body is back at rest.
     pub motion: Option<String>,
+    /// The names of the pieces that fell off the body, separated by
+    /// commas (one text, so that two states compare); empty: none.
+    pub fallen: String,
 }
 
 /// A photo to render (see `Engine::start_photo`).
@@ -1436,12 +1439,31 @@ impl Engine {
             .as_ref()
             .map(SimThread::latest)
             .unwrap_or_default();
-        let motion = self
+        let animation = self
             .animation
             .lock()
             .map_err(|_| poisoned())?
             .clone()
-            .and_then(|a| a.settled(p.time))
+            .and_then(|a| a.settled(p.time));
+        let fallen = self
+            .cloth
+            .lock()
+            .map_err(|_| poisoned())?
+            .as_ref()
+            .map(|d| drape::fallen(d, &p.positions, animation.as_ref()))
+            .unwrap_or_default();
+        let fallen = if fallen.is_empty() {
+            String::new()
+        } else {
+            let ws = self.workspace()?;
+            let project = ws.session().project();
+            let names: Vec<&str> = fallen
+                .iter()
+                .filter_map(|id| project.panel(*id).map(|p| p.name.as_str()))
+                .collect();
+            names.join(", ")
+        };
+        let motion = animation
             .and_then(|a| a.chosen())
             .map(|m| m.name().to_owned());
         Ok(SimStatus {
@@ -1454,6 +1476,7 @@ impl Engine {
             backend: p.backend.into(),
             untangling: p.untangling,
             motion,
+            fallen,
         })
     }
 

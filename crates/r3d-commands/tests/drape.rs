@@ -281,3 +281,37 @@ fn a_piece_moved_on_the_board_stays_where_it_hangs() {
         .fold(0.0_f32, f32::max);
     assert!(worst < 0.02, "a particle {worst} m from the old drape");
 }
+
+#[test]
+fn a_garment_at_rest_is_settled_and_a_fallen_piece_is_named() {
+    use r3d_commands::drape::{carry_over, fallen, prepare, simulate};
+    use r3d_commands::progress::Progress;
+
+    let mut s = Session::new(Project::new("t"));
+    common::women_m(&mut s);
+    common::a_line_skirt(&mut s);
+    let short = simulate(s.project(), 30, None, &Progress::default()).unwrap();
+    assert!(!short.settled(), "half a second tells nothing");
+    let worn = simulate(s.project(), 300, None, &Progress::default()).unwrap();
+    assert!(worn.settled(), "{:?}", worn.strayed);
+    assert!(fallen(&worn.drape, &worn.positions, None).is_empty());
+
+    // A piece sewn to nothing, in front of the chest.
+    let mut s = Session::new(Project::new("t"));
+    common::women_m(&mut s);
+    let mut step = |v: serde_json::Value| s.run_step(&Step::from_value(v).unwrap()).unwrap();
+    let loose = step(serde_json::json!({"type": "panel.create_rect", "width": 150, "height": 150}))
+        ["created"][0]
+        .clone();
+    step(serde_json::json!({"type": "panel.place", "panel": loose,
+        "angle_deg": 0, "top_cm": 130, "offset_mm": 60}));
+    let dropped = simulate(s.project(), 90, None, &Progress::default()).unwrap();
+    let named = fallen(&dropped.drape, &dropped.positions, None);
+    assert_eq!(named.len(), 1);
+    assert_eq!(named[0].to_string(), loose);
+    // Still once an edit carries the cloth over as it lies.
+    let mut edited = prepare(s.project(), dropped.form.as_ref()).unwrap();
+    carry_over(&dropped.drape, &dropped.positions, &mut edited);
+    let lying: Vec<_> = edited.scene.particles.iter().map(|p| p.position).collect();
+    assert_eq!(fallen(&edited, &lying, None), named);
+}

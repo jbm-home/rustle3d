@@ -385,6 +385,7 @@
   "pauseTip": "暂停  Space",
   "restartTip": "从纸样重新开始",
   "untangleTip": "解开缠绕：释放自身穿插的布料",
+  "fallenPieces": "已从身体上滑落：{pieces}。请检查缝合、尺寸和起始位置。",
   "motionTip": "让虚拟人体动起来",
   "motionStill": "静止",
   "motionWalk": "行走",

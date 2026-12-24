@@ -385,6 +385,7 @@
   "pauseTip": "Pausa  Espacio",
   "restartTip": "Empezar de nuevo desde el patrón",
   "untangleTip": "Desenredar: liberar la tela atrapada en sí misma",
+  "fallenPieces": "Se ha caído del cuerpo: {pieces}. Revisa las costuras, la talla y la posición inicial.",
   "motionTip": "Hacer que el avatar se mueva",
   "motionStill": "Quieto",
   "motionWalk": "Caminar",
