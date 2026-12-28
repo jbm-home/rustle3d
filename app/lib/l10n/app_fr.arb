@@ -372,6 +372,8 @@
   "camSideTip": "Vue de profil  2",
   "camBackTip": "Vue de dos  3",
   "camThreeQuarterTip": "Vue de trois quarts  4",
+  "camTop": "Dessus",
+  "camTopTip": "Vue de dessus  5",
   "simulate": "Simuler",
   "pause": "Pause",
   "simulateTip": "Faire tomber le vêtement  Espace",

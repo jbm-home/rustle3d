@@ -1327,6 +1327,12 @@ class LIt extends L {
   String get camThreeQuarterTip => 'Vista di tre quarti  4';
 
   @override
+  String get camTop => 'Alto';
+
+  @override
+  String get camTopTip => 'Vista dall’alto  5';
+
+  @override
   String get simulate => 'Simula';
 
   @override

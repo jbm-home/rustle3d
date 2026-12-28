@@ -379,6 +379,8 @@
   "camSideTip": "Vista laterale  2",
   "camBackTip": "Vista posteriore  3",
   "camThreeQuarterTip": "Vista di tre quarti  4",
+  "camTop": "Alto",
+  "camTopTip": "Vista dall’alto  5",
   "simulate": "Simula",
   "pause": "Pausa",
   "simulateTip": "Fai cadere il capo  Spazio",

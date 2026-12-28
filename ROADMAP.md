@@ -810,10 +810,10 @@ needs its spec:
   crossed itself (159 crossings).
 - **M95 — Pins that follow the body**: held to the moving skin, with a
   radius (3 cm today).
-- **M96 — Photo views**: from above, any angle and a zoom as arguments of
-  `render_photo` and `render_3d` (today through `photo.set_scene`); a view
-  from above in the app (spec 73, proposed 2026-12-28). With it, the hair's gloss along the strands in
-  photos, as in the 3D view: a rim light leaves a white edge on it.
+- **M96 — Photo views** (spec 73, done 2026-12-28, to be tried by the
+  maintainer): any side, from above, close up or on a piece as arguments
+  of `render_photo` and `render_3d`; **Top** in the app; the hair's gloss
+  along the strands in photos.
 - **M97 — Prints matched across seams**: fronts, pocket and side seams.
 - **M98 — A zipper across several pieces**: it stops at seams today.
 - **M99 — Add ease**: at the hips or the chest, the waist kept.

@@ -1261,6 +1261,12 @@ class LZh extends L {
   String get camThreeQuarterTip => '四分之三视图  4';
 
   @override
+  String get camTop => '顶面';
+
+  @override
+  String get camTopTip => '俯视图  5';
+
+  @override
   String get simulate => '模拟';
 
   @override

@@ -296,6 +296,87 @@ fn agents_simulate_and_look_at_the_garment() {
     assert_eq!(info["turn_deg"], 30.0);
     assert_eq!(info["size"], json!([32, 768]));
 
+    // Any other view, without touching the project (spec 73).
+    let file = tmp.path().join("P.r3d/project.json");
+    let before = std::fs::read(&file).unwrap();
+    let near = |a: &Value, b: f64| (a.as_f64().unwrap() - b).abs() < 0.01 * b.abs().max(1.0);
+    let info = photo_info(json!({ "samples": 1, "yaw_deg": 200, "zoom": 2 }));
+    assert_eq!(info["camera"], "scene");
+    let c = &info["photo_camera"];
+    assert!(near(&c["yaw_deg"], -160.0), "{c}");
+    assert!(
+        near(&c["pitch_deg"], 5.0) && near(&c["distance_mm"], 1500.0),
+        "{c}"
+    );
+    let whole = photo_info(json!({ "samples": 1, "camera": "top" }));
+    let c = &whole["photo_camera"];
+    assert_eq!(whole["camera"], "top");
+    assert!(
+        near(&c["pitch_deg"], 80.0) && near(&c["yaw_deg"], 0.0),
+        "{c}"
+    );
+    let summary = call(&s, "project_summary", json!({})).1;
+    let piece = summary["panels"][0]["id"].as_str().unwrap();
+    let view = |args: Value| {
+        let Value::Object(args) = args else {
+            unreachable!()
+        };
+        let out = serde_json::to_value(s.call("render_3d", Some(args))).unwrap();
+        assert_eq!(out["content"][0]["type"], "image", "{out}");
+        let info: Value =
+            serde_json::from_str(out["content"][1]["text"].as_str().unwrap()).unwrap();
+        info["photo_camera"].clone()
+    };
+    let size = json!({ "width": 32, "height": 32 });
+    let with = |more: Value| {
+        let mut v = size.clone();
+        v.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        view(v)
+    };
+    let body = with(json!({}));
+    let framed = with(json!({ "frame": piece, "camera": "back", "pitch_deg": 40 }));
+    let turn = framed["yaw_deg"].as_f64().unwrap().abs();
+    assert!(
+        near(&framed["pitch_deg"], 40.0) && (turn - 180.0).abs() < 0.01,
+        "{framed}"
+    );
+    assert!(framed["distance_mm"].as_f64() < body["distance_mm"].as_f64());
+    let head = with(json!({ "frame": "head" }));
+    assert!(head["target_mm"][1].as_f64() > Some(1400.0), "{head}");
+    for (args, code) in [
+        (json!({ "frame": "panel:9999" }), "not_found"),
+        (json!({ "frame": "feet" }), "malformed"),
+        (json!({ "pitch_deg": 85 }), "malformed"),
+        (json!({ "zoom": 0 }), "malformed"),
+    ] {
+        let (err, body) = call(&s, "render_3d", args);
+        assert!(err);
+        assert_eq!(body["error"]["code"], code, "{body}");
+    }
+    assert_eq!(std::fs::read(&file).unwrap(), before);
+    // The camera given back, kept in the scene, is the photo's again.
+    let taken = photo_info(json!({ "samples": 1, "camera": "top", "zoom": 2 }));
+    let (err, body) = call(
+        &s,
+        "photo_set_scene",
+        json!({ "scene": { "light": { "kind": "environment", "name": "pav" },
+            "turn_deg": 30, "brightness": 2, "camera": taken["photo_camera"],
+            "size": [40, 30] } }),
+    );
+    assert!(!err, "{body}");
+    let again = photo_info(json!({ "samples": 1 }));
+    for (key, was) in taken["photo_camera"].as_object().unwrap() {
+        let is = &again["photo_camera"][key];
+        for k in 0..3 {
+            // The point looked at has three numbers, the rest one.
+            let (a, b) = (was.get(k).unwrap_or(was), is.get(k).unwrap_or(is));
+            let off = a.as_f64().unwrap() - b.as_f64().unwrap();
+            assert!(off.abs() < 0.01, "{key}: {was} {is}");
+        }
+    }
+
     // The tech pack opens with the front and back of the drape.
     let (err, out) = call(
         &s,

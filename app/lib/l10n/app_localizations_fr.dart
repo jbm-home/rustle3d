@@ -1331,6 +1331,12 @@ class LFr extends L {
   String get camThreeQuarterTip => 'Vue de trois quarts  4';
 
   @override
+  String get camTop => 'Dessus';
+
+  @override
+  String get camTopTip => 'Vue de dessus  5';
+
+  @override
   String get simulate => 'Simuler';
 
   @override

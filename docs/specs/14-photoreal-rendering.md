@@ -9,7 +9,7 @@ to show a client or publish online, without leaving Rustle3D.
 ## Behavior
 - A "Photo" action produces an image at a chosen size (the 3D view's, or
   a preset size up to 3840 × 2160), seen from the current view in the app
-  or from a camera angle headless (front, three-quarter, side, back;
+  or from a camera angle headless (front, three-quarter, side, back, top, or any: spec 73;
   framing the garment or the whole body).
 - Three studio setups, or an environment (an HDRI, spec 35): **Studio** (key, fill and
   rim soft boxes, light grey seamless backdrop), **Soft** (large soft

@@ -3432,6 +3432,8 @@ class _ShellState extends State<Shell> {
             _look(CameraSide.back),
         const SingleActivator(LogicalKeyboardKey.digit4): () =>
             _look(CameraSide.threeQuarter),
+        const SingleActivator(LogicalKeyboardKey.digit5): () =>
+            _look(CameraSide.top),
         const SingleActivator(LogicalKeyboardKey.space): () =>
             _setRunning(!(_sim?.running ?? false)),
         const SingleActivator(LogicalKeyboardKey.keyM): () =>
@@ -5470,7 +5472,8 @@ class _BoardLayoutBar extends StatelessWidget {
   }
 }
 
-/// Look at the body from the front, the side, the back or three quarters.
+/// Look at the body from the front, the side, the back, three
+/// quarters or above.
 class _CameraBar extends StatelessWidget {
   const _CameraBar({super.key, required this.onLook});
 
@@ -5481,6 +5484,7 @@ class _CameraBar extends StatelessWidget {
     (CameraSide.left, l.camSide, l.camSideTip),
     (CameraSide.back, l.camBack, l.camBackTip),
     (CameraSide.threeQuarter, '¾', l.camThreeQuarterTip),
+    (CameraSide.top, l.camTop, l.camTopTip),
   ];
 
   @override

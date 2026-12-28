@@ -2377,6 +2377,18 @@ abstract class L {
   /// **'View from the three-quarter angle  4'**
   String get camThreeQuarterTip;
 
+  /// No description provided for @camTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get camTop;
+
+  /// No description provided for @camTopTip.
+  ///
+  /// In en, this message translates to:
+  /// **'View from above  5'**
+  String get camTopTip;
+
   /// No description provided for @simulate.
   ///
   /// In en, this message translates to:

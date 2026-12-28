@@ -10,7 +10,10 @@ SIGGRAPH 2004 sketches (already cited in docs/rendering.md).
 
 ## Status
 
-Proposed 2026-12-28, not implemented. Builds on spec 35.
+Approved and implemented 2026-12-28 (M96), to be tried by the
+maintainer, who settled `top` at 80°. Builds on spec 35. The text result
+gives the camera used as `photo_camera`. Nearer than 30 cm, a zoom goes
+on through a longer lens.
 
 ## User story
 

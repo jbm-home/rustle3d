@@ -6569,6 +6569,7 @@ impl SseDecode for crate::api::engine::CameraSide {
             2 => crate::api::engine::CameraSide::Left,
             3 => crate::api::engine::CameraSide::Back,
             4 => crate::api::engine::CameraSide::Right,
+            5 => crate::api::engine::CameraSide::Top,
             _ => unreachable!("Invalid variant for CameraSide: {}", inner),
         };
     }
@@ -7812,6 +7813,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::engine::CameraSide {
             Self::Left => 2.into_dart(),
             Self::Back => 3.into_dart(),
             Self::Right => 4.into_dart(),
+            Self::Top => 5.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -8512,6 +8514,7 @@ impl SseEncode for crate::api::engine::CameraSide {
                 crate::api::engine::CameraSide::Left => 2,
                 crate::api::engine::CameraSide::Back => 3,
                 crate::api::engine::CameraSide::Right => 4,
+                crate::api::engine::CameraSide::Top => 5,
                 _ => {
                     unimplemented!("");
                 }

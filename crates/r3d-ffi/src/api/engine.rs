@@ -494,6 +494,8 @@ pub enum CameraSide {
     Left,
     Back,
     Right,
+    /// From above, on the front's side.
+    Top,
 }
 
 /// What a view shows.
@@ -5248,7 +5250,7 @@ impl Engine {
     pub fn look_from(&self, side: CameraSide) -> Result<(), ApiError> {
         use std::f32::consts::{FRAC_PI_2, PI};
         let yaw = match side {
-            CameraSide::Front => 0.0,
+            CameraSide::Front | CameraSide::Top => 0.0,
             CameraSide::ThreeQuarter => OrbitCamera::default().yaw,
             CameraSide::Left => FRAC_PI_2,
             CameraSide::Back => PI,
@@ -5256,6 +5258,9 @@ impl Engine {
         };
         if let Some(g) = self.graphics()?.as_mut() {
             frame_from(g, yaw);
+            if side == CameraSide::Top {
+                g.camera.pitch = OrbitCamera::TOP_PITCH;
+            }
         }
         Ok(())
     }

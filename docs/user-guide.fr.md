@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: bbb8d9c6d56fed47
+source-sha256: ceabaad9aa52417b
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1266,7 +1266,8 @@ rend le corps).
 - Ce qui ne change que l’apparence (cheveux, peau, sous-vêtements,
   couleurs, imprimés, noms, scène photo) laisse le drapé tel quel.
 - Regarder autour : glissez pour tourner, molette ou pincement pour zoomer ;
-  touches **1–4** pour les vues de face, de côté, de dos et de trois-quarts.
+  touches **1–5** pour les vues de face, de côté, de dos, de trois-quarts et
+  de dessus.
   Glissez avec le bouton droit (ou celui du milieu) pour faire glisser la
   vue, par exemple jusqu’à un ourlet près des pieds, puis zoomez dessus ;
   sur un pavé tactile, faites glisser deux doigts en tenant **⇧**.
@@ -1804,8 +1805,11 @@ Rustle3D peut être piloté par un agent IA via MCP (Model Context Protocol) :
   tissu du vêtement lui-même (`crossings`, 0 s’il n’y en a aucune), si
   le tissu est au repos (`settled`) et quelles pièces sont tombées du
   corps (`fallen`).
-- Pour une photo de n’importe quel côté, d’en haut ou en gros plan, un
-  agent règle la caméra de la scène (`photo_set_scene`). Une photo a au
+- Une image de la vue 3D ou une photo se prend de n’importe quel côté :
+  `--camera` (`front`, `three-quarter`, `side`, `back`, `top`), ou `--yaw`
+  et `--pitch` en degrés, `--frame` (`garment`, `body`, `head`, ou
+  l’identifiant d’une pièce) et `--zoom`. Un agent a les mêmes choix. La
+  scène photo du projet reste telle quelle. Une photo a au
   plus 8 388 608 pixels en tout : 2508 × 3344, par exemple.
 Tout ce que fait l’application est une commande qu’un agent peut aussi
 lancer.

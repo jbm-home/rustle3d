@@ -135,6 +135,8 @@ pub enum Invalid {
     WithMotion,
     #[error("needs a body: set the avatar first (avatar.set)")]
     NoBody,
+    #[error("is not in the drape: place the piece, and leave its garment in the drape")]
+    NotInDrape,
     #[error(
         "cannot be set: the project makes an object, which has no body (object.clear makes it a garment)"
     )]
@@ -227,6 +229,7 @@ impl Invalid {
             Invalid::TextureSize => "invalid.texture_size",
             Invalid::WithMotion => "invalid.with_motion",
             Invalid::NoBody => "invalid.no_body",
+            Invalid::NotInDrape => "invalid.not_in_drape",
             Invalid::Object => "invalid.object",
             Invalid::MissingMeasurement => "invalid.missing_measurement",
             Invalid::HasElastic => "invalid.has_elastic",

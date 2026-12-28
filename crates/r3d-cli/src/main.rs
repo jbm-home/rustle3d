@@ -249,12 +249,55 @@ enum CameraArg {
     ThreeQuarter,
     Side,
     Back,
+    /// From above.
+    Top,
 }
 
-#[derive(Clone, Copy, ValueEnum)]
-enum FrameArg {
-    Garment,
-    Body,
+/// Where `render --view 3d` and `--view photo` look from.
+#[derive(clap::Args)]
+struct ViewFromArgs {
+    /// 3D and photo: the side looked from (default: the project's photo
+    /// scene for a photo, else three-quarter).
+    #[arg(long, value_enum)]
+    camera: Option<CameraArg>,
+    /// 3D and photo: turn around the body in degrees, instead of the
+    /// side's (0 from the front, 90 from its left).
+    #[arg(long, allow_negative_numbers = true)]
+    yaw: Option<f64>,
+    /// 3D and photo: height angle in degrees, instead of the side's (-80
+    /// to 80, positive from above).
+    #[arg(long, allow_negative_numbers = true)]
+    pitch: Option<f64>,
+    /// 3D and photo: what fills the image: garment, body, head or a
+    /// piece's id (default: the body in 3D, the garment in a photo).
+    #[arg(long)]
+    frame: Option<String>,
+    /// 3D and photo: how much larger than that framing (0.25-8).
+    #[arg(long)]
+    zoom: Option<f64>,
+}
+
+impl ViewFromArgs {
+    /// The MCP tools' arguments, so both front-ends parse the same way.
+    fn args(&self) -> serde_json::Map<String, Value> {
+        let camera = self.camera.map(|c| match c {
+            CameraArg::Front => render::CameraAngle::Front,
+            CameraArg::ThreeQuarter => render::CameraAngle::ThreeQuarter,
+            CameraArg::Side => render::CameraAngle::Side,
+            CameraArg::Back => render::CameraAngle::Back,
+            CameraArg::Top => render::CameraAngle::Top,
+        });
+        [
+            ("camera", camera.map(|c| c.name().into())),
+            ("yaw_deg", self.yaw.map(Value::from)),
+            ("pitch_deg", self.pitch.map(Value::from)),
+            ("frame", self.frame.as_deref().map(Value::from)),
+            ("zoom", self.zoom.map(Value::from)),
+        ]
+        .into_iter()
+        .filter_map(|(key, v)| Some((key.to_owned(), v?)))
+        .collect()
+    }
 }
 
 /// Options of `render --view photo`.
@@ -267,14 +310,6 @@ struct PhotoArgs {
     /// studio).
     #[arg(long, value_enum)]
     lighting: Option<LightingArg>,
-    /// Photo: where the camera stands (default: the project's photo
-    /// scene, else three-quarter).
-    #[arg(long, value_enum)]
-    camera: Option<CameraArg>,
-    /// Photo: fill the image with the garment or show the whole body
-    /// (replaces the photo scene's camera; default: garment).
-    #[arg(long, value_enum)]
-    frame: Option<FrameArg>,
     /// Photo: samples per pixel (overrides --quality).
     #[arg(long)]
     samples: Option<u32>,
@@ -307,6 +342,7 @@ struct PhotoArgs {
 impl PhotoArgs {
     fn options(
         &self,
+        view: &ViewFromArgs,
         scene: Option<&r3d_core::PhotoSetup>,
     ) -> Result<render::PhotoOptions, Failure> {
         // The MCP tool's names, so both front-ends parse the same way.
@@ -320,26 +356,10 @@ impl PhotoArgs {
             LightingArg::Soft => "soft",
             LightingArg::Dramatic => "dramatic",
         });
-        let camera = self.camera.map(|c| match c {
-            CameraArg::Front => render::CameraAngle::Front,
-            CameraArg::ThreeQuarter => render::CameraAngle::ThreeQuarter,
-            CameraArg::Side => render::CameraAngle::Side,
-            CameraArg::Back => render::CameraAngle::Back,
-        });
-        let frame = self.frame.map(|f| match f {
-            FrameArg::Garment => "garment",
-            FrameArg::Body => "body",
-        });
-        let mut args = serde_json::Map::new();
+        let mut args = view.args();
         args.insert("quality".into(), quality.into());
         if let Some(l) = lighting {
             args.insert("lighting".into(), l.into());
-        }
-        if let Some(c) = camera {
-            args.insert("camera".into(), c.name().into());
-        }
-        if let Some(f) = frame {
-            args.insert("frame".into(), f.into());
         }
         if let Some(n) = self.samples {
             args.insert("samples".into(), n.into());
@@ -579,6 +599,8 @@ enum Cmd {
         /// edge is the scale: yellow tight, dark loose).
         #[arg(long, value_enum)]
         fit_map: Option<FitMapArg>,
+        #[command(flatten)]
+        from: ViewFromArgs,
         #[command(flatten)]
         photo: PhotoArgs,
     },
@@ -1164,6 +1186,7 @@ fn cmd_render(
     out: &Path,
     size: Option<(u32, u32)>,
     fit_map: Option<FitMapArg>,
+    from: &ViewFromArgs,
     photo: &PhotoArgs,
 ) -> Result<(), Failure> {
     if fit_map.is_some() && !matches!(view, ViewArg::Garment) {
@@ -1173,16 +1196,26 @@ fn cmd_render(
         }
         .into());
     }
+    if let (ViewArg::Board, Some(key)) = (view, from.args().keys().next()) {
+        return Err(r3d_commands::CommandError::Malformed {
+            name: key.clone(),
+            detail: "only with --view 3d or photo".into(),
+        }
+        .into());
+    }
     let ws = Workspace::open(project)?;
     const DEFAULT_SIZE: (u32, u32) = (1200, 900);
     let (view, size) = match view {
         ViewArg::Board => (render::View::Board, size.unwrap_or(DEFAULT_SIZE)),
         ViewArg::Garment => (
-            render::View::Garment(fit_map.map(Into::into)),
+            render::View::Garment {
+                fit_map: fit_map.map(Into::into),
+                camera: render::ViewFrom::from_args(&from.args())?,
+            },
             size.unwrap_or(DEFAULT_SIZE),
         ),
         ViewArg::Photo => (
-            render::View::Photo(photo.options(ws.session().project().photo())?),
+            render::View::Photo(photo.options(from, ws.session().project().photo())?),
             render::photo_size(&ws, size, DEFAULT_SIZE),
         ),
     };
@@ -1342,8 +1375,9 @@ fn main() -> ExitCode {
             out,
             size,
             fit_map,
+            from,
             photo,
-        } => cmd_render(&project, view, &out, size, fit_map, &photo),
+        } => cmd_render(&project, view, &out, size, fit_map, &from, &photo),
         Cmd::Fit {
             project,
             threshold_pct,

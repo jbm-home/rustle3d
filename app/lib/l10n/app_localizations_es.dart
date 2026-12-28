@@ -1329,6 +1329,12 @@ class LEs extends L {
   String get camThreeQuarterTip => 'Vista de tres cuartos  4';
 
   @override
+  String get camTop => 'Arriba';
+
+  @override
+  String get camTopTip => 'Vista desde arriba  5';
+
+  @override
   String get simulate => 'Simular';
 
   @override

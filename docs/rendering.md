@@ -183,6 +183,14 @@ toward the viewer; orthonormal basis of Duff et al. 2017):
 - **Diffuse reflection** and **diffuse transmission** (Lambertian), split
   by the fabric's translucency: thin cotton and silk glow against the
   light, denim does not.
+- **Hair**, in place of the GGX lobe: two highlights leaning opposite ways
+  along the strands (the image's `v`), as in the 3D view (Kajiya and Kay
+  1989; Scheuermann 2004): the first white (4.6 %, a fibre's surface), the
+  second in the hair's colour. Each is an anisotropic GGX lobe (Heitz
+  2018), smooth along the strand (α 0.12 and 0.22) and rough across it
+  (0.7), without Fresnel's rise at grazing angles: a flat card stands for
+  round fibres, and the rise drew a white edge under a rim light. The
+  diffuse light loses what they reflect.
 - Lobes are picked by their expected contribution; the density used for
   MIS is the mixture's.
 
@@ -392,7 +400,7 @@ adapter; a software Vulkan driver such as lavapipe is enough): a photo in each l
 identical, more samples and the denoiser smooth the image at the same
 mean brightness, progressive sample counting, oversized photos refused,
 a photo in each built-in environment, a whole turn of the environment
-changing nothing, and the floor's shadow under a plate in an even sky.
+changing nothing, white hair giving back no more light than it gets, and the floor's shadow under a plate in an even sky.
 `photo::environment`'s unit tests check the densities (1 / 4π for an
 even sky, integrating to 1 with a sun) and the RGBE encoding.
 Unit tests cover the hierarchy (every triangle in one leaf; walking it

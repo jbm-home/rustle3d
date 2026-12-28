@@ -1322,6 +1322,12 @@ class LEn extends L {
   String get camThreeQuarterTip => 'View from the three-quarter angle  4';
 
   @override
+  String get camTop => 'Top';
+
+  @override
+  String get camTopTip => 'View from above  5';
+
+  @override
   String get simulate => 'Simulate';
 
   @override

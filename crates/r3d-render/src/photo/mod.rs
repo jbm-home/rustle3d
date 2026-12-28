@@ -15,6 +15,9 @@
 //!   (Walter et al. 2007, "Microfacet Models for Refraction through Rough
 //!   Surfaces", sampled with Heitz 2018, "Sampling the GGX Distribution of
 //!   Visible Normals"), and a sheen on top ([`sheen`]).
+//! - Hair: two highlights along the strands (Kajiya and Kay 1989;
+//!   Scheuermann, SIGGRAPH 2004 sketches), each an anisotropic GGX lobe,
+//!   over a Lambertian reflection.
 //! - Shading normals: shadow rays leave from the surface the vertex
 //!   normals describe (Hanika 2021, "Hacking the Shadow Terminator", Ray
 //!   Tracing Gems II), so coarse cloth has no jagged terminator.
@@ -187,7 +190,8 @@ pub struct Surface {
     pub specular: f32,
     pub translucency: f32,
     /// Strands drawn on cards (hair): rays pass through the print's
-    /// transparent texels.
+    /// transparent texels, and the gloss runs along the strands, which
+    /// follow the print's `v`; `roughness` does not count.
     pub cutout: bool,
     /// Share of the rays that pass straight between a sheer cloth's
     /// threads, face on (0: opaque).

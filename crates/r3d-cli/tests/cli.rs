@@ -566,6 +566,27 @@ fn simulate_caches_a_drape_that_render_uses() {
         .assert()
         .failure();
 
+    r3d()
+        .args(["render", "--view", "board", "--zoom", "2", "--out"])
+        .arg(&png)
+        .arg(&dir)
+        .assert()
+        .failure();
+    let render = r3d()
+        .args(["render", "--view", "3d", "--size", "64x48", "--camera"])
+        .args([
+            "back", "--pitch", "-10", "--frame", "garment", "--zoom", "2",
+        ])
+        .arg("--out")
+        .arg(&png)
+        .arg(&dir)
+        .output()
+        .unwrap();
+    if render.status.success() {
+        let camera = &json_of(&render.stdout)["photo_camera"];
+        assert!((camera["pitch_deg"].as_f64().unwrap() + 10.0).abs() < 0.01);
+    }
+
     // Any edit makes the cached drape stale: renders fall back to the start.
     r3d()
         .arg("run")

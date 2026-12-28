@@ -379,6 +379,8 @@
   "camSideTip": "Vista de perfil  2",
   "camBackTip": "Vista de espalda  3",
   "camThreeQuarterTip": "Vista de tres cuartos  4",
+  "camTop": "Arriba",
+  "camTopTip": "Vista desde arriba  5",
   "simulate": "Simular",
   "pause": "Pausa",
   "simulateTip": "Drapear la prenda  Espacio",

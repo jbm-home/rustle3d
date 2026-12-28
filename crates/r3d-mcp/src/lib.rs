@@ -261,6 +261,19 @@ fn catalog() -> (Vec<Tool>, BTreeMap<String, Target>) {
         size_schema(),
         Target::Render(render::View::Board),
     );
+    let view_properties = |frame: &str| {
+        let names = render::CameraAngle::ALL.map(render::CameraAngle::name);
+        let Value::Object(properties) = json!({
+            "camera": { "enum": names, "default": "three_quarter", "description": "The side looked from; top: from above, on the front's side" },
+            "yaw_deg": { "type": "number", "description": "Turn around the body in degrees, instead of `camera`'s: 0 from the front, 90 from the body's left, 180 from the back" },
+            "pitch_deg": { "type": "number", "minimum": -80, "maximum": 80, "description": "Height angle in degrees, instead of `camera`'s: positive from above" },
+            "frame": { "type": "string", "default": frame, "description": "What fills the image and what the camera turns about: garment, body, head, or a piece's id (e.g. panel:12)" },
+            "zoom": { "type": "number", "minimum": render::ZOOM.start(), "maximum": render::ZOOM.end(), "default": 1, "description": "How much larger than that framing: 2 for a close-up" }
+        }) else {
+            return Map::new();
+        };
+        properties
+    };
     add(
         "render_3d".into(),
         "Render the garment on the avatar as a PNG image: the last `simulate` result if the \
@@ -268,58 +281,61 @@ fn catalog() -> (Vec<Tool>, BTreeMap<String, Target>) {
          text result says which (`drape`: simulated or start). With `fit_map`, the cloth is \
          coloured by how tight it is (viridis: dark loose, yellow tight; a bar at the right \
          edge): `strain`, stretch beyond the pattern from 0 to 20 %; `gap`, distance to the \
-         body from 50 mm to 0. The text result gives the scale and the tightest value."
+         body from 50 mm to 0. The text result gives the scale and the tightest value. \
+         Look from any side, from above or close up with `camera`, `yaw_deg`, `pitch_deg`, \
+         `frame` and `zoom`; the text result gives the camera used (`photo_camera`, as \
+         `photo_set_scene` takes it)."
             .into(),
-        object(json!({
-            "type": "object",
-            "properties": {
-                "width": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 1024 },
-                "height": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 768 },
-                "fit_map": { "enum": FitMap::ALL.map(FitMap::name) }
-            },
-            "additionalProperties": false
-        })),
-        Target::Render(render::View::Garment(None)),
+        object(with_view(
+            json!({
+                "type": "object",
+                "properties": {
+                    "width": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 1024 },
+                    "height": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 768 },
+                    "fit_map": { "enum": FitMap::ALL.map(FitMap::name) }
+                },
+                "additionalProperties": false
+            }),
+            view_properties("body"),
+        )),
+        Target::Render(render::View::Garment {
+            fit_map: None,
+            camera: render::ViewFrom::default(),
+        }),
     );
     let photo_schema = {
         let names = |all: &[&str]| json!(all);
-        object(json!({
-            "type": "object",
-            "properties": {
-                "width": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 1024, "description": "Default: the photo scene's, else 1024. At most 8388608 pixels in all (width × height), e.g. 2508 × 3344 or 2896 × 2896" },
-                "height": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 768, "description": "Default: the photo scene's, else 768. See `width` for the most pixels in all" },
-                "quality": {
-                    "enum": names(&photo::Quality::ALL.map(photo::Quality::name)),
-                    "default": "good",
-                    "description": "quick: 16 samples per pixel (seconds); good: 128; best: 512"
+        object(with_view(
+            json!({
+                "type": "object",
+                "properties": {
+                    "width": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 1024, "description": "Default: the photo scene's, else 1024. At most 8388608 pixels in all (width × height), e.g. 2508 × 3344 or 2896 × 2896" },
+                    "height": { "type": "integer", "minimum": 16, "maximum": 4096, "default": 768, "description": "Default: the photo scene's, else 768. See `width` for the most pixels in all" },
+                    "quality": {
+                        "enum": names(&photo::Quality::ALL.map(photo::Quality::name)),
+                        "default": "good",
+                        "description": "quick: 16 samples per pixel (seconds); good: 128; best: 512"
+                    },
+                    "lighting": {
+                        "enum": names(&photo::Lighting::ALL.map(photo::Lighting::name)),
+                        "default": "studio",
+                        "description": "studio: key, fill and rim lights on a light grey backdrop; soft: large soft boxes, white backdrop; dramatic: one hard light on a dark backdrop"
+                    },
+                    "environment": {
+                        "type": "string",
+                        "description": format!("Light the photo with an environment instead of the studio (`lighting` is then ignored): a built-in one ({}) or a Radiance .hdr file in the project folder (relative path, e.g. environments/room.hdr). It shows behind the model, with an invisible floor that catches the shadows.", r3d_commands::environments::builtin_names().join(", "))
+                    },
+                    "turn_deg": { "type": "number", "default": 0, "description": "Turn of the light around the model in degrees, counter-clockwise seen from above: the studio's lights, or the environment (at 0 its centre is behind the model)" },
+                    "brightness": { "type": "number", "minimum": photo::BRIGHTNESS.start(), "maximum": photo::BRIGHTNESS.end(), "default": 1, "description": "Factor on the light: the studio's, or the environment's automatic exposure" },
+                    "place_size_m": { "type": "number", "minimum": photo::PLACE_SIZE.start(), "maximum": photo::PLACE_SIZE.end(), "default": photo::PLACE_SIZE_DEFAULT, "description": "With an environment: how far its walls stand from the model at floor level, in metres (a room about 3, outdoors 30 or more); its floor ends there and the rest of the picture stands around it. The walls never come closer than the camera" },
+                    "samples": { "type": "integer", "minimum": 1, "maximum": photo::MAX_SAMPLES, "description": "Overrides the quality's samples per pixel" },
+                    "bounces": { "type": "integer", "minimum": 0, "maximum": photo::MAX_BOUNCES, "description": "Overrides the quality's light bounces" },
+                    "denoise": { "type": "boolean", "default": true }
                 },
-                "lighting": {
-                    "enum": names(&photo::Lighting::ALL.map(photo::Lighting::name)),
-                    "default": "studio",
-                    "description": "studio: key, fill and rim lights on a light grey backdrop; soft: large soft boxes, white backdrop; dramatic: one hard light on a dark backdrop"
-                },
-                "camera": {
-                    "enum": names(&render::CameraAngle::ALL.map(render::CameraAngle::name)),
-                    "default": "three_quarter"
-                },
-                "frame": {
-                    "enum": ["garment", "body"],
-                    "default": "garment",
-                    "description": "Fill the image with the garment, or show the whole body"
-                },
-                "environment": {
-                    "type": "string",
-                    "description": format!("Light the photo with an environment instead of the studio (`lighting` is then ignored): a built-in one ({}) or a Radiance .hdr file in the project folder (relative path, e.g. environments/room.hdr). It shows behind the model, with an invisible floor that catches the shadows.", r3d_commands::environments::builtin_names().join(", "))
-                },
-                "turn_deg": { "type": "number", "default": 0, "description": "Turn of the light around the model in degrees, counter-clockwise seen from above: the studio's lights, or the environment (at 0 its centre is behind the model)" },
-                "brightness": { "type": "number", "minimum": photo::BRIGHTNESS.start(), "maximum": photo::BRIGHTNESS.end(), "default": 1, "description": "Factor on the light: the studio's, or the environment's automatic exposure" },
-                "place_size_m": { "type": "number", "minimum": photo::PLACE_SIZE.start(), "maximum": photo::PLACE_SIZE.end(), "default": photo::PLACE_SIZE_DEFAULT, "description": "With an environment: how far its walls stand from the model at floor level, in metres (a room about 3, outdoors 30 or more); its floor ends there and the rest of the picture stands around it. The walls never come closer than the camera" },
-                "samples": { "type": "integer", "minimum": 1, "maximum": photo::MAX_SAMPLES, "description": "Overrides the quality's samples per pixel" },
-                "bounces": { "type": "integer", "minimum": 0, "maximum": photo::MAX_BOUNCES, "description": "Overrides the quality's light bounces" },
-                "denoise": { "type": "boolean", "default": true }
-            },
-            "additionalProperties": false
-        }))
+                "additionalProperties": false
+            }),
+            view_properties("garment"),
+        ))
     };
     add(
         "render_photo".into(),
@@ -329,14 +345,22 @@ fn catalog() -> (Vec<Tool>, BTreeMap<String, Target>) {
          (best) depending on the GPU and the size; the text result gives the time taken. \
          When the project has a photo scene (`photo.set_scene`, set in the app), its light, \
          turn, brightness, place size, camera and size are used for what the arguments leave out; \
-         `camera` or `frame` replace its camera. For any other view (from above, a close-up), \
-         set the scene's camera with `photo_set_scene`: the point it looks at, turn, height angle, \
-         distance and focal length; the drape stays."
+         `camera` or `frame` replace its camera; `yaw_deg`, `pitch_deg` and `zoom` alone turn it \
+         or bring it closer. Nothing changes in the project: the text result gives the camera \
+         used (`photo_camera`), to keep with `photo_set_scene`."
             .into(),
         photo_schema,
         Target::Render(render::View::Photo(render::PhotoOptions::default())),
     );
     (tools, targets)
+}
+
+/// A render tool's schema with the view's arguments.
+fn with_view(mut schema: Value, view: Map<String, Value>) -> Value {
+    if let Some(properties) = schema.get_mut("properties").and_then(Value::as_object_mut) {
+        properties.extend(view);
+    }
+    schema
 }
 
 /// How the server introduces itself.
@@ -473,13 +497,13 @@ impl Server {
             .map_err(|_| internal("workspace lock poisoned"))?
             .snapshot();
         let scene = ws.session().project().photo();
-        let (view, extra): (render::View, &[&str]) = match view {
+        let (view, extra): (render::View, Vec<&str>) = match view {
             render::View::Photo(_) => (
                 render::View::Photo(render::PhotoOptions::from_args(args, scene)?),
-                &render::PhotoOptions::KEYS,
+                [&render::PhotoOptions::KEYS[..], &render::ViewFrom::KEYS].concat(),
             ),
-            render::View::Garment(_) => {
-                let map = match args.get("fit_map") {
+            render::View::Garment { .. } => {
+                let fit_map = match args.get("fit_map") {
                     None => None,
                     Some(v) => Some(v.as_str().and_then(FitMap::from_name).ok_or_else(|| {
                         CommandError::Malformed {
@@ -491,16 +515,20 @@ impl Server {
                         }
                     })?),
                 };
-                (render::View::Garment(map), &["fit_map"])
+                let camera = render::ViewFrom::from_args(args)?;
+                (
+                    render::View::Garment { fit_map, camera },
+                    [&["fit_map"][..], &render::ViewFrom::KEYS].concat(),
+                )
             }
-            other => (other, &[]),
+            other => (other, Vec::new()),
         };
         if let Some(key) = args
             .keys()
             .find(|k| *k != "width" && *k != "height" && !extra.contains(&k.as_str()))
         {
             let mut expected = vec!["width", "height"];
-            expected.extend_from_slice(extra);
+            expected.extend_from_slice(&extra);
             return Err(CommandError::Malformed {
                 name: key.clone(),
                 detail: format!("unknown parameter (expected {})", expected.join(", ")),

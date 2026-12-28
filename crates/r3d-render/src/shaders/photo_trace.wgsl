@@ -514,9 +514,71 @@ struct Lobes {
     p_diffuse: f32,
     p_specular: f32,
     p_transmit: f32,
+    // Hair (1): its gloss instead of the GGX lobe (hair_lobes), the
+    // strands along x in the shading frame.
+    strands: f32,
+    gloss: vec3<f32>,    // reflected by the first highlight
+    tint: vec3<f32>,     // and by the second
+    lean: vec2<f32>,     // how far each leans along the strand
+    p_gloss: vec2<f32>,
 };
 
+// How rough each highlight is along the strand and across it: a fibre is
+// smooth along its length and round across.
+const STRAND_ALPHA_1 = vec2<f32>(0.12, 0.7);
+const STRAND_ALPHA_2 = vec2<f32>(0.22, 0.7);
+
+// Hair of colour `s.base`: two highlights leaning opposite ways along the
+// strand, the first white, off the fibre's surface, the second in the
+// hair's colour, through it (Kajiya and Kay 1989; Scheuermann 2004, as in
+// view3d.wgsl), each an anisotropic GGX lobe (Heitz 2018). What they
+// reflect does not grow at grazing angles, where a flat card stands for
+// round fibres; the diffuse light loses it, so none is added.
+fn hair_lobes(s: Surface) -> Lobes {
+    var l: Lobes;
+    l.strands = 1.0;
+    l.gloss = vec3<f32>(0.046 * s.spec.y);
+    l.tint = (s.base.rgb * 0.4 + 0.02) * s.spec.y;
+    l.diffuse = s.base.rgb * (1.0 - max3(l.gloss) - max3(l.tint));
+    // Each strand, told by its brightness, shifts its highlight.
+    let jitter = (dot(s.base.rgb, vec3<f32>(0.3333)) - 0.15) * 0.4;
+    l.lean = vec2<f32>(0.08, -0.12) + jitter;
+    let w = vec3<f32>(luminance(l.diffuse) + 1e-4, luminance(l.gloss), luminance(l.tint));
+    let total = w.x + w.y + w.z;
+    l.p_diffuse = w.x / total;
+    l.p_gloss = w.yz / total;
+    return l;
+}
+
+// `w` in the frame of a highlight leaning by `lean`, and back.
+fn leant(w: vec3<f32>, lean: f32) -> vec3<f32> {
+    return vec3<f32>(w.x + w.z * lean, w.y * sqrt(1.0 + lean * lean), w.z - w.x * lean) / sqrt(1.0 + lean * lean);
+}
+
+fn strand_g1(a: vec2<f32>, w: vec3<f32>) -> f32 {
+    let q = a * w.xy / w.z;
+    return 2.0 / (1.0 + sqrt(1.0 + dot(q, q)));
+}
+
+// A highlight's reflection (times the cosine) and its density.
+fn strand_gloss(a: vec2<f32>, lean: f32, wo_n: vec3<f32>, wi_n: vec3<f32>) -> vec2<f32> {
+    let wo = leant(wo_n, lean);
+    let wi = leant(wi_n, lean);
+    if wo.z < 1e-4 || wi.z < 1e-4 {
+        return vec2<f32>(0.0);
+    }
+    let h = normalize(wo + wi);
+    let q = vec3<f32>(h.xy / a, h.z);
+    let k = dot(q, q);
+    let d = INV_PI / (a.x * a.y * k * k);
+    let pdf = strand_g1(a, wo) * d / (4.0 * wo.z);
+    return vec2<f32>(pdf * strand_g1(a, wi), pdf);
+}
+
 fn lobes(s: Surface, nv: f32) -> Lobes {
+    if s.spec.w > 0.5 {
+        return hair_lobes(s);
+    }
     var l: Lobes;
     let tau = s.base.a;
     l.sheen = s.sheen.rgb;
@@ -549,6 +611,12 @@ fn bsdf_eval(l: Lobes, wo: vec3<f32>, wi: vec3<f32>) -> vec4<f32> {
         let nh = max(h.z, 0.0);
         let vh = max(dot(wo, h), 1e-4);
         var f = l.diffuse * INV_PI;
+        if l.strands > 0.5 {
+            let a = strand_gloss(STRAND_ALPHA_1, l.lean.x, wo, wi);
+            let b = strand_gloss(STRAND_ALPHA_2, l.lean.y, wo, wi);
+            let pdf = l.p_diffuse * nl * INV_PI + l.p_gloss.x * a.y + l.p_gloss.y * b.y;
+            return vec4<f32>(f * nl + l.gloss * a.x + l.tint * b.x, pdf);
+        }
         f += l.sheen * charlie(l.sheen_alpha, nh) * sheen_visibility(nl, nv);
         let d = ggx_d(l.a2, nh);
         let g1v = smith_g1(l.a2, nv);
@@ -567,8 +635,8 @@ fn cosine_sample() -> vec3<f32> {
 }
 
 // A GGX normal visible from wo (Heitz 2018).
-fn visible_normal(wo: vec3<f32>, alpha: f32) -> vec3<f32> {
-    let vh = normalize(vec3<f32>(alpha * wo.x, alpha * wo.y, wo.z));
+fn visible_normal(wo: vec3<f32>, alpha: vec2<f32>) -> vec3<f32> {
+    let vh = normalize(vec3<f32>(alpha * wo.xy, wo.z));
     let lensq = vh.x * vh.x + vh.y * vh.y;
     var t1 = vec3<f32>(1.0, 0.0, 0.0);
     if lensq > 0.0 {
@@ -581,7 +649,7 @@ fn visible_normal(wo: vec3<f32>, alpha: f32) -> vec3<f32> {
     let s = 0.5 * (1.0 + vh.z);
     let p2 = (1.0 - s) * sqrt(max(0.0, 1.0 - p1 * p1)) + s * r * sin(phi);
     let nh = p1 * t1 + p2 * t2 + sqrt(max(0.0, 1.0 - p1 * p1 - p2 * p2)) * vh;
-    return normalize(vec3<f32>(alpha * nh.x, alpha * nh.y, max(1e-6, nh.z)));
+    return normalize(vec3<f32>(alpha * nh.xy, max(1e-6, nh.z)));
 }
 
 fn bsdf_sample(l: Lobes, wo: vec3<f32>) -> vec3<f32> {
@@ -589,8 +657,19 @@ fn bsdf_sample(l: Lobes, wo: vec3<f32>) -> vec3<f32> {
     if pick < l.p_diffuse {
         return cosine_sample();
     }
+    if l.strands > 0.5 {
+        let first = pick < l.p_diffuse + l.p_gloss.x;
+        let lean = select(l.lean.y, l.lean.x, first);
+        let at = leant(wo, lean);
+        if at.z < 1e-4 {
+            // Seen from under the highlight: no light that way.
+            return vec3<f32>(0.0, 0.0, -1.0);
+        }
+        let h = visible_normal(at, select(STRAND_ALPHA_2, STRAND_ALPHA_1, first));
+        return leant(reflect(-at, h), -lean);
+    }
     if pick < l.p_diffuse + l.p_specular {
-        let h = visible_normal(wo, l.alpha);
+        let h = visible_normal(wo, vec2<f32>(l.alpha));
         return reflect(-wo, h);
     }
     let c = cosine_sample();
@@ -766,6 +845,21 @@ fn bend(tri: Triangle, ns: vec3<f32>, m: vec3<f32>, strength: f32, side: f32, wo
     return bent;
 }
 
+// The shading frame of hair on `tri`: the strands, which run along the
+// image's v, on x.
+fn strand_frame(tri: Triangle, n: vec3<f32>) -> mat3x3<f32> {
+    let d1 = tri.uv1.x - tri.uv0.x;
+    let d2 = tri.uv2.x - tri.uv0.x;
+    let det = d1 * (tri.uv2.y - tri.uv0.y) - d2 * (tri.uv1.y - tri.uv0.y);
+    let along = ((tri.p2.xyz - tri.p0.xyz) * d1 - (tri.p1.xyz - tri.p0.xyz) * d2) * sign(det);
+    let t = along - n * dot(n, along);
+    if dot(t, t) < 1e-20 {
+        return basis(n);
+    }
+    let x = normalize(t);
+    return mat3x3<f32>(x, cross(n, x), n);
+}
+
 fn lifted(tri: Triangle, b: vec3<f32>, p: vec3<f32>, side: f32) -> vec3<f32> {
     let n0 = tri.n0.xyz * side;
     let n1 = tri.n1.xyz * side;
@@ -928,7 +1022,10 @@ fn trace(@builtin(global_invocation_id) id: vec3<u32>) {
             shading = bend(tri, ns, m.xyz, s.relief.y, side, wo_world);
             s.spec.x = s.relief.z * m.w;
         }
-        let frame = basis(shading);
+        var frame = basis(shading);
+        if s.spec.w > 0.5 {
+            frame = strand_frame(tri, shading);
+        }
         let to_local = transpose(frame);
         let wo = to_local * wo_world;
         let lb = lobes(s, wo.z);

@@ -379,6 +379,8 @@
   "camSideTip": "侧面视图  2",
   "camBackTip": "背面视图  3",
   "camThreeQuarterTip": "四分之三视图  4",
+  "camTop": "顶面",
+  "camTopTip": "俯视图  5",
   "simulate": "模拟",
   "pause": "暂停",
   "simulateTip": "悬垂服装  Space",

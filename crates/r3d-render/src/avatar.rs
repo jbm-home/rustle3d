@@ -63,9 +63,9 @@ impl Part {
                 specular: 1.0,
                 ..Surface::plain([1.0; 4])
             },
+            // Its gloss runs along the strands, as the shader says.
             Kind::Hair => Surface {
-                roughness: 0.4,
-                specular: 0.4,
+                specular: 1.0,
                 cutout: true,
                 ..Surface::plain([1.0; 4])
             },

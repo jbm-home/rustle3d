@@ -830,6 +830,9 @@ enum CameraSide {
   left,
   back,
   right,
+
+  /// From above, on the front's side.
+  top,
 }
 
 /// Canvas colours as `0xAARRGGBB` (Flutter's `Color.toARGB32()`).

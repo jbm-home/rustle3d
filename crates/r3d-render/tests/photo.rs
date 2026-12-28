@@ -453,6 +453,70 @@ fn the_floor_catches_shadows_and_shows_the_environment() {
     assert!(sky[0] > sky[1] && sky[1] > sky[2], "{sky:?}");
 }
 
+/// White hair under an even white sky gives back no more light than it
+/// gets, and most of it, face on and at a slant, along the strands and
+/// across them.
+#[test]
+fn hair_adds_no_light() {
+    let Some(gpu) = gpu() else { return };
+    let mut card = Mesh {
+        positions: [(-0.3, 1.2), (0.3, 1.2), (0.3, 1.8), (-0.3, 1.8)]
+            .map(|(x, y)| glam::Vec3::new(x, y, 0.0))
+            .to_vec(),
+        indices: vec![0, 1, 2, 0, 2, 3],
+        uvs: vec![[0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]],
+        ..Default::default()
+    };
+    card.recompute_normals();
+    let white = Texture {
+        width: 1,
+        height: 1,
+        rgba: vec![255; 4],
+    };
+    let cloth = Cloth {
+        mesh: &card,
+        surface: Surface {
+            specular: 1.0,
+            cutout: true,
+            ..Surface::plain([1.0; 4])
+        },
+        print: Some(Printed {
+            key: 1,
+            texture: &white,
+        }),
+        relief: None,
+        overlays: &[],
+    };
+    let env = Environment::new(64, 32, |_| [1.0; 3]).unwrap();
+    let scene = PhotoScene::new(&[cloth], &[], &[]).with_environment(env);
+    let settings = Settings {
+        samples: 256,
+        denoise: false,
+        ..Settings::new(Quality::Quick, Lighting::Studio)
+    };
+    for (yaw, pitch) in [(0.0, 0.0), (1.2, 0.0), (0.0, 1.2), (0.9, 0.7)] {
+        let camera = OrbitCamera {
+            target: glam::Vec3::new(0.0, 1.5, 0.0),
+            pitch,
+            distance: 1.5,
+            ..OrbitCamera::facing(yaw)
+        };
+        let (w, h) = (120, 120);
+        let png = photo::render_png(&gpu, &scene, &camera, settings, w, h).unwrap();
+        let (_, _, px) = pixels(&png);
+        // Mean over a few pixels around the middle, and in a corner.
+        let mean = |x0: usize, y0: usize| {
+            let at = |i: usize| f64::from(px[((y0 + i / 8) * w as usize + x0 + i % 8) * 4 + 1]);
+            (0..64).map(at).sum::<f64>() / 64.0
+        };
+        let (hair, sky) = (mean(56, 56), mean(2, 2));
+        assert!(
+            hair <= sky + 1.0 && hair > 0.7 * sky,
+            "{yaw} {pitch}: {hair} under {sky}"
+        );
+    }
+}
+
 #[test]
 fn oversized_photos_are_refused() {
     let Some(gpu) = gpu() else { return };

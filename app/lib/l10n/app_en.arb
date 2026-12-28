@@ -701,6 +701,8 @@
   "camSideTip": "View from the side  2",
   "camBackTip": "View from the back  3",
   "camThreeQuarterTip": "View from the three-quarter angle  4",
+  "camTop": "Top",
+  "camTopTip": "View from above  5",
   "simulate": "Simulate",
   "pause": "Pause",
   "simulateTip": "Drape the garment  Space",

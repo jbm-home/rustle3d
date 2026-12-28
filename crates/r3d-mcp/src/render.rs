@@ -9,8 +9,9 @@ use r3d_commands::fit::FitMap;
 use r3d_commands::prints::{Looks, PrintImage, aspect_of, piece_uvs};
 use r3d_commands::reliefs::{self, ClothRelief};
 use r3d_commands::techpack::{ExportTechPack, Image};
-use r3d_commands::{CommandError, Progress, Status, Workspace};
-use r3d_core::Fabric;
+use r3d_commands::{CommandError, Invalid, Progress, Status, Workspace};
+use r3d_core::photo::PITCH_DEG;
+use r3d_core::{Fabric, PanelId};
 use r3d_core::{Localizable, Message};
 use r3d_render::board::BoardView;
 use r3d_render::fitmap;
@@ -22,7 +23,7 @@ use r3d_render::{
     BoardRenderer, BoardScene, Draw, Gpu, Material, Mesh, OrbitCamera, Overlay, Printed, ReliefMap,
     Target, Theme, ViewRenderer3d,
 };
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 use std::sync::Arc;
 
 /// What to draw.
@@ -32,12 +33,15 @@ pub enum View {
     Board,
     /// The garment on the avatar (the cached drape if it is up to date),
     /// coloured by a fit map if one is given.
-    Garment(Option<FitMap>),
+    Garment {
+        fit_map: Option<FitMap>,
+        camera: ViewFrom,
+    },
     /// A path-traced photo of the garment on the avatar.
     Photo(PhotoOptions),
 }
 
-/// Where the photo's camera stands.
+/// A side the camera looks from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CameraAngle {
     Front,
@@ -45,14 +49,17 @@ pub enum CameraAngle {
     ThreeQuarter,
     Side,
     Back,
+    /// From above, on the front's side.
+    Top,
 }
 
 impl CameraAngle {
-    pub const ALL: [CameraAngle; 4] = [
+    pub const ALL: [CameraAngle; 5] = [
         CameraAngle::Front,
         CameraAngle::ThreeQuarter,
         CameraAngle::Side,
         CameraAngle::Back,
+        CameraAngle::Top,
     ];
 
     pub const fn name(self) -> &'static str {
@@ -61,6 +68,7 @@ impl CameraAngle {
             CameraAngle::ThreeQuarter => "three_quarter",
             CameraAngle::Side => "side",
             CameraAngle::Back => "back",
+            CameraAngle::Top => "top",
         }
     }
 
@@ -71,7 +79,7 @@ impl CameraAngle {
     /// Angle around the body (radians, 0 = from the front).
     fn yaw(self) -> f32 {
         match self {
-            CameraAngle::Front => 0.0,
+            CameraAngle::Front | CameraAngle::Top => 0.0,
             CameraAngle::ThreeQuarter => 0.5,
             CameraAngle::Side => std::f32::consts::FRAC_PI_2,
             CameraAngle::Back => std::f32::consts::PI,
@@ -79,13 +87,159 @@ impl CameraAngle {
     }
 }
 
-/// Where a photo's camera stands.
+/// What fills the image, and what the camera turns about (spec 73).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Frame {
+    Garment,
+    Body,
+    Head,
+    Piece(PanelId),
+}
+
+impl Frame {
+    /// `garment`, `body`, `head` or a piece's id.
+    pub fn from_name(name: &str) -> Option<Self> {
+        match name {
+            "garment" => Some(Self::Garment),
+            "body" => Some(Self::Body),
+            "head" => Some(Self::Head),
+            id => id.parse().ok().map(Self::Piece),
+        }
+    }
+}
+
+/// How the scene is looked at (spec 73). What is left out comes from the
+/// render's usual view, or from the photo scene's camera.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum PhotoCamera {
-    /// From one side, framing the garment (`close_up`) or the whole body.
-    Angle { angle: CameraAngle, close_up: bool },
-    /// Where the project's photo scene put it.
-    Scene(OrbitCamera),
+pub struct ViewFrom {
+    pub side: Option<CameraAngle>,
+    /// Instead of the side's angles: the turn around the body and the
+    /// height angle (degrees), as in the photo scene.
+    pub yaw_deg: Option<f32>,
+    pub pitch_deg: Option<f32>,
+    pub frame: Option<Frame>,
+    /// How much larger than the framing.
+    pub zoom: f32,
+}
+
+impl Default for ViewFrom {
+    fn default() -> Self {
+        Self {
+            side: None,
+            yaw_deg: None,
+            pitch_deg: None,
+            frame: None,
+            zoom: 1.0,
+        }
+    }
+}
+
+/// The `zoom` argument's range.
+pub const ZOOM: std::ops::RangeInclusive<f32> = 0.25..=8.0;
+
+fn malformed(name: &str, detail: String) -> CommandError {
+    CommandError::Malformed {
+        name: name.into(),
+        detail,
+    }
+}
+
+fn one_of(name: &str, names: &[&str]) -> CommandError {
+    malformed(name, format!("expected one of: {}", names.join(", ")))
+}
+
+/// A tool's text argument.
+fn text<'a>(args: &'a Map<String, Value>, key: &str) -> Result<Option<&'a str>, CommandError> {
+    args.get(key)
+        .map(|v| {
+            v.as_str()
+                .ok_or_else(|| malformed(key, "expected a string".into()))
+        })
+        .transpose()
+}
+
+/// A tool's number argument, within `range`.
+fn number(
+    args: &Map<String, Value>,
+    key: &str,
+    range: std::ops::RangeInclusive<f32>,
+) -> Result<Option<f32>, CommandError> {
+    args.get(key)
+        .map(|v| {
+            v.as_f64()
+                .map(|n| n as f32)
+                .filter(|n| range.contains(n))
+                .ok_or_else(|| {
+                    let (lo, hi) = (range.start(), range.end());
+                    malformed(key, format!("expected a number from {lo} to {hi}"))
+                })
+        })
+        .transpose()
+}
+
+/// Turns accepted, of the camera and of the light (degrees).
+const TURNS: std::ops::RangeInclusive<f32> = -360_000.0..=360_000.0;
+
+impl ViewFrom {
+    /// Keys [`Self::from_args`] reads.
+    pub const KEYS: [&'static str; 5] = ["camera", "yaw_deg", "pitch_deg", "frame", "zoom"];
+
+    /// The view a tool's arguments ask for.
+    pub fn from_args(args: &Map<String, Value>) -> Result<Self, CommandError> {
+        let side = text(args, "camera")?
+            .map(|a| {
+                CameraAngle::from_name(a)
+                    .ok_or_else(|| one_of("camera", &CameraAngle::ALL.map(CameraAngle::name)))
+            })
+            .transpose()?;
+        let frame = text(args, "frame")?
+            .map(|f| {
+                Frame::from_name(f)
+                    .ok_or_else(|| one_of("frame", &["garment", "body", "head", "a piece's id"]))
+            })
+            .transpose()?;
+        let (lowest, highest) = (*PITCH_DEG.start() as f32, *PITCH_DEG.end() as f32);
+        Ok(Self {
+            side,
+            yaw_deg: number(args, "yaw_deg", TURNS)?,
+            pitch_deg: number(args, "pitch_deg", lowest..=highest)?,
+            frame,
+            zoom: number(args, "zoom", ZOOM)?.unwrap_or(1.0),
+        })
+    }
+
+    /// The camera: `scene`'s unless a side or a frame is asked for, else
+    /// on `usual`.
+    fn camera(
+        &self,
+        project: &r3d_core::Project,
+        dressed: &Dressed,
+        scene: Option<OrbitCamera>,
+        usual: Frame,
+    ) -> Result<OrbitCamera, CommandError> {
+        let mut camera = match scene {
+            Some(camera) if self.side.is_none() && self.frame.is_none() => camera,
+            _ => {
+                let yaw = self.side.unwrap_or_default().yaw();
+                let mut camera = dressed.framed(project, self.frame.unwrap_or(usual), yaw)?;
+                if self.side == Some(CameraAngle::Top) {
+                    camera.pitch = OrbitCamera::TOP_PITCH;
+                }
+                camera
+            }
+        };
+        if let Some(yaw) = self.yaw_deg {
+            camera.yaw = yaw.to_radians();
+        }
+        if let Some(pitch) = self.pitch_deg {
+            camera.pitch = pitch.to_radians();
+        }
+        Ok(if self.zoom == 1.0 {
+            camera
+        } else {
+            camera.closer(self.zoom)
+        })
+    }
 }
 
 /// How to take a photo.
@@ -93,7 +247,9 @@ pub enum PhotoCamera {
 pub struct PhotoOptions {
     /// Samples, bounces, the studio, the light's turn and brightness.
     pub settings: Settings,
-    pub camera: PhotoCamera,
+    pub view: ViewFrom,
+    /// Where the project's photo scene puts the camera, if it has one.
+    pub scene: Option<OrbitCamera>,
     /// The environment that lights the photo instead of the studio (spec
     /// 35): a built-in name or a `.hdr` file in the project folder.
     pub environment: Option<String>,
@@ -103,69 +259,38 @@ impl Default for PhotoOptions {
     fn default() -> Self {
         Self {
             settings: Settings::new(Quality::Good, Lighting::Studio),
-            camera: PhotoCamera::Angle {
-                angle: CameraAngle::default(),
-                close_up: true,
-            },
+            view: ViewFrom::default(),
+            scene: None,
             environment: None,
         }
     }
 }
 
 impl PhotoOptions {
-    /// Options from a tool's arguments: `quality`, `lighting`, `camera`,
-    /// `frame`, `environment`, `turn_deg` and `brightness`, and the
+    /// Options from a tool's arguments: `quality`, `lighting`, the view
+    /// ([`ViewFrom`]), `environment`, `turn_deg` and `brightness`, and the
     /// advanced `samples`, `bounces`, `denoise`. What they leave out comes
     /// from the project's photo `scene` when it has one (spec 35): its
     /// light, turn, brightness and camera.
     /// Unknown keys are left to the caller.
     pub fn from_args(
-        args: &serde_json::Map<String, Value>,
+        args: &Map<String, Value>,
         scene: Option<&r3d_core::PhotoSetup>,
     ) -> Result<Self, CommandError> {
-        let malformed = |name: &str, detail: String| CommandError::Malformed {
-            name: name.into(),
-            detail,
-        };
-        let text = |key: &str| -> Result<Option<&str>, CommandError> {
-            match args.get(key) {
-                None => Ok(None),
-                Some(v) => v
-                    .as_str()
-                    .map(Some)
-                    .ok_or_else(|| malformed(key, "expected a string".into())),
-            }
-        };
-        let choice = |key: &str, names: &[&str]| {
-            malformed(key, format!("expected one of: {}", names.join(", ")))
-        };
-        let quality = match text("quality")? {
+        let quality = match text(args, "quality")? {
             None => Quality::Good,
             Some(q) => Quality::from_name(q)
-                .ok_or_else(|| choice("quality", &Quality::ALL.map(Quality::name)))?,
+                .ok_or_else(|| one_of("quality", &Quality::ALL.map(Quality::name)))?,
         };
-        let lighting = match text("lighting")? {
+        let lighting = match text(args, "lighting")? {
             None => None,
             Some(l) => Some(
                 Lighting::from_name(l)
-                    .ok_or_else(|| choice("lighting", &Lighting::ALL.map(Lighting::name)))?,
+                    .ok_or_else(|| one_of("lighting", &Lighting::ALL.map(Lighting::name)))?,
             ),
-        };
-        let angle = match text("camera")? {
-            None => None,
-            Some(a) => Some(
-                CameraAngle::from_name(a)
-                    .ok_or_else(|| choice("camera", &CameraAngle::ALL.map(CameraAngle::name)))?,
-            ),
-        };
-        let close_up = match text("frame")? {
-            None => None,
-            Some("garment") => Some(true),
-            Some("body") => Some(false),
-            Some(_) => return Err(choice("frame", &["garment", "body"])),
         };
         // The scene's light, unless the arguments name one.
-        let (lighting, environment) = match (text("environment")?, lighting) {
+        let (lighting, environment) = match (text(args, "environment")?, lighting) {
             (Some(name), _) => (Lighting::Studio, Some(name.to_owned())),
             (None, Some(l)) => (l, None),
             (None, None) => match scene.map(|s| &s.light) {
@@ -200,59 +325,24 @@ impl PhotoOptions {
                 .as_bool()
                 .ok_or_else(|| malformed("denoise", "expected true or false".into()))?;
         }
-        let number =
-            |key: &str, range: std::ops::RangeInclusive<f32>, default: f32| match args.get(key) {
-                None => Ok(default),
-                Some(v) => v
-                    .as_f64()
-                    .map(|n| n as f32)
-                    .filter(|n| range.contains(n))
-                    .ok_or_else(|| {
-                        malformed(
-                            key,
-                            format!(
-                                "expected a number from {} to {}",
-                                range.start(),
-                                range.end()
-                            ),
-                        )
-                    }),
-            };
-        settings.turn_deg = number(
-            "turn_deg",
-            -360_000.0..=360_000.0,
-            scene.map_or(0.0, |s| s.turn_deg as f32),
-        )?;
-        settings.brightness = number(
-            "brightness",
-            photo::BRIGHTNESS,
-            scene.map_or(1.0, |s| s.brightness as f32),
-        )?;
-        settings.place_size_m = number(
-            "place_size_m",
-            photo::PLACE_SIZE,
-            scene.map_or(photo::PLACE_SIZE_DEFAULT, |s| s.place_size_m as f32),
-        )?;
-        let camera = match (angle, close_up, scene) {
-            (None, None, Some(s)) => PhotoCamera::Scene(OrbitCamera::from_photo(&s.camera)),
-            _ => PhotoCamera::Angle {
-                angle: angle.unwrap_or_default(),
-                close_up: close_up.unwrap_or(true),
-            },
-        };
+        settings.turn_deg = number(args, "turn_deg", TURNS)?
+            .unwrap_or_else(|| scene.map_or(0.0, |s| s.turn_deg as f32));
+        settings.brightness = number(args, "brightness", photo::BRIGHTNESS)?
+            .unwrap_or_else(|| scene.map_or(1.0, |s| s.brightness as f32));
+        settings.place_size_m = number(args, "place_size_m", photo::PLACE_SIZE)?
+            .unwrap_or_else(|| scene.map_or(photo::PLACE_SIZE_DEFAULT, |s| s.place_size_m as f32));
         Ok(Self {
             settings,
-            camera,
+            view: ViewFrom::from_args(args)?,
+            scene: scene.map(|s| OrbitCamera::from_photo(&s.camera)),
             environment,
         })
     }
 
-    /// Keys [`Self::from_args`] reads.
-    pub const KEYS: [&'static str; 11] = [
+    /// Keys [`Self::from_args`] reads, with [`ViewFrom::KEYS`].
+    pub const KEYS: [&'static str; 9] = [
         "quality",
         "lighting",
-        "camera",
-        "frame",
         "samples",
         "bounces",
         "denoise",
@@ -345,6 +435,8 @@ fn mesh(positions: Vec<Vec3>, indices: Vec<u32>) -> Mesh {
 
 /// A piece of the garment as the 3D views show it.
 struct DressedPiece {
+    /// Its piece of the pattern (none for a binding).
+    panel: Option<PanelId>,
     mesh: Mesh,
     fabric: Fabric,
     color: Option<String>,
@@ -375,6 +467,7 @@ fn band(project: &r3d_core::Project, looks: &Looks, b: drape::band::Band) -> Dre
     let (mesh, print, relief) = band_mesh(project, looks, &b);
     let cloth = project.cloth(b.cloth);
     DressedPiece {
+        panel: None,
         mesh,
         fabric: cloth.map(|c| c.fabric).unwrap_or_default(),
         color: cloth.and_then(|c| c.color.clone()),
@@ -528,6 +621,7 @@ impl Dressed {
                     m.relief_uvs = reliefs::piece_uvs(project, &latest.drape, p, aspect);
                 }
                 Some(DressedPiece {
+                    panel: Some(p.panel),
                     mesh: m,
                     fabric: cloth.map(|c| c.fabric).unwrap_or_default(),
                     color: cloth.and_then(|c| c.color.clone()),
@@ -595,26 +689,66 @@ impl Dressed {
     }
 }
 
-/// A camera on the garment from `yaw`, framing it (or the body when
-/// there is no cloth).
-fn garment_camera(dressed: &Dressed, yaw: f32) -> OrbitCamera {
-    let mut points = dressed.pieces.iter().flat_map(|p| p.mesh.positions.iter());
-    let garment = points
-        .next()
-        .map(|first| points.fold((*first, *first), |(lo, hi), p| (lo.min(*p), hi.max(*p))));
-    match garment {
-        Some((lo, hi)) => OrbitCamera::framing(lo, hi, yaw),
-        None => OrbitCamera::facing(yaw),
-    }
+/// The box around `points`, if there are any.
+fn bounds<'a>(mut points: impl Iterator<Item = &'a Vec3>) -> Option<(Vec3, Vec3)> {
+    let first = points.next()?;
+    Some(points.fold((*first, *first), |(lo, hi), p| (lo.min(*p), hi.max(*p))))
 }
 
-/// A camera from `yaw` on the whole body, head to toe; without one (an
-/// object, spec 36), on the cloth.
-fn standing_camera(dressed: &Dressed, yaw: f32) -> OrbitCamera {
-    if dressed.avatar.is_some() {
-        OrbitCamera::facing(yaw).for_height(dressed.body_height())
-    } else {
-        garment_camera(dressed, yaw)
+/// How far from the body's axis its head's points may be (m): the arms,
+/// raised, are farther.
+const HEAD_REACH_M: f32 = 0.15;
+/// Room above the head, for its hair or a hat (m).
+const ABOVE_HEAD_M: f32 = 0.05;
+
+impl Dressed {
+    /// A camera from `yaw` on `frame`. The garment without cloth is the
+    /// body, and the body of an object (spec 36), which has none, the
+    /// cloth.
+    fn framed(
+        &self,
+        project: &r3d_core::Project,
+        frame: Frame,
+        yaw: f32,
+    ) -> Result<OrbitCamera, CommandError> {
+        let garment = || match bounds(self.pieces.iter().flat_map(|p| &p.mesh.positions)) {
+            Some((lo, hi)) => OrbitCamera::framing(lo, hi, yaw),
+            None => OrbitCamera::facing(yaw),
+        };
+        Ok(match frame {
+            Frame::Garment => garment(),
+            Frame::Body if self.avatar.is_none() => garment(),
+            Frame::Body => OrbitCamera::facing(yaw).for_height(self.body_height()),
+            Frame::Head => {
+                let (lo, hi) = self
+                    .head()
+                    .ok_or_else(|| CommandError::invalid("frame", Invalid::NoBody))?;
+                OrbitCamera::framing(lo, hi, yaw)
+            }
+            Frame::Piece(id) => {
+                project
+                    .panel(id)
+                    .ok_or_else(|| CommandError::not_found(id))?;
+                let piece = self.pieces.iter().filter(|p| p.panel == Some(id));
+                let (lo, hi) = bounds(piece.flat_map(|p| &p.mesh.positions))
+                    .ok_or_else(|| CommandError::invalid("frame", Invalid::NotInDrape))?;
+                OrbitCamera::framing(lo, hi, yaw)
+            }
+        })
+    }
+
+    /// The box around the avatar's head and what it wears.
+    fn head(&self) -> Option<(Vec3, Vec3)> {
+        let near = self
+            .avatar
+            .iter()
+            .flat_map(|a| &a.positions)
+            .filter(|p| p.x.hypot(p.z) < HEAD_REACH_M);
+        let top = near.clone().map(|p| p.y).reduce(f32::max)?;
+        // A child's head is larger for its height.
+        let tall = 0.155 + 0.05 * top;
+        let (lo, hi) = bounds(near.filter(|p| p.y > top - tall))?;
+        Some((lo, hi + Vec3::Y * ABOVE_HEAD_M))
     }
 }
 
@@ -740,10 +874,11 @@ pub fn techpack_views(
         TechPackViews::None => Vec::new(),
         TechPackViews::View3d => {
             let dressed = Dressed::of(ws, None)?;
+            let project = ws.session().project();
             sides
                 .iter()
                 .map(|(angle, caption)| {
-                    let camera = garment_camera(&dressed, angle.yaw());
+                    let camera = dressed.framed(project, Frame::Garment, angle.yaw())?;
                     Ok((garment_png(gpu, &dressed, &camera, w, h)?, *caption))
                 })
                 .collect::<Result<_, RenderError>>()?
@@ -753,10 +888,11 @@ pub fn techpack_views(
             .map(|(angle, caption)| {
                 let options = PhotoOptions {
                     settings: Settings::new(Quality::Quick, Lighting::Studio),
-                    camera: PhotoCamera::Angle {
-                        angle: *angle,
-                        close_up: true,
+                    view: ViewFrom {
+                        side: Some(*angle),
+                        ..ViewFrom::default()
                     },
+                    scene: None,
                     environment: None,
                 };
                 let (png, _) = render(gpu, ws, View::Photo(options), w, h, progress)?;
@@ -786,8 +922,7 @@ fn photo_png(
         PhotoRenderer::new(gpu, scene, camera, settings, width, height).map_err(|e| match e {
             r3d_render::RenderError::TooLarge { .. } => {
                 let most = r3d_render::photo::MAX_PIXELS;
-                CommandError::invalid("pixels", r3d_commands::Invalid::Range(1.0, most as f64))
-                    .into()
+                CommandError::invalid("pixels", Invalid::Range(1.0, most as f64)).into()
             }
             other => gpu_failure(other),
         })?;
@@ -818,7 +953,7 @@ pub fn render(
 ) -> Result<(Vec<u8>, Value), RenderError> {
     if !SIZE_RANGE.contains(&width) || !SIZE_RANGE.contains(&height) {
         let (lo, hi) = (*SIZE_RANGE.start(), *SIZE_RANGE.end());
-        let range = r3d_commands::Invalid::Range(lo.into(), hi.into());
+        let range = Invalid::Range(lo.into(), hi.into());
         return Err(CommandError::invalid("size", range).into());
     }
     let theme = Theme::LIGHT;
@@ -859,11 +994,11 @@ pub fn render(
                 json!({ "view": "board", "panels": scene.panels.len() }),
             ))
         }
-        View::Garment(fit_map) => {
+        View::Garment { fit_map, camera } => {
             let dressed = Dressed::of(ws, fit_map)?;
-            let camera = standing_camera(&dressed, OrbitCamera::default().yaw);
+            let camera = camera.camera(ws.session().project(), &dressed, None, Frame::Body)?;
             let png = garment_png(gpu, &dressed, &camera, width, height)?;
-            let mut facts = json!({ "view": "3d", "drape": dressed.state, "pieces": dressed.pieces.len(), "avatar": dressed.avatar.is_some() });
+            let mut facts = json!({ "view": "3d", "drape": dressed.state, "pieces": dressed.pieces.len(), "avatar": dressed.avatar.is_some(), "photo_camera": camera.to_photo() });
             if let Some(fit) = &dressed.fit {
                 facts["fit_map"] = fit.clone();
             }
@@ -893,14 +1028,12 @@ pub fn render(
             if let Some(name) = &options.environment {
                 scene = scene.with_environment(environment(ws, name)?);
             }
-            let camera = match options.camera {
-                PhotoCamera::Angle {
-                    angle,
-                    close_up: true,
-                } => garment_camera(&dressed, angle.yaw()),
-                PhotoCamera::Angle { angle, .. } => standing_camera(&dressed, angle.yaw()),
-                PhotoCamera::Scene(camera) => camera,
-            };
+            let camera = options.view.camera(
+                ws.session().project(),
+                &dressed,
+                options.scene,
+                Frame::Garment,
+            )?;
             let png = photo_png(
                 gpu,
                 &scene,
@@ -930,10 +1063,12 @@ pub fn render(
             if options.environment.is_some() {
                 facts["place_size_m"] = json!(s.place_size_m);
             }
-            facts["camera"] = json!(match options.camera {
-                PhotoCamera::Angle { angle, .. } => angle.name(),
-                PhotoCamera::Scene(_) => "scene",
-            });
+            let v = options.view;
+            facts["camera"] = match options.scene {
+                Some(_) if v.side.is_none() && v.frame.is_none() => json!("scene"),
+                _ => json!(v.side.unwrap_or_default().name()),
+            };
+            facts["photo_camera"] = json!(camera.to_photo());
             Ok((png, facts))
         }
     }

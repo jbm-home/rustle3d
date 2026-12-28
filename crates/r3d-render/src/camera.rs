@@ -37,6 +37,10 @@ impl OrbitCamera {
     /// The height of the body the default framing is made for (m).
     pub const FRAMED_HEIGHT_M: f32 = 1.8;
 
+    /// The height angle of a view from above (radians): 80°, the highest
+    /// a photo's camera goes.
+    pub const TOP_PITCH: f32 = 80.0 * std::f32::consts::PI / 180.0;
+
     /// The default framing, looking at the body from `yaw` (radians: 0 =
     /// from the front, π/2 = from its left side, π = from the back).
     pub fn facing(yaw: f32) -> Self {
@@ -79,6 +83,19 @@ impl OrbitCamera {
             pitch: 0.12,
             distance: (radius * 1.08 / (defaults.fov_y * 0.5).sin()).clamp(0.3, 20.0),
             ..defaults
+        }
+    }
+
+    /// This view with what it looks at `k` times as large: closer, then,
+    /// at the nearest a photo's camera stands, through a longer lens.
+    pub fn closer(self, k: f32) -> Self {
+        let wanted = self.distance / k.max(1e-3);
+        let distance = wanted.clamp(0.3, 20.0);
+        let lens = (distance / wanted).max(1.0);
+        Self {
+            distance,
+            fov_y: 2.0 * ((self.fov_y * 0.5).tan() / lens).atan(),
+            ..self
         }
     }
 
@@ -268,6 +285,21 @@ mod tests {
             assert!(px.x > 0.0 && px.x < 800.0 && px.y > 0.0 && px.y < 600.0);
         }
         assert!(c.distance < OrbitCamera::default().distance);
+    }
+
+    #[test]
+    fn closer_makes_things_larger() {
+        let near = OrbitCamera::framing(Vec3::new(-0.1, 1.0, -0.1), Vec3::splat(0.1), 0.0);
+        for c in [OrbitCamera::default(), near] {
+            // A point beside the target, across the view.
+            let beside = c.target + Vec3::new(c.yaw.cos(), 0.0, -c.yaw.sin()) * 0.05;
+            let off = |c: OrbitCamera| c.project(beside, 800, 800).unwrap().0.x - 400.0;
+            for k in [0.5, 2.0, 8.0] {
+                let ratio = off(c.closer(k)) / off(c);
+                assert!((ratio / k - 1.0).abs() < 0.02, "{k}: {ratio}");
+            }
+            assert_eq!(c.closer(1.0).distance, c.distance);
+        }
     }
 
     #[test]
