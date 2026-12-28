@@ -344,14 +344,21 @@ fn changed<K: Ord + Copy, V: Clone + PartialEq>(
 }
 
 /// Redraw the pattern in size `i` of the current range (all that
-/// `Project::at_size` moves, and the avatar), which becomes the base.
-fn rebase(tx: &mut Transaction<'_>, i: usize) {
+/// `Project::at_size` moves, and the avatar), which becomes the base. Pins
+/// that follow the body keep their place on its skin.
+fn rebase(tx: &mut Transaction<'_>, i: usize) -> Result<(), CommandError> {
     let at = tx.project().at_size(i);
     let p = tx.project();
     let points = changed(p.points(), at.points());
     let edges = changed(p.edges(), at.edges());
     let internal_lines = changed(p.internal_lines(), at.internal_lines());
-    let pins = changed(p.pins(), at.pins());
+    let mut pins: BTreeMap<_, _> = at.pins().iter().map(|(id, pin)| (*id, *pin)).collect();
+    for (id, position) in crate::drape::pins_on_body_of(p, &at)? {
+        if let Some(pin) = pins.get_mut(&id) {
+            pin.position = position;
+        }
+    }
+    pins.retain(|id, pin| p.pins().get(id) != Some(pin));
     let seams = changed(p.seams(), at.seams());
     let buttons = changed(p.buttons(), at.buttons());
     let zippers = changed(p.zippers(), at.zippers());
@@ -385,6 +392,7 @@ fn rebase(tx: &mut Transaction<'_>, i: usize) {
         tx.set_avatar(avatar);
     }
     tx.set_grading(at.grading().cloned());
+    Ok(())
 }
 
 /// Set the range to `sizes` based on `base`: see [`GradingSetSizes`].
@@ -432,7 +440,7 @@ pub(crate) fn set_sizes(
             let i = old
                 .index_of(&base_name)
                 .ok_or_else(|| CommandError::invalid("base", Invalid::UnknownSize))?;
-            rebase(tx, i);
+            rebase(tx, i)?;
             old.sizes.iter().map(|s| s.name.clone()).collect()
         }
         None => Vec::new(),

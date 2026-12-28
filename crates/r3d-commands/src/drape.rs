@@ -21,7 +21,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Instant;
 
-use glam::{Vec2, Vec3};
+use glam::{Mat3, Vec2, Vec3};
 use r3d_avatar::captured::CapturedMotion;
 use r3d_avatar::fit::{add_face, fitted_body, fitted_body_with_face, fitted_positions};
 use r3d_avatar::motion::{EASE_IN_S, Motion, ease};
@@ -36,9 +36,9 @@ use r3d_core::{
 use r3d_geom::DVec2;
 use r3d_geom::Rigid;
 use r3d_geom::mesh::{FineZone, MeshError, mesh_panel};
-use r3d_sim::collide::{Skin, StaticMesh};
-use r3d_sim::motion::BodyMotion;
-use r3d_sim::scene::{Closure, Particle, Stack, Triangle};
+use r3d_sim::collide::{Skin, StaticMesh, closest_feature};
+use r3d_sim::motion::{BodyMotion, SkinPoint};
+use r3d_sim::scene::{Closure, Follower, Particle, Stack, Triangle};
 use r3d_sim::{
     CpuSolver, ElasticLine, FabricParams, FabricPreset, SUBSTEPS, SimScene, Solver, StepError,
     StepStats,
@@ -50,7 +50,7 @@ mod pins;
 mod seat;
 pub(crate) mod strap;
 
-pub use pins::{BadPin, PinFault, Pinned};
+pub use pins::{BadPin, PinFault, Pinned, follows_body, pins_on_body_of};
 pub use seat::Seat;
 pub(crate) use seat::seats;
 use strap::Strap;
@@ -953,6 +953,106 @@ impl Parts {
     }
 }
 
+fn corners(t: [u32; 3], positions: &[Vec3]) -> Option<[Vec3; 3]> {
+    let [a, b, c] = t.map(|v| positions.get(v as usize).copied());
+    Some([a?, b?, c?])
+}
+
+/// The triangle nearest to `p` with its vertices at `positions`, how much
+/// of each corner the nearest point is, and how far (m).
+fn nearest_triangle(
+    triangles: &[[u32; 3]],
+    positions: &[Vec3],
+    p: Vec3,
+) -> Option<([u32; 3], Vec3, f32)> {
+    let (distance, at, t) = triangles
+        .iter()
+        .filter_map(|t| {
+            let [a, b, c] = corners(*t, positions)?;
+            let at = closest_feature(p, a, b, c).0;
+            Some((at.distance(p), at, *t))
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))?;
+    let [a, b, c] = corners(t, positions)?;
+    let area = |u: Vec3, v: Vec3| (u - at).cross(v - at).length();
+    let areas = Vec3::new(area(b, c), area(c, a), area(a, b));
+    let total = areas.element_sum();
+    let shares = if total > 0.0 { areas / total } else { Vec3::X };
+    Some((t, shares, distance))
+}
+
+/// The built-in body of one size, as it stands: its vertices alone, the
+/// same ones in every size, without what a drape needs besides.
+#[derive(Debug)]
+pub struct SizeBody {
+    positions: Vec<Vec3>,
+}
+
+impl SizeBody {
+    /// The body of `avatar` (`None` for an imported one). Seconds the
+    /// first time.
+    pub fn of(avatar: &r3d_core::Avatar) -> Result<Option<Self>, CommandError> {
+        if avatar.mesh.is_some() {
+            return Ok(None);
+        }
+        let fit = fitted(&avatar.body, &avatar.measures)?;
+        let shaped = fitted_body_with_face(body_model()?, &fit, avatar.face);
+        Ok(Some(Self {
+            positions: shaped.positions,
+        }))
+    }
+
+    /// The base size's, on which the pins of `project` are placed, when
+    /// another size is shown on a body of its own.
+    pub fn of_base(project: &Project) -> Result<Option<Self>, CommandError> {
+        project
+            .grading()
+            .filter(|g| g.shown != g.base)
+            .and(project.avatar())
+            .map_or(Ok(None), Self::of)
+    }
+
+    /// How far `p` is from its skin (m).
+    fn distance(&self, p: Vec3) -> Result<Option<f32>, CommandError> {
+        let near = nearest_triangle(body_model()?.triangles(), &self.positions, p);
+        Ok(near.map(|(_, _, d)| d))
+    }
+
+    /// Where `p`, by this body, is on the one with its vertices at `to`:
+    /// as far from the same point of the skin, on the same side.
+    fn same_place(&self, to: &[Vec3], p: Vec3) -> Option<Vec3> {
+        same_place(body_model().ok()?.triangles(), &self.positions, to, p)
+    }
+
+    /// Where `p`, by `form` (this body in another size), is on this one.
+    pub fn from_form(&self, form: &Form, p: Vec3) -> Option<Vec3> {
+        same_place(&form.triangles, &form.positions, &self.positions, p)
+    }
+}
+
+fn same_place(triangles: &[[u32; 3]], from: &[Vec3], to: &[Vec3], p: Vec3) -> Option<Vec3> {
+    let (t, shares, _) = nearest_triangle(triangles, from, p)?;
+    // The point of the skin there, and how its triangle is turned.
+    let frame = |positions: &[Vec3]| -> Option<(Vec3, Mat3)> {
+        let [a, b, c] = corners(t, positions)?;
+        let along = (b - a).try_normalize()?;
+        let out = (b - a).cross(c - a).try_normalize()?;
+        Some((
+            a * shares.x + b * shares.y + c * shares.z,
+            Mat3::from_cols(along, out, along.cross(out)),
+        ))
+    };
+    let ((from, turned), (to, turn)) = (frame(from)?, frame(to)?);
+    Some(to + turn * (turned.transpose() * (p - from)))
+}
+
+fn skin_of(w: &Influences) -> Skin {
+    Skin {
+        bones: w.bones,
+        weights: w.weights,
+    }
+}
+
 impl Form {
     /// A dress form that stands still.
     pub fn new(positions: Vec<Vec3>, triangles: Vec<[u32; 3]>) -> Self {
@@ -1021,14 +1121,7 @@ impl Form {
             None => [1.0, -1.0].map(|side| Leg::find(&body, height, side)),
         };
         let crotch = parts.map_or_else(|| crotch_of(&body, height), |p| p.crotch);
-        let skin: Vec<Skin> = rig
-            .iter()
-            .flat_map(|r| &r.weights)
-            .map(|w| Skin {
-                bones: w.bones,
-                weights: w.weights,
-            })
-            .collect();
+        let skin: Vec<Skin> = rig.iter().flat_map(|r| &r.weights).map(skin_of).collect();
         let small = (height * 100.0 / FINE_BELOW_CM as f32).clamp(0.3, 1.0);
         let collider = StaticMesh::with_skin(
             positions.clone(),
@@ -1093,6 +1186,23 @@ impl Form {
             (Some(t), Some(rig)) => skin(&self.positions, &rig.weights, &t),
             _ => self.positions.clone(),
         }
+    }
+
+    /// The point of the body's skin nearest to `p`, its parts moved by
+    /// `bones` (`None`: as it stands), and how far it is (m). `None` for a
+    /// body that cannot move.
+    pub fn nearest_skin(&self, p: Vec3, bones: Option<&[Rigid]>) -> Option<(SkinPoint, f32)> {
+        let weights = &self.rig.as_ref()?.weights;
+        let moved = bones.map(|b| skin(&self.positions, weights, b));
+        let positions = moved.as_deref().unwrap_or(&self.positions);
+        let (t, shares, distance) = nearest_triangle(&self.triangles, positions, p)?;
+        let [a, b, c] = corners(t, &self.positions)?;
+        let [u, v, w] = t.map(|v| weights.get(v as usize).map(skin_of));
+        let point = SkinPoint {
+            corners: [(a, u?), (b, v?), (c, w?)],
+            shares: shares.to_array(),
+        };
+        Some((point, distance))
     }
 
     /// `animation` as the solver runs it, sampled from where it starts (or
@@ -3188,6 +3298,11 @@ pub fn build(
     form: Option<&Form>,
     spacing_mm: f64,
 ) -> Result<Drape, CommandError> {
+    // Pins that follow the body are placed on the base size's.
+    let base_body = match form {
+        Some(_) if project.pins().values().any(|p| p.follows) => SizeBody::of_base(project)?,
+        _ => None,
+    };
     let shown = project.as_shown();
     let project = &*draped_only(&shown);
     let small = project
@@ -4024,7 +4139,7 @@ pub fn build(
 
     scene.collider = form.map(|f| f.collider.clone());
     // Pins: the cloth around each pin starts at the pin's place, keeping
-    // its local shape, and does not move.
+    // its local shape, and stays there or goes along with the body.
     let mut pins = Vec::new();
     let rest: Vec<Vec2> = scene.particles.iter().map(|p| p.rest).collect();
     let starts: Vec<Vec3> = scene.particles.iter().map(|p| p.position).collect();
@@ -4033,22 +4148,36 @@ pub fn build(
             continue;
         };
         let at = (pin.at / 1000.0).as_vec2();
-        let held = pinned_by(piece, &rest, at);
+        let held = pinned_by(piece, &rest, at, (pin.radius_mm / 1000.0) as f32);
         let Some(&center) = held.first() else {
             continue;
         };
         let origin = scene.particles[center].position;
-        let position = pin.position.as_vec3();
+        let follows = form.filter(|_| pin.follows);
+        let placed = pin.position.as_vec3();
+        let position = follows
+            .zip(base_body.as_ref())
+            .and_then(|(form, base)| base.same_place(&form.positions, placed))
+            .unwrap_or(placed);
+        let on = follows
+            .and_then(|f| f.nearest_skin(position, None))
+            .map(|(on, _)| on);
         for i in &held {
             let p = &mut scene.particles[*i];
             p.position = position + (p.position - origin);
             p.pinned = true;
+            scene.followers.extend(on.map(|on| Follower {
+                particle: *i as u32,
+                place: p.position,
+                on,
+            }));
         }
         pins.push(Pinned {
             id: *id,
             panel: pin.panel,
             at,
             position,
+            on,
             held,
             from: starts[center],
             kept: false,
@@ -4265,21 +4394,21 @@ fn clear_of(p: DVec2, boundary: &[DVec2], holes: &[Vec<DVec2>], margin: f64) -> 
             .all(|h| !r3d_geom::polygon::contains(h, p) && far(h))
 }
 
-/// Cloth within this distance of a pin (on the pattern) is held (m).
-pub const PIN_RADIUS_M: f32 = 0.03;
-
 /// The particles of `piece` a pin at `at` (pattern, m) holds: those within
-/// [`PIN_RADIUS_M`] on the pattern, the closest first. `rest` is every
+/// `radius` of it (m), the closest first, one at least. `rest` is every
 /// particle's pattern position.
-pub fn pinned_by(piece: &Piece, rest: &[Vec2], at: Vec2) -> Vec<usize> {
+pub fn pinned_by(piece: &Piece, rest: &[Vec2], at: Vec2, radius: f32) -> Vec<usize> {
     let mut near: Vec<(f32, usize)> = piece
         .particles
         .clone()
         .filter_map(|i| Some((rest.get(i)?.distance(at), i)))
-        .filter(|(d, _)| *d < PIN_RADIUS_M)
         .collect();
     near.sort_by(|a, b| a.0.total_cmp(&b.0));
-    near.into_iter().map(|(_, i)| i).collect()
+    near.into_iter()
+        .enumerate()
+        .filter(|(k, (d, _))| *k == 0 || *d < radius)
+        .map(|(_, (_, i))| i)
+        .collect()
 }
 
 /// Build the scene for the project as it is, at the default spacing.
@@ -4834,7 +4963,7 @@ pub fn simulate(
     if drape.pieces.is_empty() {
         return Err(CommandError::NothingToSimulate);
     }
-    drape.check_pins(project, form.as_ref().map(Form::surface))?;
+    drape.check_pins(project, form.as_ref().map(Form::surface), None)?;
     let animation = motion
         .filter(|_| form.is_some())
         .map(|m| Animation::starting(m, 0.0));

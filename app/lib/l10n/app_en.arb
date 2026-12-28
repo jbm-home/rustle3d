@@ -745,6 +745,9 @@
   "pinsEmpty": "⌥-click the cloth in 3D to hold it in place.",
   "pinsAdd": "⌥-click the cloth in 3D to add one.",
   "removePin": "Remove this pin",
+  "pinFollows": "Follows the body",
+  "pinFollowsHint": "When the body moves, the pin goes along with the skin under it. Off, it stays where it is.",
+  "pinRadius": "Cloth held around it",
   "piecesSelected": "{count} pieces selected. Click one piece on the pattern to edit it.",
   "@piecesSelected": {
     "placeholders": {

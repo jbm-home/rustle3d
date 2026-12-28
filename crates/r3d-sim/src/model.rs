@@ -12,7 +12,7 @@ use crate::collide::StaticMesh;
 use crate::layers::LayerContact;
 use crate::motion::BodyMotion;
 use crate::reach::Reach;
-use crate::scene::{SimScene, Stack};
+use crate::scene::{Follower, SimScene, Stack};
 use crate::selfcollide::SelfContact;
 use crate::solver::{SEWING_STIFFENING, WEIGHTLESS_DAMPING, WEIGHTLESS_INERTIA};
 
@@ -145,6 +145,9 @@ pub struct Model {
     pub collider: Option<StaticMesh>,
     /// How the body moves, if it does (only with a collider).
     pub motion: Option<BodyMotion>,
+    /// Pinned particles it carries ([`SimScene::followers`]; none when it
+    /// stands still).
+    pub followers: Vec<Follower>,
     pub ground: bool,
     /// No gravity ([`SimScene::weightless`]).
     pub weightless: bool,
@@ -435,6 +438,8 @@ impl Model {
             SelfContact::new(&rest_positions, &corners, &ties, &overlaps, &layers.garment);
         layers.sewn = self_contact.sewn.clone();
         let reach = Reach::new(&scene, &corners);
+        let moving = scene.motion.is_some() && scene.collider.is_some();
+        let pinned = |i: u32| scene.particles.get(i as usize).is_some_and(|p| p.pinned);
         Self {
             reach,
             positions: scene.particles.iter().map(|p| p.position).collect(),
@@ -460,7 +465,13 @@ impl Model {
             edges,
             self_contact,
             layers,
-            motion: scene.motion.filter(|_| scene.collider.is_some()),
+            followers: scene
+                .followers
+                .iter()
+                .filter(|f| moving && pinned(f.particle))
+                .copied()
+                .collect(),
+            motion: scene.motion.filter(|_| moving),
             collider: scene.collider,
             ground: scene.ground,
             weightless: scene.weightless,

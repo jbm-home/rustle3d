@@ -3866,7 +3866,7 @@ Make the two sides of a seam the same length: the side other than `keep` is scal
 
 ### `pin.add`
 
-Pin the cloth: the panel's cloth within 3 cm of `at` (pattern mm) is held still at `position` (3D metres) during the simulation. `at` must be on the piece. Returns the pin.
+Pin the cloth: the panel's cloth within `radius_mm` (30) of `at` (pattern mm) is held at `position` (3D metres) during the simulation. When the body moves, a pin that `follows` goes along with the skin nearest to it; else it stays there. Omitted, a pin within 5 cm of the skin follows (pin.list says). `at` must be on the piece. Returns the pin.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -3893,11 +3893,18 @@ Pin the cloth: the panel's cloth within 3 cm of `at` (pattern mm) is held still 
       "minItems": 2,
       "type": "array"
     },
+    "follows": {
+      "description": "Whether it goes along with the body when the body moves. Omitted:\nyes within 5 cm of the skin, else no.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
     "panel": {
       "$ref": "#/$defs/PanelId"
     },
     "position": {
-      "description": "Where it is held in 3D, `[x, y, z]` in metres (Y up, the avatar's\nfeet at y = 0).",
+      "description": "Where it is held in 3D, `[x, y, z]` in metres (Y up, the avatar's\nfeet at y = 0), the body standing as a drape starts, in the base\nsize: in another, a pin that follows is at the same place on the skin.",
       "items": {
         "format": "double",
         "type": "number"
@@ -3905,6 +3912,14 @@ Pin the cloth: the panel's cloth within 3 cm of `at` (pattern mm) is held still 
       "maxItems": 3,
       "minItems": 3,
       "type": "array"
+    },
+    "radius_mm": {
+      "description": "The cloth this close to `at` on the pattern is held (mm, 5 to 100).\nOmitted: 30.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
     }
   },
   "required": [
@@ -3913,6 +3928,67 @@ Pin the cloth: the panel's cloth within 3 cm of `at` (pattern mm) is held still 
     "position"
   ],
   "title": "PinAdd",
+  "type": "object"
+}
+```
+
+</details>
+
+### `pin.set`
+
+Change a pin: whether it `follows` the body when it moves, how much cloth it holds (`radius_mm`), where it is held (`position`, 3D metres). What is omitted stays.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "PinId": {
+      "description": "Identifier of a pin, e.g. `pin:1`.",
+      "pattern": "^pin:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Change a pin.",
+  "properties": {
+    "follows": {
+      "description": "Whether it goes along with the body. Omitted: as it was.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "pin": {
+      "$ref": "#/$defs/PinId"
+    },
+    "position": {
+      "description": "Where it is held in 3D (metres), as for pin.add. Omitted: where it was.",
+      "items": {
+        "format": "double",
+        "type": "number"
+      },
+      "maxItems": 3,
+      "minItems": 3,
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "radius_mm": {
+      "description": "The cloth held around it (mm on the pattern, 5 to 100). Omitted: as\nit was.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "pin"
+  ],
+  "title": "PinSet",
   "type": "object"
 }
 ```
@@ -10931,7 +11007,7 @@ Every seam: its two sides (an `edge`, or `edges` / a `line` with `from_mm` and `
 
 ### `pin.list`
 
-Every pin: its panel, the pinned point on the pattern (mm) and where it is held in 3D (m).
+Every pin: its panel, the pinned point on the pattern (mm), where it is held in 3D (m, the body standing as a drape starts), whether it `follows` the body when it moves and the cloth it holds around it (`radius_mm`).
 
 <details><summary>Parameters (JSON schema)</summary>
 

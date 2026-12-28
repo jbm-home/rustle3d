@@ -38,6 +38,7 @@ use r3d_sim::layers::{BORDER, LAYER_SKIN, OPEN_SEAM, OVERHANG, RECOVER, RECOVERY
 use r3d_sim::model::{Hinge, Model};
 use r3d_sim::motion::{BodyMotion, ITERATIONS, ON_SKIN};
 use r3d_sim::reach::Reach;
+use r3d_sim::scene::Follower;
 use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
     AIR_DRAG, BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR,
@@ -273,11 +274,14 @@ mod bind {
     /// Per particle, its sums of contacts between garments in metres, two
     /// `vec4f` (see `layer_sums` in `xpbd.wgsl`).
     pub const LAYER_SUMS: u32 = 43;
+    /// Per substep, where the body carries each pinned particle it holds
+    /// (see `carried_rows`).
+    pub const CARRIED: u32 = 44;
     /// Bindings the kernels only read.
-    pub const READ_ONLY: [u32; 23] = [
+    pub const READ_ONLY: [u32; 24] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
         BODY, CLOSURES, GARMENT, INCIDENT, TRIANGLES, ELASTICS, PARTNER, LOOSE, FIXES, STACKS,
-        WELDS, PROBES, HINGE_ROWS,
+        WELDS, PROBES, HINGE_ROWS, CARRIED,
     ];
 }
 
@@ -329,6 +333,7 @@ mod kernel {
     pub const HINGE_GATHER: usize = 39;
     pub const HINGE_JACOBI: usize = 40;
     pub const LAYER_APPLY: usize = 41;
+    pub const CARRY: usize = 42;
 
     /// The kernels whose hash is the triangles'.
     pub const OF_TRIANGLES: [usize; 6] = [
@@ -340,7 +345,7 @@ mod kernel {
         LAYER_THROUGH,
     ];
 
-    pub const ALL: [(&str, &[u32]); 42] = [
+    pub const ALL: [(&str, &[u32]); 43] = [
         ("predict", &[X, PREV, VEL, PDATA]),
         ("membrane", &[X, MEMBRANES, WELDS]),
         ("hinge", &[X, HINGES, WELDS]),
@@ -449,6 +454,7 @@ mod kernel {
         ("hinge_gather", &[X, HINGE_DX, HINGE_ROWS]),
         ("hinge_jacobi", &[X, HINGES, WELDS, HINGE_DX]),
         ("layer_apply", &[X, PREV, DELTA, SEWN, LAYER_SUMS]),
+        ("carry", &[X, CARRIED]),
     ];
 }
 
@@ -669,6 +675,9 @@ pub struct GpuSolver {
     /// motion at the start (each a quaternion and a translation).
     body_buffer: wgpu::Buffer,
     motion: Option<BodyMotion>,
+    /// The pinned particles the body carries, and where in each substep.
+    followers: Vec<Follower>,
+    carried_buffer: wgpu::Buffer,
     /// Where the cloth can be ([`r3d_sim::reach`]).
     reach: Reach,
     x_buffer: wgpu::Buffer,
@@ -937,6 +946,27 @@ fn body_rows(motion: &BodyMotion, time: f32, h: f32, substeps: u32, parts: usize
         before = now;
     }
     rows
+}
+
+/// The carried particles' rows for a frame from `time` in substeps of `h`:
+/// per substep, where the body has each at its end, and which it is.
+fn carried_rows(
+    motion: &BodyMotion,
+    followers: &[Follower],
+    time: f32,
+    h: f32,
+    substeps: u32,
+) -> Vec<[f32; 4]> {
+    (1..=substeps)
+        .flat_map(|s| {
+            let bones = motion.at(time + s as f32 * h);
+            followers.iter().map(move |f| {
+                let p = f.at(&bones);
+                // Indices are exact in an f32 below 2²⁴.
+                [p.x, p.y, p.z, f.particle as f32]
+            })
+        })
+        .collect()
 }
 
 fn vec4s(v: &[Vec3]) -> Vec<[f32; 4]> {
@@ -1254,7 +1284,11 @@ impl GpuSolver {
             storage(label, bytemuck::cast_slice(&no_rows(n, words)), U::COPY_DST)
         };
         let start = vec4s(&model.positions);
-        let x_buffer = storage("cloth x", bytemuck::cast_slice(&start), U::COPY_SRC);
+        let x_buffer = storage(
+            "cloth x",
+            bytemuck::cast_slice(&start),
+            U::COPY_SRC | U::COPY_DST,
+        );
         let prev_buffer = storage("cloth prev", bytemuck::cast_slice(&start), U::empty());
         let vel_buffer = storage(
             "cloth v",
@@ -1461,6 +1495,18 @@ impl GpuSolver {
         .into_iter()
         .chain(joined.clone())
         .collect();
+        let followers: Vec<Follower> = model
+            .followers
+            .iter()
+            .filter(|f| parts > 0 && f.particle < 1 << 24)
+            .copied()
+            .collect();
+        let carried_buffer = device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("cloth carried"),
+            size: (16 * followers.len() as u64 * u64::from(SUBSTEPS)).max(16),
+            usage: U::STORAGE | U::COPY_DST,
+            mapped_at_creation: false,
+        });
         let grab_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("cloth grab"),
             size: (16 * n as u64).max(16),
@@ -1509,6 +1555,7 @@ impl GpuSolver {
         let batches = (worn.len() as u32).saturating_sub(1);
         let layer_slots = slots(&(0..batches).map(|b| (b, batches)).collect::<Vec<_>>());
         let hinge_slots = slots(&stiff_ranges);
+        let carry_slots = slots(&[(0, followers.len() as u32)]);
         let seam_slots = slots(&seam_ranges);
         let closure_slots = slots(&closure_ranges);
         let stack_slots = slots(&stack_ranges);
@@ -1556,6 +1603,7 @@ impl GpuSolver {
             bind::PREV => Some(&prev_buffer),
             bind::VEL => Some(&vel_buffer),
             bind::GRAB => Some(&grab_buffer),
+            bind::CARRIED => Some(&carried_buffer),
             bind::BODY => Some(&body_buffer),
             other => buffers.get(&other),
         };
@@ -1643,6 +1691,13 @@ impl GpuSolver {
         let mut substep_passes = Vec::new();
         substep_passes.push(all(AIR));
         substep_passes.push(all(PREDICT));
+        if !followers.is_empty() {
+            substep_passes.extend(carry_slots.iter().map(|(range, count)| Dispatch {
+                kernel: CARRY,
+                range: *range,
+                groups: groups(*count),
+            }));
+        }
         // The cloth's constraints act on each welded group's particle,
         // contacts on every particle (as on the CPU).
         let welding = model.weldable.iter().any(|w| *w);
@@ -1741,6 +1796,8 @@ impl GpuSolver {
             grab_buffer,
             body_buffer,
             motion: model.motion.filter(|_| parts > 0),
+            followers,
+            carried_buffer,
             x_buffer,
             gathered_buffer,
             readback,
@@ -2039,6 +2096,14 @@ impl Solver for GpuSolver {
             self.context
                 .queue
                 .write_buffer(&self.body_buffer, at, bytemuck::cast_slice(&body));
+            if !self.followers.is_empty() {
+                let rows = carried_rows(motion, &self.followers, self.time, h, substeps);
+                self.context.queue.write_buffer(
+                    &self.carried_buffer,
+                    0,
+                    bytemuck::cast_slice(&rows),
+                );
+            }
         }
         let scope = self
             .context
@@ -2079,6 +2144,20 @@ impl Solver for GpuSolver {
         self.time = t.max(0.0);
         self.closing_since = self.time;
         self.untangling.restart(self.time);
+        // The particles the body carries are where it has them now.
+        if let Some(bones) = self.motion.as_ref().map(|m| m.at(self.time)) {
+            for f in &self.followers {
+                let Some(x) = self.x.get_mut(f.particle as usize) else {
+                    continue;
+                };
+                *x = f.at(&bones);
+                self.context.queue.write_buffer(
+                    &self.x_buffer,
+                    16 * u64::from(f.particle),
+                    bytemuck::cast_slice(&vec4s(&[*x])),
+                );
+            }
+        }
         // Past the sewing, it continues a dressing already done.
         let dressed = stiffening(self.time, self.has_seams) < 1.0;
         self.context.queue.write_buffer(

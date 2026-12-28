@@ -984,8 +984,27 @@ pub struct Pin {
     pub panel: PanelId,
     /// The pinned point on the pattern (mm).
     pub at: DVec2,
-    /// Where it is held in 3D (m, Y up, the avatar's feet at y = 0).
+    /// Where it is held in 3D (m, Y up, the avatar's feet at y = 0), the
+    /// body standing as a drape starts.
     pub position: DVec3,
+    /// It goes along with the body's skin nearest to it (spec 75, schema
+    /// v46); else it stays in place.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub follows: bool,
+    /// The cloth this close to it on the pattern is held (mm).
+    #[serde(default = "pin_radius", skip_serializing_if = "is_pin_radius")]
+    pub radius_mm: f64,
+}
+
+/// How much cloth a pin holds around it unless told otherwise (mm).
+pub const PIN_RADIUS_MM: f64 = 30.0;
+
+fn pin_radius() -> f64 {
+    PIN_RADIUS_MM
+}
+
+fn is_pin_radius(mm: &f64) -> bool {
+    *mm == PIN_RADIUS_MM
 }
 
 /// Two sides sewn together, point for point along their lengths.

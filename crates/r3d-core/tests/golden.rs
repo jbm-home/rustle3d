@@ -256,6 +256,8 @@ fn sample() -> Project {
             panel,
             at: DVec2::new(10.0, 20.0),
             position: glam::DVec3::new(0.05, 1.1, 0.12),
+            follows: true,
+            radius_mm: 12.0,
         },
     );
     let seam = tx.new_seam_id();

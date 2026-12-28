@@ -222,6 +222,9 @@ struct Probe {
 fn joined_w(i: u32) -> f32 {
     return bitcast<f32>(welds[i]);
 }
+// Per substep, the pinned particles the body carries: xyz where they are at
+// its end, w the particle (exact as a float).
+@group(1) @binding(44) var<storage, read> carried: array<vec4f>;
 const UNSEWN: u32 = 0xffffffffu;
 
 const WG: u32 = 64u;
@@ -248,6 +251,17 @@ fn predict(@builtin(global_invocation_id) id: vec3u) {
         vel[i] = vec4f(v, 0.0);
         x[i] = vec4f(p.xyz + v * h, 0.0);
     }
+}
+
+// Put the pinned particles the body carries where it has them at the
+// substep's end (r3d-sim `CpuSolver::carry`).
+@compute @workgroup_size(WG)
+fn carry(@builtin(global_invocation_id) id: vec3u) {
+    if id.x >= range.count {
+        return;
+    }
+    let c = carried[u32(step.params.w) * range.count + id.x];
+    x[u32(c.w)] = vec4f(c.xyz, 0.0);
 }
 
 // The pushes of the stuffing and of the air (r3d-sim `stuffing` and

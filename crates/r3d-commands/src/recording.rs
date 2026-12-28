@@ -69,7 +69,7 @@ pub fn record(
     }
     // A drape that goes on had its pins checked when it started.
     if now <= 0.0 {
-        drape.check_pins(project, form.map(Form::surface))?;
+        drape.check_pins(project, form.map(Form::surface), None)?;
     }
     let animation = Animation::starting(take.motion.clone(), now);
     let moving = form.and_then(|f| f.body_motion(&animation));

@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use r3d_commands::CommandError;
-use r3d_commands::drape::Form;
+use r3d_commands::drape::{Form, SizeBody};
 use r3d_core::{AvatarMesh, Body, Face, Measures, Project};
 
 /// What a dress form is made from: the built-in body fitted to
@@ -54,6 +54,8 @@ impl FormKey {
 pub(crate) struct Forms {
     pub(crate) ready: Option<(FormKey, Arc<Form>)>,
     pub(crate) fitting: Option<FormKey>,
+    /// The base size's body, when another size is draped.
+    pub(crate) base: Option<Arc<SizeBody>>,
 }
 
 impl Forms {

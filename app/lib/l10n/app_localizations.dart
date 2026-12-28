@@ -2611,6 +2611,24 @@ abstract class L {
   /// **'Remove this pin'**
   String get removePin;
 
+  /// No description provided for @pinFollows.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows the body'**
+  String get pinFollows;
+
+  /// No description provided for @pinFollowsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When the body moves, the pin goes along with the skin under it. Off, it stays where it is.'**
+  String get pinFollowsHint;
+
+  /// No description provided for @pinRadius.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloth held around it'**
+  String get pinRadius;
+
   /// No description provided for @piecesSelected.
   ///
   /// In en, this message translates to:

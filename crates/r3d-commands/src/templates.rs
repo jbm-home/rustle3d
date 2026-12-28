@@ -3710,6 +3710,8 @@ fn tote_bag(d: &mut Draft, s: &Sizes) -> Result<(), CommandError> {
             panel: front.id,
             at: [left + w + x, top - 10.0],
             position: [x / 1000.0, TOTE_TOP_CM / 100.0 - 0.01, TOTE_OUT_MM / 1000.0],
+            follows: Some(false),
+            radius_mm: None,
         }
         .apply(d.tx)?;
         d.created.extend(out.created);

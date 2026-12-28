@@ -809,8 +809,9 @@ code; M94's waits for its first look, below, to be done early:
   volume around the hairstyle, not strands), beret, hat and choker
   templates. Look first at why a band sewn to itself in one piece
   crossed itself (159 crossings).
-- **M95 — Pins that follow the body** (spec 75, proposed): held to the moving skin, with a
-  radius (3 cm today).
+- **M95 — Pins that follow the body** (spec 75, done 2026-12-28, to be
+  tried by the maintainer): held to the moving skin and to the same place
+  on it in every size, with a radius (3 cm by default).
 - **M96 — Photo views** (spec 73, done 2026-12-28, to be tried by the
   maintainer): any side, from above, close up or on a piece as arguments
   of `render_photo` and `render_3d`; **Top** in the app; the hair's gloss

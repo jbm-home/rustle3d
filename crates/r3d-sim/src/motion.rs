@@ -21,6 +21,7 @@ use glam::{BVec3, Vec3};
 use r3d_geom::Rigid;
 
 use crate::collide::{Contact, Skin, StaticMesh};
+use crate::scene::Follower;
 
 /// How the body's parts move: for each part, its rigid motion from the
 /// rest pose, sampled `fps` times a second from `start` (simulated time,
@@ -75,6 +76,15 @@ impl BodyMotion {
             .collect()
     }
 
+    /// Everywhere `followers` go over the whole motion.
+    pub fn carried(&self, followers: &[Follower]) -> Vec<Vec3> {
+        self.intro
+            .iter()
+            .chain(&self.cycle)
+            .flat_map(|bones| followers.iter().map(|f| f.at(bones)))
+            .collect()
+    }
+
     /// Each part's motion at time `t`, between the two nearest samples.
     pub fn at(&self, t: f32) -> Vec<Rigid> {
         let k = (t - self.start) * self.fps;
@@ -116,6 +126,49 @@ pub const ITERATIONS: usize = 3;
 /// A rest point counts when its skinned position is this close to the
 /// point looked from (m).
 pub const ON_SKIN: f32 = 0.002;
+
+/// A point of the body's skin, on one of its triangles.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SkinPoint {
+    /// The triangle's corners in the rest pose (m), with their weights.
+    pub corners: [(Vec3, Skin); 3],
+    /// How much of each corner it is; they add up to 1.
+    pub shares: [f32; 3],
+}
+
+impl SkinPoint {
+    /// The rigid motion of what is held to it, from the rest pose to the
+    /// one `bones` make: the point goes where the skin drawn there does,
+    /// and turns as its corners do together. (One set of weights for the
+    /// point, its four heaviest bones, left it up to 6 mm off at the
+    /// shoulders, where more bones than that meet.) `None` when a bone is
+    /// missing.
+    pub fn motion(&self, bones: &[Rigid]) -> Option<Rigid> {
+        let mut turns = [(Rigid::IDENTITY, 0.0); 3];
+        let (mut from, mut to) = (Vec3::ZERO, Vec3::ZERO);
+        for ((turn, (corner, skin)), share) in turns.iter_mut().zip(&self.corners).zip(self.shares)
+        {
+            let g = blend(skin, bones)?;
+            from += *corner * share;
+            to += g.apply(*corner) * share;
+            *turn = (g, share);
+        }
+        let rotation = Rigid::blend(&turns)?.rotation;
+        Some(Rigid {
+            rotation,
+            translation: to - rotation * from,
+        })
+    }
+}
+
+impl Follower {
+    /// Where the body carries it, its parts moved by `bones`.
+    pub fn at(&self, bones: &[Rigid]) -> Vec3 {
+        self.on
+            .motion(bones)
+            .map_or(self.place, |g| g.apply(self.place))
+    }
+}
 
 /// The motion of a vertex with weights `skin` under `bones`; `None` when
 /// a bone is missing.

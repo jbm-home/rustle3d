@@ -854,7 +854,7 @@ impl QuerySpec for SeamList {
 pub struct PinList {}
 
 impl Described for PinList {
-    const SUMMARY: &'static str = "Every pin: its panel, the pinned point on the pattern (mm) and where it is held in 3D (m).";
+    const SUMMARY: &'static str = "Every pin: its panel, the pinned point on the pattern (mm), where it is held in 3D (m, the body standing as a drape starts), whether it `follows` the body when it moves and the cloth it holds around it (`radius_mm`).";
 }
 
 impl QuerySpec for PinList {
@@ -870,6 +870,8 @@ impl QuerySpec for PinList {
                         "panel_name": name,
                         "at": [r3(pin.at.x), r3(pin.at.y)],
                         "position": [r3(pin.position.x), r3(pin.position.y), r3(pin.position.z)],
+                        "follows": pin.follows,
+                        "radius_mm": r3(pin.radius_mm),
                     })
                 })
                 .collect(),

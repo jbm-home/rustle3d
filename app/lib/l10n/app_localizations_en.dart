@@ -1451,6 +1451,16 @@ class LEn extends L {
   String get removePin => 'Remove this pin';
 
   @override
+  String get pinFollows => 'Follows the body';
+
+  @override
+  String get pinFollowsHint =>
+      'When the body moves, the pin goes along with the skin under it. Off, it stays where it is.';
+
+  @override
+  String get pinRadius => 'Cloth held around it';
+
+  @override
   String piecesSelected(int count) {
     return '$count pieces selected. Click one piece on the pattern to edit it.';
   }

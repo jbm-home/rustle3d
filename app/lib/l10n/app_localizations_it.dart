@@ -1457,6 +1457,16 @@ class LIt extends L {
   String get removePin => 'Rimuovi questo spillo';
 
   @override
+  String get pinFollows => 'Segue il corpo';
+
+  @override
+  String get pinFollowsHint =>
+      'Quando il corpo si muove, lo spillo segue la pelle sottostante. Disattivato, resta dov’è.';
+
+  @override
+  String get pinRadius => 'Tessuto tenuto intorno';
+
+  @override
   String piecesSelected(int count) {
     return '$count pezzi selezionati. Clicca un solo pezzo sul cartamodello per modificarlo.';
   }

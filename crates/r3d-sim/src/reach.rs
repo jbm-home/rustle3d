@@ -30,6 +30,7 @@ impl Reach {
             points.extend(body.bounds());
             if let Some(motion) = &scene.motion {
                 points.extend(motion.bounds(body));
+                points.extend(motion.carried(&scene.followers));
             }
         }
         let (mut lo, mut hi) = points.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| {

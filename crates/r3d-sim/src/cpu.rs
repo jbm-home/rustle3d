@@ -188,6 +188,8 @@ impl CpuSolver {
                 self.x[i] += self.v[i] * h;
             }
         }
+        self.carry(self.time + h);
+        let w = &self.model.inv_mass;
         // The cloth's constraints act on each welded group's particle,
         // with the group's mass; contacts on every particle.
         self.welds.fold(&mut self.x);
@@ -300,6 +302,22 @@ impl CpuSolver {
                     (self.x[i] - self.prev[i]) / h
                 };
                 self.v[i] = damped(v, self.model.damping[i], h);
+            }
+        }
+    }
+
+    /// Put the pinned particles the body carries where it has them at `t`.
+    fn carry(&mut self, t: f32) {
+        let Some(motion) = &self.model.motion else {
+            return;
+        };
+        if self.model.followers.is_empty() {
+            return;
+        }
+        let bones = motion.at(t);
+        for f in &self.model.followers {
+            if let Some(x) = self.x.get_mut(f.particle as usize) {
+                *x = f.at(&bones);
             }
         }
     }
@@ -639,6 +657,7 @@ impl Solver for CpuSolver {
         // Past the sewing, it continues a dressing already done.
         let past = stiffening(self.time, !self.model.seams.is_empty()) < 1.0;
         self.dressed.fill(past);
+        self.carry(self.time);
     }
 
     fn untangle(&mut self) {

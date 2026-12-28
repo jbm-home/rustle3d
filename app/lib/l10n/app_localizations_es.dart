@@ -1458,6 +1458,16 @@ class LEs extends L {
   String get removePin => 'Quitar este alfiler';
 
   @override
+  String get pinFollows => 'Sigue al cuerpo';
+
+  @override
+  String get pinFollowsHint =>
+      'Cuando el cuerpo se mueve, el alfiler sigue la piel que tiene debajo. Desactivado, se queda donde está.';
+
+  @override
+  String get pinRadius => 'Tela sujeta alrededor';
+
+  @override
   String piecesSelected(int count) {
     return '$count piezas seleccionadas. Haz clic en una pieza del patrón para editarla.';
   }

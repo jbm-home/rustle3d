@@ -13,7 +13,9 @@ use flutter_rust_bridge::frb;
 
 use r3d_avatar::motion::Motion;
 use r3d_commands::actions::AvatarMotion;
-use r3d_commands::drape::{self, Animation, BadPin, ClothAt, ClothMarks, Drape, Form, PinFault};
+use r3d_commands::drape::{
+    self, Animation, BadPin, ClothAt, ClothMarks, Drape, Form, PinFault, SizeBody,
+};
 use r3d_commands::fit::{self, FitMap, Probe};
 use r3d_commands::prints::{Looks, PrintImage, Prints, aspect_of, piece_uvs};
 use r3d_commands::production;
@@ -1223,6 +1225,9 @@ impl Engine {
         let key = FormKey::of(&project);
         let from = drape::fingerprint(&project).map_err(err)?;
         let form = self.form_now(key.clone())?;
+        // Kept for a pin made on the cloth ([`Engine::pin_at`]).
+        let base = SizeBody::of_base(&project).map_err(err)?.map(Arc::new);
+        self.form.lock().map_err(|_| poisoned())?.base = base;
         self.report("drape.prepare");
         let mut drape = drape::prepare(&project, form.as_deref()).map_err(err)?;
         let sim = self.sim()?;
@@ -1254,7 +1259,15 @@ impl Engine {
                 .as_deref()
                 .filter(|_| !drape.pins.is_empty())
                 .map(|f| (f.posed(moving.as_ref(), now.time), &f.triangles[..]));
-            let checked = drape.check_pins(&project, body.as_ref().map(|(p, t)| (&p[..], *t)));
+            let bones = form
+                .as_deref()
+                .zip(moving.as_ref())
+                .and_then(|(f, a)| f.transforms(a, now.time));
+            let checked = drape.check_pins(
+                &project,
+                body.as_ref().map(|(p, t)| (&p[..], *t)),
+                bones.as_deref(),
+            );
             let mut halt = self.halt.lock().map_err(|_| poisoned())?;
             match checked {
                 Ok(()) => {
@@ -5314,12 +5327,31 @@ impl Engine {
             panel,
             r3d_geom::DVec2::new(f64::from(at.x), f64::from(at.y)) * 1000.0,
         );
-        let p = hit.position;
+        // Near the skin it follows the body, and is kept where it is on the
+        // body standing, in the base size.
+        let key = FormKey::of(self.workspace()?.session().project());
+        let (form, base) = {
+            let forms = self.form.lock().map_err(|_| poisoned())?;
+            (
+                key.as_ref().and_then(|key| forms.of(key)),
+                forms.base.clone(),
+            )
+        };
+        let animation = self.animation.lock().map_err(|_| poisoned())?.clone();
+        let time = self.sim()?.as_ref().map_or(0.0, |s| s.latest().time);
+        let (p, follows) = form.map_or((hit.position, false), |f| {
+            let (p, follows) = f.pinned_at(hit.position, animation.as_ref(), time);
+            let in_base = base
+                .filter(|_| follows)
+                .and_then(|base| base.from_form(&f, p));
+            (in_base.unwrap_or(p), follows)
+        });
         let step = serde_json::json!({
             "type": "pin.add",
             "panel": panel,
             "at": [at.x, at.y],
             "position": [p.x, p.y, p.z],
+            "follows": follows,
         });
         let out: serde_json::Value = serde_json::from_str(&self.run(step.to_string())?)
             .map_err(|e| ApiError::new("internal", e.to_string()))?;

@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: b976997f472d9379
+source-sha256: def924c5bc47a390
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1283,6 +1283,11 @@ rend le corps).
   corps à l’écran.
 - **Glissez** le tissu pour le tirer ; **⌥-clic** l’épingle là où il est
   (les épingles sont listées dans le panneau, sous **Drapé** quand rien n’est choisi).
+  À moins de 5 cm de la peau, une épingle suit le corps : elle
+  l’accompagne quand l’avatar bouge, et reste au même endroit du corps
+  dans toutes les tailles. Plus loin, elle reste où vous l’avez mise. Dans
+  la liste, **Suit le corps** change cela, et **Tissu tenu autour** règle
+  la quantité de tissu tenue, de 5 à 100 mm (30 au départ).
 - **⇧-glisser** un ourlet sur le vêtement pour l’allonger ou le
   raccourcir ; **⇧-glisser** une couture pour la reprendre ou la relâcher.
   Le patron suit.

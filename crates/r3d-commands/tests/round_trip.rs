@@ -211,6 +211,10 @@ fn every_command_round_trips() {
     let pin = h.round_trip(json!({"type": "pin.add", "panel": poly_panel,
         "at": [100, 300], "position": [0.0, 1.0, 0.1]}));
     let pin = pin.created[0].to_string();
+    h.round_trip(
+        json!({"type": "pin.set", "pin": pin, "follows": false, "radius_mm": 12,
+        "position": [0.0, 1.1, 0.1]}),
+    );
     h.round_trip(json!({"type": "pin.remove", "pin": pin}));
     let button = h.round_trip(json!({"type": "button.add", "panel": poly_panel,
         "at": [100, 300], "hole_panel": poly_panel, "hole_at": [250, 300]}));

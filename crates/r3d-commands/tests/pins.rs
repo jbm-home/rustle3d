@@ -264,3 +264,227 @@ fn a_blow_up_names_the_piece_that_gave_way() {
     let at = drape.scene.particles[particle].rest * 1000.0;
     assert_eq!(m.args["at"], format!("{:.0}, {:.0}", at.x, at.y));
 }
+
+fn woman(s: &mut Session) {
+    run(
+        s,
+        json!({"type": "avatar.set", "body": {"masculinity": 0, "height_cm": 168,
+            "bust_cm": 90, "waist_cm": 73, "hips_cm": 98}}),
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_pin_follows_the_skin_near_it_and_holds_its_radius() {
+    let mut s = Session::new(Project::new("t"));
+    let rect = run(
+        &mut s,
+        json!({"type": "panel.create_rect", "width": 100, "height": 200}),
+    )
+    .unwrap();
+    let panel = rect["created"][0].clone();
+    let add = |z: f64, more: Value| {
+        let mut v =
+            json!({"type": "pin.add", "panel": panel, "at": [50, 100], "position": [0.0, 1.2, z]});
+        v.as_object_mut()
+            .unwrap()
+            .extend(more.as_object().unwrap().clone());
+        v
+    };
+    let listed = |s: &mut Session| run(s, json!({"type": "pin.list"})).unwrap();
+    // Without a body there is nothing to follow.
+    let err = run(&mut s, add(0.1, json!({"follows": true}))).unwrap_err();
+    assert_eq!(err.message().code, "invalid.no_body");
+    run(&mut s, add(0.1, json!({}))).unwrap();
+    assert_eq!(listed(&mut s)[0]["follows"], json!(false));
+    s.undo().unwrap();
+
+    woman(&mut s);
+    let form = r3d_commands::drape::Form::of_project(s.project())
+        .unwrap()
+        .unwrap();
+    // The skin in front of the chest, at 1.2 m.
+    let front = f64::from(
+        form.positions
+            .iter()
+            .filter(|p| p.x.abs() < 0.03 && (p.y - 1.2).abs() < 0.02)
+            .map(|p| p.z)
+            .fold(f32::MIN, f32::max),
+    );
+    run(&mut s, add(front + 0.02, json!({}))).unwrap();
+    run(&mut s, add(front + 0.4, json!({}))).unwrap();
+    run(&mut s, add(front + 0.02, json!({"follows": false}))).unwrap();
+    let list = listed(&mut s);
+    let follows: Vec<_> = (0..3).map(|k| list[k]["follows"].clone()).collect();
+    assert_eq!(follows, [json!(true), json!(false), json!(false)]);
+    assert_eq!(list[0]["radius_mm"], json!(30.0));
+
+    // Changed in place, undone, redone.
+    let pin = list[0]["id"].clone();
+    let before = s.project().clone();
+    run(
+        &mut s,
+        json!({"type": "pin.set", "pin": pin, "follows": false, "radius_mm": 10}),
+    )
+    .unwrap();
+    let after = s.project().clone();
+    let set = listed(&mut s);
+    assert_eq!(set[0]["follows"], json!(false));
+    assert_eq!(set[0]["radius_mm"], json!(10.0));
+    assert_eq!(set[0]["position"], list[0]["position"]);
+    s.undo().unwrap();
+    assert_eq!(*s.project(), before);
+    s.redo().unwrap();
+    assert_eq!(*s.project(), after);
+    for mm in [4.0, 101.0] {
+        let err = run(
+            &mut s,
+            json!({"type": "pin.set", "pin": pin, "radius_mm": mm}),
+        );
+        assert_eq!(err.unwrap_err().message().args["field"], "radius_mm");
+    }
+}
+
+#[test]
+fn a_smaller_radius_holds_less_cloth_and_always_some() {
+    let mut s = Session::new(Project::new("t"));
+    let rect = run(
+        &mut s,
+        json!({"type": "panel.create_rect", "width": 400, "height": 400}),
+    )
+    .unwrap();
+    let panel = rect["created"][0].clone();
+    run(&mut s, json!({"type": "panel.place", "panel": panel, "around": "body", "angle_deg": 0, "top_cm": 120}))
+        .unwrap();
+    let pin = run(
+        &mut s,
+        json!({"type": "pin.add", "panel": panel, "at": [200, 200], "position": [0.0, 1.0, 0.3]}),
+    )
+    .unwrap();
+    let mut held = Vec::new();
+    for mm in [5.0, 30.0, 100.0] {
+        run(
+            &mut s,
+            json!({"type": "pin.set", "pin": pin["created"][0], "radius_mm": mm}),
+        )
+        .unwrap();
+        let drape = r3d_commands::drape::prepare(s.project(), None).unwrap();
+        held.push(drape.pins[0].held.len());
+    }
+    assert!(
+        held[0] >= 1 && held[0] < held[1] && held[1] < held[2],
+        "{held:?}"
+    );
+}
+
+/// A pin made in mid-stride is kept where it is on the body standing: taken
+/// there by the walk, it is back where it was made.
+#[test]
+fn a_pin_made_while_the_body_walks_is_kept_on_its_skin() {
+    use r3d_commands::actions::AvatarMotion;
+    use r3d_commands::drape::{Animation, Form};
+    let mut s = Session::new(Project::new("t"));
+    woman(&mut s);
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let walk = Animation::starting(AvatarMotion::Walk.into(), 0.0);
+    let motion = form.body_motion(&walk).unwrap();
+    let time = 2.6;
+    let bones = motion.at(time);
+    let mut worst = 0.0f32;
+    let n = form.positions.len();
+    for i in (0..n).step_by(n / 60) {
+        // On the skin at rest, then where the walk takes it.
+        let (on, _) = form.nearest_skin(form.positions[i], None).unwrap();
+        let out = on.motion(&bones).unwrap();
+        let made = out.apply(form.positions[i]);
+        let (kept, follows) = form.pinned_at(made, Some(&walk), time);
+        assert!(follows);
+        let (again, _) = form.nearest_skin(kept, None).unwrap();
+        worst = worst.max(again.motion(&bones).unwrap().apply(kept).distance(made));
+    }
+    assert!(worst < 0.002, "{worst} m off");
+    // Far from the body it stays where it was made.
+    let far = glam::Vec3::new(0.0, 1.0, 1.0);
+    assert_eq!(form.pinned_at(far, Some(&walk), time), (far, false));
+}
+
+/// In every size a pin that follows is at the same place on the skin, and
+/// still is when another size becomes the base; a fixed one stays put.
+#[test]
+fn a_pin_keeps_its_place_on_the_skin_from_size_to_size() {
+    use r3d_commands::drape::{Form, prepare};
+    let mut s = Session::new(Project::new("t"));
+    woman(&mut s);
+    let rect = run(
+        &mut s,
+        json!({"type": "panel.create_rect", "width": 200, "height": 200}),
+    )
+    .unwrap();
+    let panel = rect["created"][0].clone();
+    run(&mut s, json!({"type": "panel.place", "panel": panel, "around": "body", "angle_deg": 0, "top_cm": 150}))
+        .unwrap();
+    run(
+        &mut s,
+        json!({"type": "grading.use_chart", "chart": "women", "from": "38", "to": "48", "base": "38"}),
+    )
+    .unwrap();
+    let base = Form::of_project(s.project()).unwrap().unwrap();
+    // 2 cm in front of the chest.
+    let chest = base
+        .positions
+        .iter()
+        .filter(|p| (p.x - 0.09).abs() < 0.01 && (p.y - 1.2).abs() < 0.02)
+        .fold(glam::Vec3::MIN, |a, b| if b.z > a.z { *b } else { a });
+    let place = chest + glam::Vec3::Z * 0.02;
+    for (follows, x) in [(true, 50), (false, 150)] {
+        run(
+            &mut s,
+            json!({"type": "pin.add", "panel": panel, "at": [x, 100],
+                "position": [place.x, place.y, place.z], "follows": follows}),
+        )
+        .unwrap();
+    }
+    let over = |form: &Form, p: glam::Vec3| form.nearest_skin(p, None).unwrap();
+    let (skin, height) = over(&base, place);
+    let mut moved = 0.0f32;
+    let placed = |s: &Session| {
+        let form = Form::of_project(s.project()).unwrap().unwrap();
+        let drape = prepare(s.project(), Some(&form)).unwrap();
+        (
+            form,
+            drape
+                .pins
+                .iter()
+                .map(|p| drape.scene.particles[p.held[0]].position)
+                .collect::<Vec<_>>(),
+        )
+    };
+    for size in ["42", "48"] {
+        run(&mut s, json!({"type": "grading.show_size", "size": size})).unwrap();
+        let (form, pins) = placed(&s);
+        let (there, h) = over(&form, pins[0]);
+        assert!(
+            (h - height).abs() < 0.002,
+            "{size}: {h} m from the skin, not {height}"
+        );
+        // On the same triangle or one beside it: a corner shared.
+        let ids = |f: &Form, p: &r3d_sim::motion::SkinPoint| {
+            p.corners
+                .map(|(c, _)| f.positions.iter().position(|q| *q == c).unwrap())
+        };
+        let (a, b) = (ids(&base, &skin), ids(&form, &there));
+        assert!(a.iter().any(|v| b.contains(v)), "{size}: {a:?}, {b:?}");
+        assert_eq!(pins[1], place);
+        moved = moved.max(pins[0].distance(place));
+    }
+    assert!(moved > 0.005, "{moved}");
+    // The largest size becomes the base: nothing moves in it.
+    let (_, before) = placed(&s);
+    run(
+        &mut s,
+        json!({"type": "grading.use_chart", "chart": "women", "from": "38", "to": "48", "base": "48"}),
+    )
+    .unwrap();
+    let (_, after) = placed(&s);
+    assert!(before[0].distance(after[0]) < 0.001, "{before:?} {after:?}");
+}

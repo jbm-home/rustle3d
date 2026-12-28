@@ -6,13 +6,88 @@
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 
-use glam::{Vec2, Vec3};
+use glam::{DVec3, Vec2, Vec3};
 use r3d_core::{PanelId, PinId, Project};
+use r3d_geom::Rigid;
 use r3d_geom::winding::Winding;
 use r3d_sim::collide::closest_feature;
+use r3d_sim::motion::SkinPoint;
 
-use super::{Drape, Locator, Piece};
-use crate::error::CommandError;
+use super::{Animation, Drape, Form, Locator, Piece, SizeBody};
+use crate::error::{CommandError, Invalid};
+
+/// A pin this close to the skin follows it unless told otherwise (m).
+const FOLLOWS_M: f32 = 0.05;
+
+/// Whether a pin at `position` (m) follows the body: as `asked`, or, left
+/// out, when the skin is near. In a project without a body none does, and
+/// asking for it is refused.
+pub fn follows_body(
+    project: &Project,
+    position: DVec3,
+    asked: Option<bool>,
+) -> Result<bool, CommandError> {
+    let body = project.avatar().is_some();
+    match asked {
+        Some(true) if !body => Err(CommandError::invalid("follows", Invalid::NoBody)),
+        Some(follows) => Ok(follows),
+        None if !body => Ok(false),
+        None => {
+            let p = position.as_vec3();
+            let built_in = project.avatar().map_or(Ok(None), SizeBody::of)?;
+            let distance = match built_in {
+                Some(body) => body.distance(p)?,
+                None => Form::of_project(project)?
+                    .and_then(|f| f.nearest_skin(p, None))
+                    .map(|(_, d)| d),
+            };
+            Ok(distance.is_some_and(|d| d <= FOLLOWS_M))
+        }
+    }
+}
+
+impl Form {
+    /// A pin made at `p` while the body is `time` seconds into
+    /// `animation`: where to put it, the body standing as a drape starts,
+    /// and whether it follows the body (when the skin is near).
+    pub fn pinned_at(&self, p: Vec3, animation: Option<&Animation>, time: f32) -> (Vec3, bool) {
+        let bones = animation.and_then(|a| self.transforms(a, time));
+        match self.nearest_skin(p, bones.as_deref()) {
+            Some((on, d)) if d <= FOLLOWS_M => {
+                let moved = bones.and_then(|b| on.motion(&b));
+                (moved.map_or(p, |g| g.inverse().apply(p)), true)
+            }
+            _ => (p, false),
+        }
+    }
+}
+
+/// The project's pins that follow the body, placed as they are on the body
+/// of `other`, the same project with another base size: those that move.
+pub fn pins_on_body_of(
+    project: &Project,
+    other: &Project,
+) -> Result<Vec<(PinId, DVec3)>, CommandError> {
+    let (Some(from), Some(to)) = (project.avatar(), other.avatar()) else {
+        return Ok(Vec::new());
+    };
+    let still = from.body == to.body && from.measures == to.measures;
+    if still || !project.pins().values().any(|p| p.follows) {
+        return Ok(Vec::new());
+    }
+    let (Some(from), Some(to)) = (SizeBody::of(from)?, SizeBody::of(to)?) else {
+        return Ok(Vec::new());
+    };
+    Ok(project
+        .pins()
+        .iter()
+        .filter(|(_, pin)| pin.follows)
+        .filter_map(|(id, pin)| {
+            let at = from.same_place(&to.positions, pin.position.as_vec3())?;
+            Some((*id, at.as_dvec3()))
+        })
+        .collect())
+}
 
 /// A pin farther than this from its cloth is refused (m).
 const FAR_M: f32 = 1.0;
@@ -32,8 +107,10 @@ pub struct Pinned {
     pub panel: PanelId,
     /// Its place on the pattern (m).
     pub(super) at: Vec2,
-    /// Where it holds the cloth (m).
+    /// Where it holds the cloth, the body as a drape starts (m).
     pub(super) position: Vec3,
+    /// The point of the skin it follows, if it does.
+    pub(super) on: Option<SkinPoint>,
     /// The particles it holds, the closest first.
     pub held: Vec<usize>,
     /// Where its cloth would be without it (m): where it starts, or where
@@ -41,6 +118,16 @@ pub struct Pinned {
     pub(super) from: Vec3,
     /// The drape this one goes on from had it, at the same place.
     pub(super) kept: bool,
+}
+
+impl Pinned {
+    /// Where it holds the cloth, the body's parts moved by `bones`.
+    fn place(&self, bones: Option<&[Rigid]>) -> Vec3 {
+        self.on
+            .zip(bones)
+            .and_then(|(on, bones)| on.motion(bones))
+            .map_or(self.position, |g| g.apply(self.position))
+    }
 }
 
 /// Why a pin cannot be right.
@@ -117,12 +204,15 @@ type Body<'a> = (&'a [Vec3], &'a [[u32; 3]]);
 
 impl Drape {
     /// Refuse the pins that cannot be right, all of them named, on a body
-    /// whose surface is `body`. Those the drape goes on with are not
-    /// looked for in the body, which may have moved since.
+    /// whose surface is `body`, its parts moved by `bones` when it is under
+    /// way: the pins that follow it are where it has them. Those the drape
+    /// goes on with are not looked for in the body, which may have moved
+    /// since.
     pub fn check_pins(
         &self,
         project: &Project,
         body: Option<Body<'_>>,
+        bones: Option<&[Rigid]>,
     ) -> Result<(), CommandError> {
         if self.pins.is_empty() {
             return Ok(());
@@ -131,15 +221,16 @@ impl Drape {
         let mut faults: Vec<(&Pinned, PinFault)> = Vec::new();
         let mut sound: Vec<&Pinned> = Vec::new();
         for pin in &self.pins {
-            let far = pin.position.distance(pin.from);
+            let place = pin.place(bones);
+            let far = place.distance(pin.from);
             if far > FAR_M {
                 faults.push((pin, PinFault::Far(mm(far))));
                 continue;
             }
             let depth = inside
                 .as_ref()
-                .filter(|(w, ..)| !pin.kept && w.inside(pin.position))
-                .map(|(_, p, t)| to_surface(pin.position, p, t));
+                .filter(|(w, ..)| !pin.kept && w.inside(place))
+                .map(|(_, p, t)| to_surface(place, p, t));
             match depth {
                 Some(d) if d > DEEP_M => faults.push((pin, PinFault::InBody(mm(d)))),
                 _ => sound.push(pin),

@@ -1388,6 +1388,15 @@ class LZh extends L {
   String get removePin => '移除此固定针';
 
   @override
+  String get pinFollows => '跟随身体';
+
+  @override
+  String get pinFollowsHint => '身体移动时，固定针随其下方的皮肤移动；关闭后保持原位。';
+
+  @override
+  String get pinRadius => '固定范围';
+
+  @override
   String piecesSelected(int count) {
     return '已选择 $count 个衣片。在纸样上单击单个衣片即可编辑。';
   }

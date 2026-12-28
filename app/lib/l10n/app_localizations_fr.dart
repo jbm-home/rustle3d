@@ -1462,6 +1462,16 @@ class LFr extends L {
   String get removePin => 'Retirer cette épingle';
 
   @override
+  String get pinFollows => 'Suit le corps';
+
+  @override
+  String get pinFollowsHint =>
+      'Quand le corps bouge, l’épingle suit la peau qui est dessous. Désactivé, elle reste où elle est.';
+
+  @override
+  String get pinRadius => 'Tissu tenu autour';
+
+  @override
   String piecesSelected(int count) {
     return '$count pièces sélectionnées. Cliquez une seule pièce sur le patron pour la modifier.';
   }

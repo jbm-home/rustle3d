@@ -532,7 +532,13 @@ class _ProjectSettings extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Space.l),
-            _PinList(pins: pins, refusedPins: refusedPins, onUnpin: onUnpin),
+            _PinList(
+              pins: pins,
+              refusedPins: refusedPins,
+              onUnpin: onUnpin,
+              run: run,
+              body: summary['avatar'] != null,
+            ),
           ],
         ),
       ],
@@ -540,9 +546,11 @@ class _ProjectSettings extends StatelessWidget {
   }
 }
 
-/// The pins holding the cloth, each removable.
+/// The pins holding the cloth, each with what it holds and removable.
 class _PinList extends StatelessWidget {
   const _PinList({
+    required this.run,
+    required this.body,
     required this.pins,
     required this.refusedPins,
     required this.onUnpin,
@@ -552,6 +560,10 @@ class _PinList extends StatelessWidget {
 
   /// The ids of those that keep the drape from going on.
   final Set<String> refusedPins;
+  final ValueChanged<Map<String, Object?>> run;
+
+  /// Whether there is a body for a pin to follow.
+  final bool body;
   final ValueChanged<String> onUnpin;
 
   @override
@@ -569,13 +581,15 @@ class _PinList extends StatelessWidget {
           context.keys(pins.isEmpty ? context.l.pinsEmpty : context.l.pinsAdd),
           style: ts(fontSize: 12.5, height: 1.45, color: p.textMuted),
         ),
-        for (final pin in pins)
+        for (final pin in pins) ...[
           Padding(
             padding: const EdgeInsets.only(top: Space.s),
             child: Row(
               children: [
                 Icon(
-                  Icons.push_pin_rounded,
+                  pin['follows'] == true
+                      ? Icons.accessibility_new_rounded
+                      : Icons.push_pin_rounded,
                   size: 16,
                   color: refusedPins.contains(pin['id']) ? p.danger : p.accent,
                 ),
@@ -600,6 +614,41 @@ class _PinList extends StatelessWidget {
               ],
             ),
           ),
+          if (body)
+            Tooltip(
+              message: context.l.pinFollowsHint,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      context.l.pinFollows,
+                      style: ts(fontSize: 13, color: p.text),
+                    ),
+                  ),
+                  Switch(
+                    key: Key('pin-follows-${pin['id']}'),
+                    value: pin['follows'] == true,
+                    onChanged: (on) => run({
+                      'type': 'pin.set',
+                      'pin': pin['id'],
+                      'follows': on,
+                    }),
+                  ),
+                ],
+              ),
+            ),
+          _SliderRow(
+            fieldKey: Key('pin-radius-${pin['id']}'),
+            label: context.l.pinRadius,
+            value: (pin['radius_mm'] as num).toDouble(),
+            min: 5,
+            max: 100,
+            unit: Quantity.mm,
+            enabled: true,
+            onChanged: (v) =>
+                run({'type': 'pin.set', 'pin': pin['id'], 'radius_mm': v}),
+          ),
+        ],
       ],
     );
   }

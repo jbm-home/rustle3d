@@ -5,7 +5,7 @@ use glam::{Vec2, Vec3};
 
 use crate::collide::StaticMesh;
 use crate::fabric::FabricParams;
-use crate::motion::BodyMotion;
+use crate::motion::{BodyMotion, SkinPoint};
 
 /// A cloth vertex.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -14,8 +14,17 @@ pub struct Particle {
     pub position: Vec3,
     /// Rest position on the flat pattern (m): the shape the cloth wants.
     pub rest: Vec2,
-    /// Held in place (infinite mass).
+    /// Held in place (infinite mass), or carried along ([`Follower`]).
     pub pinned: bool,
+}
+
+/// A pinned particle that goes along with a point of a moving body's skin.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Follower {
+    pub particle: u32,
+    /// Where it is while the body stands in its rest pose (m).
+    pub place: Vec3,
+    pub on: SkinPoint,
 }
 
 /// A cloth triangle. Its normal `(b − a) × (c − a)` points out of its
@@ -102,6 +111,8 @@ pub struct SimScene {
     /// How the body's parts move; `None`: it stands still. Needs a
     /// collider built with its parts.
     pub motion: Option<BodyMotion>,
+    /// Pinned particles the moving body carries.
+    pub followers: Vec<Follower>,
     /// Collide with the ground plane y = 0.
     pub ground: bool,
     /// No gravity: an object shown in the shape its seams give it rather

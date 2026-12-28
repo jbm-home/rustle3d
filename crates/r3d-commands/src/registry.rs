@@ -194,6 +194,7 @@ command_registry! {
     "seam.take_in" => SeamTakeIn,
     "seam.match_length" => SeamMatchLength,
     "pin.add" => PinAdd,
+    "pin.set" => PinSet,
     "pin.remove" => PinRemove,
     "button.add" => ButtonAdd,
     "button.set" => ButtonSet,

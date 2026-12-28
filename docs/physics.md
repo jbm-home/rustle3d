@@ -1279,6 +1279,13 @@ A garment's fabric can take what the user measured on a sample
   `StepError::BlewUp` and the particle farthest out. A scene without a
   floor has no lower bound. Speed says nothing: sound seams snap shut at
   7 to 35 m/s.
+- **Pins that follow the body** (M95, spec 75, `scene::Follower`, both
+  backends): a pinned particle has no mass; one that follows is put, at
+  each substep, where the body has it at the substep's end, its velocity
+  being that of the skin. It is held to a point of a triangle of the skin
+  (`motion::SkinPoint`): the point goes where the triangle's skinned
+  corners take it, and the patch turns by the blend of their three rigid
+  motions. Without such a pin the CPU's result is the same to the bit.
 - Simulated time is decoupled from wall time. If a frame is late, we drop
   simulated time rather than take larger steps.
 
