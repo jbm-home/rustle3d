@@ -3820,7 +3820,41 @@ class LFr extends L {
 
   @override
   String get toolZipperHint =>
-      'Cliquez un bord près du bas de la fermeture, puis le bord auquel elle le relie';
+      'Choisissez un côté de l’ouverture, puis l’autre : un bord, ou plusieurs de part et d’autre de coutures';
+
+  @override
+  String get zipperSide => 'Un côté';
+
+  @override
+  String get zipperOtherSide => 'L’autre côté';
+
+  @override
+  String get zipperBottomLow => 'Butée en bas';
+
+  @override
+  String get zipperBottomHigh => 'Butée en haut';
+
+  @override
+  String get zipperHint =>
+      'Un côté, puis l’autre. Pour une fermeture sur plusieurs pièces, choisissez chaque bord qu’elle longe : les pièces doivent y être cousues entre elles, et le restent.';
+
+  @override
+  String get zipperJoin => 'Joindre à la fermeture du dessus';
+
+  @override
+  String zipperUneven(String gap) {
+    return 'Les coutures sont décalées de $gap à la fermeture.';
+  }
+
+  @override
+  String get errZipperCloses =>
+      'Ce côté fait tout le tour : une fermeture a besoin d’un bas et d’un haut.';
+
+  @override
+  String get errZipperTwice => 'Le même bord est choisi deux fois.';
+
+  @override
+  String get errZippersApart => 'Ces fermetures ne sont pas bout à bout.';
 
   @override
   String get toastButtonAdded => 'Bouton ajouté.';

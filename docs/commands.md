@@ -4263,7 +4263,7 @@ Remove a button and its buttonhole.
 
 ### `zipper.add`
 
-Add a zipper joining two sides (given as a seam's: a whole `edge`, consecutive `edges` or an internal `line`, maybe only `from_mm`/`to_mm` along it). Both sides start at the zipper's bottom stop: use `reversed` to walk a side from its end (b.reversed omitted: chosen as for a seam). The drape joins the sides like a seam from the bottom stop up to the slider, `open_mm` below the top (omitted: 0, closed all along). Stretches sewn or zipped already cannot be used. Returns the zipper.
+Add a zipper joining two sides (given as a seam's: a whole `edge`, consecutive `edges` or an internal `line`, maybe only `from_mm`/`to_mm` along it). Both sides start at the zipper's bottom stop: use `reversed` to walk a side from its end (b.reversed omitted: chosen as for a seam). A side may run over several pieces: give a list of stretches, each starting where another ends, at the same point or across a seam (a skirt's centre back, then the bodice's above the waist seam); the seams crossed stay sewn. A list is put in order, starting at the first stretch given that is at one end of the run (give the bottom one first), and directions left out are found. The drape joins the sides like a seam from the bottom stop up to the slider, `open_mm` below the top (omitted: 0, closed all along). Stretches sewn or zipped already cannot be used. Returns the zipper; trim.list says which seams it crosses and how far apart they are on its two sides.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -4279,6 +4279,20 @@ Add a zipper joining two sides (given as a seam's: a whole `edge`, consecutive `
       "description": "Identifier of a line, e.g. `line:1`.",
       "pattern": "^line:[1-9][0-9]*$",
       "type": "string"
+    },
+    "RunSpec": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SeamSideSpec"
+        },
+        {
+          "items": {
+            "$ref": "#/$defs/SeamSideSpec"
+          },
+          "type": "array"
+        }
+      ],
+      "description": "A side of a new zipper: one stretch, given as a seam's side, or a list\nof them that follow each other from piece to piece."
     },
     "SeamSideSpec": {
       "additionalProperties": false,
@@ -4345,11 +4359,11 @@ Add a zipper joining two sides (given as a seam's: a whole `edge`, consecutive `
   "description": "Add a zipper between two sides.",
   "properties": {
     "a": {
-      "$ref": "#/$defs/SeamSideSpec",
-      "description": "Its sides, as a seam's; each starts at the bottom stop."
+      "$ref": "#/$defs/RunSpec",
+      "description": "Its sides, each as a seam's or a list of them; each starts at the\nbottom stop."
     },
     "b": {
-      "$ref": "#/$defs/SeamSideSpec"
+      "$ref": "#/$defs/RunSpec"
     },
     "open_mm": {
       "description": "How much of it is open from the top (mm). Omitted: closed.",
@@ -4365,6 +4379,43 @@ Add a zipper joining two sides (given as a seam's: a whole `edge`, consecutive `
     "b"
   ],
   "title": "ZipperAdd",
+  "type": "object"
+}
+```
+
+</details>
+
+### `zipper.join`
+
+Make zippers that lie end to end one zipper: each one's bottom stop at another's top, on both sides, at the same points or across a seam (a skirt's and a bodice's centre back, sewn at the waist). The lowest keeps its ID, the others go. It is open from the top down to the lowest slider that was open.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "ZipperId": {
+      "description": "Identifier of a zipper, e.g. `zipper:1`.",
+      "pattern": "^zipper:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Make zippers end to end one.",
+  "properties": {
+    "zippers": {
+      "description": "Two zippers or more, in any order.",
+      "items": {
+        "$ref": "#/$defs/ZipperId"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "zippers"
+  ],
+  "title": "ZipperJoin",
   "type": "object"
 }
 ```
@@ -11025,7 +11076,7 @@ Every pin: its panel, the pinned point on the pattern (mm), where it is held in 
 
 ### `trim.list`
 
-Every trim: buttons (the piece and point they are sewn at, diameter, the buttonhole's piece, the point where the button sits and the slit's ends, buttoned or not) and zippers (their sides, length, how much is open from the top, the share closed; mm).
+Every trim: buttons (the piece and point they are sewn at, diameter, the buttonhole's piece, the point where the button sits and the slit's ends, buttoned or not) and zippers (their sides, each a list of stretches from the bottom stop; the pieces they are on, length, how much is open from the top, the share closed; `crosses`: the seams that meet at it, how far along each side and how far apart, to be even; `above`: the zipper that goes on from its top, which zipper.join makes one with it; mm).
 
 <details><summary>Parameters (JSON schema)</summary>
 

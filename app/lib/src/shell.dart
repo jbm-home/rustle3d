@@ -157,10 +157,6 @@ class _ShellState extends State<Shell> {
   /// the button goes.
   (String, Offset)? _buttonFirst;
 
-  /// The Zipper tool's first click: the edge, and whether its bottom
-  /// stop is at its end (the click was nearer the end).
-  (String, bool)? _zipFirst;
-
   /// Where the Select tool last pressed (mm, and mm per pixel): the point
   /// of the edge it picked.
   (Offset, double)? _pressed;
@@ -1364,7 +1360,6 @@ class _ShellState extends State<Shell> {
     _guideStart = null;
     _hover = null;
     _buttonFirst = null;
-    _zipFirst = null;
   });
 
   /// The points placed so far by the tool drawing.
@@ -1581,27 +1576,6 @@ class _ShellState extends State<Shell> {
     });
     _refresh();
     if (out != null) _toast(l.toastButtonAdded);
-  }
-
-  /// Zipper: a click on one edge near the zipper's bottom, then on the
-  /// edge it zips to; the zipper runs along both edges.
-  void _zipperTap(Offset mm, double mmPerPx) {
-    final spot = _spot(mm, mmPerPx);
-    if (spot == null) return;
-    final fromEnd = spot.offsetMm > spot.lengthMm / 2;
-    final first = _zipFirst;
-    if (first == null || first.$1 == spot.edge) {
-      setState(() => _zipFirst = (spot.edge, fromEnd));
-      return;
-    }
-    setState(() => _zipFirst = null);
-    final out = _run({
-      'type': 'zipper.add',
-      'a': {'edge': first.$1, 'reversed': first.$2},
-      'b': {'edge': spot.edge},
-    });
-    _refresh();
-    if (out != null) _toast(context.l.toastZipperAdded);
   }
 
   /// Right of the pieces on the board, at the height of the first one.
@@ -3286,13 +3260,13 @@ class _ShellState extends State<Shell> {
   /// out: they cannot come with a copy.
   int _trimsAcross(Set<String> pieces) {
     final trims = _run({'type': 'trim.list'}) as Map<String, dynamic>?;
-    bool across(Object? a, Object? b) =>
-        pieces.contains(a) != pieces.contains(b);
+    bool across(Iterable<Object?> on) =>
+        on.any(pieces.contains) && !on.every(pieces.contains);
     return [
       for (final b in trims?['buttons'] as List? ?? const [])
-        if (across(b['panel'], b['hole_panel'])) b,
+        if (across([b['panel'], b['hole_panel']])) b,
       for (final z in trims?['zippers'] as List? ?? const [])
-        if (across(z['panel_a'], z['panel_b'])) z,
+        if (across(z['panels'] as List)) z,
     ].length;
   }
 
@@ -3553,6 +3527,8 @@ class _ShellState extends State<Shell> {
                                     _addEllipse();
                                   case 'sector':
                                     _addSector();
+                                  case 'zipper':
+                                    _addZipper();
                                   default:
                                     _setTool(tool);
                                 }
@@ -3611,9 +3587,6 @@ class _ShellState extends State<Shell> {
                                                 ),
                                                 'button' => PatternPointer(
                                                   onTap: _buttonTap,
-                                                ),
-                                                'zipper' => PatternPointer(
-                                                  onTap: _zipperTap,
                                                 ),
                                                 'hole' => PatternPointer(
                                                   onTap: _holeTap,

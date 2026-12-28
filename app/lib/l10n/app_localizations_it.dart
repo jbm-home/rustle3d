@@ -3801,7 +3801,42 @@ class LIt extends L {
 
   @override
   String get toolZipperHint =>
-      'Clicca un bordo vicino al fondo della cerniera, poi il bordo a cui si chiude';
+      'Scegli un lato dell’apertura, poi l’altro: un bordo, o più bordi attraverso le cuciture';
+
+  @override
+  String get zipperSide => 'Un lato';
+
+  @override
+  String get zipperOtherSide => 'L’altro lato';
+
+  @override
+  String get zipperBottomLow => 'Fermo in basso';
+
+  @override
+  String get zipperBottomHigh => 'Fermo in alto';
+
+  @override
+  String get zipperHint =>
+      'Un lato, poi l’altro. Per una cerniera su più pezzi, scegli ogni bordo che percorre: lì i pezzi devono essere cuciti tra loro, e lo restano.';
+
+  @override
+  String get zipperJoin => 'Unisci alla cerniera sopra';
+
+  @override
+  String zipperUneven(String gap) {
+    return 'Le cuciture sono sfalsate di $gap alla cerniera.';
+  }
+
+  @override
+  String get errZipperCloses =>
+      'Questo lato fa tutto il giro: una cerniera ha bisogno di un fondo e di una cima.';
+
+  @override
+  String get errZipperTwice => 'Lo stesso bordo è scelto due volte.';
+
+  @override
+  String get errZippersApart =>
+      'Queste cerniere non sono una di seguito all’altra.';
 
   @override
   String get toastButtonAdded => 'Bottone aggiunto.';

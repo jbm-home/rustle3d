@@ -84,9 +84,14 @@ impl Button {
 
 impl Zipper {
     pub fn remapped(&self, m: &impl Remap) -> Option<Zipper> {
+        let run = |side: &[SeamSide]| {
+            side.iter()
+                .map(|s| s.remapped(m))
+                .collect::<Option<Vec<_>>>()
+        };
         Some(Zipper {
-            a: self.a.remapped(m)?,
-            b: self.b.remapped(m)?,
+            a: run(&self.a)?,
+            b: run(&self.b)?,
             ..self.clone()
         })
     }

@@ -2554,7 +2554,7 @@ class _TrimsCard extends StatelessWidget {
     String panel,
   ) => [
     for (final z in _list(t, 'zippers'))
-      if (z['panel_a'] == panel || z['panel_b'] == panel) z,
+      if ((z['panels'] as List).contains(panel)) z,
   ];
 
   /// Whether `panel` has any trim.
@@ -2657,9 +2657,25 @@ class _TrimsCard extends StatelessWidget {
                     style: label,
                   ),
                 ),
+                if (z['above'] case final above?)
+                  IconButton(
+                    key: ValueKey('zipper-join-${z['id']}'),
+                    tooltip: l.zipperJoin,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.link_rounded, size: 16),
+                    onPressed: () => run({
+                      'type': 'zipper.join',
+                      'zippers': [z['id'], above],
+                    }),
+                  ),
                 remove({'type': 'zipper.remove', 'zipper': z['id']}),
               ],
             ),
+            for (final mm in unevenSeams(z))
+              Text(
+                l.zipperUneven(context.measure(Quantity.mm, mm)),
+                style: ts(fontSize: 12.5, height: 1.4, color: p.textMuted),
+              ),
             KeyedSubtree(
               key: ValueKey('zipper-${z['id']}'),
               child: _SliderRow(
@@ -2684,6 +2700,12 @@ class _TrimsCard extends StatelessWidget {
     );
   }
 }
+
+/// How far apart seams that should meet at a zipper are, those over 2 mm.
+Iterable<num> unevenSeams(Map<String, dynamic> zipper) => [
+  for (final c in zipper['crosses'] as List)
+    if (c['apart_mm'] as num > 2) c['apart_mm'] as num,
+];
 
 /// The piece's construction details (spec 31): each elastic with its
 /// relaxed length, to change or remove.

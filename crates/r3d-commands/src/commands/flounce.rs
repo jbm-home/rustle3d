@@ -483,7 +483,7 @@ fn sewn(p: &Project, spans: &[Span]) -> bool {
     p.seams()
         .values()
         .flat_map(|s| [&s.a, &s.b])
-        .chain(p.zippers().values().flat_map(|z| [&z.a, &z.b]))
+        .chain(p.zippers().values().flat_map(|z| z.stretches()))
         .filter_map(|s| p.side_spans(s))
         .any(|theirs| theirs.iter().any(|y| spans.iter().any(|x| overlap(x, y))))
 }

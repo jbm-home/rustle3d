@@ -218,7 +218,7 @@ pub(super) fn joined(p: &Project) -> Vec<(AnyId, Span)> {
     let zippers = p
         .zippers()
         .iter()
-        .flat_map(|(id, z)| [(AnyId::from(*id), &z.a), (AnyId::from(*id), &z.b)]);
+        .flat_map(|(id, z)| z.stretches().map(|s| (AnyId::from(*id), s)));
     seams
         .chain(zippers)
         .flat_map(|(id, s)| {

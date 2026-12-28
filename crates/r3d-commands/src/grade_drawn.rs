@@ -302,7 +302,8 @@ type Join<'a> = (&'a SeamSide, &'a SeamSide, bool);
 
 fn joins(p: &Project) -> impl Iterator<Item = Join<'_>> {
     let seams = p.seams().values().map(|s| (&s.a, &s.b, s.gathered));
-    seams.chain(p.zippers().values().map(|z| (&z.a, &z.b, false)))
+    let zippers = p.zippers().values().flat_map(|z| z.facing());
+    seams.chain(zippers.map(|(a, b)| (a, b, false)))
 }
 
 /// From one end of a side to the other.

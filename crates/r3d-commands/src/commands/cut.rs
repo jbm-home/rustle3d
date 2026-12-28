@@ -568,7 +568,7 @@ fn halves(
     })
 }
 
-/// The elastics, topstitching and bindings along `edge`, split `first_len` along
+/// The elastics, topstitching, bindings and zippers along `edge`, split `first_len` along
 /// its `len` into `edge` and `second`, follow the half they lie on; one
 /// across the split becomes one on each half (as the cut's two pieces
 /// each have theirs).
@@ -618,6 +618,31 @@ pub(super) fn split_details(
             .collect();
     for (id, b) in bound {
         tx.put_detail(id, Detail::Binding(b));
+    }
+    // So does a zipper, in the order it is walked.
+    let zipped: Vec<_> = tx
+        .project()
+        .zippers()
+        .iter()
+        .filter(|(_, z)| z.stretches().any(|s| s.edges.contains(&edge)))
+        .map(|(id, z)| {
+            let run = |run: &[SeamSide]| {
+                let halved =
+                    run.iter()
+                        .flat_map(|side| match halves(side, edge, second, first_len, len) {
+                            Some(Halves::First(s) | Halves::Second(s)) => vec![s],
+                            Some(Halves::Both(a, b)) if side.reversed => vec![b, a],
+                            Some(Halves::Both(a, b)) => vec![a, b],
+                            None => vec![side.clone()],
+                        });
+                halved.collect()
+            };
+            let (a, b) = (run(&z.a), run(&z.b));
+            (*id, r3d_core::Zipper { a, b, ..z.clone() })
+        })
+        .collect();
+    for (id, z) in zipped {
+        tx.put_zipper(id, z);
     }
     for (id, detail, split) in on_edge {
         match split {

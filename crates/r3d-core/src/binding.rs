@@ -192,17 +192,34 @@ impl Project {
         }
     }
 
-    /// Whether side `b` starts where `a` ends: at the same point, or at
-    /// one sewn to it.
+    /// The outline point a side is walked from, if it starts at one.
+    pub(crate) fn walk_start(&self, side: &SeamSide) -> Option<PointId> {
+        if side.reversed {
+            self.last_point(side)
+        } else {
+            self.first_point(side)
+        }
+    }
+
+    /// The outline point a side is walked to, likewise.
+    pub(crate) fn walk_end(&self, side: &SeamSide) -> Option<PointId> {
+        self.walk_start(&side.flipped())
+    }
+
+    /// Whether side `b` starts where `a` ends, as they are walked: at the
+    /// same point, or at one sewn to it.
     pub fn side_follows(&self, a: &SeamSide, b: &SeamSide) -> bool {
-        match (self.last_point(a), self.first_point(b)) {
+        match (self.walk_end(a), self.walk_start(b)) {
             (Some(end), Some(start)) => end == start || self.sewn_points(end).contains(&start),
             // Two stretches of one edge, end to end.
             _ => {
-                a.edges.last().is_some()
-                    && a.edges.last() == b.edges.first()
-                    && a.to_mm
-                        .zip(b.from_mm)
+                let (low, high) = if a.reversed { (b, a) } else { (a, b) };
+                a.reversed == b.reversed
+                    && low.edges.last().is_some()
+                    && low.edges.last() == high.edges.first()
+                    && low
+                        .to_mm
+                        .zip(high.from_mm)
                         .is_some_and(|(t, f)| (t - f).abs() < SAME_MM)
             }
         }
@@ -212,7 +229,7 @@ impl Project {
     pub fn contour_closes(&self, sides: &[SeamSide]) -> bool {
         match (sides.last(), sides.first()) {
             (Some(last), Some(first)) => {
-                self.first_point(first).is_some() && self.side_follows(last, first)
+                self.walk_start(first).is_some() && self.side_follows(last, first)
             }
             _ => false,
         }

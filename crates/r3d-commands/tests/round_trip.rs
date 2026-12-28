@@ -230,6 +230,11 @@ fn every_command_round_trips() {
         "b": {"edge": poly.created[8].to_string(), "from_mm": 100}}));
     let zipper = zipper.created[0].to_string();
     h.round_trip(json!({"type": "zipper.set_open", "zipper": zipper, "open_mm": 80}));
+    let above = h.round_trip(json!({"type": "zipper.add",
+        "a": {"edge": poly.created[6].to_string(), "from_mm": 200},
+        "b": {"edge": poly.created[8].to_string(), "to_mm": 100, "reversed": true}}));
+    h.round_trip(json!({"type": "zipper.join",
+        "zippers": [zipper, above.created[0].to_string()]}));
     h.round_trip(json!({"type": "zipper.remove", "zipper": zipper}));
     let elastic = h.round_trip(json!({"type": "elastic.add",
         "side": {"edge": poly.created[7].to_string(), "from_mm": 20, "to_mm": 120},

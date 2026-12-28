@@ -139,12 +139,12 @@ pub struct BoardButton {
     pub closed: bool,
 }
 
-/// A zipper on the board: its two sides from the bottom stop (mm), and
-/// the share closed from there (0–1).
+/// A zipper on the board: its two sides from the bottom stop, a line per
+/// stretch (mm), and the share closed from there (0–1).
 #[derive(Debug, Clone, PartialEq)]
 pub struct BoardZipper {
     pub id: r3d_core::ZipperId,
-    pub sides: [Vec<DVec2>; 2],
+    pub sides: [Vec<Vec<DVec2>>; 2],
     pub closed: f64,
 }
 
@@ -319,9 +319,13 @@ impl BoardScene {
             .zippers()
             .iter()
             .filter_map(|(id, z)| {
+                let run = |run: &[r3d_core::SeamSide]| {
+                    let lines = run.iter().map(|s| project.side_polyline(s));
+                    lines.collect::<Option<Vec<_>>>()
+                };
                 Some(BoardZipper {
                     id: *id,
-                    sides: [project.side_polyline(&z.a)?, project.side_polyline(&z.b)?],
+                    sides: [run(&z.a)?, run(&z.b)?],
                     closed: project.zipper_closed(z),
                 })
             })
@@ -408,6 +412,7 @@ impl BoardScene {
                 let d = z
                     .sides
                     .iter()
+                    .flatten()
                     .flat_map(|s| s.windows(2))
                     .filter_map(|w| match w {
                         [a, b] => Some(r3d_geom::fit::distance_to_segment(p, *a, *b)),
@@ -1024,20 +1029,25 @@ impl BoardRenderer {
         // Trims. Zippers: a band of teeth along each side, solid where it
         // is closed, dashed where it is open, a bar at the bottom stop.
         for z in &scene.zippers {
-            for side in &z.sides {
-                let total = r3d_core::seam::polyline_length(side);
-                let cut = total * z.closed;
-                let closed = r3d_core::seam::sub_polyline(side, 0.0, cut);
-                let open = r3d_core::seam::sub_polyline(side, cut, total);
-                if cut > 0.0 {
-                    batch.polyline(&closed, false, 4.0 * px, ZIPPER);
-                }
-                for w in open.windows(2) {
-                    if let [a, b] = w {
-                        batch.dashed(*a, *b, 4.0 * px, 3.0 * px, 3.0 * px, ZIPPER);
+            for run in &z.sides {
+                let length = |side: &Vec<DVec2>| r3d_core::seam::polyline_length(side);
+                let mut left = run.iter().map(length).sum::<f64>() * z.closed;
+                for side in run {
+                    let total = length(side);
+                    let cut = left.clamp(0.0, total);
+                    left -= cut;
+                    let closed = r3d_core::seam::sub_polyline(side, 0.0, cut);
+                    let open = r3d_core::seam::sub_polyline(side, cut, total);
+                    if cut > 0.0 {
+                        batch.polyline(&closed, false, 4.0 * px, ZIPPER);
+                    }
+                    for w in open.windows(2) {
+                        if let [a, b] = w {
+                            batch.dashed(*a, *b, 4.0 * px, 3.0 * px, 3.0 * px, ZIPPER);
+                        }
                     }
                 }
-                if let [a, b, ..] = side.as_slice()
+                if let Some([a, b, ..]) = run.first().map(Vec::as_slice)
                     && let Some(dir) = (*b - *a).try_normalize()
                 {
                     let across = DVec2::new(-dir.y, dir.x) * 5.0 * px;

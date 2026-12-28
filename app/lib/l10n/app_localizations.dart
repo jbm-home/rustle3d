@@ -6400,8 +6400,68 @@ abstract class L {
   /// No description provided for @toolZipperHint.
   ///
   /// In en, this message translates to:
-  /// **'Click one edge near the zipper\'s bottom, then the edge it zips to'**
+  /// **'Pick one side of the opening, then the other: one edge, or several across seams'**
   String get toolZipperHint;
+
+  /// No description provided for @zipperSide.
+  ///
+  /// In en, this message translates to:
+  /// **'One side'**
+  String get zipperSide;
+
+  /// No description provided for @zipperOtherSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Other side'**
+  String get zipperOtherSide;
+
+  /// No description provided for @zipperBottomLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom stop below'**
+  String get zipperBottomLow;
+
+  /// No description provided for @zipperBottomHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'Bottom stop above'**
+  String get zipperBottomHigh;
+
+  /// No description provided for @zipperHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One side after the other. To run the zipper over several pieces, pick each edge it goes along: the pieces must be sewn together there, and stay so.'**
+  String get zipperHint;
+
+  /// No description provided for @zipperJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with the zipper above'**
+  String get zipperJoin;
+
+  /// No description provided for @zipperUneven.
+  ///
+  /// In en, this message translates to:
+  /// **'The seams are {gap} apart at the zipper.'**
+  String zipperUneven(String gap);
+
+  /// No description provided for @errZipperCloses.
+  ///
+  /// In en, this message translates to:
+  /// **'This side goes all the way round: a zipper needs a bottom and a top.'**
+  String get errZipperCloses;
+
+  /// No description provided for @errZipperTwice.
+  ///
+  /// In en, this message translates to:
+  /// **'The same edge is picked twice.'**
+  String get errZipperTwice;
+
+  /// No description provided for @errZippersApart.
+  ///
+  /// In en, this message translates to:
+  /// **'These zippers are not end to end.'**
+  String get errZippersApart;
 
   /// No description provided for @toastButtonAdded.
   ///

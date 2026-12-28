@@ -1,11 +1,17 @@
 //! Buttons and zippers (`docs/specs/26-trims.md`).
 
-use r3d_core::{Button, ButtonId, Buttonhole, PanelId, Project, Transaction, Zipper, ZipperId};
+use std::collections::BTreeSet;
+
+use r3d_core::seam::Span;
+use r3d_core::trim::SEAMS_MEET_MM;
+use r3d_core::{
+    AnyId, Button, ButtonId, Buttonhole, PanelId, Project, SeamSide, Transaction, Zipper, ZipperId,
+};
 use r3d_geom::{DVec2, polygon};
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
-use super::seam::{SeamSideSpec, default_reversed, free_to_join};
+use super::seam::{SeamSideSpec, default_reversed, free_to_join, overlap};
 use super::{Vec2, get_panel, v};
 use crate::error::{CommandError, Invalid, finite};
 use crate::spec::{CommandOutput, CommandSpec, Described};
@@ -262,43 +268,258 @@ impl CommandSpec for ButtonRemove {
     }
 }
 
+/// A side of a new zipper: one stretch, given as a seam's side, or a list
+/// of them that follow each other from piece to piece.
+#[derive(Clone, Debug, PartialEq, Serialize, JsonSchema)]
+#[serde(untagged)]
+pub enum RunSpec {
+    One(SeamSideSpec),
+    Several(Vec<SeamSideSpec>),
+}
+
+/// By hand: an untagged enum's own errors do not say what is wrong.
+impl<'de> Deserialize<'de> for RunSpec {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let value = serde_json::Value::deserialize(d)?;
+        if value.is_array() {
+            serde_json::from_value(value).map(Self::Several)
+        } else {
+            serde_json::from_value(value).map(Self::One)
+        }
+        .map_err(serde::de::Error::custom)
+    }
+}
+
+/// A stretch walked forward, and the direction asked for it.
+type Asked = (SeamSide, Option<bool>);
+
+impl RunSpec {
+    fn stretches(&self, field: &'static str, p: &Project) -> Result<Vec<Asked>, CommandError> {
+        let specs = match self {
+            Self::One(spec) => std::slice::from_ref(spec),
+            Self::Several(specs) => specs,
+        };
+        if specs.is_empty() {
+            return Err(CommandError::invalid(field, Invalid::Empty));
+        }
+        specs
+            .iter()
+            .map(|s| Ok((s.side(field, p)?, s.reversed)))
+            .collect()
+    }
+}
+
+/// `asked` as one run, each stretch starting where the one before ends,
+/// whatever the order they are given in: from the first given that can
+/// start it. A direction not asked for is the one that follows.
+fn in_a_row(
+    p: &Project,
+    field: &'static str,
+    asked: &[Asked],
+) -> Result<Vec<SeamSide>, CommandError> {
+    let ways = |(side, reversed): &Asked| -> Vec<SeamSide> {
+        match reversed {
+            Some(reversed) => vec![SeamSide {
+                reversed: *reversed,
+                ..side.clone()
+            }],
+            None => vec![side.clone(), side.flipped()],
+        }
+    };
+    // How far it goes at best, and the first stretch left out there.
+    let mut best: Option<(Vec<SeamSide>, SeamSide)> = None;
+    for (k, first) in asked.iter().enumerate() {
+        for start in ways(first) {
+            let mut left = asked.to_vec();
+            left.remove(k);
+            let mut run = vec![start];
+            while let Some((n, next)) = run.last().and_then(|tip| {
+                left.iter().enumerate().find_map(|(n, side)| {
+                    let next = ways(side).into_iter().find(|s| p.side_follows(tip, s))?;
+                    Some((n, next))
+                })
+            }) {
+                left.remove(n);
+                run.push(next);
+            }
+            let Some((out, _)) = left.first() else {
+                if run.len() > 1 && p.contour_closes(&run) {
+                    return Err(CommandError::invalid(field, Invalid::Closes));
+                }
+                return Ok(run);
+            };
+            if best.as_ref().is_none_or(|(b, _)| run.len() > b.len()) {
+                best = Some((run, out.clone()));
+            }
+        }
+    }
+    let name = |side: &SeamSide| -> Option<AnyId> {
+        let edge = side.edges.first().map(|e| AnyId::from(*e));
+        edge.or(side.line.map(AnyId::from))
+    };
+    let apart = best.and_then(|(run, out)| Some((name(run.last()?)?, name(&out)?)));
+    let (from, to) = apart.ok_or_else(|| CommandError::invalid(field, Invalid::Empty))?;
+    Err(CommandError::NotFollowing { from, to })
+}
+
+/// The stretches of a run, none walked twice.
+fn once(p: &Project, field: &'static str, run: &[SeamSide]) -> Result<Vec<Span>, CommandError> {
+    let spans: Vec<Span> = run
+        .iter()
+        .filter_map(|s| p.side_spans(s))
+        .flatten()
+        .collect();
+    let twice = spans
+        .iter()
+        .enumerate()
+        .any(|(k, x)| spans.iter().skip(k + 1).any(|y| overlap(x, y)));
+    if twice {
+        return Err(CommandError::invalid(field, Invalid::Twice));
+    }
+    Ok(spans)
+}
+
 /// Add a zipper between two sides.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ZipperAdd {
-    /// Its sides, as a seam's; each starts at the bottom stop.
-    pub a: SeamSideSpec,
-    pub b: SeamSideSpec,
+    /// Its sides, each as a seam's or a list of them; each starts at the
+    /// bottom stop.
+    pub a: RunSpec,
+    pub b: RunSpec,
     /// How much of it is open from the top (mm). Omitted: closed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub open_mm: Option<f64>,
 }
 
 impl Described for ZipperAdd {
-    const SUMMARY: &'static str = "Add a zipper joining two sides (given as a seam's: a whole `edge`, consecutive `edges` or an internal `line`, maybe only `from_mm`/`to_mm` along it). Both sides start at the zipper's bottom stop: use `reversed` to walk a side from its end (b.reversed omitted: chosen as for a seam). The drape joins the sides like a seam from the bottom stop up to the slider, `open_mm` below the top (omitted: 0, closed all along). Stretches sewn or zipped already cannot be used. Returns the zipper.";
+    const SUMMARY: &'static str = "Add a zipper joining two sides (given as a seam's: a whole `edge`, consecutive `edges` or an internal `line`, maybe only `from_mm`/`to_mm` along it). Both sides start at the zipper's bottom stop: use `reversed` to walk a side from its end (b.reversed omitted: chosen as for a seam). A side may run over several pieces: give a list of stretches, each starting where another ends, at the same point or across a seam (a skirt's centre back, then the bodice's above the waist seam); the seams crossed stay sewn. A list is put in order, starting at the first stretch given that is at one end of the run (give the bottom one first), and directions left out are found. The drape joins the sides like a seam from the bottom stop up to the slider, `open_mm` below the top (omitted: 0, closed all along). Stretches sewn or zipped already cannot be used. Returns the zipper; trim.list says which seams it crosses and how far apart they are on its two sides.";
 }
 
 impl CommandSpec for ZipperAdd {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
         let p = tx.project();
-        let mut a = self.a.side("a", p)?;
-        let mut b = self.b.side("b", p)?;
-        free_to_join(
-            p,
-            &p.side_spans(&a).unwrap_or_default(),
-            &p.side_spans(&b).unwrap_or_default(),
-        )?;
-        a.reversed = self.a.reversed.unwrap_or(false);
-        b.reversed = self
-            .b
-            .reversed
-            .unwrap_or_else(|| default_reversed(p, &a, &b));
+        let a = self.a.stretches("a", p)?;
+        let b = self.b.stretches("b", p)?;
+        let (sa, sb) = (
+            once(p, "a", &a.iter().map(|s| s.0.clone()).collect::<Vec<_>>())?,
+            once(p, "b", &b.iter().map(|s| s.0.clone()).collect::<Vec<_>>())?,
+        );
+        free_to_join(p, &sa, &sb)?;
+        let a = match a.as_slice() {
+            [(side, reversed)] => vec![SeamSide {
+                reversed: reversed.unwrap_or(false),
+                ..side.clone()
+            }],
+            several => in_a_row(p, "a", several)?,
+        };
+        let b = match (b.as_slice(), a.first()) {
+            ([(side, reversed)], Some(facing)) => vec![SeamSide {
+                reversed: reversed.unwrap_or_else(|| default_reversed(p, facing, side)),
+                ..side.clone()
+            }],
+            (several, _) => in_a_row(p, "b", several)?,
+        };
         let open_mm = open(self.open_mm.unwrap_or(0.0))?;
         let id = tx.new_zipper_id();
         tx.put_zipper(id, Zipper { a, b, open_mm });
         Ok(CommandOutput {
             created: vec![id.into()],
         })
+    }
+}
+
+/// `upper` with its sides as `lower`'s, if it goes on from the top of
+/// `lower` on both.
+fn going_on(p: &Project, lower: &Zipper, upper: &Zipper) -> Option<Zipper> {
+    let on = |low: &[SeamSide], up: &[SeamSide]| {
+        low.last()
+            .zip(up.first())
+            .is_some_and(|(end, start)| p.side_follows(end, start))
+    };
+    if on(&lower.a, &upper.a) && on(&lower.b, &upper.b) {
+        Some(upper.clone())
+    } else if on(&lower.a, &upper.b) && on(&lower.b, &upper.a) {
+        Some(Zipper {
+            a: upper.b.clone(),
+            b: upper.a.clone(),
+            open_mm: upper.open_mm,
+        })
+    } else {
+        None
+    }
+}
+
+/// The zipper that goes on from the top of `id`, if any.
+pub(crate) fn zipper_above(p: &Project, id: ZipperId) -> Option<ZipperId> {
+    let lower = p.zippers().get(&id)?;
+    p.zippers()
+        .iter()
+        .find(|(other, upper)| **other != id && going_on(p, lower, upper).is_some())
+        .map(|(other, _)| *other)
+}
+
+/// Make zippers end to end one.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ZipperJoin {
+    /// Two zippers or more, in any order.
+    pub zippers: Vec<ZipperId>,
+}
+
+impl Described for ZipperJoin {
+    const SUMMARY: &'static str = "Make zippers that lie end to end one zipper: each one's bottom stop at another's top, on both sides, at the same points or across a seam (a skirt's and a bodice's centre back, sewn at the waist). The lowest keeps its ID, the others go. It is open from the top down to the lowest slider that was open.";
+}
+
+impl CommandSpec for ZipperJoin {
+    fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
+        let refused = || CommandError::invalid("zippers", Invalid::NotEndToEnd);
+        let p = tx.project();
+        let mut left: Vec<(ZipperId, Zipper)> = self
+            .zippers
+            .iter()
+            .map(|id| Ok((*id, get_zipper(p, *id)?)))
+            .collect::<Result<_, CommandError>>()?;
+        let ids: BTreeSet<ZipperId> = self.zippers.iter().copied().collect();
+        if ids.len() != left.len() || left.len() < 2 {
+            return Err(refused());
+        }
+        let lowest = left
+            .iter()
+            .position(|(id, upper)| {
+                !left
+                    .iter()
+                    .any(|(other, lower)| other != id && going_on(p, lower, upper).is_some())
+            })
+            .ok_or_else(refused)?;
+        let (id, mut whole) = left.remove(lowest);
+        while !left.is_empty() {
+            let (k, upper) = left
+                .iter()
+                .enumerate()
+                .find_map(|(k, (_, z))| Some((k, going_on(p, &whole, z)?)))
+                .ok_or_else(refused)?;
+            left.remove(k);
+            whole.open_mm = if whole.open_mm > 0.0 {
+                let above = p.zipper_length(&upper).unwrap_or_default();
+                whole.open_mm + above
+            } else {
+                upper.open_mm
+            };
+            whole.a.extend(upper.a);
+            whole.b.extend(upper.b);
+        }
+        for (field, run) in [("a", &whole.a), ("b", &whole.b)] {
+            once(p, field, run)?;
+            if p.contour_closes(run) {
+                return Err(CommandError::invalid("zippers", Invalid::Closes));
+            }
+        }
+        for other in ids.into_iter().filter(|other| *other != id) {
+            tx.remove_zipper(other);
+        }
+        tx.put_zipper(id, whole);
+        Ok(CommandOutput::default())
     }
 }
 
@@ -357,8 +578,79 @@ impl CommandSpec for ZipperRemove {
     }
 }
 
-/// After a step: drop the buttons whose pieces are gone and the zippers
-/// whose sides are. The changes join the step's undo step.
+/// The part of a run from its bottom stop that is still there, each
+/// stretch following the one before.
+fn still_there(p: &Project, run: &[SeamSide]) -> Vec<SeamSide> {
+    let mut out: Vec<SeamSide> = Vec::new();
+    for side in run {
+        let there = p.side_length(side).is_some_and(|len| len > 0.0);
+        if !there || out.last().is_some_and(|tip| !p.side_follows(tip, side)) {
+            break;
+        }
+        out.push(side.clone());
+    }
+    out
+}
+
+/// `run` no longer than `length` (mm): cut where one of its stretches ends
+/// near there, else within one.
+fn cut_to(p: &Project, run: &[SeamSide], length: f64) -> Vec<SeamSide> {
+    let mut out = Vec::new();
+    let mut along = 0.0;
+    for side in run {
+        if along >= length - SEAMS_MEET_MM && !out.is_empty() {
+            break;
+        }
+        let own = p.side_length(side).unwrap_or_default();
+        let mut side = side.clone();
+        if along + own > length + SEAMS_MEET_MM {
+            let kept = length - along;
+            let spans = p.side_spans(&side).unwrap_or_default();
+            let from = side.from_mm.unwrap_or(0.0);
+            let to = from + spans.iter().map(Span::length).sum::<f64>();
+            if side.reversed {
+                side.from_mm = Some(to - kept);
+            } else {
+                side.to_mm = Some(from + kept);
+            }
+        }
+        along += own;
+        out.push(side);
+    }
+    out
+}
+
+/// What is left of a zipper after a step, from its bottom stop: a run goes
+/// on as long as its stretches follow each other (a seam it crossed was
+/// unpicked, a piece removed), and its other side as far. The slider stays
+/// where it was. `None`: nothing is.
+fn left_of(p: &Project, z: &Zipper) -> Option<Zipper> {
+    let (a, b) = (still_there(p, &z.a), still_there(p, &z.b));
+    if a.is_empty() || b.is_empty() {
+        return None;
+    }
+    if a.len() == z.a.len() && b.len() == z.b.len() {
+        return Some(z.clone());
+    }
+    let length = p.run_length(&a)?.min(p.run_length(&b)?);
+    let mut left = Zipper {
+        a: cut_to(p, &a, length),
+        b: cut_to(p, &b, length),
+        open_mm: 0.0,
+    };
+    // Its length before, by a side that is whole.
+    let before = [&z.a, &z.b]
+        .into_iter()
+        .filter_map(|run| p.run_length(run))
+        .min_by(f64::total_cmp);
+    if let (Some(before), Some(now)) = (before, p.zipper_length(&left)) {
+        left.open_mm = (z.open_mm - (before - now)).max(0.0);
+    }
+    Some(left)
+}
+
+/// After a step: drop the buttons whose pieces are gone, and keep of each
+/// zipper what still joins. The changes join the step's undo step.
 pub(crate) fn settle_trims(tx: &mut Transaction<'_>) {
     let p = tx.project();
     let buttons: Vec<ButtonId> = p
@@ -367,16 +659,22 @@ pub(crate) fn settle_trims(tx: &mut Transaction<'_>) {
         .filter(|(_, b)| p.panel(b.panel).is_none() || p.panel(b.hole.panel).is_none())
         .map(|(id, _)| *id)
         .collect();
-    let zippers: Vec<ZipperId> = p
+    let zippers: Vec<(ZipperId, Option<Zipper>)> = p
         .zippers()
         .iter()
-        .filter(|(_, z)| !p.zipper_length(z).is_some_and(|len| len > 0.0))
-        .map(|(id, _)| *id)
+        .map(|(id, z)| (*id, z, left_of(p, z)))
+        .filter(|(_, z, left)| left.as_ref() != Some(*z))
+        .map(|(id, _, left)| (id, left))
         .collect();
     for id in buttons {
         tx.remove_button(id);
     }
-    for id in zippers {
-        tx.remove_zipper(id);
+    for (id, left) in zippers {
+        match left {
+            Some(z) => tx.put_zipper(id, z),
+            None => {
+                tx.remove_zipper(id);
+            }
+        }
     }
 }

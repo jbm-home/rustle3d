@@ -12,6 +12,7 @@ use std::collections::BTreeMap;
 use crate::detail::Detail;
 use crate::model::{Project, SeamSide};
 use crate::seam::{Span, Track};
+use crate::trim::Zipper;
 
 /// Lengths closer than this are the same (mm).
 const SAME_MM: f64 = 1e-6;
@@ -124,13 +125,13 @@ impl Project {
             .values()
             .filter(|s| !s.gathered)
             .map(|s| (&s.a, &s.b))
-            .chain(base.zippers.values().map(|z| (&z.a, &z.b)))
+            .chain(base.zippers.values().flat_map(Zipper::facing))
             .collect();
         let sides = base
             .seams
             .values()
             .flat_map(|s| [&s.a, &s.b])
-            .chain(base.zippers.values().flat_map(|z| [&z.a, &z.b]))
+            .chain(base.zippers.values().flat_map(Zipper::stretches))
             .chain(base.details.values().flat_map(Detail::sides));
         let mut maps = Maps(BTreeMap::new());
         for track in sides.flat_map(SeamSide::tracks) {
@@ -182,8 +183,9 @@ impl Project {
             maps.follow(&mut s.b);
         }
         for z in self.zippers.values_mut() {
-            maps.follow(&mut z.a);
-            maps.follow(&mut z.b);
+            for side in z.stretches_mut() {
+                maps.follow(side);
+            }
         }
         for d in self.details.values_mut() {
             for side in d.sides_mut() {

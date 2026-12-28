@@ -3792,7 +3792,41 @@ class LEn extends L {
 
   @override
   String get toolZipperHint =>
-      'Click one edge near the zipper\'s bottom, then the edge it zips to';
+      'Pick one side of the opening, then the other: one edge, or several across seams';
+
+  @override
+  String get zipperSide => 'One side';
+
+  @override
+  String get zipperOtherSide => 'Other side';
+
+  @override
+  String get zipperBottomLow => 'Bottom stop below';
+
+  @override
+  String get zipperBottomHigh => 'Bottom stop above';
+
+  @override
+  String get zipperHint =>
+      'One side after the other. To run the zipper over several pieces, pick each edge it goes along: the pieces must be sewn together there, and stay so.';
+
+  @override
+  String get zipperJoin => 'Join with the zipper above';
+
+  @override
+  String zipperUneven(String gap) {
+    return 'The seams are $gap apart at the zipper.';
+  }
+
+  @override
+  String get errZipperCloses =>
+      'This side goes all the way round: a zipper needs a bottom and a top.';
+
+  @override
+  String get errZipperTwice => 'The same edge is picked twice.';
+
+  @override
+  String get errZippersApart => 'These zippers are not end to end.';
 
   @override
   String get toastButtonAdded => 'Button added.';

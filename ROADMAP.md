@@ -817,7 +817,9 @@ code; M94's waits for its first look, below, to be done early:
   of `render_photo` and `render_3d`; **Top** in the app; the hair's gloss
   along the strands in photos.
 - **M97 — Prints matched across seams** (spec 79, proposed): fronts, pocket and side seams.
-- **M98 — A zipper across several pieces** (spec 76, proposed): it stops at seams today.
+- **M98 — A zipper across several pieces** (spec 76, done 2026-12-28, to be
+  tried by the maintainer): it passes over the seams between them, which
+  stay sewn; two zippers end to end joined into one.
 - **M99 — Add ease** (spec 77, proposed): at the hips or the chest, the waist kept.
 - **M100 — Facings and lapels in one piece** (spec 78, proposed), made from the front's edge.
 - **Small** (2026-12-28, to be tried by the maintainer):

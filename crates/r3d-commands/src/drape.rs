@@ -3128,23 +3128,31 @@ fn sample_tracks(
     let mut fixed: BTreeMap<Track, Vec<(f64, f64, usize)>> = BTreeMap::new();
     let mut met: Vec<[Vec<Span>; 2]> = Vec::new();
     // Seams and zippers: their two sides meet point for point.
+    let one = std::slice::from_ref::<SeamSide>;
     let joins = project
         .seams()
         .values()
-        .map(|s| (&s.a, &s.b))
-        .chain(project.zippers().values().map(|z| (&z.a, &z.b)));
-    for (side_a, side_b) in joins {
-        if !(placed(project.side_panel(side_a)) && placed(project.side_panel(side_b))) {
+        .map(|s| [one(&s.a), one(&s.b)])
+        .chain(
+            project
+                .zippers()
+                .values()
+                .flat_map(|z| project.zipper_sections(z)),
+        );
+    for sides in joins {
+        let on = || sides.into_iter().flatten().map(|s| project.side_panel(s));
+        if !on().all(placed) {
             continue;
         }
-        let (Some(a), Some(b)) = (spans(project, side_a), spans(project, side_b)) else {
+        let run = |run: &[SeamSide]| -> Option<Vec<Span>> {
+            let spans: Option<Vec<_>> = run.iter().map(|s| spans(project, s)).collect();
+            Some(spans?.concat())
+        };
+        let [Some(a), Some(b)] = sides.map(run) else {
             continue;
         };
         let need = |side: &[Span]| side.iter().map(count_span).sum::<usize>();
-        let least = [side_a, side_b]
-            .iter()
-            .filter_map(|s| project.side_panel(s))
-            .any(|p| straps.contains_key(&p));
+        let least = on().flatten().any(|p| straps.contains_key(&p));
         let least = if least { strap::CELLS_ACROSS } else { 1 };
         let n = need(&a).max(need(&b)).max(least);
         for side in [&a, &b] {
@@ -4082,23 +4090,18 @@ pub fn build(
         }
     }
     for z in project.zippers().values() {
-        let (Some(a), Some(b)) = (side_particles(&z.a), side_particles(&z.b)) else {
+        let Some(rungs) = zipper_rungs(project, z, &side_particles) else {
             continue;
         };
-        let pairs: Vec<[u32; 2]> = a
-            .iter()
-            .zip(&b)
-            .filter(|(x, y)| x != y)
-            .map(|(x, y)| [*x, *y])
-            .collect();
-        let last = pairs.len().saturating_sub(1).max(1) as f64;
+        let last = rungs.len().saturating_sub(1).max(1) as f64;
         let closed = project.zipper_closed(z);
         scene.closures.extend(
-            pairs
+            rungs
                 .iter()
                 .enumerate()
                 .filter(|(k, _)| *k == 0 || *k as f64 / last <= closed + 1e-9)
-                .map(|(_, pair)| Closure {
+                .flat_map(|(_, pairs)| pairs)
+                .map(|pair| Closure {
                     pair: *pair,
                     overlap: 0.0,
                 }),
@@ -4411,6 +4414,54 @@ pub fn pinned_by(piece: &Piece, rest: &[Vec2], at: Vec2, radius: f32) -> Vec<usi
         .collect()
 }
 
+/// The pairs a zipper holds, height by height from its bottom stop. Where
+/// it crosses a seam there are two: the seam's two pieces each have a
+/// particle there. `None` when a piece of it is not in the drape.
+fn zipper_rungs(
+    project: &Project,
+    z: &r3d_core::Zipper,
+    particles: &impl Fn(&SeamSide) -> Option<Vec<u32>>,
+) -> Option<Vec<Vec<[u32; 2]>>> {
+    // A run's particles height by height.
+    let heights = |run: &[SeamSide]| -> Option<Vec<Vec<u32>>> {
+        let mut out: Vec<Vec<u32>> = Vec::new();
+        for side in run {
+            let own = particles(side)?;
+            let met = match (out.last_mut(), own.first()) {
+                (Some(tip), Some(first)) => {
+                    if !tip.contains(first) {
+                        tip.push(*first);
+                    }
+                    1
+                }
+                _ => 0,
+            };
+            out.extend(own.into_iter().skip(met).map(|v| vec![v]));
+        }
+        Some(out)
+    };
+    let mut rungs: Vec<Vec<[u32; 2]>> = Vec::new();
+    for [a, b] in project.zipper_sections(z) {
+        let section = heights(a)?.into_iter().zip(heights(b)?).map(|(a, b)| {
+            // Facing each other, or both to the one there is.
+            let of = |side: &[u32], k: usize| side.get(k).or(side.last()).copied();
+            (0..a.len().max(b.len()))
+                .filter_map(|k| Some([of(&a, k)?, of(&b, k)?]))
+                .filter(|[x, y]| x != y)
+                .collect::<Vec<_>>()
+        });
+        for (k, pairs) in section.enumerate() {
+            match rungs.last_mut() {
+                // The seams it starts at are where the one below ends.
+                Some(tip) if k == 0 => tip.extend(pairs),
+                _ => rungs.push(pairs),
+            }
+        }
+    }
+    rungs.retain(|pairs| !pairs.is_empty());
+    Some(rungs)
+}
+
 /// Build the scene for the project as it is, at the default spacing.
 pub fn prepare(project: &Project, form: Option<&Form>) -> Result<Drape, CommandError> {
     build(project, form, DEFAULT_SPACING_MM)
@@ -4613,7 +4664,8 @@ pub struct ClothMarks {
     lines: Vec<(PanelId, Vec<Anchor>)>,
     /// Each button and its radius (m).
     buttons: Vec<(PanelId, Anchor, f32)>,
-    zippers: Vec<(PanelId, Vec<Anchor>)>,
+    /// Each zipper's closed part, over the pieces it runs on.
+    zippers: Vec<(Vec<PanelId>, Vec<Anchor>)>,
     /// Each topstitch's or quilting's stitches, its thread's colour
     /// (`0xRRGGBB`) and width (m).
     stitches: Vec<(PanelId, Vec<[Anchor; 2]>, u32, f32)>,
@@ -4660,17 +4712,32 @@ impl ClothMarks {
             .zippers()
             .values()
             .filter_map(|z| {
-                let panel = project.side_panel(&z.a)?;
-                let side = project.side_polyline(&z.a)?;
-                let total = r3d_core::seam::polyline_length(&side);
-                let closed = total * project.zipper_closed(z);
-                let steps = ((closed / LINE_STEP_MM).ceil() as usize).max(1);
-                let along = (0..=steps).map(|k| closed * k as f64 / steps as f64);
-                let line: Vec<Anchor> = r3d_core::seam::points_along(&side, along)
-                    .into_iter()
-                    .filter_map(|p| anchor(panel, p))
-                    .collect();
-                (closed > 0.0 && line.len() > 1).then_some((panel, line))
+                let run: Vec<(PanelId, Vec<DVec2>)> =
+                    z.a.iter()
+                        .map(|s| Some((project.side_panel(s)?, project.side_polyline(s)?)))
+                        .collect::<Option<_>>()?;
+                let length = |line: &[DVec2]| r3d_core::seam::polyline_length(line);
+                let total: f64 = run.iter().map(|(_, line)| length(line)).sum();
+                let mut left = total * project.zipper_closed(z);
+                let (mut on, mut line) = (Vec::new(), Vec::new());
+                for (panel, side) in &run {
+                    let closed = left.min(length(side));
+                    if closed <= 0.0 {
+                        break;
+                    }
+                    left -= closed;
+                    let steps = ((closed / LINE_STEP_MM).ceil() as usize).max(1);
+                    // Across a seam it goes on from the point it is at.
+                    let first = usize::from(!line.is_empty());
+                    let along = (first..=steps).map(|k| closed * k as f64 / steps as f64);
+                    line.extend(
+                        r3d_core::seam::points_along(side, along)
+                            .into_iter()
+                            .filter_map(|p| anchor(*panel, p)),
+                    );
+                    on.push(*panel);
+                }
+                (line.len() > 1).then_some((on, line))
             })
             .collect();
         let stitched = |panel: PanelId, rows: &[Vec<DVec2>], stitch_mm: f64, rgb: u32, width| {
@@ -4719,7 +4786,8 @@ impl ClothMarks {
     pub fn retain(&mut self, keep: impl Fn(PanelId) -> bool) {
         self.lines.retain(|(panel, _)| keep(*panel));
         self.buttons.retain(|(panel, _, _)| keep(*panel));
-        self.zippers.retain(|(panel, _)| keep(*panel));
+        self.zippers
+            .retain(|(panels, _)| panels.iter().all(|p| keep(*p)));
         self.stitches.retain(|(panel, ..)| keep(*panel));
         self.bands.retain(keep);
     }

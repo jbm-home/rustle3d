@@ -243,10 +243,10 @@ impl ChangeSet {
                 }
                 Change::Button(c) => each!(c, |v: &Button| [Some(v.panel), Some(v.hole.panel)]),
                 Change::Zipper(c) => {
-                    each!(c, |v: &Zipper| [
-                        project.side_panel(&v.a),
-                        project.side_panel(&v.b)
-                    ])
+                    each!(c, |v: &Zipper| v
+                        .stretches()
+                        .map(|s| project.side_panel(s))
+                        .collect::<Vec<_>>())
                 }
                 Change::Detail(c) => each!(c, |v: &Detail| [v.panel(project)]),
                 Change::Garment(_)

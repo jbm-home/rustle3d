@@ -9,7 +9,8 @@ whole length); our own specs 26 and 69.
 
 ## Status
 
-Proposed 2026-12-28. To be reviewed before any code.
+Approved and coded 2026-12-28; the app not yet tried by hand. What
+changed on the way is under "As coded".
 
 ## User story
 
@@ -97,6 +98,26 @@ together. Two things to check in a trial drape:
   seams (spec 53), the pair of the zipper must join two welded groups,
   not pull one point out of each;
 - a zipper open to the middle of the waist seam leaves that seam closed.
+
+## As coded
+
+- Seams that meet within 10 mm at the zipper are held together there: each
+  side is eased between crossings, as a dressmaker matches the waist
+  first. Farther apart, the sides are joined by length alone. Seams more
+  than 50 mm apart are not taken for the same line (a yoke on one side).
+- At a crossed seam each side has two particles, one per piece: both facing
+  pairs are held.
+- A command's result only lists what it creates: the seams crossed, their
+  differences and a zipper cut short are read in `trim.list`.
+- `trim.list` also gives `above`, the zipper that goes on from a zipper's
+  top. **Join** is on the lower zipper's row in the piece's card, not in
+  the action bar: zippers are not selected on the board.
+- A list is put in order from the first stretch given that can start it;
+  in the app, the lowest on the board or the highest, as chosen in the
+  dialog.
+- Joined zippers are open down to the lowest slider that was open.
+- A side cut short cuts the other at the same length, at its own seam when
+  that is within 10 mm.
 
 ## Not in this spec
 

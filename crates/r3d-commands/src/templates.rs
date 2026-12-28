@@ -26,8 +26,8 @@ use serde::{Deserialize, Serialize};
 use crate::commands::{
     ButtonAdd, CurveSpec, EdgeSetCurve, EdgeSplit, ElasticAdd, GarmentAdd, GarmentRename,
     GarmentSetFabric, InterfacingAdd, InternalLineAdd, NotchAdd, PanelCreatePolygon, PanelMirror,
-    PanelPlace, PanelSetGarment, PanelSetSeamAllowance, PanelUnlink, PinAdd, SeamAdd, SeamSideSpec,
-    SegmentSpec, TopstitchAdd, ZipperAdd, arcs, mirrored_source, waist_height_cm,
+    PanelPlace, PanelSetGarment, PanelSetSeamAllowance, PanelUnlink, PinAdd, RunSpec, SeamAdd,
+    SeamSideSpec, SegmentSpec, TopstitchAdd, ZipperAdd, arcs, mirrored_source, waist_height_cm,
 };
 use crate::drape::arm_drop;
 use crate::error::{CommandError, Invalid, positive};
@@ -854,8 +854,8 @@ impl Draft<'_, '_> {
     /// A closed zipper between two stretches, each from its bottom stop.
     fn zip(&mut self, a: SeamSideSpec, b: SeamSideSpec) -> Result<(), CommandError> {
         let out = ZipperAdd {
-            a,
-            b,
+            a: RunSpec::One(a),
+            b: RunSpec::One(b),
             open_mm: None,
         }
         .apply(self.tx)?;

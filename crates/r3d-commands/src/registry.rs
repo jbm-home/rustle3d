@@ -201,6 +201,7 @@ command_registry! {
     "button.set_closed" => ButtonSetClosed,
     "button.remove" => ButtonRemove,
     "zipper.add" => ZipperAdd,
+    "zipper.join" => ZipperJoin,
     "zipper.set_open" => ZipperSetOpen,
     "zipper.remove" => ZipperRemove,
     "binding.add" => BindingAdd,

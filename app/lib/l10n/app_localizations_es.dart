@@ -3810,7 +3810,42 @@ class LEs extends L {
 
   @override
   String get toolZipperHint =>
-      'Haz clic en un borde cerca del extremo inferior de la cremallera y luego en el borde al que se une';
+      'Elige un lado de la abertura y luego el otro: un borde, o varios a través de costuras';
+
+  @override
+  String get zipperSide => 'Un lado';
+
+  @override
+  String get zipperOtherSide => 'El otro lado';
+
+  @override
+  String get zipperBottomLow => 'Tope abajo';
+
+  @override
+  String get zipperBottomHigh => 'Tope arriba';
+
+  @override
+  String get zipperHint =>
+      'Un lado y luego el otro. Para una cremallera sobre varias piezas, elige cada borde que recorre: las piezas deben estar cosidas entre sí ahí, y lo siguen estando.';
+
+  @override
+  String get zipperJoin => 'Unir con la cremallera de arriba';
+
+  @override
+  String zipperUneven(String gap) {
+    return 'Las costuras están desfasadas $gap en la cremallera.';
+  }
+
+  @override
+  String get errZipperCloses =>
+      'Este lado da toda la vuelta: una cremallera necesita un extremo inferior y uno superior.';
+
+  @override
+  String get errZipperTwice => 'El mismo borde está elegido dos veces.';
+
+  @override
+  String get errZippersApart =>
+      'Estas cremalleras no están una a continuación de la otra.';
 
   @override
   String get toastButtonAdded => 'Botón añadido.';

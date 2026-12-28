@@ -492,6 +492,72 @@ extension _Tools on _ShellState {
     );
   }
 
+  /// A zipper between two sides of one or more edges each (spec 76), those
+  /// selected in it: two are one a side. Its bottom stop is at the lower
+  /// end on the board, or the upper one.
+  Future<void> _addZipper() async {
+    final l = context.l;
+    final selected = _asPicks(_edges);
+    final facing = selected.length == 2;
+    final picking = _pickingOf([
+      _Ask(
+        l.zipperSide,
+        PickKind.edge,
+        several: true,
+        first: facing ? [selected.first] : selected,
+      ),
+      _Ask(
+        l.zipperOtherSide,
+        PickKind.edge,
+        several: true,
+        first: facing ? [selected.last] : null,
+      ),
+    ]);
+    final out = await _useNumbers(
+      picking,
+      title: l.toolZipper,
+      choices: [l.zipperBottomLow, l.zipperBottomHigh],
+      hint: l.zipperHint,
+      confirm: l.bindingAdd,
+      step: (_, from) => {
+        'type': 'zipper.add',
+        'a': _zipperSide(picking.of(0), fromTop: from == 1),
+        'b': _zipperSide(picking.of(1), fromTop: from == 1),
+      },
+    );
+    if (out == null || !mounted) return;
+    final id = (out['created'] as List).first;
+    final trims = _run({'type': 'trim.list'}) as Map<String, dynamic>?;
+    _toast(
+      [
+        l.toastZipperAdded,
+        for (final z in trims?['zippers'] as List? ?? const [])
+          if (z['id'] == id)
+            for (final mm in unevenSeams(z as Map<String, dynamic>))
+              l.zipperUneven(context.measure(Quantity.mm, mm)),
+      ].join(' '),
+    );
+  }
+
+  /// A zipper's side on `edges`, the one its bottom stop is on first: the
+  /// lowest on the board, or the highest.
+  List<Map<String, Object?>> _zipperSide(
+    List<Pick> edges, {
+    required bool fromTop,
+  }) {
+    final up = fromTop ? -1 : 1;
+    double height(Pick e, double atMm) =>
+        up * (widget.engine.alongEdge(edge: e.id, atMm: atMm)?[1] ?? 0);
+    final ends = [
+      for (final e in edges) (e, height(e, 0), height(e, e.lengthMm)),
+    ]..sort((a, b) => min(a.$2, a.$3).compareTo(min(b.$2, b.$3)));
+    return [
+      for (final (i, (e, start, end)) in ends.indexed)
+        // The others go on from it, whichever way that is.
+        {'edge': e.id, if (i == 0) 'reversed': start > end},
+    ];
+  }
+
   /// A strap from a point of the front's edge to one of the back's: from
   /// where the edge picked was clicked. The strap, or the pair, is then
   /// selected.

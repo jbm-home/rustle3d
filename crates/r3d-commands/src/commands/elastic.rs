@@ -230,7 +230,7 @@ impl CommandSpec for ElasticRemove {
 fn line_in_use(p: &Project, line: InternalLineId) -> bool {
     let on = |side: &SeamSide| side.line == Some(line);
     p.seams().values().any(|s| on(&s.a) || on(&s.b))
-        || p.zippers().values().any(|z| on(&z.a) || on(&z.b))
+        || p.zippers().values().any(|z| z.stretches().any(on))
         || p.details().values().any(|d| match d {
             Detail::Elastic(Elastic { side, .. }) | Detail::Topstitch(Topstitch { side, .. }) => {
                 on(side)

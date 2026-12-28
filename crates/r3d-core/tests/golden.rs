@@ -504,14 +504,23 @@ fn sample() -> Project {
     tx.put_zipper(
         zipper,
         Zipper {
-            a: SeamSide {
+            a: vec![SeamSide {
                 edges: vec![contour[3]],
                 line: None,
                 from_mm: Some(0.0),
                 to_mm: Some(180.0),
                 reversed: true,
-            },
-            b: SeamSide::edge(contour[1], false),
+            }],
+            b: vec![
+                SeamSide {
+                    to_mm: Some(300.0),
+                    ..SeamSide::edge(contour[1], false)
+                },
+                SeamSide {
+                    from_mm: Some(300.0),
+                    ..SeamSide::edge(contour[1], false)
+                },
+            ],
             open_mm: 60.0,
         },
     );

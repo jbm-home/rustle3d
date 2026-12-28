@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: def924c5bc47a390
+source-sha256: fdef0640a41b7e2a
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -783,12 +783,26 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   changez) et la boutonnière comme une fente qui part vers l’intérieur de
   la pièce. Un poignet se boutonne sur lui-même : cliquez les deux points
   sur le poignet.
-- **Fermeture éclair** (menu Fournitures) : cliquez un bord près du bas de
-  la fermeture, puis le bord sur lequel elle se ferme. La fermeture court
-  le long des deux bords ; un bord cousu ne peut pas recevoir de fermeture
-  (et un bord à fermeture ne peut pas être cousu). Sur le plan de travail,
+- **Fermeture éclair** (menu Fournitures) : cliquez le bord d’un côté de
+  l’ouverture, appuyez sur **L’autre côté** et cliquez le bord sur lequel
+  elle se ferme, puis **Ajouter**. Si deux bords étaient sélectionnés
+  avant, chacun est déjà un côté. La fermeture court le long des deux,
+  depuis sa **butée**, à leur extrémité basse sur le plan de travail ou à
+  la haute, au choix. Un bord cousu ne peut pas recevoir de fermeture (et
+  un bord à fermeture ne peut pas être cousu). Sur le plan de travail,
   une fermeture est une bande couleur laiton, pleine là où elle est fermée,
   en pointillés là où elle est ouverte.
+- **Une fermeture sur plusieurs pièces** (le dos d’une robe, du corsage à
+  la jupe) : de chaque côté, cliquez tous les bords qu’elle longe, dans
+  n’importe quel ordre. Les pièces doivent y être cousues entre elles ;
+  cette couture reste cousue et la fermeture passe par-dessus. Quand les
+  coutures des deux côtés ne se rejoignent pas à la fermeture (plus de
+  2 mm d’écart), l’application dit de combien ; jusqu’à 1 cm, le drapé les
+  ramène ensemble. Décousez une couture qu’elle traverse, et la fermeture
+  s’arrête là.
+- Deux fermetures bout à bout : sur la ligne de celle du bas, dans la
+  fiche de la pièce, **Joindre à la fermeture du dessus** en fait une
+  seule, comptée une fois dans la fiche technique.
 - Sélectionnez une pièce : sa fiche liste ses boutons, ses boutonnières et
   ses fermetures. Désactivez un bouton pour le déboutonner (ou **Tout
   déboutonner**), faites glisser le curseur **Ouverte** d’une fermeture ou

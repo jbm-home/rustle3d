@@ -3,6 +3,8 @@
 //! closed, opens and closes again while it hangs, without starting over.
 
 mod common;
+#[path = "common/zipped.rs"]
+mod zipped;
 
 use r3d_commands::drape::{DEFAULT_SPACING_MM, Drape, Form, build, carry_over};
 use r3d_commands::{Session, Step};
@@ -154,4 +156,53 @@ fn a_shirt_drapes_with_its_fronts_in_order() {
         through.is_empty(),
         "points through the other front: {through:?}"
     );
+}
+
+/// One zipper over the seams across both back halves (spec 76): closed all
+/// along, the seams too; opened to 10 cm under them, the back opens there
+/// and the seams hold.
+#[test]
+fn a_zipper_closes_over_the_seams_it_crosses() {
+    let (mut s, zip) = zipped::skirt(0.0);
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let closed = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+    // Where it crosses the seams, each piece meets the one facing it.
+    let of = |i: u32| {
+        let pieces = &closed.pieces;
+        pieces
+            .iter()
+            .position(|p| p.particles.contains(&(i as usize)))
+            .unwrap()
+    };
+    let rest = |i: u32| closed.scene.particles[i as usize].rest.y;
+    let pairs: Vec<_> = closed.scene.closures.iter().map(|c| c.pair).collect();
+    let mut facing: Vec<_> = pairs.iter().map(|[a, b]| (of(*a), of(*b))).collect();
+    facing.dedup();
+    assert_eq!(facing.len(), 2, "{facing:?}");
+    assert!(
+        pairs
+            .iter()
+            .all(|[a, b]| (rest(*a) - rest(*b)).abs() < 1e-3)
+    );
+    let mut solver = CpuSolver::new(closed.scene.clone());
+    frames(&mut solver, 240);
+    let st = solver.stats();
+    assert!(st.max_closure_gap < 0.002, "zipper open: {st:?}");
+    assert!(st.max_seam_gap < 0.002, "{st:?}");
+
+    run(
+        &mut s,
+        json!({"type": "zipper.set_open", "zipper": zip, "open_mm": 350}),
+    );
+    let (_, mut solver) = carry(&s, &form, &closed, &solver);
+    frames(&mut solver, 120);
+    let st = solver.stats();
+    assert!(
+        st.max_closure_gap < 0.002 && st.max_seam_gap < 0.002,
+        "{st:?}"
+    );
+    let [a, b] = *pairs.last().unwrap();
+    let x = solver.positions();
+    let gap = x[a as usize].distance(x[b as usize]);
+    assert!(gap > 0.005, "the opened zipper stayed shut: {gap} m");
 }

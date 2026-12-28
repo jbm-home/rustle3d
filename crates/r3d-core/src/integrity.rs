@@ -249,8 +249,9 @@ impl Project {
             }
         }
         for (id, z) in &self.zippers {
-            let ok = self.side_ok(&z.a)
-                && self.side_ok(&z.b)
+            let ok = !z.a.is_empty()
+                && !z.b.is_empty()
+                && z.stretches().all(|s| self.side_ok(s))
                 && z.a != z.b
                 && z.open_mm.is_finite()
                 && z.open_mm >= 0.0;

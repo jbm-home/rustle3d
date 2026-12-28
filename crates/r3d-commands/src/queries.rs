@@ -885,7 +885,7 @@ impl QuerySpec for PinList {
 pub struct TrimList {}
 
 impl Described for TrimList {
-    const SUMMARY: &'static str = "Every trim: buttons (the piece and point they are sewn at, diameter, the buttonhole's piece, the point where the button sits and the slit's ends, buttoned or not) and zippers (their sides, length, how much is open from the top, the share closed; mm).";
+    const SUMMARY: &'static str = "Every trim: buttons (the piece and point they are sewn at, diameter, the buttonhole's piece, the point where the button sits and the slit's ends, buttoned or not) and zippers (their sides, each a list of stretches from the bottom stop; the pieces they are on, length, how much is open from the top, the share closed; `crosses`: the seams that meet at it, how far along each side and how far apart, to be even; `above`: the zipper that goes on from its top, which zipper.join makes one with it; mm).";
 }
 
 impl QuerySpec for TrimList {
@@ -919,8 +919,13 @@ impl QuerySpec for TrimList {
                     "id": id,
                     "a": z.a,
                     "b": z.b,
-                    "panel_a": p.side_panel(&z.a),
-                    "panel_b": p.side_panel(&z.b),
+                    "panels": z.stretches().filter_map(|s| p.side_panel(s)).collect::<std::collections::BTreeSet<_>>(),
+                    "crosses": p.zipper_crossings(z).iter().map(|c| serde_json::json!({
+                        "a_mm": r3(c.a_mm),
+                        "b_mm": r3(c.b_mm),
+                        "apart_mm": r3(c.apart_mm()),
+                    })).collect::<Vec<_>>(),
+                    "above": crate::commands::zipper_above(p, *id),
                     "length_mm": p.zipper_length(z).map(r3),
                     "open_mm": r3(z.open_mm),
                     "closed": r3(p.zipper_closed(z)),

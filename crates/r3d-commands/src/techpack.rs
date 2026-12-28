@@ -926,14 +926,14 @@ impl Writer<'_> {
             }
         }
         for z in p.zippers().values() {
-            let (Some(a), Some(len)) = (p.side_panel(&z.a), p.zipper_length(z)) else {
+            let on: Vec<PanelId> = z.stretches().filter_map(|s| p.side_panel(s)).collect();
+            let (Some(a), Some(len)) = (on.first(), p.zipper_length(z)) else {
                 continue;
             };
-            let Some(g) = garment(a) else {
+            let Some(g) = garment(*a) else {
                 continue;
             };
-            let mut pieces = vec![piece(a)];
-            pieces.extend(p.side_panel(&z.b).map(piece));
+            let pieces = on.into_iter().map(piece).collect();
             // Zippers are bought by the centimetre.
             add(g, 1, (len / 10.0).ceil() * 10.0, pieces);
         }

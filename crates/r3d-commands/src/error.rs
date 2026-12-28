@@ -156,6 +156,14 @@ pub enum Invalid {
     NotAContour,
     #[error("is another kind of detail")]
     OtherKind,
+    #[error("closes on itself: a zipper needs a bottom and a top")]
+    Closes,
+    #[error("goes over the same stretch twice")]
+    Twice,
+    #[error(
+        "must be zippers end to end: one's bottom stop at the other's top on both sides, the pieces sewn together there"
+    )]
+    NotEndToEnd,
     #[error("must be a closed line (its ends together) on the piece")]
     NotClosed,
     #[error("must stretch under at least one load")]
@@ -239,6 +247,9 @@ impl Invalid {
             Invalid::HasBinding => "invalid.has_binding",
             Invalid::NotAContour => "invalid.not_a_contour",
             Invalid::OtherKind => "invalid.other_kind",
+            Invalid::Closes => "invalid.closes",
+            Invalid::Twice => "invalid.twice",
+            Invalid::NotEndToEnd => "invalid.not_end_to_end",
             Invalid::NotClosed => "invalid.not_closed",
             Invalid::NotStretched => "invalid.not_stretched",
             Invalid::Fitted(..) => "invalid.fitted",
@@ -280,6 +291,10 @@ pub enum CommandError {
         "{edge} is already sewn ({seam}): remove that seam, or put this piece under or over the ones there"
     )]
     AlreadySewn { edge: AnyId, seam: AnyId },
+    #[error(
+        "{to} does not start where {from} ends: sew their pieces together first, or leave one out"
+    )]
+    NotFollowing { from: AnyId, to: AnyId },
     #[error("nothing to undo")]
     NothingToUndo,
     #[error("nothing to redo")]
@@ -437,6 +452,9 @@ impl Localizable for CommandError {
             Self::AlreadySewn { edge, seam } => Message::new("already_sewn", text)
                 .arg("edge", edge)
                 .arg("seam", seam),
+            Self::NotFollowing { from, to } => Message::new("not_following", text)
+                .arg("from", from)
+                .arg("to", to),
             Self::NothingToUndo => Message::new("nothing_to_undo", text),
             Self::NothingToRedo => Message::new("nothing_to_redo", text),
             Self::NothingToSimulate => Message::new("nothing_to_simulate", text),

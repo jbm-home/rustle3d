@@ -1742,7 +1742,24 @@
   "toolButton": "Button",
   "toolButtonHint": "Click where the button goes, then where it buttons: the end of the buttonhole, on the piece that laps over",
   "toolZipper": "Zipper",
-  "toolZipperHint": "Click one edge near the zipper's bottom, then the edge it zips to",
+  "toolZipperHint": "Pick one side of the opening, then the other: one edge, or several across seams",
+  "zipperSide": "One side",
+  "zipperOtherSide": "Other side",
+  "zipperBottomLow": "Bottom stop below",
+  "zipperBottomHigh": "Bottom stop above",
+  "zipperHint": "One side after the other. To run the zipper over several pieces, pick each edge it goes along: the pieces must be sewn together there, and stay so.",
+  "zipperJoin": "Join with the zipper above",
+  "zipperUneven": "The seams are {gap} apart at the zipper.",
+  "@zipperUneven": {
+    "placeholders": {
+      "gap": {
+        "type": "String"
+      }
+    }
+  },
+  "errZipperCloses": "This side goes all the way round: a zipper needs a bottom and a top.",
+  "errZipperTwice": "The same edge is picked twice.",
+  "errZippersApart": "These zippers are not end to end.",
   "toastButtonAdded": "Button added.",
   "toastZipperAdded": "Zipper added.",
   "buttonClickPiece": "Click on a piece.",

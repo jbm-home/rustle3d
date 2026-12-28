@@ -3588,7 +3588,39 @@ class LZh extends L {
   String get toolZipper => '拉链';
 
   @override
-  String get toolZipperHint => '在拉链底端附近单击一条边，再单击与之拉合的边';
+  String get toolZipperHint => '先选开口的一侧，再选另一侧：可选一条边，或隔着缝线的多条边';
+
+  @override
+  String get zipperSide => '一侧';
+
+  @override
+  String get zipperOtherSide => '另一侧';
+
+  @override
+  String get zipperBottomLow => '下止在下端';
+
+  @override
+  String get zipperBottomHigh => '下止在上端';
+
+  @override
+  String get zipperHint => '先选一侧，再选另一侧。要让拉链跨过多个衣片，请选择它经过的每条边：衣片须在该处缝合，并保持缝合。';
+
+  @override
+  String get zipperJoin => '与上方的拉链连接';
+
+  @override
+  String zipperUneven(String gap) {
+    return '拉链两侧的缝线错开 $gap。';
+  }
+
+  @override
+  String get errZipperCloses => '这一侧绕了一整圈：拉链需要有底端和顶端。';
+
+  @override
+  String get errZipperTwice => '同一条边被选了两次。';
+
+  @override
+  String get errZippersApart => '这些拉链没有首尾相接。';
 
   @override
   String get toastButtonAdded => '已添加纽扣。';
