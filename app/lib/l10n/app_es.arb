@@ -1222,6 +1222,8 @@
   "strapWidth": "Ancho delante",
   "strapBackWidth": "Ancho detrás",
   "strapLength": "Largo",
+  "strapOnBody": "Medir sobre el cuerpo",
+  "strapOnBodyTip": "Volver a cortar el tirante al largo entre sus dos extremos por encima del hombro, donde la prenda empieza sobre el cuerpo.",
   "barBinding": "Bies",
   "barBindingHint": "Rematar bordes libres con un bies doblado sobre ellos, en el tejido que elijas; un solo borde basta para todo un escote o una sisa.",
   "bindingTitle": "Bies",

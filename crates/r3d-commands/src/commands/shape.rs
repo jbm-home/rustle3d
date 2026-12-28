@@ -6,7 +6,7 @@
 
 use std::f64::consts::{FRAC_PI_2, TAU};
 
-use r3d_core::{Edge, EdgeCurve, EdgeId, Notch, Panel, Point, Transaction};
+use r3d_core::{Edge, EdgeCurve, EdgeId, GarmentId, Notch, Panel, Point, Transaction};
 use r3d_geom::DVec2;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -63,6 +63,9 @@ pub struct PanelCreateEllipse {
     /// Grainline angle in degrees from +X. Defaults to 90 (vertical).
     #[serde(default = "default_grain")]
     pub grain_angle_deg: f64,
+    /// The garment it joins. Defaults to the newest one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub garment: Option<GarmentId>,
 }
 
 impl Described for PanelCreateEllipse {
@@ -78,7 +81,13 @@ impl CommandSpec for PanelCreateEllipse {
             .into_iter()
             .map(|(a, c1, c2)| (a, EdgeCurve::Cubic { c1, c2 }))
             .collect();
-        create_panel(tx, self.name.as_deref(), outline, self.grain_angle_deg)
+        create_panel(
+            tx,
+            self.garment,
+            self.name.as_deref(),
+            outline,
+            self.grain_angle_deg,
+        )
     }
 }
 
@@ -105,6 +114,9 @@ pub struct PanelCreateSector {
     /// Grainline angle in degrees from +X. Defaults to 90 (vertical).
     #[serde(default = "default_grain")]
     pub grain_angle_deg: f64,
+    /// The garment it joins. Defaults to the newest one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub garment: Option<GarmentId>,
 }
 
 impl Described for PanelCreateSector {
@@ -145,7 +157,13 @@ impl CommandSpec for PanelCreateSector {
         // The waist's last arc ends where the side down starts.
         let down = c + DVec2::new(a0.cos(), a0.sin()) * r;
         outline.push((down, EdgeCurve::Line));
-        create_panel(tx, self.name.as_deref(), outline, self.grain_angle_deg)
+        create_panel(
+            tx,
+            self.garment,
+            self.name.as_deref(),
+            outline,
+            self.grain_angle_deg,
+        )
     }
 }
 

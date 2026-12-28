@@ -204,6 +204,7 @@ impl CommandSpec for PatternImport {
                 start: moved(piece.start),
                 segments: moved_segments(&piece.segments),
                 grain_angle_deg: piece.grain_angle_deg,
+                garment: None,
                 symmetric: false,
                 constraints: Vec::new(),
             }

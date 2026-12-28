@@ -1,8 +1,8 @@
 use r3d_core::constraints::holds;
 use r3d_core::measure::FLATTEN_TOLERANCE_MM;
 use r3d_core::{
-    AnyId, Around, Constraint, Edge, EdgeCurve, EdgeId, MirrorLink, Panel, PanelId, PathSegment,
-    Placement, Point, Transaction,
+    AnyId, Around, Constraint, Edge, EdgeCurve, EdgeId, GarmentId, MirrorLink, Panel, PanelId,
+    PathSegment, Placement, Point, Transaction,
 };
 use r3d_geom::{CubicBez, DVec2, polygon};
 use schemars::JsonSchema;
@@ -59,10 +59,11 @@ fn reversed(outline: Outline) -> Outline {
         .collect()
 }
 
-/// Create a panel from a closed outline. Shared by the rectangle, polygon
-/// and path commands.
+/// Create a panel of `garment` (the newest one when not given) from a
+/// closed outline. Shared by every command that draws a piece.
 pub(crate) fn create_panel(
     tx: &mut Transaction<'_>,
+    garment: Option<GarmentId>,
     name: Option<&str>,
     mut outline: Outline,
     grain_angle_deg: f64,
@@ -93,12 +94,16 @@ pub(crate) fn create_panel(
     if polygon::signed_area(&flat) < 0.0 {
         outline = reversed(outline); // store contours counter-clockwise
     }
-    let garment = tx
-        .project()
-        .newest_garment()
-        .ok_or_else(|| CommandError::Internal {
-            detail: "project has no garment".into(),
-        })?;
+    let garment = match garment {
+        Some(id) if tx.project().garments().contains_key(&id) => id,
+        Some(id) => return Err(CommandError::not_found(id)),
+        None => tx
+            .project()
+            .newest_garment()
+            .ok_or_else(|| CommandError::Internal {
+                detail: "project has no garment".into(),
+            })?,
+    };
     // English default name (i18n: see docs/architecture.md §7.7).
     let name = match name {
         Some(n) => n.trim().to_owned(),
@@ -171,6 +176,9 @@ pub struct PanelCreateRect {
     /// Grainline angle in degrees from +X. Defaults to 90 (vertical).
     #[serde(default = "default_grain")]
     pub grain_angle_deg: f64,
+    /// The garment it joins. Defaults to the newest one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub garment: Option<GarmentId>,
 }
 
 impl Described for PanelCreateRect {
@@ -190,7 +198,13 @@ impl CommandSpec for PanelCreateRect {
             o + DVec2::new(0.0, self.height),
         ];
         let outline = pts.into_iter().map(|p| (p, EdgeCurve::Line)).collect();
-        create_panel(tx, self.name.as_deref(), outline, self.grain_angle_deg)
+        create_panel(
+            tx,
+            self.garment,
+            self.name.as_deref(),
+            outline,
+            self.grain_angle_deg,
+        )
     }
 }
 
@@ -208,6 +222,9 @@ pub struct PanelCreatePolygon {
     /// Grainline angle in degrees from +X. Defaults to 90 (vertical).
     #[serde(default = "default_grain")]
     pub grain_angle_deg: f64,
+    /// The garment it joins. Defaults to the newest one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub garment: Option<GarmentId>,
     /// The points draw half a piece: the closing edge, from the last point
     /// back to the first, is its axis, and the piece is unfolded across it
     /// (as panel.unfold does).
@@ -251,7 +268,13 @@ impl CommandSpec for PanelCreatePolygon {
             .iter()
             .map(|p| (v(*p), EdgeCurve::Line))
             .collect();
-        let out = create_panel(tx, self.name.as_deref(), outline, self.grain_angle_deg)?;
+        let out = create_panel(
+            tx,
+            self.garment,
+            self.name.as_deref(),
+            outline,
+            self.grain_angle_deg,
+        )?;
         if self.symmetric {
             unfold_closing(tx, out)
         } else {
@@ -276,6 +299,9 @@ pub struct PanelCreatePath {
     /// Grainline angle in degrees from +X. Defaults to 90 (vertical).
     #[serde(default = "default_grain")]
     pub grain_angle_deg: f64,
+    /// The garment it joins. Defaults to the newest one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub garment: Option<GarmentId>,
     /// The path draws half a piece: the straight edge back to `start` is
     /// its axis, and the piece is unfolded across it (as panel.unfold
     /// does).
@@ -329,7 +355,13 @@ impl CommandSpec for PanelCreatePath {
         if at.distance(start) > SAME_POINT_MM {
             outline.push((at, EdgeCurve::Line));
         }
-        let out = create_panel(tx, self.name.as_deref(), outline, self.grain_angle_deg)?;
+        let out = create_panel(
+            tx,
+            self.garment,
+            self.name.as_deref(),
+            outline,
+            self.grain_angle_deg,
+        )?;
         let mut out = if self.symmetric {
             unfold_closing(tx, out)?
         } else {

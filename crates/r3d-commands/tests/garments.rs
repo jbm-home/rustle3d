@@ -58,6 +58,41 @@ fn a_second_template_is_a_garment_of_its_own_worn_over_the_first() {
 }
 
 #[test]
+fn a_new_piece_joins_the_garment_asked_for() {
+    let mut s = outfit();
+    let (trousers, shirt) = (garment(&s, "Trousers"), garment(&s, "Shirt"));
+    let shapes = [
+        json!({"type": "panel.create_rect", "width": 100, "height": 100}),
+        json!({"type": "panel.create_polygon", "points": [[0, 0], [100, 0], [0, 100]]}),
+        json!({"type": "panel.create_path", "start": [0, 0], "segments": [
+            {"kind": "line", "to": [100, 0]}, {"kind": "line", "to": [0, 100]}]}),
+        json!({"type": "panel.create_ellipse", "radii": [50, 50]}),
+        json!({"type": "panel.create_sector", "inner_length_mm": 300, "length_mm": 300,
+               "sweep_deg": 90}),
+    ];
+    for shape in shapes {
+        for (asked, joins) in [(None, shirt), (Some(trousers), trousers)] {
+            let before = s.project().clone();
+            let mut v = shape.clone();
+            if let Some(g) = asked {
+                v["garment"] = json!(g);
+            }
+            let out = run(&mut s, v).unwrap();
+            let id = out["created"][0].as_str().unwrap().parse().unwrap();
+            assert_eq!(s.project().panel(id).unwrap().garment, joins, "{shape}");
+            let after = s.project().clone();
+            s.undo().unwrap();
+            assert_eq!(*s.project(), before);
+            s.redo().unwrap();
+            assert_eq!(*s.project(), after);
+        }
+        let mut v = shape;
+        v["garment"] = json!("garment:9999");
+        assert!(run(&mut s, v).is_err());
+    }
+}
+
+#[test]
 fn layers_reorder_and_the_last_garment_stays() {
     let mut s = outfit();
     let (trousers, shirt) = (garment(&s, "Trousers"), garment(&s, "Shirt"));

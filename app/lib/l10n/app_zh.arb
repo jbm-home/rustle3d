@@ -1222,6 +1222,8 @@
   "strapWidth": "前端宽度",
   "strapBackWidth": "后端宽度",
   "strapLength": "长度",
+  "strapOnBody": "在身体上测量",
+  "strapOnBodyTip": "按服装在身体上的起始位置，越过肩部量取两端之间的长度，并重新裁剪肩带。",
   "barBinding": "滚边",
   "barBindingHint": "用折叠的斜裁布条包住自由边，面料可自选；选一条边即可包住整个领口或袖窿。",
   "bindingTitle": "斜裁滚边",

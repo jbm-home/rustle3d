@@ -865,6 +865,18 @@ class _ShellState extends State<Shell> {
     _refresh();
   }
 
+  /// The garment a piece drawn now joins, as a command's field: the one
+  /// picked in the list, or the selected piece's. Empty: the newest.
+  Map<String, Object> get _joins {
+    final piece = ((_summary['panels'] as List?) ?? const [])
+        .where((x) => x['id'] == _selection.lastOrNull)
+        .firstOrNull;
+    final garment = piece?['garment'] ?? _garment;
+    return {
+      if (garment != null && garment != _bodyLine) 'garment': garment as Object,
+    };
+  }
+
   /// Add a garment without pieces, and pick it.
   void _addBlankGarment() {
     final count = (_summary['garments'] as List?)?.length ?? 0;
@@ -1584,6 +1596,7 @@ class _ShellState extends State<Shell> {
     _shapeAdded(
       _run({
         'type': 'panel.create_ellipse',
+        ..._joins,
         'name': l.pieceNew(panels.length + 1),
         'centre': [spot[0], h * 5],
         'radii': [w * 5, h * 5],
@@ -1643,6 +1656,7 @@ class _ShellState extends State<Shell> {
         for (var k = 0; k < pieces; k++)
           {
             'type': 'panel.create_sector',
+            ..._joins,
             'name': l.pieceNew(panels.length + 1 + k),
             'centre': [spot[0] + k * (2 * radius + 60), 0],
             'inner_length_mm': inner,
@@ -1809,6 +1823,7 @@ class _ShellState extends State<Shell> {
       final panels = (_summary['panels'] as List<dynamic>? ?? const []);
       step = {
         'type': 'panel.create_path',
+        ..._joins,
         'name': l.pieceNew(panels.length + 1),
         'start': start,
         'segments': _segments(_path, closed: true),
@@ -2893,6 +2908,7 @@ class _ShellState extends State<Shell> {
     _shapeAdded(
       _run({
         'type': 'panel.create_rect',
+        ..._joins,
         'name': context.l.pieceNew(panels.length + 1),
         'origin': [right + 60, 0],
         'width': 300,

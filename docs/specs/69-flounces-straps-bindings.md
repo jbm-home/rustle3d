@@ -158,7 +158,8 @@ circle skirt takes no tiers in this version.
   so it starts untwisted.
 - **On the board**: beside the front piece, near its point.
 - **Set again**: `strap.set { panels, width_mm?, back_width_mm?,
-  length_mm? }` reshapes a strap in place and moves its seams' stretches
+  length_mm?, on_body? }` (`on_body`, instead of a length: measured
+  again as above, for a strap drawn by hand or a neckline moved) reshapes a strap in place and moves its seams' stretches
   about their middles. A piece is a strap while it is a four-sided
   piece sewn at its two short ends, and nowhere else.
 - Ties, a halter round the neck, a strap with a free end: not this

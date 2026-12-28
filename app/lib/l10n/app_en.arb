@@ -2167,6 +2167,8 @@
   "strapWidth": "Width at the front",
   "strapBackWidth": "Width at the back",
   "strapLength": "Length",
+  "strapOnBody": "Measure on the body",
+  "strapOnBodyTip": "Cut the strap again to the length between its two ends over the shoulder, where the garment starts on the body.",
   "@flounceTogether": {"placeholders": {"count": {"type": "int"}}},
   "barBinding": "Binding",
   "barBindingHint": "Finish free edges with a bias strip folded over them, in the fabric you choose; one edge is enough for a whole neckline or armhole.",

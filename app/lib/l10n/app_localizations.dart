@@ -7435,6 +7435,18 @@ abstract class L {
   /// **'Length'**
   String get strapLength;
 
+  /// No description provided for @strapOnBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure on the body'**
+  String get strapOnBody;
+
+  /// No description provided for @strapOnBodyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Cut the strap again to the length between its two ends over the shoulder, where the garment starts on the body.'**
+  String get strapOnBodyTip;
+
   /// No description provided for @barBinding.
   ///
   /// In en, this message translates to:

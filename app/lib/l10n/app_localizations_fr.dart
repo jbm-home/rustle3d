@@ -4457,6 +4457,13 @@ class LFr extends L {
   String get strapLength => 'Longueur';
 
   @override
+  String get strapOnBody => 'Mesurer sur le corps';
+
+  @override
+  String get strapOnBodyTip =>
+      'Recouper la bretelle à la longueur entre ses deux bouts par-dessus l’épaule, là où le vêtement est posé au départ.';
+
+  @override
   String get barBinding => 'Biais';
 
   @override

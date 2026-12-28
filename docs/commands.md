@@ -842,10 +842,28 @@ Create a rectangular panel. Returns the panel, then its 4 points (counter-clockw
 
 ```json
 {
+  "$defs": {
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "Create a rectangular panel.",
   "properties": {
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The garment it joins. Defaults to the newest one."
+    },
     "grain_angle_deg": {
       "default": 90.0,
       "description": "Grainline angle in degrees from +X. Defaults to 90 (vertical).",
@@ -903,10 +921,28 @@ Create a panel from a closed polygon. With `symmetric`, the points draw half a p
 
 ```json
 {
+  "$defs": {
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "Create a panel from a closed polygon.",
   "properties": {
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The garment it joins. Defaults to the newest one."
+    },
     "grain_angle_deg": {
       "default": 90.0,
       "description": "Grainline angle in degrees from +X. Defaults to 90 (vertical).",
@@ -1074,6 +1110,11 @@ Create a panel from a closed path of straight and cubic Bézier edges (mm), like
         }
       ]
     },
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    },
     "SegmentSpec": {
       "description": "One segment of an internal line, starting where the previous one ended.",
       "oneOf": [
@@ -1156,6 +1197,17 @@ Create a panel from a closed path of straight and cubic Bézier edges (mm), like
         "$ref": "#/$defs/DrawnConstraint"
       },
       "type": "array"
+    },
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The garment it joins. Defaults to the newest one."
     },
     "grain_angle_deg": {
       "default": 90.0,
@@ -3217,7 +3269,7 @@ Add a strap over the shoulder, sewn at both ends: a new piece, an ordinary one a
 
 ### `strap.set`
 
-Reshape straps in place: the same pieces, edges and seams, the stretches they are sewn to widened or narrowed about their middles. Give the straps (a pair) and the values to change: `width_mm` at the front, `back_width_mm`, `length_mm`. A piece is a strap while it is a four-sided piece sewn at its two short ends to two other pieces, and nowhere else; otherwise it is refused (`invalid.not_a_strap`).
+Reshape straps in place: the same pieces, edges and seams, the stretches they are sewn to widened or narrowed about their middles. Give the straps (a pair) and the values to change: `width_mm` at the front, `back_width_mm`, `length_mm`; or `on_body` instead of a length, which measures each again over the body between its two ends as strap.add does (a strap drawn by hand, a neckline moved). A piece is a strap while it is a four-sided piece sewn at its two short ends to two other pieces, and nowhere else; otherwise it is refused (`invalid.not_a_strap`).
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -3249,6 +3301,10 @@ Reshape straps in place: the same pieces, edges and seams, the stretches they ar
         "number",
         "null"
       ]
+    },
+    "on_body": {
+      "description": "Instead of `length_mm`: measure each again over the body between\nits two ends, as strap.add does.",
+      "type": "boolean"
     },
     "panels": {
       "description": "The straps to set (a pair).",
@@ -10113,6 +10169,13 @@ Create an elliptical (or, with equal radii, circular) panel: four curved edges b
 
 ```json
 {
+  "$defs": {
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "Create an elliptical panel.",
@@ -10130,6 +10193,17 @@ Create an elliptical (or, with equal radii, circular) panel: four curved edges b
       "maxItems": 2,
       "minItems": 2,
       "type": "array"
+    },
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The garment it joins. Defaults to the newest one."
     },
     "grain_angle_deg": {
       "default": 90.0,
@@ -10173,6 +10247,13 @@ Create an arc sector, the piece of a circle skirt: the inner arc is `inner_lengt
 
 ```json
 {
+  "$defs": {
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "Create an arc sector: a ring cut between two radii.",
@@ -10190,6 +10271,17 @@ Create an arc sector, the piece of a circle skirt: the inner arc is `inner_lengt
       "maxItems": 2,
       "minItems": 2,
       "type": "array"
+    },
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The garment it joins. Defaults to the newest one."
     },
     "grain_angle_deg": {
       "default": 90.0,

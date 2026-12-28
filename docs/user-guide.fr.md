@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 4a9d4e17c1563eb2
+source-sha256: bbb8d9c6d56fed47
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -415,6 +415,9 @@ que mettre de l’ordre sur le plan : le vêtement tombe de la même façon, et
 **Annuler** remet les pièces en place. Le bouton **#** à côté écrit le
 numéro de chaque couture, dans sa couleur, près de ses deux côtés (le même
 numéro sur les deux), et les masque à nouveau.
+Une pièce que vous dessinez rejoint le vêtement choisi dans la liste de
+droite, ou celui de la pièce sélectionnée ; sans l’un ni l’autre, le
+dernier ajouté.
 La barre d’outils est sur sa
 gauche, en quatre sections séparées par un trait : dessin, mesure, couture
 et fournitures. Un bouton avec un petit coin ouvre un menu d’outils
@@ -851,7 +854,10 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   milieu.
 - Choisissez une bretelle pour régler sa largeur devant, sa largeur au dos
   et sa longueur dans le panneau de droite, pour la paire. Raccourcissez-la
-  pour remonter le vêtement. Remodelée à la main, ou cousue ailleurs, c’est
+  pour remonter le vêtement. **Mesurer sur le corps** la recoupe à la
+  longueur du mètre ruban par-dessus l’épaule : pour une bretelle que vous
+  avez dessinée et cousue vous-même, ou après avoir déplacé une encolure.
+  Remodelée à la main, ou cousue ailleurs, c’est
   une pièce ordinaire et ces réglages ne s’affichent plus.
 - Le dossier technique donne la largeur à couper pour chaque bretelle :
   elle se coud en tube, puis se retourne.

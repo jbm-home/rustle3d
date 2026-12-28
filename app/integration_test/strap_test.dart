@@ -23,6 +23,8 @@ void main() {
     final dir = Directory.systemTemp.createTempSync('r3d').path;
     final store = ProjectStore(projectsDir: dir, libraryDir: dir);
     File('$dir/tour-seen').createSync();
+    File('$dir/region.json')
+        .writeAsStringSync('{"sizes": "eu", "units": "metric"}');
     final engine = Engine.open(
       path: await store.create(name: 'Tube', body: store.standardBody()),
     );
@@ -150,5 +152,40 @@ void main() {
     for (final id in straps()) {
       expect(run({'type': 'strap.get', 'panel': id})['width_mm'], 20.0);
     }
+
+    // Cut too long, then measured on the body again.
+    num length() =>
+        run({'type': 'strap.get', 'panel': straps().first})['length_mm'] as num;
+    final cut = length();
+    run({'type': 'strap.set', 'panels': straps(), 'length_mm': 700});
+    final onBody = find.byKey(const Key('strap-on-body'));
+    await tester.ensureVisible(onBody);
+    await frames(3);
+    await tester.tap(onBody);
+    await frames();
+    expect(length(), closeTo(cut, 3));
+
+    // A piece added joins the selected piece's garment, then the one
+    // picked in the list, not the newest.
+    String garmentOf(Object? panel) =>
+        (run({'type': 'panel.list'}) as List).firstWhere(
+              (p) => p['id'] == panel,
+            )['garment']
+            as String;
+    final first = garmentOf(straps().first);
+    run({'type': 'garment.add', 'name': 'Second'});
+    Future<Object?> added() async {
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+      await frames();
+      return (run({'type': 'panel.list'}) as List).last['id'];
+    }
+
+    expect(garmentOf(await added()), first);
+    engine.select(panels: []);
+    await tester.tapAt(onBoard(550, 250));
+    await frames();
+    await tester.tap(find.byKey(ValueKey('garmentLine:$first')));
+    await frames();
+    expect(garmentOf(await added()), first);
   });
 }

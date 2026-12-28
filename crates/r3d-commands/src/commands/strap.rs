@@ -158,16 +158,23 @@ pub struct StrapSet {
     /// Their length (mm, 20 to 2000). Omitted: as it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub length_mm: Option<f64>,
+    /// Instead of `length_mm`: measure each again over the body between
+    /// its two ends, as strap.add does.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub on_body: bool,
 }
 
 impl Described for StrapSet {
-    const SUMMARY: &'static str = "Reshape straps in place: the same pieces, edges and seams, the stretches they are sewn to widened or narrowed about their middles. Give the straps (a pair) and the values to change: `width_mm` at the front, `back_width_mm`, `length_mm`. A piece is a strap while it is a four-sided piece sewn at its two short ends to two other pieces, and nowhere else; otherwise it is refused (`invalid.not_a_strap`).";
+    const SUMMARY: &'static str = "Reshape straps in place: the same pieces, edges and seams, the stretches they are sewn to widened or narrowed about their middles. Give the straps (a pair) and the values to change: `width_mm` at the front, `back_width_mm`, `length_mm`; or `on_body` instead of a length, which measures each again over the body between its two ends as strap.add does (a strap drawn by hand, a neckline moved). A piece is a strap while it is a four-sided piece sewn at its two short ends to two other pieces, and nowhere else; otherwise it is refused (`invalid.not_a_strap`).";
 }
 
 impl CommandSpec for StrapSet {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
         if self.panels.is_empty() {
             return Err(CommandError::invalid("panels", Invalid::Empty));
+        }
+        if self.on_body && self.length_mm.is_some() {
+            return Err(CommandError::invalid("on_body", Invalid::Format));
         }
         for id in &self.panels {
             let p = tx.project();
@@ -181,8 +188,16 @@ impl CommandSpec for StrapSet {
                     STRAP_WIDTH_MM,
                 )?,
             ];
-            let long = strap.middles[0].distance(strap.middles[1]);
-            let length = in_range("length_mm", self.length_mm, long, STRAP_LENGTH_MM)?;
+            let length = if self.on_body {
+                let ends = strap.ends.each_ref().map(|(_, side)| End::on(p, side));
+                let [Some(a), Some(b)] = ends else {
+                    return Err(CommandError::invalid("panels", Invalid::NotAStrap));
+                };
+                measured(p, &[a, b])?
+            } else {
+                let long = strap.middles[0].distance(strap.middles[1]);
+                in_range("length_mm", self.length_mm, long, STRAP_LENGTH_MM)?
+            };
             reshape(tx, *id, &strap, widths, length)?;
         }
         Ok(CommandOutput::default())
@@ -512,7 +527,7 @@ fn make(
     }
     let name = free_name(p, NAME);
     let grain = v.y.atan2(v.x).to_degrees().rem_euclid(180.0);
-    let id = create_panel(tx, Some(&name), drawn(from), grain)?
+    let id = create_panel(tx, Some(garment), Some(&name), drawn(from), grain)?
         .created
         .iter()
         .find_map(|a| match a {
@@ -532,7 +547,6 @@ fn make(
     tx.put_panel(
         id,
         Panel {
-            garment,
             cloth,
             placement,
             ..panel

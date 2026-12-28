@@ -4180,6 +4180,12 @@ class LZh extends L {
   String get strapLength => '长度';
 
   @override
+  String get strapOnBody => '在身体上测量';
+
+  @override
+  String get strapOnBodyTip => '按服装在身体上的起始位置，越过肩部量取两端之间的长度，并重新裁剪肩带。';
+
+  @override
   String get barBinding => '滚边';
 
   @override

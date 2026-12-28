@@ -4415,6 +4415,13 @@ class LEn extends L {
   String get strapLength => 'Length';
 
   @override
+  String get strapOnBody => 'Measure on the body';
+
+  @override
+  String get strapOnBodyTip =>
+      'Cut the strap again to the length between its two ends over the shoulder, where the garment starts on the body.';
+
+  @override
   String get barBinding => 'Binding';
 
   @override

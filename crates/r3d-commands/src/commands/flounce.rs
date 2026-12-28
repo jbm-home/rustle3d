@@ -704,7 +704,7 @@ fn cut(
     let name = free_name(p, NAME);
     let placement = placement(p, host, &line, length, shape, &frame)?;
     let grain = u.perp().y.atan2(u.perp().x).to_degrees().rem_euclid(180.0);
-    let out = create_panel(tx, Some(&name), outline, grain)?;
+    let out = create_panel(tx, Some(garment), Some(&name), outline, grain)?;
     let id = out
         .created
         .iter()
@@ -734,7 +734,6 @@ fn cut(
     tx.put_panel(
         id,
         Panel {
-            garment,
             cloth,
             placement,
             ..panel

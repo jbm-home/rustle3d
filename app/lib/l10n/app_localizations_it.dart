@@ -4439,6 +4439,13 @@ class LIt extends L {
   String get strapLength => 'Lunghezza';
 
   @override
+  String get strapOnBody => 'Misura sul corpo';
+
+  @override
+  String get strapOnBodyTip =>
+      'Taglia di nuovo la spallina alla lunghezza tra le due estremità sopra la spalla, dove il capo parte sul corpo.';
+
+  @override
   String get barBinding => 'Sbieco';
 
   @override

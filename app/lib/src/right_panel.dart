@@ -3761,6 +3761,18 @@ class _StrapCard extends StatelessWidget {
         row('width_mm', l.strapWidth, 10, 0.3),
         row('back_width_mm', l.strapBackWidth, 10, 0.3),
         row('length_mm', l.strapLength, 80, 2),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Tooltip(
+            message: l.strapOnBodyTip,
+            child: TextButton(
+              key: const Key('strap-on-body'),
+              onPressed: () =>
+                  run({'type': 'strap.set', 'panels': panels, 'on_body': true}),
+              child: Text(l.strapOnBody),
+            ),
+          ),
+        ),
       ],
     );
   }

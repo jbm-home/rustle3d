@@ -1222,6 +1222,8 @@
   "strapWidth": "Larghezza davanti",
   "strapBackWidth": "Larghezza dietro",
   "strapLength": "Lunghezza",
+  "strapOnBody": "Misura sul corpo",
+  "strapOnBodyTip": "Taglia di nuovo la spallina alla lunghezza tra le due estremità sopra la spalla, dove il capo parte sul corpo.",
   "barBinding": "Sbieco",
   "barBindingHint": "Rifinisci bordi liberi con uno sbieco piegato sopra, nel tessuto che scegli; un solo bordo basta per tutta una scollatura o un giromanica.",
   "bindingTitle": "Sbieco",

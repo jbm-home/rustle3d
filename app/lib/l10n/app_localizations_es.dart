@@ -4449,6 +4449,13 @@ class LEs extends L {
   String get strapLength => 'Largo';
 
   @override
+  String get strapOnBody => 'Medir sobre el cuerpo';
+
+  @override
+  String get strapOnBodyTip =>
+      'Volver a cortar el tirante al largo entre sus dos extremos por encima del hombro, donde la prenda empieza sobre el cuerpo.';
+
+  @override
   String get barBinding => 'Bies';
 
   @override

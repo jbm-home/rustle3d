@@ -36,6 +36,9 @@ or tucked in.
 - Adding a template to a project that already has pieces adds a garment
   named after the template, worn over the others; the first template in
   an empty project names the project's garment.
+- A new piece joins the garment its command names (`garment`, on every
+  `panel.create_*`), the newest one when it names none. The app names the
+  garment picked in the list, or the selected piece's.
 - Moving a piece to another garment moves its linked mirror copies with
   it. Deleting a garment deletes its pieces; a project keeps at least one.
 - A garment can be taken out of the drape and put back. Out of it, it

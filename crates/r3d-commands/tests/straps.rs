@@ -175,6 +175,43 @@ fn a_strap_set_again_keeps_its_pieces_and_seams() {
 }
 
 #[test]
+fn a_strap_is_measured_again_on_the_body() {
+    let (mut s, straps) = strapped(10.0);
+    let length = |s: &mut Session, id: PanelId| {
+        run(s, json!({"type": "strap.get", "panel": id}))["length_mm"].clone()
+    };
+    let cut = length(&mut s, straps[0]);
+    run(
+        &mut s,
+        json!({"type": "strap.set", "panels": straps, "length_mm": 600}),
+    );
+    let before = s.project().clone();
+    run(
+        &mut s,
+        json!({"type": "strap.set", "panels": straps, "on_body": true}),
+    );
+    for id in &straps {
+        let again = length(&mut s, *id).as_f64().unwrap();
+        assert!(
+            (again - cut.as_f64().unwrap()).abs() <= 2.0,
+            "{again}, {cut}"
+        );
+    }
+    let after = s.project().clone();
+    s.undo().unwrap();
+    assert_eq!(*s.project(), before);
+    s.redo().unwrap();
+    assert_eq!(*s.project(), after);
+    assert_eq!(
+        code(
+            &mut s,
+            json!({"type": "strap.set", "panels": straps, "on_body": true, "length_mm": 300})
+        ),
+        "invalid.format"
+    );
+}
+
+#[test]
 fn a_strap_at_an_edges_end_slides_back() {
     let (mut s, [front, back]) = common::tube();
     run(

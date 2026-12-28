@@ -799,7 +799,9 @@ person would want is offered in the app too, and the other way round.
   named, in the app too; a pin off its piece refused; the most pixels of
   a photo said by the tool; `confirm` taken by every command.
 
-Proposed, to be approved; each needs its spec:
+Order settled with the maintainer 2026-12-28: the small points and M96,
+then M77 before M95 (both touch pins), M98, M99, M94, M97 and M100. Each
+needs its spec:
 
 - **M94 — Hats and neckwear**: placements around the head and the neck
   (their own axes, not the body's), hair that holds a hat up (a smooth
@@ -810,15 +812,23 @@ Proposed, to be approved; each needs its spec:
   radius (3 cm today).
 - **M96 — Photo views**: from above, any angle and a zoom as arguments of
   `render_photo` and `render_3d` (today through `photo.set_scene`); a view
-  from above in the app. With it, the hair's gloss along the strands in
+  from above in the app (spec 73, proposed 2026-12-28). With it, the hair's gloss along the strands in
   photos, as in the 3D view: a rim light leaves a white edge on it.
 - **M97 — Prints matched across seams**: fronts, pocket and side seams.
 - **M98 — A zipper across several pieces**: it stops at seams today.
 - **M99 — Add ease**: at the hips or the chest, the waist kept.
 - **M100 — Facings and lapels in one piece**, made from the front's edge.
-- **Small**: the garment a new piece goes to, chosen when it is made; a
-  strap's length measured on the body between its two ends; a gathered
-  point that crossed itself 132 times, to reproduce.
+- **Small** (2026-12-28, to be tried by the maintainer):
+  - Done: a new piece joins the garment named when it is made (`garment`
+    on `panel.create_*`; in the app, the one picked in the list).
+  - Done: a strap measured again on the body between its two ends
+    (`strap.set` with `on_body`, **Measure on the body** in the app).
+  - Open: the gathered point that crossed itself 132 times, not
+    reproduced. 12 drapes of 4 s on the CPU, cotton, 100 to 400 mm
+    gathered into 30 to 120 mm at a waist, under the bust and onto
+    straps: no crossing. The agent's drape ran in the app, on the GPU,
+    not tried: its project is needed. Seen on the way: 200 mm or more
+    gathered onto a 30 mm strap leaves its seam 5 to 10 mm open.
 
 ## Test report 2026-11-24 (open points: to take up next)
 
