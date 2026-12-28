@@ -1,0 +1,147 @@
+# 78 — Facings and lapels in one piece
+
+Provenance: maintainer's functional brief (ROADMAP M100, 2026-12-28:
+facings and lapels in one piece, made from the front's edge) and choice
+(2026-12-28: the facing stays linked to the front); general garment-making
+knowledge (a front facing is a copy of the front along its edge, 5 to
+8 cm wide, going up to the shoulder; it finishes the opening from inside;
+on a lapel the front folds back along the roll line, from the top button
+to the neck, and the facing becomes the side seen; it is interfaced); our
+own specs 21, 31, 64 and 68.
+
+## Status
+
+Proposed 2026-12-28. To be reviewed before any code; step 3 waits for the
+trial drape of step 2.
+
+## User story
+
+As a designer, I pick my jacket's front edge and ask for a facing. It
+comes cut along the front, sewn to it and lying inside. I say that the
+lapel folds from the top button, and it drapes folded back, showing the
+facing. When I reshape the front, the facing follows.
+
+## Today
+
+- A facing is drawn by hand: a copy of the piece, a line offset from the
+  edge (spec 64), a cut, a seam, then **Under** (spec 68).
+- Nothing links it to the front: reshape the front and the seam no longer
+  matches.
+- Nothing folds a piece along a line in the drape. The solver has creases
+  (quilting's) that bend easily; none that keeps a fold closed.
+
+## Behavior
+
+### The facing
+
+- **From an edge**: one or more edges in a row on one piece (a front
+  edge, then its neckline). It is the front's own shape between those
+  edges and a line `width_mm` inside them (60 by default, 20 to 200).
+- It goes to the piece's ends: up to the shoulder and down to the hem,
+  where its sides are the front's own.
+- It is a real piece: sewn along the edges it was made from, under the
+  front (spec 68), in the front's cloth, or another of the garment's,
+  interfaced by default (spec 31).
+- **Both fronts**: made on a front with a linked mirror copy, the other
+  side gets its own.
+- An edge sewn already (a collar in the neckline) is taken too: several
+  pieces share the seam, as in spec 68.
+
+### Linked to the front
+
+- The facing's outline is worked out again from the front after each
+  change of it, as a mirror copy's is: same edges, same IDs, so its seam
+  and what is on it stay.
+- Its outline cannot be edited while it is linked: the app offers
+  **Unlink**, after which it is an ordinary piece.
+- Its width, cloth and interfacing can be changed at any time.
+- If the front no longer allows it (an edge gone, too narrow for the
+  width), the change is not refused: the facing is unlinked as it was,
+  and the result says so.
+- It follows in every size, without grade rules of its own.
+
+### The lapel
+
+- A **roll line** on the front, from its front edge (the break point, at
+  the top button) to the neckline or the shoulder. An internal line, given
+  by its two ends; the app proposes one from the top button to the neck's
+  shoulder point.
+- The front and its facing fold together along it, outwards: the facing is
+  the side seen on the lapel.
+- `folded: false` lays the lapel flat, as a jacket buttoned up.
+- A line that does not leave a flap (its ends not both on the outline) is
+  refused.
+
+## Commands
+
+- `facing.add { edges, width_mm?, cloth?, interfacing? }`,
+  `facing.set`, `facing.unlink`.
+- `lapel.add { panel, from, to }`, `lapel.set { folded }`,
+  `lapel.remove`.
+- `panel.get` says "facing of Front left"; `project.summary` lists them.
+- Schema: the link on the piece, and the roll line on the front.
+
+## App
+
+- With an edge picked, **Facing** in the action bar: its width, its
+  cloth, the interfacing; the outline shows on the board as one types.
+- With a front that has a facing, **Lapel**: the roll line's two ends are
+  dragged on the board.
+- The facing is laid beside its front on the board, and is not moved with
+  the front's every change.
+
+## Production
+
+The facing is a piece like any other: in the marker, the yardage, the
+exports. The tech pack names it as the facing of its front. The roll line
+is drawn on the patterns, dashed.
+
+## Simulation
+
+A facing without a lapel is spec 68's case, already draped. The lapel is
+new, so a trial comes first, on the CPU and the GPU: a jacket's front with
+its facing, on the body.
+
+- **Start**: the flap starts folded over, the facing on top. The order of
+  the layers is then the other way round on the flap: front, facing
+  outside. Spec 68 numbers a whole piece; here the number depends on the
+  side of the roll line. This is the main risk.
+- **Hold**: at the roll line, hinges whose rest angle is the fold, not
+  flat. A real lapel rolls, softly: the angle and its stiffness are to be
+  set from the trial.
+- **Gate**: the lapel stays folded over a walk, no crossing between front
+  and facing beyond a few, on 8 nudged starts. If it fails, steps 1 and 2
+  ship without the lapel, and the figures go in docs/physics.md.
+
+## Steps
+
+1. The facing and its link: document, commands, drape, app.
+2. The trial of the lapel, without interface.
+3. The lapel: commands, drape, app.
+
+## Not in this spec
+
+- The collar that meets the lapel, its notch and its fold.
+- Facings of armholes and waists over several pieces; the edges are on
+  one piece for now.
+- A jacket template.
+
+## Acceptance criteria
+
+- A facing made on a curved front edge: its sewn edge is as long as the
+  front's, within 0.1 mm, and its inner line 60 mm from it, within
+  0.5 mm.
+- Move a point of the front: the seam still matches, and undo gives both
+  back in one step.
+- The facing drapes inside, without crossing the front, on both solvers.
+- In sizes 38 to 48 its seam matches, without a grade rule.
+- An unlinked facing no longer changes with the front.
+- The lapel: the gate above, in the app too.
+- Every command round-trips; migration and golden file.
+
+## Open question
+
+- "In one piece" is read here as the facing and the lapel's upper side
+  being one piece, sewn to the front's edge. The other reading is a facing
+  cut in one **with the front**, folded at the edge without a seam (for a
+  straight edge only). To be confirmed; the second could be an option.

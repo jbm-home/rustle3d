@@ -84,3 +84,8 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 72 | [Grading garments drawn by hand](72-grade-drawn-garments.md) | M92 |
 | 73 | [Views from any side, for photos and renders](73-photo-views.md) | M96 |
 | 74 | [A drape that blows up stops](74-blow-up-stops.md) | M77 |
+| 75 | [Pins that follow the body](75-pins-follow-the-body.md) | M95 |
+| 76 | [A zipper across several pieces](76-zipper-across-pieces.md) | M98 |
+| 77 | [Add ease](77-add-ease.md) | M99 |
+| 78 | [Facings and lapels in one piece](78-facings-and-lapels.md) | M100 |
+| 79 | [Prints matched across seams](79-matched-prints.md) | M97 |

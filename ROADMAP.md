@@ -799,24 +799,26 @@ person would want is offered in the app too, and the other way round.
   a photo said by the tool; `confirm` taken by every command.
 
 Order settled with the maintainer 2026-12-28: the small points and M96,
-then M77 before M95 (both touch pins), M98, M99, M94, M97 and M100. Each
-needs its spec:
+then M77 before M95 (both touch pins), then M98, M99, M100, M97 (after
+M100, to match the lapels too) and M94 last, the largest. Specs 75 to 79
+are proposed (2026-12-28), each to be reviewed and measured before its
+code; M94's waits for its first look, below, to be done early:
 
 - **M94 — Hats and neckwear**: placements around the head and the neck
   (their own axes, not the body's), hair that holds a hat up (a smooth
   volume around the hairstyle, not strands), beret, hat and choker
   templates. Look first at why a band sewn to itself in one piece
   crossed itself (159 crossings).
-- **M95 — Pins that follow the body**: held to the moving skin, with a
+- **M95 — Pins that follow the body** (spec 75, proposed): held to the moving skin, with a
   radius (3 cm today).
 - **M96 — Photo views** (spec 73, done 2026-12-28, to be tried by the
   maintainer): any side, from above, close up or on a piece as arguments
   of `render_photo` and `render_3d`; **Top** in the app; the hair's gloss
   along the strands in photos.
-- **M97 — Prints matched across seams**: fronts, pocket and side seams.
-- **M98 — A zipper across several pieces**: it stops at seams today.
-- **M99 — Add ease**: at the hips or the chest, the waist kept.
-- **M100 — Facings and lapels in one piece**, made from the front's edge.
+- **M97 — Prints matched across seams** (spec 79, proposed): fronts, pocket and side seams.
+- **M98 — A zipper across several pieces** (spec 76, proposed): it stops at seams today.
+- **M99 — Add ease** (spec 77, proposed): at the hips or the chest, the waist kept.
+- **M100 — Facings and lapels in one piece** (spec 78, proposed), made from the front's edge.
 - **Small** (2026-12-28, to be tried by the maintainer):
   - Done: a new piece joins the garment named when it is made (`garment`
     on `panel.create_*`; in the app, the one picked in the list).
