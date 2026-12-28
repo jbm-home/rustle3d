@@ -61,6 +61,11 @@ Smaller things never seen on screen:
 - [ ] The photo scene's panel and its live preview (M42b)
 - [ ] The Relief row of a fabric (M43)
 - [ ] The children's controls: Adult | Child, the age, the charts, the cards (M39)
+- [ ] The fabrics of 2026-12-18 draped (linen, viscose, velvet…): only the
+  satin was
+
+M78, M79, M81, M82, M84, M87 and M88 were tried on 2026-12-22: small
+adjustments will come later as change requests, nothing blocks.
 
 ## To do, not scheduled
 
@@ -231,6 +236,17 @@ it once settled.
   (no darts) (M18, M22)
 - [ ] The 8 patterns of the night collection made before schema v32, whose
   pieces were deleted or added, are not drafted again for another body
+- [ ] From the same collection, draped badly on 2026-12-04 and not said
+  fixed since: the striped Bermuda (a leg rolled up), the cropped hoodie
+  (twisted), the workwear overshirt (a fold at the hip)
+- [ ] B5: drapes never `settled` after 600 frames (recheck: M73 and M93
+  changed the measure)
+- [ ] B7: circle skirts with no ease at the waist slide and drag what is
+  under them (recheck: M73 holds the band)
+- [ ] The start pose of a waistband over a circle skirt: its ends jump
+  9 cm inward, the side seams start 24 cm open (recheck: left to M73)
+- [ ] A circle skirt of two halves without a waistband slides off the
+  hips, its waist on the bias (M51)
 - [ ] Straps, or any seam, whose two sides start with the body between
   them: reported or refused when sewn
 - [ ] A layer offset for skirts worn over each other at the same waist
@@ -248,6 +264,9 @@ it once settled.
 - [ ] M69: the first 0.6 s of the ball gown (78 to 150 ms a frame), the
   body's preparation (one core, several seconds), a weak GPU, a smocked
   outfit, the drawing
+- [ ] M69's leads not tried: contacts looked for less often, a coarser
+  cloth while working and a fine one at rest or for photos, garments at
+  rest put to sleep, frames drawn at a steady rate
 - [ ] A shirt and trousers: contacts between garments take more than half
   of a step; a hash of its own for self-collision is the lever (M19)
 - [ ] A graded template takes about 6 s to add on 9 sizes (M22)
@@ -294,6 +313,12 @@ From the ball gown of 2026-12-15 (B-numbers are the report's):
 - [ ] A quick low-resolution preview, front and back, before the drape
   ends; points on the body's surface for pins; stiffness and weight
   settings for a fabric; swags
+- Rule: what an agent can do and a person would want is offered in the app
+  too, and the other way round (2026-12-24)
+- What worked, to keep (2026-12-15): answers at once, a clear
+  `project.summary`; `template.apply` sewn and placed in one call; `batch`
+  as one undo step; partial seams; `drape.diagnose` and `fit.report`;
+  photos in about 1 s; errors with stable codes
 - [ ] Marking faces with the mouse in the 3D view and copying the report
   for an agent (M41)
 
@@ -318,6 +343,7 @@ From the ball gown of 2026-12-15 (B-numbers are the report's):
 - [ ] A button's own colour and shape; vertical buttonholes drawn along
   the band; a button on the trousers' waistband; snaps and hooks; bands of
   a shirt that may cross near a button (M20)
+- [ ] The Zipper tool on part of an edge: agents can (M20)
 - [ ] Zippers opening from both ends, separating, invisible (M98)
 - [ ] Prints: pieces placed by dragging over the print, stripes matched in
   the marker, another print inside the cloth, prints shared across
@@ -332,6 +358,8 @@ From the ball gown of 2026-12-15 (B-numbers are the report's):
   knee, ankle, front waist length, waist height and crotch depth on the 3D
   body; the model's arms are short (51 cm at 168 cm, about 58 usual) and
   its joints thin (M33, M47)
+- [ ] The shirt's sleeve is 2 cm shorter than the arm, because a tucked
+  shirt showed through the trousers (M33; recheck since M73)
 - [ ] Bodies from 14 to 18 mixed with the adult's; a baby's hip height
   wanders; a child's own gait (M39)
 - [ ] Arms straight overhead; walking along a path; a deeper knee bend
