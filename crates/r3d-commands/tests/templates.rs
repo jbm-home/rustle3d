@@ -559,6 +559,36 @@ fn a_babys_bodysuit_closes_under_the_crotch() {
 }
 
 #[test]
+fn trousers_fit_the_smallest_babies() {
+    // 3, 6 and 18 months. The rise's least height went over its most on
+    // short shorts (a panic), and the jeans' front belt loop into the
+    // pocket's mouth (refused).
+    for body in [
+        [0.25, 62.0, 42.0, 42.0, 43.0],
+        [0.5, 68.0, 44.0, 44.0, 46.0],
+        [1.5, 82.0, 49.0, 47.0, 50.0],
+    ] {
+        for template in ["shorts", "jeans", "trousers"] {
+            child(0.5, body, template);
+        }
+    }
+}
+
+#[test]
+fn trousers_cut_very_short_are_drafted() {
+    for template in ["trousers", "joggers", "shorts", "pyjama_bottoms"] {
+        let mut s = Session::new(Project::new("Untitled"));
+        common::women_m(&mut s);
+        run(
+            &mut s,
+            json!({"type": "template.apply", "template": template,
+                "sizes": {"length_cm": 20.0}}),
+        );
+        assert!(!s.project().panels().is_empty(), "{template}");
+    }
+}
+
+#[test]
 fn a_babys_bodysuit_takes_a_babys_eases() {
     // A 12 months baby, 76 cm, 47 cm chest, 14.8 cm round the upper arm.
     // An adult's eases (7 cm under the arm, 6 cm across the sleeve) made

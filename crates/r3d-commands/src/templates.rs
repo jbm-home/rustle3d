@@ -2678,9 +2678,12 @@ impl Block {
         let ease = s.ease_cm.unwrap_or_default() * 10.0;
         let h = body.height_cm;
         let waist_top = waist_height_cm(d.tx.project())?;
-        // The crotch line 1.5 cm below the body's, the hip line at the hips.
+        // The crotch line 1.5 cm below the body's, the hip line at the hips;
+        // whatever the length, a leg is left under the crotch.
         let crotch = Stature::of(body).crotch * h;
-        let rise = ((waist_top - crotch) * 10.0 + 15.0).clamp(150.0, 0.6 * len);
+        let rise = ((waist_top - crotch) * 10.0 + 15.0)
+            .max(150.0)
+            .min(0.6 * len);
         let y_c = len - rise;
         let depth = (HIP_DEPTH * h * 10.0).min(0.8 * rise);
         let y_h = len - depth;
@@ -3161,7 +3164,9 @@ fn jeans(d: &mut Draft, b: &Block) -> Result<(), CommandError> {
     // them too: where the facing is sewn under it, and a belt loop's
     // lower end.
     let bag_line = d.line(&front, m2, &[(m1, Some(bag))])?;
-    let front_loop_x = (m2.x - 25.0).max(cf_top.x + 40.0);
+    // Clear of the fly, and before all of the pocket's mouth (a baby's
+    // waist has no room for both distances).
+    let front_loop_x = (m2.x - 25.0).max(cf_top.x + 40.0).min(m2.x - LOOP_W_MM);
     let front_loop = d.line(
         &front,
         p(front_loop_x - LOOP_W_MM / 2.0, len - LOOP_BELOW_MM),
