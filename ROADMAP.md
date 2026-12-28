@@ -725,7 +725,8 @@ Proposed 2026-12-21 by the maintainer, in this order. None has a spec
 yet; each is written first, from the maintainer's brief, general
 garment-making knowledge and open standards:
 
-- **M77 — A drape that blows up stops** (B1 of the 2026-12-15 report):
+- **M77 — A drape that blows up stops** (spec 74, approved 2026-12-28;
+  B1 of the 2026-12-15 report):
   today only positions that are not numbers stop it
   (`StepError::Diverged`, both backends); cloth thrown metres away goes
   on. Detect the blow-up while positions are still finite, go back to

@@ -83,3 +83,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 71 | [Picking from a tool's dialog](71-picking-from-a-dialog.md) | M90 |
 | 72 | [Grading garments drawn by hand](72-grade-drawn-garments.md) | M92 |
 | 73 | [Views from any side, for photos and renders](73-photo-views.md) | M96 |
+| 74 | [A drape that blows up stops](74-blow-up-stops.md) | M77 |
