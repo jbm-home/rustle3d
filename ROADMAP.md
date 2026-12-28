@@ -25,7 +25,6 @@ docs. The order can change as we learn (see "Firm vs. flexible" in
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| ⬜ | M97 | Prints matched across seams | Checks run on across the fronts, the pocket and the side seams (after M100, to match the lapels too) | [79](docs/specs/79-matched-prints.md), proposed |
 | ⬜ | M94 | Hats and neckwear | A beret, a hat and a choker, placed around the head and the neck, held up by the hair | none yet, [notes](#notes-for-the-milestones-without-a-spec) |
 
 ## Started, a part left
@@ -50,6 +49,7 @@ docs. The order can change as we learn (see "Firm vs. flexible" in
 | 👀 | M98 | A zipper across several pieces | A zipper over the waist seam of a dress; join two zippers | 2026-12-28 | [76](docs/specs/76-zipper-across-pieces.md) |
 | 👀 | M100 | Facings and lapels in one piece | Pick a front’s edge, **Facing**, reshape the front; then **Lapel** on a jacket worn open, and walk | 2026-12-28 | [78](docs/specs/78-facings-and-lapels.md) |
 | 👀 | M99 | Add ease | More room at the hips or the chest, the waist kept | 2026-12-28 | [77](docs/specs/77-add-ease.md) |
+| 👀 | M97 | Prints matched across seams | A checked shirt: **Match the print** in its Look tab; pick a side seam, drag the mark | 2026-12-28 | [79](docs/specs/79-matched-prints.md) |
 
 Smaller things never seen on screen:
 

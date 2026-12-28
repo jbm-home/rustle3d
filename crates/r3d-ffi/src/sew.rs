@@ -29,7 +29,7 @@ fn polyline(project: &Project, track: Track) -> Option<Vec<DVec2>> {
 }
 
 /// The point of `pts` nearest to `p`: how far it is, and how far along.
-fn nearest(pts: &[DVec2], p: DVec2) -> Option<(f64, f64)> {
+pub(crate) fn nearest(pts: &[DVec2], p: DVec2) -> Option<(f64, f64)> {
     let mut walked = 0.0;
     let mut best: Option<(f64, f64)> = None;
     for w in pts.windows(2) {

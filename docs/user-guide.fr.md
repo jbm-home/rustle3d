@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: c06fa2b471c65add
+source-sha256: fd8163e56ef5bee8
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1127,6 +1127,26 @@ photos et dans les exports 3D. Avec une pièce sélectionnée, **Imprimé sur ce
 pièce seulement : pour centrer un motif sur un devant, ou raccorder des
 rayures de part et d’autre d’une couture.
 
+**Raccorder l’imprimé**, sous l’imprimé dans l’onglet **Aspect**, fait se
+poursuivre les carreaux et les rayures d’une pièce à l’autre, en commençant
+par ce qui se voit le plus : les deux devants à leurs boutons, les poches
+plaquées, les côtés et le dos, puis les manches, l’empiècement et le col.
+Chaque pièce est décalée sur le tissu, sans jamais quitter son droit-fil, et
+reste raccordée quand vous changez le patron, la taille ou l’imprimé. Autour
+d’un corps, une couture ne peut pas raccorder : la ligne sous le bouton nomme
+les endroits où l’imprimé ne se poursuit pas, et de combien. Appuyez de
+nouveau après avoir ajouté une pièce.
+
+Pour choisir vous-même un raccord, cliquez sur une couture entre deux
+pièces : **Raccorder l’imprimé**, dans la barre, les raccorde là. Un anneau
+sur la couture marque le point où l’imprimé se rejoint ; glissez-le le long
+de la couture pour raccorder ailleurs, à la poitrine ou aux hanches par
+exemple. Loin de ce point, les carreaux s’écartent si les deux bords n’ont
+pas la même pente. Une pièce raccordée dit laquelle elle suit sous
+**Imprimé sur cette pièce** ; la croix la libère. Les patrons exportés
+portent une petite croix à chaque point, sur les deux pièces, pour les
+poser sur le tissu.
+
 **Images**, en bas de l’onglet **Tissu** d’une pièce, pose un logo ou un
 motif sur cette pièce seulement, par-dessus sa couleur et son imprimé :
 **Ajouter une image** prend un fichier PNG ou JPEG (copié dans le dossier
@@ -1991,8 +2011,10 @@ Blender ; le placement en SVG ou PDF et le dossier technique en PDF.
   Fermeture éclair prend des bords entiers.
 - Le même imprimé apparaît des deux côtés du tissu. Les parties
   transparentes d’une image sont affichées telles quelles, pas en
-  transparence. Le placement ne raccorde pas encore les rayures ou les
-  carreaux entre les pièces.
+  transparence. Le placement dispose les pièces sans regarder
+  l’imprimé : quand des imprimés sont raccordés, il dit environ combien de
+  tissu acheter en plus. Deux devants fermés par une fermeture éclair ne
+  sont pas raccordés.
 - Photos : le tissu est une seule couche fine (pas d’épaisseur à
   l’ourlet). Les images HDR en OpenEXR (`.exr`) ne se lisent pas encore :
   convertissez-les en `.hdr`. Un lieu est montré comme une pièce de la

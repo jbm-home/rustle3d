@@ -25,7 +25,7 @@ use crate::actions::{ActionSpec, export_stem};
 use crate::drape::strap::Strap;
 use crate::error::{CommandError, Invalid};
 use crate::prints::Looks;
-use crate::production::{self, Cut, MarkerSpec, mass_g};
+use crate::production::{self, Cut, MarkerSpec, MatchedPrint, mass_g};
 use crate::spec::Described;
 use crate::workspace::{Workspace, WorkspaceError};
 
@@ -51,6 +51,7 @@ pub const LABELS: &[(&str, &str)] = &[
     ("width", "Width (cm)"),
     ("price", "Price per metre"),
     ("consumption", "Fabric per garment (m)"),
+    ("prints_matched", "Prints are matched: allow more cloth"),
     ("cost", "Cost per garment"),
     ("total", "Total"),
     ("consumption_by_size", "Fabric per garment by size (m)"),
@@ -222,6 +223,7 @@ struct Consumption {
     cloth: ClothRef,
     yardage_m: Option<f64>,
     cost: Option<f64>,
+    matched: Option<MatchedPrint>,
 }
 
 /// Builds the content.
@@ -384,11 +386,13 @@ impl Writer<'_> {
                 cloth,
                 yardage_m: Some(m.yardage_m),
                 cost: m.cost,
+                matched: m.matched,
             },
             Err(_) => Consumption {
                 cloth,
                 yardage_m: None,
                 cost: None,
+                matched: None,
             },
         }
     }
@@ -441,6 +445,16 @@ impl Writer<'_> {
                 rows,
             },
         ];
+        for c in consumption {
+            let Some(m) = c.matched else { continue };
+            let more = m
+                .extra_m
+                .map(|v| format!(" (+{} m)", self.num(v, 2)))
+                .unwrap_or_default();
+            let note = self.t("prints_matched");
+            let name = self.project.cloth_name(c.cloth);
+            blocks.push(Block::Text(format!("{name} - {note}{more}")));
+        }
         let sizes = self.sizes();
         if !sizes.is_empty() {
             let mut columns = vec![Column::text(self.t("garment"), 2.0)];

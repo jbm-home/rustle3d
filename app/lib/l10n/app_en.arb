@@ -2837,5 +2837,52 @@
   "errLapelPartlyFaced": "The facing is narrower than the lapel: widen it first.",
   "errLapelButtoned": "This front is buttoned: a lapel folds back on an open front only. Open the buttons, or lay the lapel flat.",
   "errNoLapel": "This piece has no lapel.",
-  "lapelRemove": "Remove the lapel"
+  "lapelRemove": "Remove the lapel",
+  "printMatch": "Match the print",
+  "printMatchHint": "Shift the print of each piece so that it runs on across the seams, the most visible ones first.",
+  "printMatchAll": "The print runs on at every seam.",
+  "printMatchLeft": "The print does not run on at: {places}.",
+  "@printMatchLeft": {
+    "placeholders": {
+      "places": {
+        "type": "String"
+      }
+    }
+  },
+  "printMatchNothing": "Nothing to match: the print is too fine to show, or no two pieces are sewn together in it.",
+  "printFollows": "Goes on from the print of {piece}.",
+  "@printFollows": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "printUnmatch": "Stop matching the print",
+  "printMarkHint": "The print is matched at the mark on this seam: drag it along the seam to match it elsewhere, or press here to stop matching.",
+  "barMatchPrintHint": "Shift the print so that it runs on between {piece} and {other} at this seam.",
+  "@barMatchPrintHint": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "markerMatched": "Prints are matched: allow more cloth than laid out here.",
+  "markerMatchedBy": "Prints are matched: allow about {length} more cloth than laid out here.",
+  "@markerMatchedBy": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "tpPrintsMatched": "Prints are matched: allow more cloth",
+  "errNoPrint": "This cloth has no print.",
+  "errOtherCloth": "The two pieces are not cut in the same cloth.",
+  "errNotBeside": "The two pieces are neither sewn nor buttoned together there.",
+  "errPrintLoop": "That piece's print follows this one's already."
 }

@@ -6,6 +6,7 @@
 use crate::id::{AnyId, EdgeId, PointId};
 use crate::message::{Localizable, Message};
 use crate::model::{Constraint, EdgeCurve, PathSegment, Project};
+use crate::print_match::PrintMatch;
 
 /// A broken invariant.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -36,6 +37,8 @@ pub enum IntegrityError {
     BadFacing { panel: AnyId },
     #[error("{panel} has an invalid lapel (its roll line's ends are not on its outline)")]
     BadLapel { panel: AnyId },
+    #[error("{panel} has a print that follows none, or that follows itself through others")]
+    BadPrintMatch { panel: AnyId },
     #[error("the avatar has invalid measurements")]
     BadAvatar,
     #[error("{seam} is invalid (missing or unjoined edges, a bad range, or an edge sewn twice)")]
@@ -110,6 +113,9 @@ impl Localizable for IntegrityError {
             }
             Self::BadLapel { panel } => {
                 Message::new("integrity.bad_lapel", text).arg("panel", panel)
+            }
+            Self::BadPrintMatch { panel } => {
+                Message::new("integrity.bad_print_match", text).arg("panel", panel)
             }
         }
     }
@@ -495,6 +501,17 @@ impl Project {
                 };
                 if lapel.from == lapel.to || !on_contour(lapel.from) || !on_contour(lapel.to) {
                     return Err(E::BadLapel { panel: pid });
+                }
+            }
+            if let Some(follows) = &panel.print.follows {
+                let on_seam = match follows {
+                    PrintMatch::Seam { at_mm, .. } => {
+                        at_mm.is_none_or(|x| x.is_finite() && x >= 0.0)
+                    }
+                    PrintMatch::Button { .. } => true,
+                };
+                if !on_seam || self.print_followed(*id).is_none() || self.print_descends(*id, *id) {
+                    return Err(E::BadPrintMatch { panel: pid });
                 }
             }
             if let Some(link) = &panel.facing {

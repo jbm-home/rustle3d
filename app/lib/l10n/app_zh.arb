@@ -1577,5 +1577,21 @@
   "errLapelPartlyFaced": "贴边比驳头窄：请先加宽贴边。",
   "errLapelButtoned": "此前片已扣上：驳头只能在敞开的前片上翻折。请解开纽扣，或将驳头放平。",
   "errNoLapel": "此衣片没有驳头。",
-  "lapelRemove": "移除驳头"
+  "lapelRemove": "移除驳头",
+  "printMatch": "对齐印花",
+  "printMatchHint": "移动每个衣片上的印花，使其在缝线处连续，最显眼的缝线优先。",
+  "printMatchAll": "印花在每条缝线处都连续。",
+  "printMatchLeft": "印花在以下位置不连续：{places}。",
+  "printMatchNothing": "没有可对齐的内容：印花太细看不出来，或没有两个使用该面料的衣片缝在一起。",
+  "printFollows": "延续“{piece}”的印花。",
+  "printUnmatch": "取消印花对齐",
+  "printMarkHint": "印花在此缝线的标记处对齐：沿缝线拖动标记可改变位置，或按此处取消对齐。",
+  "barMatchPrintHint": "移动印花，使其在此缝线处于“{piece}”与“{other}”之间连续。",
+  "markerMatched": "印花已对齐：请准备比此排料更多的面料。",
+  "markerMatchedBy": "印花已对齐：请比此排料多准备约 {length} 面料。",
+  "tpPrintsMatched": "印花已对齐：需多备面料",
+  "errNoPrint": "该面料没有印花。",
+  "errOtherCloth": "这两个衣片不是用同一面料裁剪的。",
+  "errNotBeside": "这两个衣片在该处既没有缝合也没有扣合。",
+  "errPrintLoop": "那个衣片的印花已经跟随此衣片。"
 }

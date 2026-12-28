@@ -36,6 +36,7 @@ use crate::forms::{FormKey, Forms};
 use crate::frame::{FrameKey, Picked, Shown};
 use crate::framing::Framing;
 use crate::photo::{Look, OpenScene, PhotoJob, SCENE_SAMPLES, Subject};
+use crate::print_mark::{print_mark_at, slide_print_mark};
 use crate::sim::SimThread;
 use r3d_core::seam::Track;
 use r3d_core::{
@@ -5039,7 +5040,11 @@ impl Engine {
         let Some(held) = *self.held.lock().map_err(|_| poisoned())? else {
             return Ok(None);
         };
-        if let Tool::Corner { .. } | Tool::Edge { .. } | Tool::Piece { .. } = held.tool {
+        if let Tool::Corner { .. }
+        | Tool::Edge { .. }
+        | Tool::Piece { .. }
+        | Tool::PrintMark { .. } = held.tool
+        {
             return self.pull_board(view, held.tool, x, y);
         }
         let anchor = held.anchor;
@@ -5097,7 +5102,10 @@ impl Engine {
                 }
             }
             // Board tools are handled above.
-            Tool::Corner { .. } | Tool::Edge { .. } | Tool::Piece { .. } => held.tool,
+            Tool::Corner { .. }
+            | Tool::Edge { .. }
+            | Tool::Piece { .. }
+            | Tool::PrintMark { .. } => held.tool,
             Tool::Move { panel, from, .. } => {
                 // Around the vertical axis by the angle swept, up or down
                 // by the height dragged; the pieces start again there.
@@ -5131,11 +5139,13 @@ impl Engine {
             | Tool::Move { .. }
             | Tool::Corner { .. }
             | Tool::Edge { .. }
-            | Tool::Piece { .. } => None,
+            | Tool::Piece { .. }
+            | Tool::PrintMark { .. } => None,
         })
     }
 
-    /// A press at pixel (`x`, `y`) of a board: hold the corner, else the
+    /// A press at pixel (`x`, `y`) of a board: hold the mark of a match on
+    /// the seam picked ([`print_mark_at`]), else the corner, else the
     /// edge, else the whole piece under the pointer, to drag it, and
     /// select its piece. The corners and edges of a linked mirror copy or
     /// facing follow its source and are not held (the piece itself moves).
@@ -5149,8 +5159,19 @@ impl Engine {
         let project = ws.session().project();
         let scene = BoardScene::from_project(project, &[]);
         let at = bv.to_board(x, y, width, height);
+        let max_mm = CORNER_PICK_PX * bv.mm_per_px;
+        let picked = self.selected_edges.lock().map_err(|_| poisoned())?.clone();
+        if let Some(mark) = print_mark_at(project, at, max_mm, &picked) {
+            drop(ws);
+            *self.held.lock().map_err(|_| poisoned())? = Some(Held {
+                particle: 0,
+                anchor: glam::Vec3::ZERO,
+                tool: mark,
+            });
+            return Ok(true);
+        }
         let editable = |panel: PanelId| project.panel(panel).is_some_and(|p| !p.follows_another());
-        let corner = corner_at(project, at, CORNER_PICK_PX * bv.mm_per_px)
+        let corner = corner_at(project, at, max_mm)
             .filter(|(panel, point, _)| editable(*panel) && !project.is_derived_point(*point));
         let (panel, edge, tool) = match corner {
             Some((panel, point, from)) => (
@@ -5276,6 +5297,21 @@ impl Engine {
                     },
                     d,
                 )
+            }
+            Tool::PrintMark {
+                panel,
+                seam,
+                on_b,
+                from,
+            } => {
+                let slid = {
+                    let ws = self.workspace()?;
+                    slide_print_mark(ws.session().project(), panel, seam, on_b, at)
+                };
+                let Some((step, to)) = slid else {
+                    return Ok(None);
+                };
+                (step, tool, r3d_geom::DVec2::new(to - from, 0.0))
             }
             _ => return Ok(None),
         };

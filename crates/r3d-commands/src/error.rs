@@ -196,6 +196,14 @@ pub enum Invalid {
     LapelButtoned,
     #[error("has no lapel")]
     NoLapel,
+    #[error("has no print")]
+    NoPrint,
+    #[error("is cut in another cloth")]
+    OtherCloth,
+    #[error("does not join the two pieces: they are neither sewn nor buttoned together there")]
+    NotBeside,
+    #[error("follows this piece's print already")]
+    PrintLoop,
 }
 
 impl Invalid {
@@ -288,6 +296,10 @@ impl Invalid {
             Invalid::LapelPartlyFaced => "invalid.lapel_partly_faced",
             Invalid::LapelButtoned => "invalid.lapel_buttoned",
             Invalid::NoLapel => "invalid.no_lapel",
+            Invalid::NoPrint => "invalid.no_print",
+            Invalid::OtherCloth => "invalid.other_cloth",
+            Invalid::NotBeside => "invalid.not_beside",
+            Invalid::PrintLoop => "invalid.print_loop",
         }
     }
 }

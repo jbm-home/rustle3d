@@ -10,10 +10,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use r3d_core::file::SCHEMA_VERSION;
 use r3d_core::{
-    AnyId, Button, ClothId, Constraint, Contrast, Detail, Edge, EdgeCurve, EdgeId, FacingEdge,
-    FacingLink, GarmentId, Guide, GuideId, InternalLine, InternalLineId, Notch, NotchId, Panel,
-    PanelId, PathSegment, Pin, Placement, Point, PointId, Project, Remap, Seam, Symmetry,
-    Transaction, Zipper,
+    AnyId, Button, ButtonId, ClothId, Constraint, Contrast, Detail, Edge, EdgeCurve, EdgeId,
+    FacingEdge, FacingLink, GarmentId, Guide, GuideId, InternalLine, InternalLineId, Notch,
+    NotchId, Panel, PanelId, PathSegment, Pin, Placement, Point, PointId, PrintMatch,
+    PrintPlacement, Project, Remap, Seam, SeamId, Symmetry, Transaction, Zipper,
 };
 use r3d_geom::DVec2;
 use schemars::JsonSchema;
@@ -48,7 +48,7 @@ pub(crate) struct Clip {
     edges: BTreeMap<EdgeId, Edge>,
     notches: BTreeMap<NotchId, Notch>,
     internal_lines: BTreeMap<InternalLineId, InternalLine>,
-    seams: Vec<Seam>,
+    seams: BTreeMap<SeamId, Seam>,
     pins: Vec<Pin>,
     /// Constraints whose points, edges, notches and lines are all in the
     /// clip.
@@ -56,7 +56,7 @@ pub(crate) struct Clip {
     /// The construction lines those constraints use.
     guides: BTreeMap<GuideId, Guide>,
     details: Vec<Detail>,
-    buttons: Vec<Button>,
+    buttons: BTreeMap<ButtonId, Button>,
     zippers: Vec<Zipper>,
 }
 
@@ -100,12 +100,12 @@ pub(crate) fn copy(p: &Project, panels: &[PanelId]) -> Result<Clip, CommandError
         edges: BTreeMap::new(),
         notches: BTreeMap::new(),
         internal_lines: BTreeMap::new(),
-        seams: Vec::new(),
+        seams: BTreeMap::new(),
         pins: Vec::new(),
         constraints: Vec::new(),
         guides: BTreeMap::new(),
         details: Vec::new(),
-        buttons: Vec::new(),
+        buttons: BTreeMap::new(),
         zippers: Vec::new(),
     };
     for id in panels {
@@ -136,9 +136,9 @@ pub(crate) fn copy(p: &Project, panels: &[PanelId]) -> Result<Clip, CommandError
     let within = Within(&clip);
     let seams = p
         .seams()
-        .values()
-        .filter(|s| s.a.remapped(&within).is_some() && s.b.remapped(&within).is_some())
-        .cloned()
+        .iter()
+        .filter(|(_, s)| s.a.remapped(&within).is_some() && s.b.remapped(&within).is_some())
+        .map(|(id, s)| (*id, s.clone()))
         .collect();
     let constraints: Vec<Constraint> = p
         .constraints()
@@ -153,8 +153,8 @@ pub(crate) fn copy(p: &Project, panels: &[PanelId]) -> Result<Clip, CommandError
         .collect();
     let buttons = p
         .buttons()
-        .values()
-        .filter_map(|b| b.remapped(&within))
+        .iter()
+        .filter_map(|(id, b)| Some((*id, b.remapped(&within)?)))
         .collect();
     let zippers = p
         .zippers()
@@ -271,6 +271,8 @@ struct FreshIds {
     lines: Fresh<InternalLineId>,
     notches: Fresh<NotchId>,
     guides: Fresh<GuideId>,
+    seams: Fresh<SeamId>,
+    buttons: Fresh<ButtonId>,
 }
 
 impl Remap for FreshIds {
@@ -467,6 +469,8 @@ pub(crate) fn paste(
         }),
         notches: Fresh::of(clip.notches.keys().copied(), || tx.new_notch_id()),
         guides: Fresh::of(clip.guides.keys().copied(), || tx.new_guide_id()),
+        seams: Fresh::of(clip.seams.keys().copied(), || tx.new_seam_id()),
+        buttons: Fresh::of(clip.buttons.keys().copied(), || tx.new_button_id()),
     };
     let cloths = bring_cloths(tx, clip, how.garment)?;
     let panel = |id| ids.panel(id).ok_or_else(|| missing("a piece"));
@@ -554,6 +558,21 @@ pub(crate) fn paste(
                 ..lapel
             })
         });
+        // Matched still when the seam or the button comes along.
+        let print = PrintPlacement {
+            follows: pn.print.follows.and_then(|f| {
+                Some(match f {
+                    PrintMatch::Seam { id, at_mm } => PrintMatch::Seam {
+                        id: ids.seams.get(id)?,
+                        at_mm,
+                    },
+                    PrintMatch::Button { id } => PrintMatch::Button {
+                        id: ids.buttons.get(id)?,
+                    },
+                })
+            }),
+            ..pn.print
+        };
         tx.put_panel(
             panel(*id)?,
             Panel {
@@ -576,6 +595,7 @@ pub(crate) fn paste(
                 holes,
                 facing,
                 lapel,
+                print,
                 // A garment's pieces stay its template's; a piece pasted
                 // alone is one of its own, not drafted as its original.
                 template_piece: pn.template_piece.filter(|_| how.keep_places),
@@ -648,8 +668,8 @@ pub(crate) fn paste(
         );
     }
     let mut created: Vec<AnyId> = ids.panels.0.values().map(|id| (*id).into()).collect();
-    for seam in &clip.seams {
-        let id = tx.new_seam_id();
+    for (id, seam) in &clip.seams {
+        let id = ids.seams.get(*id).ok_or_else(|| missing("a seam"))?;
         tx.put_seam(
             id,
             Seam {
@@ -697,9 +717,9 @@ pub(crate) fn paste(
         }
         tx.put_detail(id, detail);
     }
-    for button in &clip.buttons {
+    for (id, button) in &clip.buttons {
         let b = button.remapped(&ids).ok_or_else(|| missing("a button"))?;
-        let id = tx.new_button_id();
+        let id = ids.buttons.get(*id).ok_or_else(|| missing("a button"))?;
         tx.put_button(
             id,
             Button {

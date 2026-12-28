@@ -5689,4 +5689,65 @@ class LEn extends L {
 
   @override
   String get lapelRemove => 'Remove the lapel';
+
+  @override
+  String get printMatch => 'Match the print';
+
+  @override
+  String get printMatchHint =>
+      'Shift the print of each piece so that it runs on across the seams, the most visible ones first.';
+
+  @override
+  String get printMatchAll => 'The print runs on at every seam.';
+
+  @override
+  String printMatchLeft(String places) {
+    return 'The print does not run on at: $places.';
+  }
+
+  @override
+  String get printMatchNothing =>
+      'Nothing to match: the print is too fine to show, or no two pieces are sewn together in it.';
+
+  @override
+  String printFollows(String piece) {
+    return 'Goes on from the print of $piece.';
+  }
+
+  @override
+  String get printUnmatch => 'Stop matching the print';
+
+  @override
+  String get printMarkHint =>
+      'The print is matched at the mark on this seam: drag it along the seam to match it elsewhere, or press here to stop matching.';
+
+  @override
+  String barMatchPrintHint(String piece, String other) {
+    return 'Shift the print so that it runs on between $piece and $other at this seam.';
+  }
+
+  @override
+  String get markerMatched =>
+      'Prints are matched: allow more cloth than laid out here.';
+
+  @override
+  String markerMatchedBy(String length) {
+    return 'Prints are matched: allow about $length more cloth than laid out here.';
+  }
+
+  @override
+  String get tpPrintsMatched => 'Prints are matched: allow more cloth';
+
+  @override
+  String get errNoPrint => 'This cloth has no print.';
+
+  @override
+  String get errOtherCloth => 'The two pieces are not cut in the same cloth.';
+
+  @override
+  String get errNotBeside =>
+      'The two pieces are neither sewn nor buttoned together there.';
+
+  @override
+  String get errPrintLoop => 'That piece\'s print follows this one\'s already.';
 }

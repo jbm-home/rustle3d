@@ -703,6 +703,7 @@ extension _Bar on _ShellState {
       ],
       (0, 1, 0, 0) => [
         ..._layerActions(l, edges[0], act),
+        _printActions(l, edges[0], act),
         [
           act(
             'length',

@@ -1104,7 +1104,7 @@ class _PieceSettings extends StatelessWidget {
               ),
               if (_clothOf(g, panel['cloth'] as String?)['print'] != null) ...[
                 const SizedBox(height: Space.l),
-                _PiecePrint(panel: panel, run: run),
+                _PiecePrint(panel: panel, panels: panels, run: run),
               ],
               const SizedBox(height: Space.l),
               _PieceImages(
@@ -2480,11 +2480,23 @@ class _ReliefPicker extends StatelessWidget {
 /// How the selected piece shifts and turns its garment's print, e.g. to
 /// centre a motif or match stripes across a seam.
 class _PiecePrint extends StatelessWidget {
-  const _PiecePrint({required this.panel, required this.run});
+  const _PiecePrint({
+    required this.panel,
+    required this.panels,
+    required this.run,
+  });
 
   /// As `panel.get` returns it.
   final Map<String, dynamic> panel;
+
+  /// All the project's (`panel.list`).
+  final List<dynamic> panels;
   final ValueChanged<Map<String, Object?>> run;
+
+  String _nameOf(String id) {
+    final named = panels.where((p) => p['id'] == id).firstOrNull;
+    return '${named?['name'] ?? id}';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -2505,30 +2517,39 @@ class _PiecePrint extends StatelessWidget {
       children: [
         _GroupTitle(l.piecePrint),
         const SizedBox(height: Space.s),
-        _SliderRow(
-          label: l.piecePrintAcross,
-          value: (x / 10).clamp(-20, 20),
-          min: -20,
-          max: 20,
-          digits: 1,
-          typedMin: -500,
-          typedMax: 500,
-          unit: Quantity.cm,
-          enabled: true,
-          onChanged: (v) => set(dx: v * 10),
-        ),
-        _SliderRow(
-          label: l.piecePrintUp,
-          value: (y / 10).clamp(-20, 20),
-          min: -20,
-          max: 20,
-          digits: 1,
-          typedMin: -500,
-          typedMax: 500,
-          unit: Quantity.cm,
-          enabled: true,
-          onChanged: (v) => set(dy: v * 10),
-        ),
+        // It is shifted as the piece it follows wants.
+        if (print['follows'] case final Map follows)
+          _PrintFollows(
+            panel: panel['id'] as String,
+            to: _nameOf(follows['panel'] as String),
+            run: run,
+          )
+        else ...[
+          _SliderRow(
+            label: l.piecePrintAcross,
+            value: (x / 10).clamp(-20, 20),
+            min: -20,
+            max: 20,
+            digits: 1,
+            typedMin: -500,
+            typedMax: 500,
+            unit: Quantity.cm,
+            enabled: true,
+            onChanged: (v) => set(dx: v * 10),
+          ),
+          _SliderRow(
+            label: l.piecePrintUp,
+            value: (y / 10).clamp(-20, 20),
+            min: -20,
+            max: 20,
+            digits: 1,
+            typedMin: -500,
+            typedMax: 500,
+            unit: Quantity.cm,
+            enabled: true,
+            onChanged: (v) => set(dy: v * 10),
+          ),
+        ],
         _SliderRow(
           label: l.piecePrintTurn,
           fieldKey: const ValueKey('piece-print-turn'),

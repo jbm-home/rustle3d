@@ -3,7 +3,7 @@
 use r3d_core::measure::EdgeGeometry;
 use r3d_core::{
     AnyId, ClothId, DisplayUnit, EdgeId, GarmentId, InternalLineId, NotchId, PanelId, PathSegment,
-    PointId, Project,
+    PointId, PrintMatch, Project,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -346,6 +346,10 @@ struct InternalLineOut {
 struct PrintPlacementOut {
     offset_mm: Vec2,
     angle_deg: f64,
+    /// The piece its print goes on from, and where (panel.match_print);
+    /// `offset_mm` waits meanwhile.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    follows: Option<Value>,
 }
 
 #[derive(Serialize)]
@@ -471,6 +475,16 @@ impl QuerySpec for PanelGet {
             print: PrintPlacementOut {
                 offset_mm: panel.print.offset_mm.to_array(),
                 angle_deg: panel.print.angle_deg,
+                follows: p.print_followed(self.panel).map(|f| {
+                    let (seam, button, at_mm) = match panel.print.follows {
+                        Some(PrintMatch::Seam { id, at_mm }) => (Some(id), None, at_mm),
+                        Some(PrintMatch::Button { id }) => (None, Some(id), None),
+                        None => (None, None, None),
+                    };
+                    serde_json::json!({
+                        "panel": f.to, "seam": seam, "button": button, "at_mm": at_mm.map(r3),
+                    })
+                }),
             },
             placement: panel.placement,
             facing_width_mm: panel.facing.as_ref().map(|l| l.width_mm),

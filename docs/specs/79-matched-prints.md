@@ -11,7 +11,36 @@ own specs 23, 25 and 65.
 
 ## Status
 
-Proposed 2026-12-28. To be reviewed before any code.
+Approved and coded 2026-12-28 (schema v50), steps 1 to 4. To be tried in the
+app.
+
+As coded, where it differs from what follows or makes it precise:
+
+- **What is stored** is the seam and the point (`PrintPlacement::follows`),
+  not the piece followed: that is the one on the other side of the seam.
+  When a seam is cut in two, the match stays on the part that holds its
+  point.
+- A match goes when its seam or its button does, when its two pieces are no
+  longer cut in one cloth, or when it would close a circle. It waits while
+  the cloth has no print.
+- The point is a distance along the seam's side a; on side b it is at the
+  same share of the length, as the sides are sewn. So a gathered seam is
+  matched at the point only.
+- `panel.match_print` takes one `button`. Without a seam or a button, the
+  seam between the two pieces that shows most is used.
+- `print.check` is an action that reads only, not a query: an image's
+  proportions are in its file. It measures at the match point, else at the
+  middle, and lists buttoned fronts too. Stripes are never off along
+  themselves. The report of `garment.match_prints` has no differences for
+  an image with no height given.
+- `garment.match_prints` orders the places by how much they show: buttons,
+  pieces sewn on a piece, upright seams, sleeves on the front, seams across
+  behind the body, the other armholes, the other seams across, then the
+  facings.
+- On the board the mark shows with its seam picked only.
+- The extra cloth is given beside the yardage, never added to it.
+- Two fronts closed by a zipper are not matched: only seams and buttons
+  join two pieces here.
 
 ## User story
 

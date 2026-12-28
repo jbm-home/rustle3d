@@ -16,6 +16,7 @@ use crate::library::{
     ExportPatternFile, LibraryAdd, LibraryDelete, LibraryExport, LibraryImport, LibraryList,
     LibraryRename, LibrarySave,
 };
+use crate::matched::PrintCheck;
 use crate::online::{LibraryDownload, LibraryOnline};
 use crate::production::*;
 use crate::progress::Progress;
@@ -238,6 +239,9 @@ command_registry! {
     "garment.set_relief" => GarmentSetRelief,
     "garment.remove_relief" => GarmentRemoveRelief,
     "panel.set_print_placement" => PanelSetPrintPlacement,
+    "panel.match_print" => PanelMatchPrint,
+    "panel.unmatch_print" => PanelUnmatchPrint,
+    "garment.match_prints" => GarmentMatchPrints,
     "photo.set_scene" => PhotoSetScene,
     "garment.arrange" => GarmentArrange,
     "garment.set_color" => GarmentSetColor,
@@ -335,6 +339,7 @@ action_registry! {
     "fit.tape" => FitTape,
     "fit.length" => FitLength,
     "drape.diagnose" => DrapeDiagnose,
+    "print.check" => PrintCheck,
     "library.list" => LibraryList,
     "library.add" => LibraryAdd,
     "library.save" => LibrarySave,

@@ -1577,5 +1577,21 @@
   "errLapelPartlyFaced": "La vista es más estrecha que la solapa: ensánchala primero.",
   "errLapelButtoned": "Este delantero está abotonado: una solapa solo se dobla en un delantero abierto. Abre los botones o deja la solapa plana.",
   "errNoLapel": "Esta pieza no tiene solapa.",
-  "lapelRemove": "Quitar la solapa"
+  "lapelRemove": "Quitar la solapa",
+  "printMatch": "Casar el estampado",
+  "printMatchHint": "Desplaza el estampado de cada pieza para que continúe a través de las costuras, primero las más visibles.",
+  "printMatchAll": "El estampado continúa en todas las costuras.",
+  "printMatchLeft": "El estampado no continúa en: {places}.",
+  "printMatchNothing": "Nada que casar: el estampado es demasiado fino para que se note, o no hay dos piezas de esta tela cosidas entre sí.",
+  "printFollows": "Continúa el estampado de {piece}.",
+  "printUnmatch": "Dejar de casar el estampado",
+  "printMarkHint": "El estampado casa en la marca de esta costura: arrástrala a lo largo de la costura para casarlo en otro punto, o pulsa aquí para dejar de casarlo.",
+  "barMatchPrintHint": "Desplaza el estampado para que continúe entre {piece} y {other} en esta costura.",
+  "markerMatched": "Los estampados están casados: prevé más tela que en esta marcada.",
+  "markerMatchedBy": "Los estampados están casados: prevé unos {length} de tela más que en esta marcada.",
+  "tpPrintsMatched": "Estampados casados: prever más tela",
+  "errNoPrint": "Esta tela no tiene estampado.",
+  "errOtherCloth": "Las dos piezas no están cortadas en la misma tela.",
+  "errNotBeside": "Las dos piezas no están cosidas ni abotonadas entre sí ahí.",
+  "errPrintLoop": "El estampado de esa pieza ya sigue al de esta."
 }

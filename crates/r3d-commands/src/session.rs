@@ -299,6 +299,7 @@ fn apply_all<'a>(
     crate::commands::settle_lapels(&mut tx);
     crate::commands::sync_derived(&mut tx)?;
     crate::commands::settle_layers(&mut tx);
+    crate::commands::settle_prints(&mut tx);
     let on_its_own = |id: &PanelId| tx.project().panel(*id).is_some_and(|p| p.facing.is_none());
     links.retain(|id, _| on_its_own(id));
     if let Some(last) = outputs.last_mut() {

@@ -5399,4 +5399,60 @@ class LZh extends L {
 
   @override
   String get lapelRemove => '移除驳头';
+
+  @override
+  String get printMatch => '对齐印花';
+
+  @override
+  String get printMatchHint => '移动每个衣片上的印花，使其在缝线处连续，最显眼的缝线优先。';
+
+  @override
+  String get printMatchAll => '印花在每条缝线处都连续。';
+
+  @override
+  String printMatchLeft(String places) {
+    return '印花在以下位置不连续：$places。';
+  }
+
+  @override
+  String get printMatchNothing => '没有可对齐的内容：印花太细看不出来，或没有两个使用该面料的衣片缝在一起。';
+
+  @override
+  String printFollows(String piece) {
+    return '延续“$piece”的印花。';
+  }
+
+  @override
+  String get printUnmatch => '取消印花对齐';
+
+  @override
+  String get printMarkHint => '印花在此缝线的标记处对齐：沿缝线拖动标记可改变位置，或按此处取消对齐。';
+
+  @override
+  String barMatchPrintHint(String piece, String other) {
+    return '移动印花，使其在此缝线处于“$piece”与“$other”之间连续。';
+  }
+
+  @override
+  String get markerMatched => '印花已对齐：请准备比此排料更多的面料。';
+
+  @override
+  String markerMatchedBy(String length) {
+    return '印花已对齐：请比此排料多准备约 $length 面料。';
+  }
+
+  @override
+  String get tpPrintsMatched => '印花已对齐：需多备面料';
+
+  @override
+  String get errNoPrint => '该面料没有印花。';
+
+  @override
+  String get errOtherCloth => '这两个衣片不是用同一面料裁剪的。';
+
+  @override
+  String get errNotBeside => '这两个衣片在该处既没有缝合也没有扣合。';
+
+  @override
+  String get errPrintLoop => '那个衣片的印花已经跟随此衣片。';
 }

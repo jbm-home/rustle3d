@@ -13,6 +13,7 @@ mod frame;
 mod framing;
 mod photo;
 mod portrait;
+mod print_mark;
 mod sew;
 mod sim;
 mod snap;

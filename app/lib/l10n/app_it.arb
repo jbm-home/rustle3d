@@ -1577,5 +1577,21 @@
   "errLapelPartlyFaced": "La paramontura è più stretta del revers: allargala prima.",
   "errLapelButtoned": "Questo davanti è abbottonato: un revers si ripiega solo su un davanti aperto. Apri i bottoni o lascia il revers piatto.",
   "errNoLapel": "Questo pezzo non ha revers.",
-  "lapelRemove": "Rimuovi il revers"
+  "lapelRemove": "Rimuovi il revers",
+  "printMatch": "Far combaciare la fantasia",
+  "printMatchHint": "Sposta la fantasia di ogni pezzo perché continui attraverso le cuciture, prima le più visibili.",
+  "printMatchAll": "La fantasia continua in tutte le cuciture.",
+  "printMatchLeft": "La fantasia non continua in: {places}.",
+  "printMatchNothing": "Niente da far combaciare: la fantasia è troppo fine perché si veda, o nessun pezzo di questo tessuto è cucito a un altro.",
+  "printFollows": "Continua la fantasia di {piece}.",
+  "printUnmatch": "Non far più combaciare la fantasia",
+  "printMarkHint": "La fantasia combacia al segno su questa cucitura: trascinalo lungo la cucitura per farla combaciare altrove, o premi qui per smettere.",
+  "barMatchPrintHint": "Sposta la fantasia perché continui tra {piece} e {other} in questa cucitura.",
+  "markerMatched": "Le fantasie combaciano: prevedi più tessuto di questo piazzamento.",
+  "markerMatchedBy": "Le fantasie combaciano: prevedi circa {length} di tessuto in più di questo piazzamento.",
+  "tpPrintsMatched": "Fantasie combacianti: prevedere più tessuto",
+  "errNoPrint": "Questo tessuto non ha fantasia.",
+  "errOtherCloth": "I due pezzi non sono tagliati nello stesso tessuto.",
+  "errNotBeside": "I due pezzi non sono né cuciti né abbottonati insieme lì.",
+  "errPrintLoop": "La fantasia di quel pezzo segue già questa."
 }

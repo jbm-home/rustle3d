@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 use crate::actions::{ActionSpec, PaperSpec, export_stem};
 use crate::commands::{Vec2, size_index};
 use crate::error::{CommandError, Invalid, finite};
+use crate::matched::known_aspect;
 use crate::spec::{Described, QuerySpec};
 use crate::workspace::{Workspace, WorkspaceError};
 
@@ -342,6 +343,37 @@ pub struct Marker {
     pub cost: Option<f64>,
     pub pieces: Vec<MarkedPiece>,
     pub strips: Vec<MarkedStrip>,
+    /// Its prints are matched: more cloth is needed than laid out.
+    pub matched: Option<MatchedPrint>,
+}
+
+/// What matching its print costs a marker (spec 79).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct MatchedPrint {
+    /// The pieces laid out whose print follows another's.
+    pub pieces: usize,
+    /// About how much more cloth to buy (m, up to the centimetre): a repeat
+    /// along the grain for each of them. None when the repeat's height
+    /// depends on an image that was not read.
+    pub extra_m: Option<f64>,
+}
+
+impl MatchedPrint {
+    fn of(project: &Project, cloth: ClothRef, pieces: &[MarkedPiece]) -> Option<Self> {
+        let print = project.cloth(cloth)?.print.as_ref()?;
+        let follows = |m: &&MarkedPiece| match m.what {
+            Marked::Panel(id) => project.print_followed(id).is_some(),
+            Marked::Binding(_) => false,
+        };
+        let pieces = pieces.iter().filter(follows).count();
+        let extra_m = known_aspect(project, cloth).map(|aspect| {
+            let turned = DVec2::from_angle(print.angle_deg.to_radians()).abs();
+            let repeat = print.repeat_mm(aspect);
+            let along = repeat.x * turned.y + repeat.y * turned.x;
+            metres_to_buy(along * pieces as f64)
+        });
+        (pieces > 0).then_some(Self { pieces, extra_m })
+    }
 }
 
 impl Marker {
@@ -384,6 +416,9 @@ impl Marker {
             "price_per_m": self.price_per_m,
             "cost": self.cost,
             "pieces": pieces,
+            "print_matched": self.matched.map(|m| json!({
+                "pieces": m.pieces, "extra_m": m.extra_m,
+            })),
             "bindings": self.strips.iter().map(|s| json!({
                 "binding": s.binding,
                 "size": self.sizes.get(s.size_rank),
@@ -704,9 +739,7 @@ pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandEr
         });
     }
     let length = layout.length;
-    // Rounded up to the centimetre, past rounding noise: a length of
-    // 3000.0000004 mm is 3.00 m, not 3.01.
-    let yardage_m = (length / 10.0 - YARDAGE_NOISE_CM).ceil() / 100.0;
+    let yardage_m = metres_to_buy(length);
     let price = details.price_per_m;
     Ok(Marker {
         cloth: at,
@@ -722,9 +755,16 @@ pub fn compute(project: &Project, spec: &MarkerSpec) -> Result<Marker, CommandEr
         yardage_m,
         price_per_m: price,
         cost: price.map(|p| r2(p * yardage_m)),
+        matched: MatchedPrint::of(project, at, &marked),
         pieces: marked,
         strips,
     })
+}
+
+/// A length of cloth (mm) in metres, rounded up to the centimetre, past
+/// rounding noise: 3000.0000004 mm is 3.00 m, not 3.01.
+fn metres_to_buy(mm: f64) -> f64 {
+    (mm / 10.0 - YARDAGE_NOISE_CM).ceil() / 100.0
 }
 
 /// Lay out the pieces of a garment on the fabric (a marker).
@@ -741,7 +781,7 @@ pub struct MarkerCompute {
 }
 
 impl Described for MarkerCompute {
-    const SUMMARY: &'static str = "Lay the pieces of a garment cut in one cloth (its main one, or the contrast cloth `cloth`), in one or several sizes, out on a strip of fabric (a marker; raster bottom-left-fill, deterministic): each piece by its cutting line, its grainline along the fabric's length (0° or 180°; every 45° with free_grain), once per size unless `quantities` says otherwise. Returns the length (mm), efficiency (% of the fabric used), yardage (m), cost (from the garment's price per metre) and where each piece lies. Fails with marker_too_narrow when a piece is wider than the fabric.";
+    const SUMMARY: &'static str = "Lay the pieces of a garment cut in one cloth (its main one, or the contrast cloth `cloth`), in one or several sizes, out on a strip of fabric (a marker; raster bottom-left-fill, deterministic): each piece by its cutting line, its grainline along the fabric's length (0° or 180°; every 45° with free_grain), once per size unless `quantities` says otherwise. Returns the length (mm), efficiency (% of the fabric used), yardage (m), cost (from the garment's price per metre) and where each piece lies. The pieces are laid out without looking at the print: when some are matched (garment.match_prints), `print_matched` says how many and about how much more cloth to buy, `extra_m` (a repeat along the grain each; null for an image with no height given), on top of `yardage_m`. Fails with marker_too_narrow when a piece is wider than the fabric.";
 }
 
 impl QuerySpec for MarkerCompute {

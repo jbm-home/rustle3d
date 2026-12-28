@@ -37,6 +37,16 @@ pub struct PrintImage {
     pub aspect: f64,
 }
 
+/// The proportions of the image of `cloth`'s print (height over width), read
+/// from its header in the project folder `dir`.
+pub(crate) fn image_aspect(project: &Project, dir: &Path, cloth: ClothRef) -> Option<f64> {
+    let PrintSource::Image(path) = &project.cloth(cloth)?.print.as_ref()?.source else {
+        return None;
+    };
+    let path = inside(dir, path).ok()?;
+    r3d_io::texture::aspect(&std::fs::read(path).ok()?)
+}
+
 /// What a print's pixels depend on.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 enum Key {

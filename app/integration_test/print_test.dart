@@ -84,6 +84,24 @@ void main() {
     expect(print['width_mm'], 30.0);
     expect(print['source'], {'builtin': 'stripes'});
 
+    // The stripes run on from piece to piece, and the places where they do
+    // not are named.
+    final match = find.byKey(const ValueKey('print-match'));
+    await tester.ensureVisible(match);
+    await frames();
+    expect(find.byKey(const ValueKey('print-match-said')), findsNothing);
+    await tester.tap(match);
+    await frames();
+    final check = jsonDecode(
+      engine.run(stepJson: '{"type": "print.check"}'),
+    ) as Map<String, dynamic>;
+    final matched = (check['seams'] as List).where((s) => s['matched'] == true);
+    expect(matched, isNotEmpty);
+    for (final s in matched) {
+      expect((s['across_mm'] as num).abs(), lessThan(0.5));
+    }
+    expect(find.byKey(const ValueKey('print-match-said')), findsOneWidget);
+
     // No print again.
     final none = find.byKey(const ValueKey('print-none'));
     await tester.ensureVisible(none);

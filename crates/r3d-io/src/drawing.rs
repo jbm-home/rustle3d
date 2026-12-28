@@ -350,6 +350,16 @@ fn draw(
                 stroke: Stroke::Internal,
             });
         }
+        // Where the print meets the next piece's, to lay both on it.
+        for at in project.print_marks(*id) {
+            for points in cross(at) {
+                d.lines.push(Polyline {
+                    points: points.to_vec(),
+                    closed: false,
+                    stroke: Stroke::Internal,
+                });
+            }
+        }
         if let Some((a, b)) = grainline(&outline, panel.grain_angle_deg) {
             let center = (a + b) * 0.5;
             let dir = (b - a).normalize_or_zero();
@@ -450,6 +460,19 @@ fn draw(
         };
     }
     d
+}
+
+/// Half the size of the cross marking a point where prints are matched
+/// (mm).
+const MATCH_MARK_MM: f64 = 4.0;
+
+/// The two strokes of the cross at `at`.
+pub(crate) fn cross(at: DVec2) -> [[DVec2; 2]; 2] {
+    [
+        DVec2::new(MATCH_MARK_MM, MATCH_MARK_MM),
+        DVec2::new(MATCH_MARK_MM, -MATCH_MARK_MM),
+    ]
+    .map(|d| [at - d, at + d])
 }
 
 /// Where to draw a panel's grainline: through the middle of its bounding

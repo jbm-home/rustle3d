@@ -13,6 +13,7 @@ use r3d_core::{
 use super::cut::{geometry, split_at};
 use super::facing::sync_facings;
 use super::mirror::sync_mirrors;
+use super::print_match::follow_parts;
 use super::symmetry::sync_symmetry;
 use crate::error::CommandError;
 
@@ -174,14 +175,17 @@ pub(super) fn follow_edges(
         .collect();
     let mut part_of = BTreeMap::new();
     for (whole, parts) in seams {
-        let mut parts = parts.into_iter();
-        if let Some(first) = parts.next() {
-            tx.put_seam(whole, first);
+        let mut ids = Vec::with_capacity(parts.len());
+        for (n, part) in parts.into_iter().enumerate() {
+            let id = if n == 0 { whole } else { tx.new_seam_id() };
+            tx.put_seam(id, part);
+            ids.push(id);
+            if n > 0 {
+                part_of.insert(id, whole);
+            }
         }
-        for more in parts {
-            let id = tx.new_seam_id();
-            tx.put_seam(id, more);
-            part_of.insert(id, whole);
+        if ids.len() > 1 {
+            follow_parts(tx, whole, &ids);
         }
     }
     for (id, z) in zippers {

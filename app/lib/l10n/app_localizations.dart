@@ -9570,6 +9570,102 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Remove the lapel'**
   String get lapelRemove;
+
+  /// No description provided for @printMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Match the print'**
+  String get printMatch;
+
+  /// No description provided for @printMatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift the print of each piece so that it runs on across the seams, the most visible ones first.'**
+  String get printMatchHint;
+
+  /// No description provided for @printMatchAll.
+  ///
+  /// In en, this message translates to:
+  /// **'The print runs on at every seam.'**
+  String get printMatchAll;
+
+  /// No description provided for @printMatchLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'The print does not run on at: {places}.'**
+  String printMatchLeft(String places);
+
+  /// No description provided for @printMatchNothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to match: the print is too fine to show, or no two pieces are sewn together in it.'**
+  String get printMatchNothing;
+
+  /// No description provided for @printFollows.
+  ///
+  /// In en, this message translates to:
+  /// **'Goes on from the print of {piece}.'**
+  String printFollows(String piece);
+
+  /// No description provided for @printUnmatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop matching the print'**
+  String get printUnmatch;
+
+  /// No description provided for @printMarkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The print is matched at the mark on this seam: drag it along the seam to match it elsewhere, or press here to stop matching.'**
+  String get printMarkHint;
+
+  /// No description provided for @barMatchPrintHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift the print so that it runs on between {piece} and {other} at this seam.'**
+  String barMatchPrintHint(String piece, String other);
+
+  /// No description provided for @markerMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Prints are matched: allow more cloth than laid out here.'**
+  String get markerMatched;
+
+  /// No description provided for @markerMatchedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Prints are matched: allow about {length} more cloth than laid out here.'**
+  String markerMatchedBy(String length);
+
+  /// No description provided for @tpPrintsMatched.
+  ///
+  /// In en, this message translates to:
+  /// **'Prints are matched: allow more cloth'**
+  String get tpPrintsMatched;
+
+  /// No description provided for @errNoPrint.
+  ///
+  /// In en, this message translates to:
+  /// **'This cloth has no print.'**
+  String get errNoPrint;
+
+  /// No description provided for @errOtherCloth.
+  ///
+  /// In en, this message translates to:
+  /// **'The two pieces are not cut in the same cloth.'**
+  String get errOtherCloth;
+
+  /// No description provided for @errNotBeside.
+  ///
+  /// In en, this message translates to:
+  /// **'The two pieces are neither sewn nor buttoned together there.'**
+  String get errNotBeside;
+
+  /// No description provided for @errPrintLoop.
+  ///
+  /// In en, this message translates to:
+  /// **'That piece\'s print follows this one\'s already.'**
+  String get errPrintLoop;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

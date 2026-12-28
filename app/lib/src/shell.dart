@@ -47,6 +47,7 @@ part 'model_export.dart';
 part 'ease.dart';
 part 'facing.dart';
 part 'lapel.dart';
+part 'print_match.dart';
 part 'fit.dart';
 part 'sketch.dart';
 part 'action_bar.dart';

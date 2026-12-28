@@ -7907,7 +7907,7 @@ Take the garment's own relief off: it shows its fabric's usual weave again (cott
 
 ### `panel.set_print_placement`
 
-Shift (mm) and turn (degrees) the garment's print on one piece, e.g. to centre a motif on a front or match stripes across a seam. Zero for both lays the print as on every other piece.
+Shift (mm) and turn (degrees) the garment's print on one piece, e.g. to centre a motif on a front or match stripes across a seam. Zero for both lays the print as on every other piece. panel.match_print finds the shift by itself, and this one waits while a piece is matched.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -7952,6 +7952,156 @@ Shift (mm) and turn (degrees) the garment's print on one piece, e.g. to centre a
     "panel"
   ],
   "title": "PanelSetPrintPlacement",
+  "type": "object"
+}
+```
+
+</details>
+
+### `panel.match_print`
+
+Match a piece's print (checks, stripes, a motif) to the piece it is sewn or buttoned to: `panel` is shifted on the cloth, never turned, by the smallest shift that shows the same place of the print on both at one point of their seam. Away from that point the print parts as the two edges and their grains do. The shift is worked out again after every change, in every size; the piece's own shift (panel.set_print_placement) waits meanwhile, its turn still counts. A piece follows one other at most: another match replaces it. Refused: `invalid.no_print`, `invalid.other_cloth` when the two are not cut in the same cloth, `invalid.not_beside` when they are neither sewn nor buttoned together there, `invalid.print_loop` when `to` already follows `panel`. garment.match_prints does a whole garment, print.check measures.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "ButtonId": {
+      "description": "Identifier of a button, e.g. `button:1`.",
+      "pattern": "^button:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "SeamId": {
+      "description": "Identifier of a seam, e.g. `seam:1`.",
+      "pattern": "^seam:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Make a piece's print go on from another piece's.",
+  "properties": {
+    "at_mm": {
+      "description": "Where along the seam's side a, from its start (mm); omitted: its\nmiddle.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "button": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ButtonId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Or the button they are matched at (two fronts, which are not sewn)."
+    },
+    "panel": {
+      "$ref": "#/$defs/PanelId",
+      "description": "The piece that follows: its print is shifted."
+    },
+    "seam": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SeamId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The seam they are matched on; omitted: the one between them that is\nseen most, else their buttons."
+    },
+    "to": {
+      "$ref": "#/$defs/PanelId",
+      "description": "The piece it follows, sewn or buttoned to it."
+    }
+  },
+  "required": [
+    "panel",
+    "to"
+  ],
+  "title": "PanelMatchPrint",
+  "type": "object"
+}
+```
+
+</details>
+
+### `panel.unmatch_print`
+
+Stop matching a piece's print to another piece's: it lies again as panel.set_print_placement put it. The pieces that follow this one still do.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Let a piece's print go its own way.",
+  "properties": {
+    "panel": {
+      "$ref": "#/$defs/PanelId"
+    }
+  },
+  "required": [
+    "panel"
+  ],
+  "title": "PanelUnmatchPrint",
+  "type": "object"
+}
+```
+
+</details>
+
+### `garment.match_prints`
+
+Match a garment's print (checks, stripes) from piece to piece, where it shows most first: from the front with the buttonholes (else the frontmost piece) to the other front, the patch pockets, the side seams and the back, then the sleeves at the armhole, the yoke and the collar at the centre back. Each piece follows one other, as panel.match_print does; pieces matched already stay as they are, so run it again after adding a piece. Each printed cloth of the garment is matched apart; one whose repeat is under 5 mm is left alone. Around a body one seam cannot be matched: `report` gives `matched` (each `panel`, the one it follows `to`, and the `seam` or `button`) and `left_over`, the places where the print does not run on, with how far it is off as print.check says it (null for an image with no height given: print.check reads it). Refused with `invalid.no_print` when the garment has no print.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Match the print of a whole garment.",
+  "properties": {
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Defaults to the project's garment."
+    }
+  },
+  "title": "GarmentMatchPrints",
   "type": "object"
 }
 ```
@@ -12180,7 +12330,7 @@ Production indicators, per garment (next to the body first): the weight in use (
 
 ### `marker.compute`
 
-Lay the pieces of a garment cut in one cloth (its main one, or the contrast cloth `cloth`), in one or several sizes, out on a strip of fabric (a marker; raster bottom-left-fill, deterministic): each piece by its cutting line, its grainline along the fabric's length (0° or 180°; every 45° with free_grain), once per size unless `quantities` says otherwise. Returns the length (mm), efficiency (% of the fabric used), yardage (m), cost (from the garment's price per metre) and where each piece lies. Fails with marker_too_narrow when a piece is wider than the fabric.
+Lay the pieces of a garment cut in one cloth (its main one, or the contrast cloth `cloth`), in one or several sizes, out on a strip of fabric (a marker; raster bottom-left-fill, deterministic): each piece by its cutting line, its grainline along the fabric's length (0° or 180°; every 45° with free_grain), once per size unless `quantities` says otherwise. Returns the length (mm), efficiency (% of the fabric used), yardage (m), cost (from the garment's price per metre) and where each piece lies. The pieces are laid out without looking at the print: when some are matched (garment.match_prints), `print_matched` says how many and about how much more cloth to buy, `extra_m` (a repeat along the grain each; null for an image with no height given), on top of `yardage_m`. Fails with marker_too_narrow when a piece is wider than the fabric.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -13597,6 +13747,44 @@ Where the drape goes wrong and why, read from the cached drape (`simulate` first
     }
   },
   "title": "DrapeDiagnose",
+  "type": "object"
+}
+```
+
+</details>
+
+### `print.check`
+
+Whether the print runs on from piece to piece (stripes, checks), without looking at a picture: for each seam between two pieces cut in one printed cloth, and for two pieces buttoned over each other (at one of the buttons), how far the print is off, `across_mm` the grain and `along_mm` it (0: it runs on; at most half a repeat; `cloth`: the contrast cloth they are cut in, null for the main one; stripes are never off along themselves; null when the print's image cannot be read). Measured where the seam is matched (`matched`, `at_mm` along its side a), else at its middle, in the size shown. The places seen most come first. garment.match_prints and panel.match_print match them.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "How far a garment's print is off at each seam.",
+  "properties": {
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Omitted: every garment."
+    }
+  },
+  "title": "PrintCheck",
   "type": "object"
 }
 ```

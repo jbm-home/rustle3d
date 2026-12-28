@@ -5721,4 +5721,66 @@ class LIt extends L {
 
   @override
   String get lapelRemove => 'Rimuovi il revers';
+
+  @override
+  String get printMatch => 'Far combaciare la fantasia';
+
+  @override
+  String get printMatchHint =>
+      'Sposta la fantasia di ogni pezzo perché continui attraverso le cuciture, prima le più visibili.';
+
+  @override
+  String get printMatchAll => 'La fantasia continua in tutte le cuciture.';
+
+  @override
+  String printMatchLeft(String places) {
+    return 'La fantasia non continua in: $places.';
+  }
+
+  @override
+  String get printMatchNothing =>
+      'Niente da far combaciare: la fantasia è troppo fine perché si veda, o nessun pezzo di questo tessuto è cucito a un altro.';
+
+  @override
+  String printFollows(String piece) {
+    return 'Continua la fantasia di $piece.';
+  }
+
+  @override
+  String get printUnmatch => 'Non far più combaciare la fantasia';
+
+  @override
+  String get printMarkHint =>
+      'La fantasia combacia al segno su questa cucitura: trascinalo lungo la cucitura per farla combaciare altrove, o premi qui per smettere.';
+
+  @override
+  String barMatchPrintHint(String piece, String other) {
+    return 'Sposta la fantasia perché continui tra $piece e $other in questa cucitura.';
+  }
+
+  @override
+  String get markerMatched =>
+      'Le fantasie combaciano: prevedi più tessuto di questo piazzamento.';
+
+  @override
+  String markerMatchedBy(String length) {
+    return 'Le fantasie combaciano: prevedi circa $length di tessuto in più di questo piazzamento.';
+  }
+
+  @override
+  String get tpPrintsMatched => 'Fantasie combacianti: prevedere più tessuto';
+
+  @override
+  String get errNoPrint => 'Questo tessuto non ha fantasia.';
+
+  @override
+  String get errOtherCloth =>
+      'I due pezzi non sono tagliati nello stesso tessuto.';
+
+  @override
+  String get errNotBeside =>
+      'I due pezzi non sono né cuciti né abbottonati insieme lì.';
+
+  @override
+  String get errPrintLoop => 'La fantasia di quel pezzo segue già questa.';
 }

@@ -28,6 +28,7 @@ Map<String, String> techpackLabels(L l) {
     'width': l.tpWidth,
     'price': l.tpPrice,
     'consumption': l.tpConsumption,
+    'prints_matched': l.tpPrintsMatched,
     'cost': l.tpCost,
     'total': l.tpTotal,
     'consumption_by_size': l.tpConsumptionBySize,

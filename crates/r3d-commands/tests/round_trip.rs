@@ -511,6 +511,17 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "lapel.set", "panel": front, "folded": true}));
     h.round_trip(json!({"type": "lapel.remove", "panel": front}));
 
+    // Checks matched across the seams of a shirt (spec 79).
+    h.round_trip(json!({"type": "template.apply", "template": "shirt"}));
+    let shirt = h.session.project().newest_garment().unwrap().to_string();
+    h.round_trip(json!({"type": "garment.set_print", "garment": shirt,
+        "print": {"builtin": "gingham"}, "width_mm": 20}));
+    let made = h.round_trip(json!({"type": "garment.match_prints", "garment": shirt}));
+    let first = made.report.unwrap()["matched"][0].clone();
+    h.round_trip(json!({"type": "panel.unmatch_print", "panel": first["panel"]}));
+    h.round_trip(json!({"type": "panel.match_print", "panel": first["panel"],
+        "to": first["to"]}));
+
     // An object (spec 36): the body goes, then the project is a garment
     // again.
     h.round_trip(json!({"type": "object.set"}));

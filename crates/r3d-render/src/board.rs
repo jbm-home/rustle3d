@@ -108,6 +108,17 @@ pub struct BoardScene {
     pub topstitches: Vec<BoardTopstitch>,
     /// Each interfacing's outline (mm), hatched.
     pub interfacings: Vec<Vec<DVec2>>,
+    /// Where prints are matched on seams, drawn with the seam picked.
+    pub print_marks: Vec<BoardPrintMark>,
+}
+
+/// The point of a seam where a print is matched.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BoardPrintMark {
+    /// The seam's edges, on both pieces.
+    pub edges: Vec<EdgeId>,
+    /// The point on each piece (mm).
+    pub at: [DVec2; 2],
 }
 
 /// A bias binding on one piece: its band between the edge and its inner
@@ -206,6 +217,23 @@ impl BoardSeamSide {
 
 /// Seam sides whose lengths differ by more than this are flagged (mm).
 pub const SEAM_TOLERANCE_MM: f64 = 2.0;
+
+/// The matches made on seams between printed pieces.
+fn print_marks(project: &Project) -> Vec<BoardPrintMark> {
+    let mark = |(id, panel): (&PanelId, &r3d_core::Panel)| {
+        let r3d_core::PrintMatch::Seam { id: seam, .. } = panel.print.follows? else {
+            return None;
+        };
+        project.cloth_of(*id)?.print.as_ref()?;
+        let seam = project.seams().get(&seam)?;
+        let f = project.print_followed(*id)?;
+        Some(BoardPrintMark {
+            edges: [&seam.a.edges[..], &seam.b.edges].concat(),
+            at: [f.here, f.there],
+        })
+    };
+    project.panels().iter().filter_map(mark).collect()
+}
 
 impl BoardScene {
     pub fn from_project(project: &Project, selected: &[PanelId]) -> Self {
@@ -385,6 +413,7 @@ impl BoardScene {
             pointed: None,
             guides: project.guides().values().map(|g| [g.a, g.b]).collect(),
             axes,
+            print_marks: print_marks(project),
             prints: Vec::new(),
             buttons,
             zippers,
@@ -1158,6 +1187,12 @@ impl BoardRenderer {
             .filter(|e| scene.selected_edges.contains(&e.id))
         {
             batch.polyline(&edge.points, false, 4.5 * px, theme.selection);
+        }
+        // Where the print is matched on the seam picked: a ring to slide.
+        let picked = |m: &&BoardPrintMark| m.edges.iter().any(|e| scene.selected_edges.contains(e));
+        for at in scene.print_marks.iter().filter(picked).flat_map(|m| m.at) {
+            batch.dot(at, 7.0 * px, theme.selection);
+            batch.dot(at, 4.0 * px, theme.board_background);
         }
 
         let transform = directx::orthographic(

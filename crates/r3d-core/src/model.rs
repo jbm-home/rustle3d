@@ -1578,12 +1578,9 @@ impl Project {
             .and_then(|p| self.garments.get(&p.garment))
     }
 
-    /// The map from `panel`'s pattern (mm) to its print's texture
-    /// coordinates: its cloth's print turned to the piece's grainline,
-    /// shifted and turned by the piece (spec 25). `aspect` is the print
-    /// image's height over its width (for a print without a height).
-    /// Without a print, one unit per metre along the grain.
-    pub fn print_frame(&self, panel: PanelId, aspect: f64) -> Option<UvFrame> {
+    /// [`Project::print_frame`] as the piece itself shifts and turns its
+    /// print, whatever it follows.
+    pub(crate) fn own_print_frame(&self, panel: PanelId, aspect: f64) -> Option<UvFrame> {
         let p = self.panel(panel)?;
         let print = self.cloth_of(panel).and_then(|c| c.print.as_ref());
         let (repeat, angle) = match print {

@@ -38,6 +38,7 @@ mod grade_drawn;
 pub mod history;
 mod ink;
 pub mod library;
+mod matched;
 pub mod online;
 pub mod pattern_file;
 pub mod prints;

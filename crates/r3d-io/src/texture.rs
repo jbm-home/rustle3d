@@ -55,6 +55,26 @@ pub fn decode(bytes: &[u8]) -> Result<Texture, TextureError> {
     }
 }
 
+/// An image's height over its width, read from its header alone.
+pub fn aspect(bytes: &[u8]) -> Option<f64> {
+    let (w, h) = match mime(bytes)? {
+        "image/png" => {
+            let reader = png::Decoder::new(Cursor::new(bytes)).read_info().ok()?;
+            reader.info().size()
+        }
+        // As in `decode_jpeg`: a panic must not take the app down.
+        _ => std::panic::catch_unwind(|| {
+            let mut decoder = zune_jpeg::JpegDecoder::new(bytes);
+            decoder.decode_headers().ok()?;
+            let info = decoder.info()?;
+            Some((u32::from(info.width), u32::from(info.height)))
+        })
+        .ok()??,
+    };
+    check(w, h).ok()?;
+    Some(f64::from(h) / f64::from(w))
+}
+
 fn check(width: u32, height: u32) -> Result<(), TextureError> {
     if width == 0 || height == 0 {
         return Err(TextureError::Bad {

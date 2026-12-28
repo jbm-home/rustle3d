@@ -256,7 +256,7 @@ pub struct PanelSetPrintPlacement {
 }
 
 impl Described for PanelSetPrintPlacement {
-    const SUMMARY: &'static str = "Shift (mm) and turn (degrees) the garment's print on one piece, e.g. to centre a motif on a front or match stripes across a seam. Zero for both lays the print as on every other piece.";
+    const SUMMARY: &'static str = "Shift (mm) and turn (degrees) the garment's print on one piece, e.g. to centre a motif on a front or match stripes across a seam. Zero for both lays the print as on every other piece. panel.match_print finds the shift by itself, and this one waits while a piece is matched.";
 }
 
 impl CommandSpec for PanelSetPrintPlacement {
@@ -271,6 +271,7 @@ impl CommandSpec for PanelSetPrintPlacement {
         let print = PrintPlacement {
             offset_mm: DVec2::from_array(self.offset_mm),
             angle_deg: normalized_deg(self.angle_deg),
+            ..panel.print
         };
         if panel.print != print {
             panel.print = print;

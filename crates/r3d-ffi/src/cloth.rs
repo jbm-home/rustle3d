@@ -80,6 +80,15 @@ pub(crate) enum Tool {
         grab: DVec2,
         applied: DVec2,
     },
+    /// On the board: slide the point where a piece's print is matched
+    /// along its seam (`panel.match_print`), held on side b, or a.
+    PrintMark {
+        panel: PanelId,
+        seam: SeamId,
+        on_b: bool,
+        /// Where along side a it was (mm).
+        from: f64,
+    },
 }
 
 /// On the board, corners within this distance of the pointer are picked

@@ -15,8 +15,9 @@ use r3d_core::{
     Along, Around, Avatar, AvatarMesh, Body, BodyPoint, Button, Buttonhole, Cloth, Constraint,
     Contrast, Edge, EdgeCurve, EdgeEnd, Fabric, FabricDetails, FacingEdge, FacingLink, FacingPart,
     Garment, Grading, Guide, InternalLine, Notch, ObjectSetup, Panel, PathSegment, PatternSource,
-    PhotoCamera, PhotoLight, PhotoSetup, Pin, Placement, Point, Print, PrintPlacement, PrintSource,
-    Project, Seam, SeamSide, Size, SourcePiece, Symmetry, TemplateRef, Transaction, UpAxis, Zipper,
+    PhotoCamera, PhotoLight, PhotoSetup, Pin, Placement, Point, Print, PrintMatch, PrintPlacement,
+    PrintSource, Project, Seam, SeamSide, Size, SourcePiece, Symmetry, TemplateRef, Transaction,
+    UpAxis, Zipper,
 };
 use r3d_core::{
     Cantilever, FabricFit, FabricMeasurements, Load, MeasuredFabric, StripTest, Weighed,
@@ -122,6 +123,7 @@ fn sample() -> Project {
             print: PrintPlacement {
                 offset_mm: DVec2::new(10.0, -5.0),
                 angle_deg: 0.0,
+                follows: None,
             },
             template_piece: Some(2),
             facing: None,
@@ -665,6 +667,15 @@ fn sample() -> Project {
         })
         .collect();
     let front = tx.project().panel(panel).unwrap().clone();
+    // Its print goes on from the front's, 150 mm along their seam (v50).
+    let facing_seam = tx.new_seam_id();
+    tx.put_seam(
+        facing_seam,
+        Seam::whole(
+            SeamSide::edge(contour[0], false),
+            SeamSide::edge(strip[0], false),
+        ),
+    );
     tx.put_panel(
         facing,
         Panel {
@@ -674,6 +685,13 @@ fn sample() -> Project {
             symmetry: None,
             holes: Vec::new(),
             template_piece: None,
+            print: PrintPlacement {
+                follows: Some(PrintMatch::Seam {
+                    id: facing_seam,
+                    at_mm: Some(150.0),
+                }),
+                ..Default::default()
+            },
             facing: Some(FacingLink {
                 start: pts[0],
                 end: pts[1],

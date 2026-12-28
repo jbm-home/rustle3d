@@ -5739,4 +5739,66 @@ class LFr extends L {
 
   @override
   String get lapelRemove => 'Retirer le revers';
+
+  @override
+  String get printMatch => 'Raccorder l’imprimé';
+
+  @override
+  String get printMatchHint =>
+      'Décale l’imprimé de chaque pièce pour qu’il se poursuive d’une couture à l’autre, les plus visibles d’abord.';
+
+  @override
+  String get printMatchAll => 'L’imprimé se poursuit à toutes les coutures.';
+
+  @override
+  String printMatchLeft(String places) {
+    return 'L’imprimé ne se poursuit pas à : $places.';
+  }
+
+  @override
+  String get printMatchNothing =>
+      'Rien à raccorder : l’imprimé est trop fin pour que cela se voie, ou aucune pièce de ce tissu n’est cousue à une autre.';
+
+  @override
+  String printFollows(String piece) {
+    return 'Poursuit l’imprimé de $piece.';
+  }
+
+  @override
+  String get printUnmatch => 'Ne plus raccorder l’imprimé';
+
+  @override
+  String get printMarkHint =>
+      'L’imprimé est raccordé au repère de cette couture : glissez-le le long de la couture pour raccorder ailleurs, ou appuyez ici pour ne plus raccorder.';
+
+  @override
+  String barMatchPrintHint(String piece, String other) {
+    return 'Décale l’imprimé pour qu’il se poursuive entre $piece et $other à cette couture.';
+  }
+
+  @override
+  String get markerMatched =>
+      'Les imprimés sont raccordés : prévoyez plus de tissu que ce placement.';
+
+  @override
+  String markerMatchedBy(String length) {
+    return 'Les imprimés sont raccordés : prévoyez environ $length de tissu de plus que ce placement.';
+  }
+
+  @override
+  String get tpPrintsMatched => 'Imprimés raccordés : prévoir plus de tissu';
+
+  @override
+  String get errNoPrint => 'Ce tissu n’a pas d’imprimé.';
+
+  @override
+  String get errOtherCloth =>
+      'Les deux pièces ne sont pas coupées dans le même tissu.';
+
+  @override
+  String get errNotBeside =>
+      'Les deux pièces ne sont ni cousues ni boutonnées ensemble à cet endroit.';
+
+  @override
+  String get errPrintLoop => 'L’imprimé de cette pièce suit déjà celui-ci.';
 }

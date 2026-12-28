@@ -5727,4 +5727,66 @@ class LEs extends L {
 
   @override
   String get lapelRemove => 'Quitar la solapa';
+
+  @override
+  String get printMatch => 'Casar el estampado';
+
+  @override
+  String get printMatchHint =>
+      'Desplaza el estampado de cada pieza para que continúe a través de las costuras, primero las más visibles.';
+
+  @override
+  String get printMatchAll => 'El estampado continúa en todas las costuras.';
+
+  @override
+  String printMatchLeft(String places) {
+    return 'El estampado no continúa en: $places.';
+  }
+
+  @override
+  String get printMatchNothing =>
+      'Nada que casar: el estampado es demasiado fino para que se note, o no hay dos piezas de esta tela cosidas entre sí.';
+
+  @override
+  String printFollows(String piece) {
+    return 'Continúa el estampado de $piece.';
+  }
+
+  @override
+  String get printUnmatch => 'Dejar de casar el estampado';
+
+  @override
+  String get printMarkHint =>
+      'El estampado casa en la marca de esta costura: arrástrala a lo largo de la costura para casarlo en otro punto, o pulsa aquí para dejar de casarlo.';
+
+  @override
+  String barMatchPrintHint(String piece, String other) {
+    return 'Desplaza el estampado para que continúe entre $piece y $other en esta costura.';
+  }
+
+  @override
+  String get markerMatched =>
+      'Los estampados están casados: prevé más tela que en esta marcada.';
+
+  @override
+  String markerMatchedBy(String length) {
+    return 'Los estampados están casados: prevé unos $length de tela más que en esta marcada.';
+  }
+
+  @override
+  String get tpPrintsMatched => 'Estampados casados: prever más tela';
+
+  @override
+  String get errNoPrint => 'Esta tela no tiene estampado.';
+
+  @override
+  String get errOtherCloth =>
+      'Las dos piezas no están cortadas en la misma tela.';
+
+  @override
+  String get errNotBeside =>
+      'Las dos piezas no están cosidas ni abotonadas entre sí ahí.';
+
+  @override
+  String get errPrintLoop => 'El estampado de esa pieza ya sigue al de esta.';
 }

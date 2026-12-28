@@ -122,6 +122,10 @@ pub struct PrintPlacement {
     /// The print turned on the piece (degrees, counter-clockwise).
     #[serde(default)]
     pub angle_deg: f64,
+    /// It goes on from another piece's print, instead of being moved by
+    /// `offset_mm` (spec 79, schema v50).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub follows: Option<crate::print_match::PrintMatch>,
 }
 
 impl PrintPlacement {

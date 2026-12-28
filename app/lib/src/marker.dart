@@ -332,6 +332,19 @@ class _MarkerDialogState extends State<_MarkerDialog> {
               ),
             ],
           ),
+          if (m?['print_matched'] case final Map print) ...[
+            const SizedBox(height: Space.s),
+            Text(
+              switch (print['extra_m']) {
+                final num v => l.markerMatchedBy(
+                  context.measure(Quantity.m, v, 2),
+                ),
+                _ => l.markerMatched,
+              },
+              key: const ValueKey('marker-matched'),
+              style: ts(fontSize: 12, height: 1.4, color: p.textMuted),
+            ),
+          ],
           if (m != null && m['cost'] == null) ...[
             const SizedBox(height: Space.s),
             Text(

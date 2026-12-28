@@ -248,6 +248,11 @@ fn write_dxf(project: &Project, sized: &[(Project, Option<String>)]) -> String {
             if let Some(line) = project.lapel_line(*id) {
                 w.polyline(INTERNAL, &line, false);
             }
+            for at in project.print_marks(*id) {
+                for stroke in crate::drawing::cross(at) {
+                    w.polyline(INTERNAL, &stroke, false);
+                }
+            }
             w.pair(0, "ENDBLK");
             w.pair(8, "0");
             names.push(block);

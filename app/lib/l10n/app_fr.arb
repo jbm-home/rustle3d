@@ -1577,5 +1577,21 @@
   "errLapelPartlyFaced": "La parementure est plus étroite que le revers : élargissez-la d’abord.",
   "errLapelButtoned": "Ce devant est boutonné : un revers ne se replie que sur un devant ouvert. Ouvrez les boutons, ou mettez le revers à plat.",
   "errNoLapel": "Cette pièce n’a pas de revers.",
-  "lapelRemove": "Retirer le revers"
+  "lapelRemove": "Retirer le revers",
+  "printMatch": "Raccorder l’imprimé",
+  "printMatchHint": "Décale l’imprimé de chaque pièce pour qu’il se poursuive d’une couture à l’autre, les plus visibles d’abord.",
+  "printMatchAll": "L’imprimé se poursuit à toutes les coutures.",
+  "printMatchLeft": "L’imprimé ne se poursuit pas à : {places}.",
+  "printMatchNothing": "Rien à raccorder : l’imprimé est trop fin pour que cela se voie, ou aucune pièce de ce tissu n’est cousue à une autre.",
+  "printFollows": "Poursuit l’imprimé de {piece}.",
+  "printUnmatch": "Ne plus raccorder l’imprimé",
+  "printMarkHint": "L’imprimé est raccordé au repère de cette couture : glissez-le le long de la couture pour raccorder ailleurs, ou appuyez ici pour ne plus raccorder.",
+  "barMatchPrintHint": "Décale l’imprimé pour qu’il se poursuive entre {piece} et {other} à cette couture.",
+  "markerMatched": "Les imprimés sont raccordés : prévoyez plus de tissu que ce placement.",
+  "markerMatchedBy": "Les imprimés sont raccordés : prévoyez environ {length} de tissu de plus que ce placement.",
+  "tpPrintsMatched": "Imprimés raccordés : prévoir plus de tissu",
+  "errNoPrint": "Ce tissu n’a pas d’imprimé.",
+  "errOtherCloth": "Les deux pièces ne sont pas coupées dans le même tissu.",
+  "errNotBeside": "Les deux pièces ne sont ni cousues ni boutonnées ensemble à cet endroit.",
+  "errPrintLoop": "L’imprimé de cette pièce suit déjà celui-ci."
 }
