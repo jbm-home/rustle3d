@@ -17,6 +17,7 @@ use glam::DVec2;
 use r3d_geom::CubicBez;
 
 use crate::id::{EdgeId, GarmentId, PanelId};
+use crate::measure::EdgeGeometry;
 use crate::model::{Avatar, Body, Edge, EdgeCurve, Grading, PathSegment, Point, Project};
 
 /// Below this chord (mm), a curve's handles are not scaled.
@@ -202,6 +203,18 @@ impl Project {
         Some(EdgeCurve::Cubic {
             c1: to_a + (c1 - a.pos) * scale,
             c2: to_b + (c2 - b.pos) * scale,
+        })
+    }
+
+    /// The geometry of `edge` in size `i`, on the board as `at_size` puts
+    /// it.
+    pub fn edge_geometry_in(&self, edge: EdgeId, i: usize) -> Option<EdgeGeometry> {
+        let edge = self.edges.get(&edge)?;
+        let end = |id| self.points.get(id).map(|p| p.pos + p.offset(i));
+        let (a, b) = (end(&edge.start)?, end(&edge.end)?);
+        Some(match self.curve_in(edge, i)? {
+            EdgeCurve::Line => EdgeGeometry::Line(a, b),
+            EdgeCurve::Cubic { c1, c2 } => EdgeGeometry::Cubic(CubicBez::new(a, c1, c2, b)),
         })
     }
 

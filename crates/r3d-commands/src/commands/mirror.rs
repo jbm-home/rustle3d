@@ -134,7 +134,7 @@ pub struct PanelUnlink {
 }
 
 impl Described for PanelUnlink {
-    const SUMMARY: &'static str = "Make a linked mirror copy independent, or a symmetric piece's halves (panel.unfold): it keeps its current shape and can then be edited directly.";
+    const SUMMARY: &'static str = "Make a linked mirror copy independent, or a symmetric piece's halves (panel.unfold): it keeps its current shape and can then be edited directly. A facing is made independent by facing.unlink.";
 }
 
 impl CommandSpec for PanelUnlink {
@@ -190,7 +190,7 @@ pub(crate) fn mirror_twin(p: &Project, edge: EdgeId) -> Option<(EdgeId, [(PointI
 }
 
 /// Recompute every linked mirror copy from its source.
-pub(crate) fn sync_mirrors(tx: &mut Transaction<'_>) -> Result<(), CommandError> {
+pub(super) fn sync_mirrors(tx: &mut Transaction<'_>) -> Result<(), CommandError> {
     let copies: Vec<PanelId> = tx
         .project()
         .panels()

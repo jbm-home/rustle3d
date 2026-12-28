@@ -5628,4 +5628,56 @@ class LIt extends L {
   String errHeldByConstraints(String names) {
     return 'Quote o vincoli tengono questo contorno: prima cambiali o rimuovili ($names).';
   }
+
+  @override
+  String get barFacing => 'Paramontura';
+
+  @override
+  String get barFacingHint =>
+      'Rifinisci un bordo dall’interno con un pezzo tagliato lungo di esso (il bordo davanti, uno scollo); segue il pezzo quando lo modifichi.';
+
+  @override
+  String get facingTitle => 'Paramontura';
+
+  @override
+  String get facingWidth => 'Larghezza';
+
+  @override
+  String get facingNoInterfacing => 'nessuna';
+
+  @override
+  String get facingHint =>
+      'La paramontura è tagliata lungo i bordi, fino alle estremità del pezzo, cucita a essi e posta sotto. Il pezzo speculare riceve la sua.';
+
+  @override
+  String facingOf(String piece) {
+    return 'Paramontura di $piece';
+  }
+
+  @override
+  String get facingLinked => 'Paramontura, segue il suo pezzo';
+
+  @override
+  String facingUnlinked(String facing, String piece) {
+    return '$facing non segue più $piece, che non ha più spazio: resta com’era.';
+  }
+
+  @override
+  String errLinkedFacing(String panel) {
+    return '$panel è una paramontura che segue il suo pezzo: modifica quel pezzo, o prima scollegala.';
+  }
+
+  @override
+  String get errTooNarrow =>
+      'Il pezzo non ha spazio per questa larghezza lungo questi bordi.';
+
+  @override
+  String get errHasFacing => 'Questi bordi hanno già una paramontura.';
+
+  @override
+  String get errNotAFacing =>
+      'Questo pezzo non è una paramontura collegata a un altro.';
+
+  @override
+  String get tpFacingOf => 'paramontura di';
 }

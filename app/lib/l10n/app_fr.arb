@@ -1551,5 +1551,19 @@
   "errNoUprightSeam": "Aucune couture verticale ne peut la prendre à cet endroit : coupez la pièce en deux, ou cliquez sur une couture.",
   "errNotUpright": "Cette couture ne monte pas le long du vêtement entre deux de ses pièces.",
   "errKeptLevel": "Le niveau à changer ne peut pas être de ceux qui sont gardés.",
-  "errHeldByConstraints": "Des cotes ou des contraintes tiennent ce contour : changez-les ou retirez-les d’abord ({names})."
+  "errHeldByConstraints": "Des cotes ou des contraintes tiennent ce contour : changez-les ou retirez-les d’abord ({names}).",
+  "barFacing": "Parementure",
+  "barFacingHint": "Doubler un bord par l’intérieur avec une pièce coupée le long de ce bord (bord devant, encolure) ; elle suit la pièce quand vous la modifiez.",
+  "facingTitle": "Parementure",
+  "facingWidth": "Largeur",
+  "facingNoInterfacing": "aucun",
+  "facingHint": "La parementure est coupée le long des bords, jusqu’aux extrémités de la pièce, cousue à eux et posée dessous. La pièce symétrique reçoit la sienne.",
+  "facingOf": "Parementure de {piece}",
+  "facingLinked": "Parementure, suit sa pièce",
+  "facingUnlinked": "{facing} ne suit plus {piece}, qui n’a plus la place pour elle : elle reste comme elle était.",
+  "errLinkedFacing": "{panel} est une parementure qui suit sa pièce : modifiez cette pièce, ou déliez-la d’abord.",
+  "errTooNarrow": "La pièce n’a pas la place pour cette largeur le long de ces bords.",
+  "errHasFacing": "Ces bords ont déjà une parementure.",
+  "errNotAFacing": "Cette pièce n’est pas une parementure liée à une autre.",
+  "tpFacingOf": "parementure de"
 }

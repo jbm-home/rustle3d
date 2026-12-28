@@ -159,9 +159,6 @@ abstract class Engine implements RustOpaqueInterface {
   /// snapped to something.
   Snap? dragSnap();
 
-  /// What a `garment.add_ease` step would do; nothing changes.
-  EasePreview easePreview({required String stepJson});
-
   /// The editable edge within `max_mm` of pattern point (`x_mm`, `y_mm`)
   /// and how far along it that point is: where a dart or a pleat clicked
   /// there goes. `None` off the edges.
@@ -598,6 +595,9 @@ abstract class Engine implements RustOpaqueInterface {
   /// the scene is saved in the project first.
   PhotoStatus startPhoto({required PhotoRequest request});
 
+  /// What a step would do; nothing changes.
+  StepPreview stepPreview({required String stepJson});
+
   /// Stop an agent's call (its [`AgentActivity::id`]); the agent is told
   /// that the user did.
   void stopAgentActivity({required int id});
@@ -894,37 +894,6 @@ class CanvasColors {
           ground == other.ground &&
           avatar == other.avatar &&
           pieces == other.pieces;
-}
-
-/// What adding ease would do to the pattern (spec 77), to show before it
-/// is done.
-class EasePreview {
-  /// The new outlines of the pieces that change: x, y, x, y… (mm).
-  final List<Float64List> outlines;
-
-  /// The edges, as they are now, of the seams that take it.
-  final List<String> edges;
-
-  /// The command's `report` (JSON).
-  final String report;
-
-  const EasePreview({
-    required this.outlines,
-    required this.edges,
-    required this.report,
-  });
-
-  @override
-  int get hashCode => outlines.hashCode ^ edges.hashCode ^ report.hashCode;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is EasePreview &&
-          runtimeType == other.runtimeType &&
-          outlines == other.outlines &&
-          edges == other.edges &&
-          report == other.report;
 }
 
 /// A place on an edge: the edge, how far along it (mm), its length (mm).
@@ -1715,6 +1684,38 @@ class SnapAim {
           align == other.align &&
           from == other.from &&
           refs == other.refs;
+}
+
+/// What a step would do to the pattern (ease added, a facing), to show
+/// before it is done.
+class StepPreview {
+  /// The outlines of the new pieces and of those that change: x, y, x, y…
+  /// (mm).
+  final List<Float64List> outlines;
+
+  /// The edges, as they are now, of the seams its report names.
+  final List<String> edges;
+
+  /// The command's `report` (JSON).
+  final String report;
+
+  const StepPreview({
+    required this.outlines,
+    required this.edges,
+    required this.report,
+  });
+
+  @override
+  int get hashCode => outlines.hashCode ^ edges.hashCode ^ report.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is StepPreview &&
+          runtimeType == other.runtimeType &&
+          outlines == other.outlines &&
+          edges == other.edges &&
+          report == other.report;
 }
 
 /// Where a long step is, for the UI: `task` is a stable code

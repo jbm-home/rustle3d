@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: eb3f094f6c1f39a7
+source-sha256: ba51c95f56538ce3
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -615,7 +615,7 @@ du vêtement, indique ce qui est choisi (**Aucune sélection** en grisé quand
 rien ne l’est) et propose ce qui convient, chaque bouton nommé sous son
 icône (survolez-le pour voir ce qu’il fait) :
 - rien : les outils qui se posent sur des bords (**Volant**, **Biais**,
-  **Bretelle**, **Élastique**, **Entoilage en bande**, **Surpiqûre**,
+  **Parementure**, **Bretelle**, **Élastique**, **Entoilage en bande**, **Surpiqûre**,
   **Ligne décalée**, **Smocks**) ou sur des pièces (**Entoilage**,
   **Matelassage**, **Joindre**, **Découper**), qui vous laissent alors
   choisir ;
@@ -789,6 +789,21 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   l’autre bord de la parementure et mettez-la dessous aussi. Une
   parementure ne peut pas encore aller derrière les boutonnières d’un
   devant boutonné.
+- **Parementure** : cliquez un ou plusieurs bords à la suite d’une pièce (le
+  bord d’un devant, puis son encolure) et choisissez **Parementure** dans la
+  barre d’actions. Donnez sa largeur (2 à 20 cm), son tissu et son
+  entoilage : son contour s’affiche sur le plan pendant la saisie. **Ajouter**
+  la coupe le long des bords, jusqu’aux extrémités de la pièce (l’épaule,
+  l’ourlet), l’y coud, la met dessous et la pose à côté de la pièce. Le
+  devant symétrique reçoit la sienne.
+
+  La parementure suit sa pièce : modifiez le devant et elle change avec lui,
+  dans toutes les tailles, toujours cousue. Son propre contour ne peut pas être
+  modifié entre-temps ; sa largeur et son entoilage sont dans ses réglages, à
+  droite, avec **Délier**, qui en fait une pièce ordinaire. Si la pièce
+  devient trop étroite pour elle, ou est coupée à travers ce bord,
+  l’application le dit et la parementure reste comme elle était, déliée. Un bord
+  avec une fermeture éclair ne prend pas de parementure.
 - **Plusieurs pièces dans une couture** (une parementure et une doublure
   sur une encolure ; une jupe, sa doublure et sa ceinture) : cousez la
   pièce suivante au bord déjà cousu. L’application demande si elle va

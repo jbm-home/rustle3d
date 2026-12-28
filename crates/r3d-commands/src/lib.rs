@@ -31,6 +31,7 @@ mod ease;
 pub mod environments;
 pub mod error;
 pub mod fabric_fit;
+mod facing_shape;
 pub mod fit;
 pub mod game;
 mod grade_drawn;

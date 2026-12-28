@@ -156,6 +156,53 @@ impl Drape {
         }
     }
 
+    /// The cloth that goes through cloth of its garment at `positions`, by
+    /// pair of pieces (or one, through itself), the most crossed first.
+    pub fn crossed(&self, project: &Project, positions: &[Vec3]) -> Vec<Crossed> {
+        let model = r3d_sim::Model::new(self.scene.clone());
+        let piece = |i: u32| {
+            let on = |p: &&Piece| p.particles.contains(&(i as usize));
+            self.pieces.iter().find(on).map(|p| p.panel)
+        };
+        let rest = |i: u32| self.scene.particles.get(i as usize).map(|p| p.rest);
+        let mut pairs: BTreeMap<[PanelId; 2], Vec<Vec2>> = BTreeMap::new();
+        for ([p, q], [a, b, c]) in r3d_sim::untangle::crossed(&model, positions) {
+            let (Some(edge), Some(through)) = (piece(p), piece(a)) else {
+                continue;
+            };
+            // Where, on the pattern of the first piece named.
+            let (pair, on) = if edge <= through {
+                (
+                    [edge, through],
+                    rest(p).zip(rest(q)).map(|(p, q)| (p + q) / 2.0),
+                )
+            } else {
+                let centre = |((a, b), c)| (a + b + c) / 3.0;
+                (
+                    [through, edge],
+                    rest(a).zip(rest(b)).zip(rest(c)).map(centre),
+                )
+            };
+            pairs.entry(pair).or_default().extend(on);
+        }
+        let mut out: Vec<Crossed> = pairs
+            .into_iter()
+            .filter_map(|(panels, at)| {
+                // The crossing in the middle of them: a place on the piece.
+                let mean = at.iter().sum::<Vec2>() / at.len().max(1) as f32;
+                let near = |p: &&Vec2, q: &&Vec2| p.distance(mean).total_cmp(&q.distance(mean));
+                let middle = at.iter().min_by(near)?;
+                Some(Crossed {
+                    panels,
+                    crossings: at.len(),
+                    at: project.from_shown(panels[0], middle.as_dvec2() * 1000.0),
+                })
+            })
+            .collect();
+        out.sort_by_key(|c| std::cmp::Reverse(c.crossings));
+        out
+    }
+
     /// Each elastic's length on the cloth at `positions` and its relaxed
     /// length (m).
     pub fn elastic_lengths(&self, positions: &[Vec3]) -> Vec<(DetailId, f32, f32)> {
@@ -180,6 +227,17 @@ impl Drape {
             })
             .collect()
     }
+}
+
+/// Two pieces of a garment whose cloth goes through each other's, or one
+/// piece twice.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Crossed {
+    pub panels: [PanelId; 2],
+    /// How many edges of the mesh go through a triangle.
+    pub crossings: usize,
+    /// In the middle of them, on the first piece's pattern (mm).
+    pub at: r3d_geom::DVec2,
 }
 
 /// The particles and triangles of one panel, to draw it on its own.

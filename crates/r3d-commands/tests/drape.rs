@@ -315,3 +315,31 @@ fn a_garment_at_rest_is_settled_and_a_fallen_piece_is_named() {
     let lying: Vec<_> = edited.scene.particles.iter().map(|p| p.position).collect();
     assert_eq!(fallen(&edited, &lying, None), named);
 }
+
+/// Where cloth goes through cloth, and between which pieces: a skirt's
+/// front moved back, whole, across the skirt's sides.
+#[test]
+fn a_drape_says_which_pieces_cross() {
+    let mut s = Session::new(Project::new("Crossed"));
+    common::women_m(&mut s);
+    common::a_line_skirt(&mut s);
+    let p = s.project();
+    let form = Form::of_project(p).unwrap().unwrap();
+    let drape = build(p, Some(&form), DEFAULT_SPACING_MM).unwrap();
+    let mut x: Vec<_> = drape.scene.particles.iter().map(|q| q.position).collect();
+    assert_eq!(drape.crossed(p, &x), []);
+    let front = common::piece(&s, "Front").panel;
+    let front: r3d_core::PanelId = front.as_str().unwrap().parse().unwrap();
+    let of = |id| drape.pieces.iter().find(|q| q.panel == id).unwrap();
+    for i in of(front).particles.clone() {
+        x[i].z -= 0.1;
+    }
+    let crossed = drape.crossed(p, &x);
+    let pair = crossed
+        .iter()
+        .find(|c| c.panels[0] == front && c.panels[1] != front);
+    let pair = pair.unwrap_or_else(|| panic!("{crossed:?}"));
+    assert!(pair.crossings > 3, "{pair:?}");
+    let on_front = p.panel_outline(front).unwrap();
+    assert!(r3d_geom::polygon::contains(&on_front, pair.at), "{pair:?}");
+}

@@ -64,8 +64,8 @@ impl History {
             return;
         }
         self.redo.clear();
-        if let (false, Some(key), Some(top)) = (self.sealed, &merge_key, self.undo.last_mut())
-            && top.merge_key.as_ref() == Some(key)
+        if self.goes_on(merge_key.as_deref())
+            && let Some(top) = self.undo.last_mut()
         {
             top.changes.append(changes);
             return;
@@ -79,6 +79,12 @@ impl History {
         if self.undo.len() > self.limit {
             self.undo.remove(0);
         }
+    }
+
+    /// Whether a step of this merge key would go on with the last one.
+    pub fn goes_on(&self, merge_key: Option<&str>) -> bool {
+        let last = self.undo.last().and_then(|top| top.merge_key.as_deref());
+        !self.sealed && merge_key.is_some() && last == merge_key
     }
 
     /// End the current merge run (e.g. on mouse release).

@@ -113,6 +113,7 @@ extension Messages on BuildContext {
     return switch (e.code) {
       'not_found' => l.errNotFound(arg('id')),
       'linked_mirror' => l.errLinkedMirror(arg('panel')),
+      'linked_facing' => l.errLinkedFacing(arg('panel')),
       'sewn' => l.errSewn,
       'already_sewn' => l.errAlreadySewn,
       'nothing_to_undo' => l.errNothingToUndo,
@@ -223,6 +224,9 @@ extension Messages on BuildContext {
       'invalid.no_upright_seam' => l.errNoUprightSeam,
       'invalid.not_upright' => l.errNotUpright,
       'invalid.kept_level' => l.errKeptLevel,
+      'invalid.too_narrow' => l.errTooNarrow,
+      'invalid.has_facing' => l.errHasFacing,
+      'invalid.not_a_facing' => l.errNotAFacing,
       'held_by_constraints' => l.errHeldByConstraints(arg('constraints')),
       'formula.syntax' => l.errFormulaSyntax(arg('at')),
       'formula.unknown_name' => l.errFormulaUnknown(arg('name')),

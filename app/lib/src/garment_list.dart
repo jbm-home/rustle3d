@@ -613,6 +613,11 @@ class _GarmentListState extends State<_GarmentList> {
             message: l.mirrorCopy,
             child: Icon(Icons.flip_rounded, size: 15, color: p.textMuted),
           ),
+        if (piece['facing_of'] != null)
+          Tooltip(
+            message: l.facingLinked,
+            child: Icon(Icons.link_rounded, size: 15, color: p.textMuted),
+          ),
       ],
     );
   }

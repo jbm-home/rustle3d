@@ -8,6 +8,7 @@ use r3d_geom::DVec2;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use super::facing::facing_seam;
 use super::mirror::{mirror_twin, mirrored_source};
 use super::{centre, check_outlines, move_points, outline_states};
 use crate::error::{CommandError, Invalid, finite};
@@ -75,6 +76,17 @@ fn seam_moves(
     let mut moves = BTreeMap::new();
     let mut panels = BTreeSet::new();
     for (k, side) in [side_a, side_b].into_iter().enumerate() {
+        // A linked facing follows its piece; its own line does not move.
+        if let Some(e) = p.edge(side)
+            && p.panel(e.panel).is_some_and(|x| x.facing.is_some())
+        {
+            if facing_seam(p, seam_id) {
+                continue;
+            }
+            return Err(CommandError::LinkedFacing {
+                panel: e.panel.into(),
+            });
+        }
         let (edge_id, point_map): (EdgeId, [(PointId, PointId); 2]) = match mirrored_source(p, side)
         {
             Some(found) => found,

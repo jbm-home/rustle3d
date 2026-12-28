@@ -145,18 +145,7 @@ fn fit_run(
         out.push(Fitted::Line(a, b));
         return;
     }
-    // Sample segments much longer than the run's usual spacing, so the
-    // fit cannot bulge between far points (a long straight part next to
-    // a finely sampled curve).
-    let mut lengths: Vec<f64> = run.windows(2).map(|w| w[0].distance(w[1])).collect();
-    lengths.sort_by(f64::total_cmp);
-    let step = (4.0 * lengths[lengths.len() / 2]).max(tol);
-    let most = (MAX_SAMPLES / run.len()).max(1);
-    let mut d = vec![a];
-    for w in run.windows(2) {
-        let k = ((w[0].distance(w[1]) / step).ceil().max(1.0) as usize).min(most);
-        d.extend((1..=k).map(|j| w[0].lerp(w[1], j as f64 / k as f64)));
-    }
+    let d = sampled(run, tol);
     let n = d.len();
     let t1 = t_start
         .unwrap_or_else(|| end_tangent(d[0], d[1], d.get(2).copied()))
@@ -175,6 +164,81 @@ fn fit_run(
             Fitted::Cubic(c)
         });
     }
+}
+
+/// `run` with its segments much longer than its usual spacing sampled, so
+/// that a fit cannot bulge between far points (a long straight part next to
+/// a finely sampled curve).
+fn sampled(run: &[DVec2], tol: f64) -> Vec<DVec2> {
+    let mut lengths: Vec<f64> = run.windows(2).map(|w| w[0].distance(w[1])).collect();
+    lengths.sort_by(f64::total_cmp);
+    let usual = lengths.get(lengths.len() / 2).copied().unwrap_or_default();
+    let step = (4.0 * usual).max(tol);
+    let most = (MAX_SAMPLES / run.len().max(1)).max(1);
+    let mut d: Vec<DVec2> = run.first().copied().into_iter().collect();
+    for w in run.windows(2) {
+        let k = ((w[0].distance(w[1]) / step).ceil().max(1.0) as usize).min(most);
+        d.extend((1..=k).map(|j| w[0].lerp(w[1], j as f64 / k as f64)));
+    }
+    d
+}
+
+/// `parts` cubics that follow a smooth line of points as well as they can,
+/// joined smoothly, each over the same length of it; and the furthest one
+/// of the points lies from them (mm). Unlike [`fit_polyline`], the number of
+/// curves is the caller's: a line drawn again after a small change keeps
+/// its points. Empty for fewer than two points.
+pub fn fit_parts(points: &[DVec2], parts: usize) -> (Vec<CubicBez>, f64) {
+    let mut run: Vec<DVec2> = Vec::with_capacity(points.len());
+    for p in points {
+        if run.last().is_none_or(|q| q.distance(*p) > SAME_POINT) {
+            run.push(*p);
+        }
+    }
+    let parts = parts.max(1);
+    let d = sampled(&run, SAME_POINT);
+    let lengths: Vec<f64> = d
+        .windows(2)
+        .scan(0.0, |at, w| {
+            *at += w[0].distance(w[1]);
+            Some(*at)
+        })
+        .collect();
+    let Some(total) = lengths.last().copied() else {
+        return (Vec::new(), 0.0);
+    };
+    // Where each part ends, as an index into `d`.
+    let mut ends: Vec<usize> = (1..parts)
+        .map(|k| lengths.partition_point(|l| *l < total * k as f64 / parts as f64) + 1)
+        .collect();
+    ends.push(d.len() - 1);
+    let mut out = Vec::with_capacity(parts);
+    let mut worst: f64 = 0.0;
+    let mut start = 0;
+    let mut t1 = end_tangent(d[0], d[1], d.get(2).copied());
+    for (k, end) in ends.iter().copied().enumerate() {
+        // Each part keeps a segment of its own, however few there are.
+        let end = end.max(start + 1).min(d.len() - 1);
+        if end <= start {
+            break;
+        }
+        let t2 = if k + 1 == ends.len() || end + 1 == d.len() {
+            end_tangent(d[end], d[end - 1], end.checked_sub(2).map(|i| d[i]))
+        } else {
+            (d[end - 1] - d[end + 1]).normalize_or_zero()
+        };
+        let part = &d[start..=end];
+        let mut u = chord_parameters(part);
+        let mut bez = generate(part, &u, t1, t2);
+        for _ in 0..NEWTON_ITERATIONS {
+            u = reparametrize(part, &u, &bez);
+            bez = generate(part, &u, t1, t2);
+        }
+        worst = worst.max(max_error(part, &bez, &u).0.sqrt());
+        out.push(bez);
+        (start, t1) = (end, -t2);
+    }
+    (out, worst)
 }
 
 /// Above this turning angle a vertex is always a corner (degrees).
@@ -417,6 +481,27 @@ pub fn circle(points: &[DVec2]) -> Option<(DVec2, f64)> {
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn a_line_is_fitted_with_the_number_of_curves_asked_for() {
+        // A quarter circle, then the straight line it runs into.
+        let mut pts: Vec<DVec2> = (0..=60)
+            .map(|k| DVec2::from_angle(k as f64 / 60.0 * std::f64::consts::FRAC_PI_2) * 150.0)
+            .collect();
+        pts.push(DVec2::new(-80.0, 150.0));
+        let mut last = f64::MAX;
+        for parts in 1..=4 {
+            let (curves, error) = fit_parts(&pts, parts);
+            assert_eq!(curves.len(), parts);
+            assert_eq!(curves[0].p0, pts[0]);
+            assert_eq!(curves[parts - 1].p3, pts[61]);
+            assert!(curves.windows(2).all(|w| w[0].p3 == w[1].p0));
+            assert!(error < last, "{parts}: {error}");
+            last = error;
+        }
+        assert!(last < 0.3, "{last}");
+        assert!(fit_parts(&pts[..1], 2).0.is_empty());
+    }
 
     /// Distance from `p` to the fitted path, measured on the curves
     /// themselves: flattening is capped in segments, so on a long cubic it

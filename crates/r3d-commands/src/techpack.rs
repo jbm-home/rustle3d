@@ -97,6 +97,7 @@ pub const LABELS: &[(&str, &str)] = &[
     ("hips", "Hips"),
     ("pieces", "Pieces"),
     ("piece", "Piece"),
+    ("facing_of", "facing of"),
     ("length", "Length (cm)"),
     ("piece_width", "Width (cm)"),
     ("perimeter", "Sewing line (cm)"),
@@ -1024,7 +1025,11 @@ impl Writer<'_> {
                 let cut = Cut::of(p, *id)?;
                 let (len, wid) = Self::extent(p, *id)?;
                 let gsm = p.cloth_of(*id).map_or(0.0, |c| c.weight_gsm());
-                let mut row = vec![self.piece_name(p, *id)];
+                let mut name = self.piece_name(p, *id);
+                if let Some(of) = p.facing_source(*id).and_then(|of| p.panel(of)) {
+                    name = format!("{name} ({} {})", self.t("facing_of"), of.name);
+                }
+                let mut row = vec![name];
                 if several {
                     row.push(self.piece_cloth(*id));
                 }

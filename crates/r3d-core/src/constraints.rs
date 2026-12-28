@@ -1096,6 +1096,7 @@ mod tests {
                 holes: Vec::new(),
                 print: Default::default(),
                 template_piece: None,
+                facing: None,
             },
         );
         tx.commit();

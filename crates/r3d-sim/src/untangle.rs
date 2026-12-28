@@ -553,7 +553,21 @@ impl Untangling {
 /// have lasted: how much cloth went through itself (the corpus report,
 /// spec 43, M59).
 pub fn crossings(model: &Model, x: &[Vec3]) -> usize {
-    Untangling::new(model).untangler.crossings(x).len()
+    crossed(model, x).len()
+}
+
+/// The [`crossings`] themselves: the particles of the edge, then those of
+/// the triangle it goes through.
+pub fn crossed(model: &Model, x: &[Vec3]) -> Vec<([u32; 2], [u32; 3])> {
+    let untangler = Untangling::new(model).untangler;
+    untangler
+        .crossings(x)
+        .into_iter()
+        .filter_map(|(e, t)| {
+            let edge = untangler.edges.get(e as usize)?;
+            Some((*edge, *untangler.triangles.get(t as usize)?))
+        })
+        .collect()
 }
 
 /// Whether segment `p`–`q` goes through triangle `[a, b, c]`.

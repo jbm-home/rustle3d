@@ -3,7 +3,7 @@ use r3d_geom::{DVec2, polygon};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use super::{Vec2, editable_panel, v};
+use super::{Vec2, own_panel, v};
 use crate::error::{CommandError, Invalid, finite};
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
@@ -76,7 +76,7 @@ impl Described for InternalLineAdd {
 
 impl CommandSpec for InternalLineAdd {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
-        editable_panel(tx, self.panel)?;
+        own_panel(tx, self.panel)?;
         finite("start", &self.start)?;
         if self.segments.is_empty() {
             return Err(CommandError::invalid("segments", Invalid::Empty));
@@ -118,7 +118,7 @@ impl CommandSpec for InternalLineRemove {
             .internal_line(self.line)
             .cloned()
             .ok_or_else(|| CommandError::not_found(self.line))?;
-        editable_panel(tx, line.panel)?;
+        own_panel(tx, line.panel)?;
         tx.remove_internal_line(self.line);
         Ok(CommandOutput::default())
     }

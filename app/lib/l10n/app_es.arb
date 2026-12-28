@@ -1551,5 +1551,19 @@
   "errNoUprightSeam": "Ninguna costura vertical puede tomarla ahí: corta la pieza en dos o haz clic en una costura.",
   "errNotUpright": "Esta costura no sube por la prenda entre dos de sus piezas.",
   "errKeptLevel": "El nivel que cambia no puede ser uno de los que se mantienen.",
-  "errHeldByConstraints": "Hay cotas o restricciones que fijan este contorno: cámbialas o quítalas antes ({names})."
+  "errHeldByConstraints": "Hay cotas o restricciones que fijan este contorno: cámbialas o quítalas antes ({names}).",
+  "barFacing": "Vista",
+  "barFacingHint": "Forrar un borde por dentro con una pieza cortada a lo largo de él (el borde delantero, un escote); sigue a la pieza cuando la modificas.",
+  "facingTitle": "Vista",
+  "facingWidth": "Ancho",
+  "facingNoInterfacing": "ninguna",
+  "facingHint": "La vista se corta a lo largo de los bordes, hasta los extremos de la pieza, se cose a ellos y queda debajo. La pieza reflejada recibe la suya.",
+  "facingOf": "Vista de {piece}",
+  "facingLinked": "Vista, sigue a su pieza",
+  "facingUnlinked": "{facing} ya no sigue a {piece}, que no tiene sitio para ella: se queda como estaba.",
+  "errLinkedFacing": "{panel} es una vista que sigue a su pieza: edita esa pieza, o desvincúlala antes.",
+  "errTooNarrow": "La pieza no tiene sitio para este ancho a lo largo de estos bordes.",
+  "errHasFacing": "Estos bordes ya tienen una vista.",
+  "errNotAFacing": "Esta pieza no es una vista vinculada a otra.",
+  "tpFacingOf": "vista de"
 }

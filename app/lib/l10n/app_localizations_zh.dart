@@ -5315,4 +5315,52 @@ class LZh extends L {
   String errHeldByConstraints(String names) {
     return '此轮廓受尺寸标注或约束限制：请先更改或移除它们（$names）。';
   }
+
+  @override
+  String get barFacing => '贴边';
+
+  @override
+  String get barFacingHint => '用沿边裁剪的衣片从内侧处理边缘（门襟边、领口）；修改衣片时贴边会随之变化。';
+
+  @override
+  String get facingTitle => '贴边';
+
+  @override
+  String get facingWidth => '宽度';
+
+  @override
+  String get facingNoInterfacing => '无';
+
+  @override
+  String get facingHint => '贴边沿所选边裁剪，直到衣片两端，与其缝合并置于其下。镜像衣片也会得到自己的贴边。';
+
+  @override
+  String facingOf(String piece) {
+    return '$piece的贴边';
+  }
+
+  @override
+  String get facingLinked => '贴边，跟随其衣片';
+
+  @override
+  String facingUnlinked(String facing, String piece) {
+    return '$piece已没有足够空间，$facing不再跟随它，并保持原样。';
+  }
+
+  @override
+  String errLinkedFacing(String panel) {
+    return '$panel是跟随其衣片的贴边：请编辑该衣片，或先取消链接。';
+  }
+
+  @override
+  String get errTooNarrow => '沿这些边，衣片没有足够空间容纳此宽度。';
+
+  @override
+  String get errHasFacing => '这些边已有贴边。';
+
+  @override
+  String get errNotAFacing => '此衣片不是链接到其他衣片的贴边。';
+
+  @override
+  String get tpFacingOf => '贴边，属于';
 }

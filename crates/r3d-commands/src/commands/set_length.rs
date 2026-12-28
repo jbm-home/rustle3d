@@ -92,10 +92,28 @@ fn scale_edges(
     field: &'static str,
 ) -> Result<(), CommandError> {
     let p = tx.project();
+    // A linked facing follows its piece; a line of its own does not change.
+    let follows = |id: &EdgeId| {
+        let panel = p.edge(*id)?.panel;
+        p.panel(panel)?.facing.as_ref().map(|_| panel)
+    };
+    let edges: Vec<(EdgeId, f64)> = match edges.iter().find_map(|(id, _)| follows(id)) {
+        Some(panel) => {
+            let own = edges.iter().filter(|(id, _)| follows(id).is_none());
+            let own: Vec<_> = own.copied().collect();
+            if own.is_empty() {
+                return Err(CommandError::LinkedFacing {
+                    panel: panel.into(),
+                });
+            }
+            own
+        }
+        None => edges.to_vec(),
+    };
     let mut moves: BTreeMap<PointId, DVec2> = BTreeMap::new();
     let mut scaled: Vec<(EdgeId, Edge)> = Vec::new();
     let mut panels = BTreeSet::new();
-    for (id, ratio) in edges {
+    for (id, ratio) in &edges {
         let Some(edge) = p.edge(*id).cloned() else {
             continue;
         };

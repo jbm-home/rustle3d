@@ -137,9 +137,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CanvasColors dco_decode_canvas_colors(dynamic raw);
 
   @protected
-  EasePreview dco_decode_ease_preview(dynamic raw);
-
-  @protected
   EdgeSpot dco_decode_edge_spot(dynamic raw);
 
   @protected
@@ -314,6 +311,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SnapAim dco_decode_snap_aim(dynamic raw);
 
   @protected
+  StepPreview dco_decode_step_preview(dynamic raw);
+
+  @protected
   StepProgress dco_decode_step_progress(dynamic raw);
 
   @protected
@@ -458,9 +458,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CanvasColors sse_decode_canvas_colors(SseDeserializer deserializer);
-
-  @protected
-  EasePreview sse_decode_ease_preview(SseDeserializer deserializer);
 
   @protected
   EdgeSpot sse_decode_edge_spot(SseDeserializer deserializer);
@@ -665,6 +662,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SnapAim sse_decode_snap_aim(SseDeserializer deserializer);
 
   @protected
+  StepPreview sse_decode_step_preview(SseDeserializer deserializer);
+
+  @protected
   StepProgress sse_decode_step_progress(SseDeserializer deserializer);
 
   @protected
@@ -834,9 +834,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_canvas_colors(CanvasColors self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_ease_preview(EasePreview self, SseSerializer serializer);
 
   @protected
   void sse_encode_edge_spot(EdgeSpot self, SseSerializer serializer);
@@ -1086,6 +1083,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_snap_aim(SnapAim self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_step_preview(StepPreview self, SseSerializer serializer);
 
   @protected
   void sse_encode_step_progress(StepProgress self, SseSerializer serializer);

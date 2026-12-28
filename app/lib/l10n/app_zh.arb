@@ -1551,5 +1551,19 @@
   "errNoUprightSeam": "该处没有可分担的竖向缝线：请将衣片裁为两片，或点击一条缝线。",
   "errNotUpright": "此缝线不是服装两片衣片之间的竖向缝线。",
   "errKeptLevel": "要更改的部位不能同时是保持不变的部位。",
-  "errHeldByConstraints": "此轮廓受尺寸标注或约束限制：请先更改或移除它们（{names}）。"
+  "errHeldByConstraints": "此轮廓受尺寸标注或约束限制：请先更改或移除它们（{names}）。",
+  "barFacing": "贴边",
+  "barFacingHint": "用沿边裁剪的衣片从内侧处理边缘（门襟边、领口）；修改衣片时贴边会随之变化。",
+  "facingTitle": "贴边",
+  "facingWidth": "宽度",
+  "facingNoInterfacing": "无",
+  "facingHint": "贴边沿所选边裁剪，直到衣片两端，与其缝合并置于其下。镜像衣片也会得到自己的贴边。",
+  "facingOf": "{piece}的贴边",
+  "facingLinked": "贴边，跟随其衣片",
+  "facingUnlinked": "{piece}已没有足够空间，{facing}不再跟随它，并保持原样。",
+  "errLinkedFacing": "{panel}是跟随其衣片的贴边：请编辑该衣片，或先取消链接。",
+  "errTooNarrow": "沿这些边，衣片没有足够空间容纳此宽度。",
+  "errHasFacing": "这些边已有贴边。",
+  "errNotAFacing": "此衣片不是链接到其他衣片的贴边。",
+  "tpFacingOf": "贴边，属于"
 }

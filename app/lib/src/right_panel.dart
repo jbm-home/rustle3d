@@ -863,6 +863,9 @@ class _PieceSettings extends StatelessWidget {
   String get _id => panel['id'] as String;
   bool get _linked => panel['mirror_of'] != null;
 
+  /// Its outline follows another piece's.
+  bool get _follows => _linked || panel['facing_of'] != null;
+
   Map<String, dynamic> _list(String type) => switch (query({'type': type})) {
     final Map<String, dynamic> found => found,
     _ => const {},
@@ -923,14 +926,14 @@ class _PieceSettings extends StatelessWidget {
           seams: seams,
           run: run,
           // A straight edge of a whole piece can be its axis.
-          unfold: _linked || symmetric || e['curve']?['kind'] != 'line'
+          unfold: _follows || symmetric || e['curve']?['kind'] != 'line'
               ? null
               : () => run({
                   'type': 'panel.unfold',
                   'panel': _id,
                   'edge': e['id'],
                 }),
-          onArc: e['derived'] == true || _linked
+          onArc: e['derived'] == true || _follows
               ? null
               : () => onArc(e['id'] as String),
         ),
@@ -940,11 +943,18 @@ class _PieceSettings extends StatelessWidget {
         _PointsCard(
           points: points,
           run: run,
-          grading: _linked ? null : grading,
+          grading: _follows ? null : grading,
           panel: panel,
         ),
         const SizedBox(height: Space.m),
       ],
+      if (panel['facing_of'] != null)
+        _FacingCard(
+          panel: panel,
+          panels: panels,
+          details: _list('detail.list'),
+          run: run,
+        ),
       if (_linked || symmetric) ...[
         _Badge(
           icon: Icons.flip_rounded,
@@ -961,7 +971,7 @@ class _PieceSettings extends StatelessWidget {
         min: 0,
         max: 30,
         unit: Quantity.mm,
-        enabled: !_linked,
+        enabled: !_follows,
         onChanged: (v) =>
             run({'type': 'panel.set_seam_allowance', 'panel': _id, 'mm': v}),
       ),
@@ -1013,7 +1023,7 @@ class _PieceSettings extends StatelessWidget {
       // With an edge picked, the action bar says it of its seam.
       if (edge == null)
         _PieceLayer(pieces: [panel], panels: panels, seams: seams, run: run),
-      if (!_linked) ...[
+      if (!_follows) ...[
         const SizedBox(height: Space.m),
         _ConstraintsCard(
           constraints: constraints,

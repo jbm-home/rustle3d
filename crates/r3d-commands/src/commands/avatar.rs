@@ -258,7 +258,7 @@ pub struct AvatarSetUnderwear {
 }
 
 impl Described for AvatarSetUnderwear {
-    const SUMMARY: &'static str = "Set the avatar's underwear: a `top` (`auto`, `none`, `bra`), a `bottom` (`auto`, `none`, `briefs`, `boxers`), a `colour` (`charcoal`, `black`, `white`, `beige`, `navy`, `rose`) and whether it is `shown`; what is left out stays. `auto` follows the body: a bra and briefs for a woman or a girl of 11 or more, boxers for a man, briefs for a younger child. Painted on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; it changes nothing in the drape.";
+    const SUMMARY: &'static str = "Set the avatar's underwear: a `top` (`auto`, `none`, `bra`), a `bottom` (`auto`, `none`, `briefs`, `boxers`), a `colour` (`charcoal`, `black`, `white`, `beige`, `navy`, `rose`) and whether it is `shown`; what is left out stays. `auto` follows the body: a bra and briefs for a woman or a girl of 11 or more, boxers for a man, briefs for a younger child. `none` leaves the skin bare there: with `top: none` a woman's chest shows wherever the garment does not cover it, in photos and exports too. Painted on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; it changes nothing in the drape.";
 }
 
 impl CommandSpec for AvatarSetUnderwear {

@@ -406,7 +406,7 @@ Set the avatar's face: `face` 1 (the built-in body's own) to 13, each with the s
 
 ### `avatar.set_underwear`
 
-Set the avatar's underwear: a `top` (`auto`, `none`, `bra`), a `bottom` (`auto`, `none`, `briefs`, `boxers`), a `colour` (`charcoal`, `black`, `white`, `beige`, `navy`, `rose`) and whether it is `shown`; what is left out stays. `auto` follows the body: a bra and briefs for a woman or a girl of 11 or more, boxers for a man, briefs for a younger child. Painted on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; it changes nothing in the drape.
+Set the avatar's underwear: a `top` (`auto`, `none`, `bra`), a `bottom` (`auto`, `none`, `briefs`, `boxers`), a `colour` (`charcoal`, `black`, `white`, `beige`, `navy`, `rose`) and whether it is `shown`; what is left out stays. `auto` follows the body: a bra and briefs for a woman or a girl of 11 or more, boxers for a man, briefs for a younger child. `none` leaves the skin bare there: with `top: none` a woman's chest shows wherever the garment does not cover it, in photos and exports too. Painted on the built-in body in a skin tone (avatar.set_skin), in the 3D view, photos, the tech pack and the 3D exports; it changes nothing in the drape.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -1295,7 +1295,7 @@ Rename a panel.
 
 ### `panel.translate`
 
-Move a whole panel on the board by a displacement in mm, with its buttons, pins and placement. Only that piece moves: a linked mirror copy moves without its source, and a source without its copies.
+Move a whole panel on the board by a displacement in mm, with its buttons, pins and placement. Only that piece moves: a linked mirror copy or facing moves without its source, and a source without them.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -1592,7 +1592,7 @@ Create a linked mirror copy of a panel (e.g. left/right pieces). The copy follow
 
 ### `panel.unlink`
 
-Make a linked mirror copy independent, or a symmetric piece's halves (panel.unfold): it keeps its current shape and can then be edited directly.
+Make a linked mirror copy independent, or a symmetric piece's halves (panel.unfold): it keeps its current shape and can then be edited directly. A facing is made independent by facing.unlink.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -1617,6 +1617,495 @@ Make a linked mirror copy independent, or a symmetric piece's halves (panel.unfo
     "panel"
   ],
   "title": "PanelUnlink",
+  "type": "object"
+}
+```
+
+</details>
+
+### `facing.add`
+
+Make a facing along one or more edges in a row of a piece (a front edge and its neckline, an armhole): the piece's own shape between these edges and a line `width_mm` inside them, up to the piece's ends (the shoulder, the hem). It is a piece of its own, sewn to those edges, under the piece (panel.set_layer) and interfaced; it needs no placement. It stays linked to the piece: reshape the piece and the facing follows, in every size, its seam and what is on it kept; its outline cannot be edited until facing.unlink. On a piece with a linked mirror copy the other side gets its own (`mirrored: false`: not). Edges sewn already (a collar in the neckline) are taken too, but not a zipper's. Refused: `invalid.too_narrow` or `invalid.offset_too_far` when the piece has no room for that width, `invalid.between_buttons` for the buttonholes' side of a front worn buttoned (make the buttons' side alone with `mirrored: false`). Returns the facing, its seams and its interfacing, then the other side's.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "ClothChoice": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MainCloth",
+          "description": "`\"main\"`: the garment's main cloth."
+        },
+        {
+          "$ref": "#/$defs/ClothId",
+          "description": "One of its contrast cloths."
+        },
+        {
+          "$ref": "#/$defs/NewCloth",
+          "description": "A new contrast cloth, made with what is cut in it."
+        }
+      ],
+      "description": "One of a garment's cloths."
+    },
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "EdgeId": {
+      "description": "Identifier of a edge, e.g. `edge:1`.",
+      "pattern": "^edge:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "Fabric": {
+      "description": "The built-in fabrics (physical and visual presets).",
+      "oneOf": [
+        {
+          "enum": [
+            "cotton",
+            "denim",
+            "jersey",
+            "silk",
+            "wool"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "tulle",
+          "description": "A light, stiff net seen through.",
+          "type": "string"
+        },
+        {
+          "const": "organza",
+          "description": "A thin, crisp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "satin",
+          "description": "A smooth, shiny weave with body, heavier than silk.",
+          "type": "string"
+        },
+        {
+          "const": "taffeta",
+          "description": "A crisp, papery plain weave that stands in folds.",
+          "type": "string"
+        },
+        {
+          "const": "brocade",
+          "description": "A thick, heavy, stiff figured weave (its figure: a print).",
+          "type": "string"
+        },
+        {
+          "const": "linen",
+          "description": "A dry, crisp plain weave for summer.",
+          "type": "string"
+        },
+        {
+          "const": "viscose",
+          "description": "A limp, flowing plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "gabardine",
+          "description": "A dense cotton twill (chinos, trench coats).",
+          "type": "string"
+        },
+        {
+          "const": "sweatshirting",
+          "description": "A thick knit brushed inside (sweatshirts, joggers).",
+          "type": "string"
+        },
+        {
+          "const": "stretch_knit",
+          "description": "A knit with elastane, close to the body (leggings, sportswear).",
+          "type": "string"
+        },
+        {
+          "const": "chiffon",
+          "description": "A thin, limp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "crepe",
+          "description": "A matte, heavy, flowing weave with a pebbled face.",
+          "type": "string"
+        },
+        {
+          "const": "corduroy",
+          "description": "A cotton with ribs of pile along the grain.",
+          "type": "string"
+        },
+        {
+          "const": "velvet",
+          "description": "A short, dense pile: dark face on, light at the edges of folds.",
+          "type": "string"
+        }
+      ]
+    },
+    "FacingInterfacing": {
+      "description": "How stiff the interfacing of a facing is.",
+      "enum": [
+        "none",
+        "light",
+        "medium",
+        "heavy"
+      ],
+      "type": "string"
+    },
+    "MainCloth": {
+      "description": "The word for a garment's main cloth.",
+      "enum": [
+        "main"
+      ],
+      "type": "string"
+    },
+    "NewCloth": {
+      "additionalProperties": false,
+      "description": "A contrast cloth to make.",
+      "properties": {
+        "color": {
+          "description": "`#RRGGBB`; omitted: the fabric's usual colour, or the main cloth's\nwhen it is copied.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fabric": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fabric"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Another fabric (see garment.set_fabric), plain; omitted: a copy of\nthe garment's main cloth, its print and measures included."
+        },
+        "name": {
+          "description": "Defaults to `Contrast 1`, `Contrast 2`…",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Make a facing along edges of a piece.",
+  "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothChoice"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`\"main\"`, one of the garment's contrast cloths, or a new one to\nmake. Omitted: the piece's own."
+    },
+    "edges": {
+      "description": "Outline edges of one piece, in a row: a front edge, then its\nneckline.",
+      "items": {
+        "$ref": "#/$defs/EdgeId"
+      },
+      "type": "array"
+    },
+    "interfacing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FacingInterfacing"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Fused on it: `none`, `light`, `medium` (default) or `heavy`."
+    },
+    "mirrored": {
+      "description": "Make one on the piece's linked mirror image too. Omitted: yes, when\nit has one.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "name": {
+      "description": "Defaults to \"<piece> facing\".",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "width_mm": {
+      "description": "From the edges to the facing's inner line (mm, 20 to 200). Default\n60.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "edges"
+  ],
+  "title": "FacingAdd",
+  "type": "object"
+}
+```
+
+</details>
+
+### `facing.set`
+
+Change a linked facing's width, cloth or interfacing, and those of the facing made with it on the mirrored piece; what is omitted stays.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "ClothChoice": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/MainCloth",
+          "description": "`\"main\"`: the garment's main cloth."
+        },
+        {
+          "$ref": "#/$defs/ClothId",
+          "description": "One of its contrast cloths."
+        },
+        {
+          "$ref": "#/$defs/NewCloth",
+          "description": "A new contrast cloth, made with what is cut in it."
+        }
+      ],
+      "description": "One of a garment's cloths."
+    },
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "Fabric": {
+      "description": "The built-in fabrics (physical and visual presets).",
+      "oneOf": [
+        {
+          "enum": [
+            "cotton",
+            "denim",
+            "jersey",
+            "silk",
+            "wool"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "tulle",
+          "description": "A light, stiff net seen through.",
+          "type": "string"
+        },
+        {
+          "const": "organza",
+          "description": "A thin, crisp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "satin",
+          "description": "A smooth, shiny weave with body, heavier than silk.",
+          "type": "string"
+        },
+        {
+          "const": "taffeta",
+          "description": "A crisp, papery plain weave that stands in folds.",
+          "type": "string"
+        },
+        {
+          "const": "brocade",
+          "description": "A thick, heavy, stiff figured weave (its figure: a print).",
+          "type": "string"
+        },
+        {
+          "const": "linen",
+          "description": "A dry, crisp plain weave for summer.",
+          "type": "string"
+        },
+        {
+          "const": "viscose",
+          "description": "A limp, flowing plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "gabardine",
+          "description": "A dense cotton twill (chinos, trench coats).",
+          "type": "string"
+        },
+        {
+          "const": "sweatshirting",
+          "description": "A thick knit brushed inside (sweatshirts, joggers).",
+          "type": "string"
+        },
+        {
+          "const": "stretch_knit",
+          "description": "A knit with elastane, close to the body (leggings, sportswear).",
+          "type": "string"
+        },
+        {
+          "const": "chiffon",
+          "description": "A thin, limp, sheer plain weave.",
+          "type": "string"
+        },
+        {
+          "const": "crepe",
+          "description": "A matte, heavy, flowing weave with a pebbled face.",
+          "type": "string"
+        },
+        {
+          "const": "corduroy",
+          "description": "A cotton with ribs of pile along the grain.",
+          "type": "string"
+        },
+        {
+          "const": "velvet",
+          "description": "A short, dense pile: dark face on, light at the edges of folds.",
+          "type": "string"
+        }
+      ]
+    },
+    "FacingInterfacing": {
+      "description": "How stiff the interfacing of a facing is.",
+      "enum": [
+        "none",
+        "light",
+        "medium",
+        "heavy"
+      ],
+      "type": "string"
+    },
+    "MainCloth": {
+      "description": "The word for a garment's main cloth.",
+      "enum": [
+        "main"
+      ],
+      "type": "string"
+    },
+    "NewCloth": {
+      "additionalProperties": false,
+      "description": "A contrast cloth to make.",
+      "properties": {
+        "color": {
+          "description": "`#RRGGBB`; omitted: the fabric's usual colour, or the main cloth's\nwhen it is copied.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fabric": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Fabric"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Another fabric (see garment.set_fabric), plain; omitted: a copy of\nthe garment's main cloth, its print and measures included."
+        },
+        "name": {
+          "description": "Defaults to `Contrast 1`, `Contrast 2`…",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Change a linked facing.",
+  "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothChoice"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`\"main\"`, one of the garment's contrast cloths, or a new one to\nmake."
+    },
+    "facing": {
+      "$ref": "#/$defs/PanelId"
+    },
+    "interfacing": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FacingInterfacing"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`none`, `light`, `medium` or `heavy`."
+    },
+    "width_mm": {
+      "description": "20 to 200.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "facing"
+  ],
+  "title": "FacingSet",
+  "type": "object"
+}
+```
+
+</details>
+
+### `facing.unlink`
+
+Make a linked facing an ordinary piece: it keeps its shape, its seam and its place under its piece, can be edited, and no longer changes with it. The facing on the mirrored piece stays linked.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Make a linked facing an ordinary piece.",
+  "properties": {
+    "facing": {
+      "$ref": "#/$defs/PanelId"
+    }
+  },
+  "required": [
+    "facing"
+  ],
+  "title": "FacingUnlink",
   "type": "object"
 }
 ```
@@ -1724,7 +2213,7 @@ Place a panel around the body (or around an arm, for sleeves) for the 3D simulat
 
 ### `panel.delete`
 
-Delete a panel with its points, edges, notches and internal lines. Linked mirror copies of it become independent. Destructive: requires "confirm": true.
+Delete a panel with its points, edges, notches and internal lines. Linked mirror copies and facings of it become independent. Destructive: requires "confirm": true.
 
 **Destructive**: requires `"confirm": true`.
 
@@ -4530,7 +5019,7 @@ Bind free edges with a bias strip folded over them, a finish and not a piece: `s
         },
         {
           "$ref": "#/$defs/NewCloth",
-          "description": "A new contrast cloth, made with the binding."
+          "description": "A new contrast cloth, made with what is cut in it."
         }
       ],
       "description": "One of a garment's cloths."
@@ -4834,7 +5323,7 @@ Change a bias binding: its `cloth` (`main`, a contrast cloth, or a new one as bi
         },
         {
           "$ref": "#/$defs/NewCloth",
-          "description": "A new contrast cloth, made with the binding."
+          "description": "A new contrast cloth, made with what is cut in it."
         }
       ],
       "description": "One of a garment's cloths."
@@ -8228,7 +8717,7 @@ Take a garment out of the drape (`draped: false`) or put it back (`true`). Out o
 
 ### `panel.set_garment`
 
-Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it. The piece is then cut in that garment's main cloth, and worn in its layer, neither under nor over its other pieces.
+Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it, and their linked facings. The piece is then cut in that garment's main cloth, and worn in its layer, neither under nor over its other pieces.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -10832,7 +11321,7 @@ Project name, display unit, the garments (fabric, colour, notes, print, relief: 
 
 ### `panel.list`
 
-List panels with area, perimeter, bounding box and validity; `mirrored` on a mirror copy that follows its source; `under` and `over`: the pieces it is sewn to and lies under or over (panel.set_layer), `from_main`: where it lies from its garment's main cloth.
+List panels with area, perimeter, bounding box and validity; `mirrored` on a mirror copy that follows its source, the piece `copy_of`; `facing_of`: the piece a linked facing (facing.add) follows; `under` and `over`: the pieces it is sewn to and lies under or over (panel.set_layer), `from_main`: where it lies from its garment's main cloth.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -11726,7 +12215,7 @@ Export all panels as an SVG at 1:1 scale (cutting and sewing lines, notches, int
 
 ### `simulate`
 
-Drape the placed and sewn panels on the avatar for a number of frames (1/60 s each, deterministic) and cache the result in the project, so `r3d render --view 3d` shows it. With `motion`, the avatar walks, turns or raises its arms after 1.5 s and the cloth follows (or, with `motion_file`, plays a motion captured on a person from a BVH file in the project folder); renders and exports then show the body and the garment as they are at the last frame. Returns the garment's extent, how open the seams are, how many points buttons and closed zippers hold and how far apart they still are, each elastic's length on the cloth against its relaxed length, whether the cloth has settled (over the last second no point strayed by 1.5 cm; `strayed_mm` is the farthest; needs 60 frames), and `fallen`: the pieces that dropped 30 cm or more below where they started (they slid off the body or lie on the floor: check their seams, size and placement). Refused before the first frame when a pin cannot be right (`pin.far`: over 1 m from its cloth; `pin.in_body`: over 2 cm inside the body; `pin.apart`: farther from another pin of its piece than 1.5 times the cloth between them): the error names each such pin, its piece and the distance. A drape that blows up stops with `simulate.blew_up`: the piece that gave way (`panel`, `name`), where on its pattern (`at`, mm) and when (`time_s`); nothing is cached.
+Drape the placed and sewn panels on the avatar for a number of frames (1/60 s each, deterministic) and cache the result in the project, so `r3d render --view 3d` shows it. With `motion`, the avatar walks, turns or raises its arms after 1.5 s and the cloth follows (or, with `motion_file`, plays a motion captured on a person from a BVH file in the project folder); renders and exports then show the body and the garment as they are at the last frame. Returns the garment's extent, how open the seams are, how many points buttons and closed zippers hold and how far apart they still are, each elastic's length on the cloth against its relaxed length, whether the cloth has settled (over the last second no point strayed by 1.5 cm; `strayed_mm` is the farthest; needs 60 frames), `crossings`: how many times a garment's cloth goes through itself, and `crossed`: between which `panels` (the same twice: a piece through itself), the most crossed first, and `at`, where on the first one's pattern (mm), and `fallen`: the pieces that dropped 30 cm or more below where they started (they slid off the body or lie on the floor: check their seams, size and placement). Refused before the first frame when a pin cannot be right (`pin.far`: over 1 m from its cloth; `pin.in_body`: over 2 cm inside the body; `pin.apart`: farther from another pin of its piece than 1.5 times the cloth between them): the error names each such pin, its piece and the distance. A drape that blows up stops with `simulate.blew_up`: the piece that gave way (`panel`, `name`), where on its pattern (`at`, mm) and when (`time_s`); nothing is cached.
 
 <details><summary>Parameters (JSON schema)</summary>
 

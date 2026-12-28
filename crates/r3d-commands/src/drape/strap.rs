@@ -36,7 +36,7 @@ impl Strap {
     /// Piece `id` as a strap; none when it is not one.
     pub fn of(project: &Project, id: PanelId) -> Option<Self> {
         let panel = project.panel(id)?;
-        let whole = panel.mirror_of.is_none() && panel.symmetry.is_none() && panel.holes.is_empty();
+        let whole = !panel.follows_another() && panel.symmetry.is_none() && panel.holes.is_empty();
         let [e0, e1, e2, e3] = panel.contour.as_slice() else {
             return None;
         };

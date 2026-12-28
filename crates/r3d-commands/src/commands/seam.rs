@@ -266,7 +266,7 @@ fn same(x: &Span, y: &Span) -> bool {
 }
 
 /// The pieces sewn to a stretch of `side`.
-fn sewn_there(p: &Project, side: &[Span]) -> Vec<PanelId> {
+pub(super) fn sewn_there(p: &Project, side: &[Span]) -> Vec<PanelId> {
     sides(p)
         .filter(|(mine, _)| mine.iter().any(|y| side.iter().any(|x| overlap(x, y))))
         .map(|(_, other)| other)

@@ -13,10 +13,10 @@ use glam::DVec2;
 use r3d_core::file::{self, SCHEMA_VERSION};
 use r3d_core::{
     Along, Around, Avatar, AvatarMesh, Body, BodyPoint, Button, Buttonhole, Cloth, Constraint,
-    Contrast, Edge, EdgeCurve, EdgeEnd, Fabric, FabricDetails, Garment, Grading, Guide,
-    InternalLine, Notch, ObjectSetup, Panel, PathSegment, PatternSource, PhotoCamera, PhotoLight,
-    PhotoSetup, Pin, Placement, Point, Print, PrintPlacement, PrintSource, Project, Seam, SeamSide,
-    Size, SourcePiece, Symmetry, TemplateRef, Transaction, UpAxis, Zipper,
+    Contrast, Edge, EdgeCurve, EdgeEnd, Fabric, FabricDetails, FacingEdge, FacingLink, FacingPart,
+    Garment, Grading, Guide, InternalLine, Notch, ObjectSetup, Panel, PathSegment, PatternSource,
+    PhotoCamera, PhotoLight, PhotoSetup, Pin, Placement, Point, Print, PrintPlacement, PrintSource,
+    Project, Seam, SeamSide, Size, SourcePiece, Symmetry, TemplateRef, Transaction, UpAxis, Zipper,
 };
 use r3d_core::{
     Cantilever, FabricFit, FabricMeasurements, Load, MeasuredFabric, StripTest, Weighed,
@@ -124,6 +124,7 @@ fn sample() -> Project {
                 angle_deg: 0.0,
             },
             template_piece: Some(2),
+            facing: None,
         },
     );
     let outer = tx.new_garment_id();
@@ -640,6 +641,54 @@ fn sample() -> Project {
             fold: r3d_core::BindingFold::Double,
             length_pct: 95.0,
         }),
+    );
+    // A facing linked to the front's lower edge (v48), 60 mm above it on the
+    // board and as wide.
+    let facing = tx.new_panel_id();
+    let corners: Vec<_> = [(0.0, 0.0), (400.0, 0.0), (400.0, 60.0), (0.0, 60.0)]
+        .iter()
+        .map(|&(x, y)| {
+            let id = tx.new_point_id();
+            tx.put_point(id, Point::new(facing, DVec2::new(x, y - 200.0)));
+            id
+        })
+        .collect();
+    let strip: Vec<_> = (0..4)
+        .map(|i| {
+            let id = tx.new_edge_id();
+            tx.put_edge(
+                id,
+                Edge::new(facing, corners[i], corners[(i + 1) % 4], EdgeCurve::Line),
+            );
+            id
+        })
+        .collect();
+    let front = tx.project().panel(panel).unwrap().clone();
+    tx.put_panel(
+        facing,
+        Panel {
+            name: "Front facing".into(),
+            tier: -2,
+            contour: strip,
+            symmetry: None,
+            holes: Vec::new(),
+            template_piece: None,
+            facing: Some(FacingLink {
+                start: pts[0],
+                end: pts[1],
+                width_mm: 60.0,
+                offset: DVec2::new(0.0, -200.0),
+                edges: [
+                    (FacingPart::Sewn, contour[0], Some(pts[0])),
+                    (FacingPart::End, contour[1], Some(pts[1])),
+                    (FacingPart::Inner, contour[0], None),
+                    (FacingPart::Start, contour[3], None),
+                ]
+                .map(|(part, of, from)| FacingEdge { part, of, from })
+                .into(),
+            }),
+            ..front
+        },
     );
     tx.commit();
     p

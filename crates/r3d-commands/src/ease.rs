@@ -19,7 +19,7 @@ use r3d_geom::{DVec2, polygon};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::commands::{mirrored_source, sync_mirrors, sync_symmetry};
+use crate::commands::{mirrored_source, sync_derived};
 use crate::error::CommandError;
 use crate::grade_drawn::{
     BUST_UP, Garment, KNEE_UP, Laid, Matching, SHOULDER_UP, UPPER_ARM, between, followed, joins,
@@ -1232,11 +1232,15 @@ impl<'a> Plan<'a> {
                     .as_ref()
                     .is_some_and(|l| changed.contains(&l.source))
             };
-            p.panels()
+            let mut grown: BTreeSet<PanelId> = p
+                .panels()
                 .iter()
                 .filter(|(id, pn)| changed.contains(id) || copy(pn))
                 .map(|(id, _)| *id)
-                .collect()
+                .collect();
+            let facings: Vec<PanelId> = grown.iter().flat_map(|id| p.facings_of(*id)).collect();
+            grown.extend(facings);
+            grown
         };
         let mut sheet = Sheet::new(p);
         loop {
@@ -1450,7 +1454,7 @@ fn follower(
             .iter()
             .map(at)
             .fold((f64::MAX, f64::MIN), |(l, h), x| (l.min(x), h.max(x)));
-        let drawn = panel.mirror_of.is_none();
+        let drawn = !panel.follows_another();
         if !drawn || growth.abs() < SAME_MM || run.length() < 0.6 * (hi - lo) {
             return None;
         }
@@ -1526,8 +1530,7 @@ impl Sheet {
             let grade = vec![[DVec2::ZERO; 2], [of(e.start), of(e.end)]];
             tx.put_edge(id, Edge { grade, ..e });
         }
-        sync_symmetry(&mut tx)?;
-        sync_mirrors(&mut tx)?;
+        sync_derived(&mut tx)?;
         tx.commit();
         Ok(())
     }

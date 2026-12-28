@@ -199,6 +199,36 @@ pub fn faced_dress(drawn: Drawn, lined: bool) -> Session {
     s
 }
 
+/// The dress, its neckline faced by `facing.add`, the two facings sewn
+/// together at the shoulders.
+pub fn made_facings() -> Session {
+    let mut s = Session::new(Project::new("Made"));
+    women_m(&mut s);
+    run(
+        &mut s,
+        json!({"type": "template.apply", "template": "dress"}),
+    );
+    let ends = ["Front", "Back"].map(|name| {
+        let base = piece(&s, name);
+        let m = base.edges.len() - 10;
+        run(
+            &mut s,
+            json!({"type": "facing.add", "edges": base.edges[5..=5 + m]}),
+        );
+        let facing = piece(&s, &format!("{name} facing"));
+        let last = facing.edges.len() - 1;
+        [facing.edges[1 + m].clone(), facing.edges[last].clone()]
+    });
+    let [[a, b], [c, d]] = &ends;
+    for (x, y) in [(a, d), (b, c)] {
+        run(
+            &mut s,
+            json!({"type": "seam.add", "a": {"edge": x}, "b": {"edge": y, "reversed": true}}),
+        );
+    }
+    s
+}
+
 /// The dress, its neckline sewn to a facing and to a whole lining, in one
 /// seam, each put under what is there already.
 pub fn lined_neckline(drawn: Drawn) -> Session {

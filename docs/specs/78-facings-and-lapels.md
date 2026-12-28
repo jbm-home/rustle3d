@@ -12,8 +12,9 @@ own specs 21, 31, 64 and 68.
 
 ## Status
 
-Proposed 2026-12-28. To be reviewed before any code; step 3 waits for the
-trial drape of step 2.
+Approved 2026-12-28. Step 1 (the facing) coded the same day, the app not
+yet tried by hand; step 3 waits for the trial drape of step 2. What
+changed on the way is under "As coded".
 
 ## User story
 
@@ -130,6 +131,29 @@ its facing, on the body.
 - Facings of armholes and waists over several pieces; the edges are on
   one piece for now.
 - A jacket template.
+
+## As coded
+
+- The link (`Panel::facing`, schema v48) holds the run's two ends, the
+  width, the place on the board and what each edge was made from. The
+  outline is worked out in `r3d-commands/src/facing_shape.rs`, once per
+  size with the same number of curves.
+- Each front has a facing of its own, linked to it, rather than a mirror
+  copy of the other's; `facing.set` changes both. `mirrored: false` makes
+  one side only: a front worn buttoned cannot be faced behind its
+  buttonholes yet (spec 68's limit).
+- An edge with a zipper is refused, as for any second piece (spec 68).
+- The inner line is parallel to the run along it; past the run's ends it
+  goes on straight to the piece's outline.
+- A point added on a faced edge, or removed inside the run, keeps the
+  seam. A cut across the edge unlinks the facing.
+- **Trial of the lapel** (step 2; figures in docs/physics.md, "A folded
+  lapel"): on a jacket worn open it stays folded over a walk, the gate is
+  met. On a buttoned one, both fronts faced, the layers tangle: the
+  order facing, front, facing, front is still to be found (spec 68's
+  limit).
+- A drag that leaves no room and comes back finds the facing linked
+  again; it is unlinked for good once let go.
 
 ## Acceptance criteria
 

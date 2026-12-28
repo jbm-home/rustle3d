@@ -452,13 +452,14 @@ pub struct Picks {
     pub pointed: Option<String>,
 }
 
-/// What adding ease would do to the pattern (spec 77), to show before it
-/// is done.
+/// What a step would do to the pattern (ease added, a facing), to show
+/// before it is done.
 #[derive(Debug, Clone)]
-pub struct EasePreview {
-    /// The new outlines of the pieces that change: x, y, x, y… (mm).
+pub struct StepPreview {
+    /// The outlines of the new pieces and of those that change: x, y, x, y…
+    /// (mm).
     pub outlines: Vec<Vec<f64>>,
-    /// The edges, as they are now, of the seams that take it.
+    /// The edges, as they are now, of the seams its report names.
     pub edges: Vec<String>,
     /// The command's `report` (JSON).
     pub report: String,
@@ -1748,9 +1749,9 @@ impl Engine {
         Ok(result.to_string())
     }
 
-    /// What a `garment.add_ease` step would do; nothing changes.
+    /// What a step would do; nothing changes.
     #[frb(sync)]
-    pub fn ease_preview(&self, step_json: String) -> Result<EasePreview, ApiError> {
+    pub fn step_preview(&self, step_json: String) -> Result<StepPreview, ApiError> {
         let step = step_of(&step_json)?;
         let now = self.workspace()?.session().project().clone();
         let mut session = Session::new(now.clone());
@@ -1773,7 +1774,7 @@ impl Engine {
             .flat_map(|s| s.a.edges.iter().chain(&s.b.edges))
             .map(ToString::to_string)
             .collect();
-        Ok(EasePreview {
+        Ok(StepPreview {
             outlines,
             edges,
             report: report.to_string(),
@@ -4408,8 +4409,8 @@ impl Engine {
     }
 
     /// The editable edge within `max_mm` of pattern point `at`, and how far
-    /// along it that point is (mm). Linked mirror copies follow their
-    /// source, so their edges are left out.
+    /// along it that point is (mm). Linked mirror copies and facings follow
+    /// their source, so their edges are left out.
     fn edge_spot(
         &self,
         at: r3d_geom::DVec2,
@@ -4421,9 +4422,7 @@ impl Engine {
         Ok(scene
             .edge_at(at, max_mm)
             .filter(|e| {
-                project
-                    .panel(e.panel)
-                    .is_some_and(|p| p.mirror_of.is_none())
+                project.panel(e.panel).is_some_and(|p| !p.follows_another())
                     && !project.is_derived_edge(e.id)
             })
             .map(|e| {
@@ -5138,8 +5137,8 @@ impl Engine {
 
     /// A press at pixel (`x`, `y`) of a board: hold the corner, else the
     /// edge, else the whole piece under the pointer, to drag it, and
-    /// select its piece. The corners and edges of a linked mirror copy
-    /// follow its source and are not held (the copy itself moves).
+    /// select its piece. The corners and edges of a linked mirror copy or
+    /// facing follow its source and are not held (the piece itself moves).
     /// The board stops fitting the pattern while it changes under the
     /// pointer (as shown, so the press lands where a click would).
     fn press_board(&self, view: u32, x: f64, y: f64) -> Result<bool, ApiError> {
@@ -5150,7 +5149,7 @@ impl Engine {
         let project = ws.session().project();
         let scene = BoardScene::from_project(project, &[]);
         let at = bv.to_board(x, y, width, height);
-        let editable = |panel: PanelId| project.panel(panel).is_some_and(|p| p.mirror_of.is_none());
+        let editable = |panel: PanelId| project.panel(panel).is_some_and(|p| !p.follows_another());
         let corner = corner_at(project, at, CORNER_PICK_PX * bv.mm_per_px)
             .filter(|(panel, point, _)| editable(*panel) && !project.is_derived_point(*point));
         let (panel, edge, tool) = match corner {
@@ -5963,7 +5962,7 @@ mod tests {
 
     /// The preview of more ease says what the step then does (spec 77).
     #[test]
-    fn an_ease_preview_changes_nothing() {
+    fn an_step_preview_changes_nothing() {
         let tmp = tempfile::tempdir().unwrap();
         let engine = Engine::open(tmp.path().join("P.r3d").to_string_lossy().into()).unwrap();
         for step in [
@@ -5977,7 +5976,7 @@ mod tests {
         let garment = *before.garments().keys().next().unwrap();
         let step =
             format!(r#"{{"type":"garment.add_ease","garment":"{garment}","at":"hips","mm":40}}"#);
-        let preview = engine.ease_preview(step.clone()).unwrap();
+        let preview = engine.step_preview(step.clone()).unwrap();
         assert!(project() == before);
         assert!(!preview.outlines.is_empty() && preview.report.contains("each_side_mm"));
         for id in &preview.edges {

@@ -25,7 +25,6 @@ docs. The order can change as we learn (see "Firm vs. flexible" in
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| ⬜ | M100 | Facings and lapels in one piece | A facing or a lapel made from the front's edge and linked to it | [78](docs/specs/78-facings-and-lapels.md), choices settled |
 | ⬜ | M97 | Prints matched across seams | Checks run on across the fronts, the pocket and the side seams (after M100, to match the lapels too) | [79](docs/specs/79-matched-prints.md), proposed |
 | ⬜ | M94 | Hats and neckwear | A beret, a hat and a choker, placed around the head and the neck, held up by the hair | none yet, [notes](#notes-for-the-milestones-without-a-spec) |
 
@@ -37,6 +36,7 @@ docs. The order can change as we learn (see "Firm vs. flexible" in
 | 🔨 | M68 | The garment in the usual 3D programs | One export dialog: glTF, USD (cloth moving too), OBJ, STL, FBX | The skeleton in USD, once Maya or 3ds Max is tried | [59](docs/specs/59-3d-export-formats.md) |
 | 🔨 | M69 | Complex outfits stay fluid | The ball gown from 2–4 s to 32 ms a frame (2026-12-15) | [Speed](#speed), below | — |
 | 🔨 | M77 | A drape that blows up stops | Wrong pins refused and named, a blow-up stops the drape (👀) | The cause of the first blow-up: needs the agent's project | [74](docs/specs/74-blow-up-stops.md) |
+| 🔨 | M100 | Facings and lapels in one piece | A facing cut along an edge, linked to its piece (👀 pick a front's edge, **Facing**, reshape the front) | The lapel: its trial drape holds on an open jacket, not on a buttoned one with both fronts faced (order of the layers, spec 68) | [78](docs/specs/78-facings-and-lapels.md) |
 
 ## To be tried by the maintainer
 
@@ -299,15 +299,9 @@ From the ball gown of 2026-12-15 (B-numbers are the report's):
 - [ ] B6: the `dress` template's waist at the body's waist whatever its
   length
 - [ ] B8: 170 to 360 ms a frame headless with 10 pieces and flounces (CPU)
-- [ ] B9: `simulate` counts crossings without saying which pieces, nor
-  where
-- [ ] B10: `point.remove` keeps the old handles: the merged edge may go
-  flat without a warning
 - [ ] B11: `panel.place`'s `top_cm` is the bounding box's top: moving the
   top points moves the piece in 3D
 - [ ] B13: `render_board` zoomed on a piece or a garment
-- [ ] B14: a linked mirror copy's source in `project.summary`
-- [ ] B15: say that `avatar.set_underwear top: none` shows a bare chest
 - [ ] B16: a stiff crease at a hem 1 mm above the floor
 - [ ] B17: a neckline deepened from 11 to 16 cm changed little in 3D
 - [ ] A quick low-resolution preview, front and back, before the drape

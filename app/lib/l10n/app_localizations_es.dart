@@ -5635,4 +5635,55 @@ class LEs extends L {
   String errHeldByConstraints(String names) {
     return 'Hay cotas o restricciones que fijan este contorno: cámbialas o quítalas antes ($names).';
   }
+
+  @override
+  String get barFacing => 'Vista';
+
+  @override
+  String get barFacingHint =>
+      'Forrar un borde por dentro con una pieza cortada a lo largo de él (el borde delantero, un escote); sigue a la pieza cuando la modificas.';
+
+  @override
+  String get facingTitle => 'Vista';
+
+  @override
+  String get facingWidth => 'Ancho';
+
+  @override
+  String get facingNoInterfacing => 'ninguna';
+
+  @override
+  String get facingHint =>
+      'La vista se corta a lo largo de los bordes, hasta los extremos de la pieza, se cose a ellos y queda debajo. La pieza reflejada recibe la suya.';
+
+  @override
+  String facingOf(String piece) {
+    return 'Vista de $piece';
+  }
+
+  @override
+  String get facingLinked => 'Vista, sigue a su pieza';
+
+  @override
+  String facingUnlinked(String facing, String piece) {
+    return '$facing ya no sigue a $piece, que no tiene sitio para ella: se queda como estaba.';
+  }
+
+  @override
+  String errLinkedFacing(String panel) {
+    return '$panel es una vista que sigue a su pieza: edita esa pieza, o desvincúlala antes.';
+  }
+
+  @override
+  String get errTooNarrow =>
+      'La pieza no tiene sitio para este ancho a lo largo de estos bordes.';
+
+  @override
+  String get errHasFacing => 'Estos bordes ya tienen una vista.';
+
+  @override
+  String get errNotAFacing => 'Esta pieza no es una vista vinculada a otra.';
+
+  @override
+  String get tpFacingOf => 'vista de';
 }

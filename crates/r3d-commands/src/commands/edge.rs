@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use std::collections::BTreeMap;
 
-use super::{Vec2, editable_edge_panel, move_points, not_sewn, v};
+use super::{Vec2, editable_edge_panel, move_points, sewn_to_facings_only, v};
 use crate::error::{CommandError, Invalid, finite};
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
@@ -80,7 +80,7 @@ impl CommandSpec for EdgeSplit {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
         finite("at_mm", &[self.at_mm])?;
         let (edge, panel) = editable_edge_panel(tx, self.edge)?;
-        not_sewn(tx, self.edge)?;
+        let faced = sewn_to_facings_only(tx, self.edge)?;
         let geom = tx
             .project()
             .edge_geometry(self.edge)
@@ -88,6 +88,23 @@ impl CommandSpec for EdgeSplit {
         let len = geom.length();
         if !(self.at_mm > 0.0 && self.at_mm < len) {
             return Err(CommandError::invalid("at_mm", Invalid::OutsideEdge(len)));
+        }
+        if faced {
+            // The facing gets the point too, and the seam between them goes
+            // on.
+            super::drop_constraints_on(tx, &[self.edge]);
+            let at = BTreeMap::from([(self.edge, vec![self.at_mm])]);
+            let points = super::derived::split_followed(tx, &at)?.points;
+            let contour = super::get_panel(tx.project(), edge.panel)?.contour;
+            let second = contour.into_iter().filter(|e| {
+                tx.project()
+                    .edge(*e)
+                    .is_some_and(|e| points.contains(&e.start))
+            });
+            let created = points.iter().map(|p| (*p).into());
+            return Ok(CommandOutput::created(
+                created.chain(second.map(Into::into)).collect(),
+            ));
         }
         let (pos, first, second) = match geom {
             EdgeGeometry::Line(a, b) => (

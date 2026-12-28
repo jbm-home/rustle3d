@@ -116,7 +116,7 @@ impl CommandSpec for PanelUnfold {
 }
 
 /// Recompute every symmetric piece's reflected half.
-pub(crate) fn sync_symmetry(tx: &mut Transaction<'_>) -> Result<(), CommandError> {
+pub(super) fn sync_symmetry(tx: &mut Transaction<'_>) -> Result<(), CommandError> {
     let panels: Vec<PanelId> = tx
         .project()
         .panels()

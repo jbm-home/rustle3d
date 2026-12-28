@@ -13,7 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use r3d_core::body::Measure;
 use r3d_core::seam::Track;
 use r3d_core::{
-    Around, Avatar, Body, GarmentId, Panel, PanelId, PointId, Project, SeamSide, Transaction,
+    Around, Avatar, Body, FacingPart, GarmentId, Panel, PanelId, PointId, Project, SeamSide,
+    Transaction,
 };
 use r3d_geom::{DVec2, Mirror};
 
@@ -570,8 +571,8 @@ impl Strip {
 /// reflected across, in order.
 pub(crate) type Followed = (PointId, Vec<Mirror>);
 
-/// For every point of a reflected half or a linked copy, the drawn point
-/// it follows.
+/// For every point of a reflected half, a linked copy or a facing's sewn
+/// edges, the drawn point it follows.
 pub(crate) fn followed(p: &Project) -> BTreeMap<PointId, Followed> {
     let mut out: BTreeMap<PointId, Followed> = BTreeMap::new();
     for panel in p.panels().values() {
@@ -603,6 +604,17 @@ pub(crate) fn followed(p: &Project) -> BTreeMap<PointId, Followed> {
                     .unwrap_or((theirs, Vec::new()));
                 across.push(m);
                 out.insert(mine, (drawn, across));
+            }
+        }
+    }
+    // A facing's outline is its piece's, but for the inner line.
+    for panel in p.panels().values() {
+        let Some(link) = &panel.facing else { continue };
+        for (edge, made) in panel.contour.iter().zip(&link.edges) {
+            let from = made.from.filter(|_| made.part != FacingPart::Inner);
+            if let (Some(from), Some(edge)) = (from, p.edge(*edge)) {
+                let of = out.get(&from).cloned().unwrap_or((from, Vec::new()));
+                out.insert(edge.start, of);
             }
         }
     }
@@ -784,8 +796,7 @@ pub(crate) fn write(
             },
         );
     }
-    crate::commands::sync_symmetry(tx)?;
-    crate::commands::sync_mirrors(tx)
+    crate::commands::sync_derived(tx)
 }
 
 /// The grade of every drawn point of the pieces asked for. Nothing when

@@ -2787,5 +2787,43 @@
         "type": "String"
       }
     }
-  }
+  },
+  "barFacing": "Facing",
+  "barFacingHint": "Line an edge from inside with a piece cut along it (a front edge, a neckline); it follows the piece when you reshape it.",
+  "facingTitle": "Facing",
+  "facingWidth": "Width",
+  "facingNoInterfacing": "none",
+  "facingHint": "The facing is cut along the edges, up to the ends of the piece, sewn to them and laid under it. The mirrored piece gets its own.",
+  "facingOf": "Facing of {piece}",
+  "@facingOf": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "facingLinked": "Facing, follows its piece",
+  "facingUnlinked": "{facing} no longer follows {piece}, which has no room for it any more: it stays as it was.",
+  "@facingUnlinked": {
+    "placeholders": {
+      "facing": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "errLinkedFacing": "{panel} is a facing that follows its piece: edit that piece, or unlink it first.",
+  "@errLinkedFacing": {
+    "placeholders": {
+      "panel": {
+        "type": "String"
+      }
+    }
+  },
+  "errTooNarrow": "The piece has no room for this width along these edges.",
+  "errHasFacing": "These edges have a facing already.",
+  "errNotAFacing": "This piece is not a facing linked to another.",
+  "tpFacingOf": "facing of"
 }

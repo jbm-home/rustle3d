@@ -9414,6 +9414,90 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Dimensions or constraints hold this outline: change or remove them first ({names}).'**
   String errHeldByConstraints(String names);
+
+  /// No description provided for @barFacing.
+  ///
+  /// In en, this message translates to:
+  /// **'Facing'**
+  String get barFacing;
+
+  /// No description provided for @barFacingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Line an edge from inside with a piece cut along it (a front edge, a neckline); it follows the piece when you reshape it.'**
+  String get barFacingHint;
+
+  /// No description provided for @facingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Facing'**
+  String get facingTitle;
+
+  /// No description provided for @facingWidth.
+  ///
+  /// In en, this message translates to:
+  /// **'Width'**
+  String get facingWidth;
+
+  /// No description provided for @facingNoInterfacing.
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get facingNoInterfacing;
+
+  /// No description provided for @facingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The facing is cut along the edges, up to the ends of the piece, sewn to them and laid under it. The mirrored piece gets its own.'**
+  String get facingHint;
+
+  /// No description provided for @facingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Facing of {piece}'**
+  String facingOf(String piece);
+
+  /// No description provided for @facingLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Facing, follows its piece'**
+  String get facingLinked;
+
+  /// No description provided for @facingUnlinked.
+  ///
+  /// In en, this message translates to:
+  /// **'{facing} no longer follows {piece}, which has no room for it any more: it stays as it was.'**
+  String facingUnlinked(String facing, String piece);
+
+  /// No description provided for @errLinkedFacing.
+  ///
+  /// In en, this message translates to:
+  /// **'{panel} is a facing that follows its piece: edit that piece, or unlink it first.'**
+  String errLinkedFacing(String panel);
+
+  /// No description provided for @errTooNarrow.
+  ///
+  /// In en, this message translates to:
+  /// **'The piece has no room for this width along these edges.'**
+  String get errTooNarrow;
+
+  /// No description provided for @errHasFacing.
+  ///
+  /// In en, this message translates to:
+  /// **'These edges have a facing already.'**
+  String get errHasFacing;
+
+  /// No description provided for @errNotAFacing.
+  ///
+  /// In en, this message translates to:
+  /// **'This piece is not a facing linked to another.'**
+  String get errNotAFacing;
+
+  /// No description provided for @tpFacingOf.
+  ///
+  /// In en, this message translates to:
+  /// **'facing of'**
+  String get tpFacingOf;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -1,7 +1,9 @@
 //! A project being edited: the document plus its history.
 
+use std::collections::BTreeMap;
+
 use r3d_core::integrity::IntegrityError;
-use r3d_core::{Project, Transaction};
+use r3d_core::{FacingLink, Panel, PanelId, Project, Transaction};
 use serde_json::{Value, json};
 
 use crate::error::{CommandError, Invalid};
@@ -10,6 +12,9 @@ use crate::progress::Progress;
 use crate::registry::{Command, Query};
 use crate::spec::{CommandOutput, to_value};
 use crate::step::Step;
+
+/// Linked facings and their links.
+type Links = BTreeMap<PanelId, FacingLink>;
 
 /// How a list of commands runs as one undo step.
 struct Run<'a> {
@@ -25,6 +30,10 @@ struct Run<'a> {
 pub struct Session {
     project: Project,
     history: History,
+    /// The facings unlinked by the last step, and their links: while it is
+    /// a drag that goes on, they are linked again if their piece has room
+    /// for them after all.
+    let_go: Links,
     dirty: bool,
     revision: u64,
 }
@@ -34,6 +43,7 @@ impl Session {
         Self {
             project,
             history: History::default(),
+            let_go: Links::new(),
             dirty: false,
             revision: 0,
         }
@@ -125,8 +135,15 @@ impl Session {
         cmds: &[Command],
         step: Run<'_>,
     ) -> Result<Vec<CommandOutput>, CommandError> {
-        let (tx, outputs) = apply_all(&mut self.project, cmds, step.indexed, step.progress)?;
+        let again = if self.history.goes_on(step.merge_key.as_deref()) {
+            self.let_go.clone()
+        } else {
+            Links::new()
+        };
+        let (tx, outputs, let_go) =
+            apply_all(&mut self.project, cmds, &again, step.indexed, step.progress)?;
         let changes = tx.commit();
+        self.let_go = let_go;
         if !changes.is_empty() {
             self.changed();
         }
@@ -138,7 +155,8 @@ impl Session {
     /// would run, then taken back. The document, its revision and its
     /// history stay as they are.
     fn try_all(&mut self, cmds: &[Command], progress: &Progress) -> Result<(), CommandError> {
-        apply_all(&mut self.project, cmds, cmds.len() > 1, progress).map(drop)
+        let indexed = cmds.len() > 1;
+        apply_all(&mut self.project, cmds, &Links::new(), indexed, progress).map(drop)
     }
 
     /// Undo the last step.
@@ -237,9 +255,10 @@ impl Session {
 fn apply_all<'a>(
     project: &'a mut Project,
     cmds: &[Command],
+    again: &Links,
     indexed: bool,
     progress: &Progress,
-) -> Result<(Transaction<'a>, Vec<CommandOutput>), CommandError> {
+) -> Result<(Transaction<'a>, Vec<CommandOutput>, Links), CommandError> {
     let wrap = |i: usize, e: CommandError| if indexed { e.at(i) } else { e };
     for (i, cmd) in cmds.iter().enumerate() {
         if cmd.destructive() && !cmd.confirmed() {
@@ -253,22 +272,36 @@ fn apply_all<'a>(
     }
     let was_between = crate::commands::between_buttons(project);
     let was_shared = crate::commands::one_layer_shared(project);
+    let linked = project
+        .panels()
+        .iter()
+        .filter_map(|(id, p)| Some((*id, p.facing.clone()?)));
+    let mut links: Links = linked.chain(again.clone()).collect();
     let mut tx = Transaction::begin(project);
+    for (id, link) in again {
+        let panel = tx.project().panel(*id).cloned();
+        if let Some(panel) = panel.filter(|p| p.contour.len() == link.edges.len()) {
+            let facing = Some(link.clone());
+            tx.put_panel(*id, Panel { facing, ..panel });
+        }
+    }
     let mut outputs = Vec::with_capacity(cmds.len());
     for (i, cmd) in cmds.iter().enumerate() {
         outputs.push(cmd.apply(&mut tx, progress).map_err(|e| wrap(i, e))?);
     }
     // Constraints hold after every step; shirring rows follow their
-    // pieces' outlines; then the derived geometry follows (symmetric
-    // halves, then linked mirror copies, which may copy a symmetric
-    // piece).
+    // pieces' outlines; then the derived geometry follows.
     crate::commands::settle_constraints(&mut tx)?;
     crate::commands::settle_trims(&mut tx);
     crate::commands::settle_shirring(&mut tx);
     crate::commands::settle_details(&mut tx);
-    crate::commands::sync_symmetry(&mut tx)?;
-    crate::commands::sync_mirrors(&mut tx)?;
+    crate::commands::sync_derived(&mut tx)?;
     crate::commands::settle_layers(&mut tx);
+    let on_its_own = |id: &PanelId| tx.project().panel(*id).is_some_and(|p| p.facing.is_none());
+    links.retain(|id, _| on_its_own(id));
+    if let Some(last) = outputs.last_mut() {
+        last.unlinked = links.keys().copied().collect();
+    }
     // Whatever brought it there: a seam, a button, a piece reshaped.
     if was_between.is_none() && crate::commands::between_buttons(tx.project()).is_some() {
         return Err(CommandError::invalid("panel", Invalid::BetweenButtons));
@@ -285,5 +318,5 @@ fn apply_all<'a>(
             detail: e.to_string(),
         },
     })?;
-    Ok((tx, outputs))
+    Ok((tx, outputs, links))
 }

@@ -73,8 +73,13 @@ fn a_facing_and_a_lining_drape_inside_the_dress_on_the_gpu() {
     let Some(gpu) = gpu::context() else {
         return;
     };
-    for lined in [false, true] {
-        let s = faced::faced_dress(faced::Drawn::Elsewhere, lined);
+    let drawn = |lined| faced::faced_dress(faced::Drawn::Elsewhere, lined);
+    // The last by `facing.add`.
+    for (lined, s) in [
+        ("no", drawn(false)),
+        ("yes", drawn(true)),
+        ("made", faced::made_facings()),
+    ] {
         let form = Form::of_project(s.project()).unwrap().unwrap();
         let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
         for start in 0..3 {

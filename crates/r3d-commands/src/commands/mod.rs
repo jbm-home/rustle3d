@@ -18,10 +18,12 @@ mod clip;
 mod cloth;
 mod constraint;
 mod cut;
+mod derived;
 mod detail;
 mod ease;
 mod edge;
 mod elastic;
+mod facing;
 mod flounce;
 mod garment;
 mod grade;
@@ -65,10 +67,12 @@ pub use clip::*;
 pub use cloth::*;
 pub use constraint::*;
 pub use cut::*;
+pub(crate) use derived::sync_derived;
 pub use detail::*;
 pub use ease::*;
 pub use edge::*;
 pub use elastic::*;
+pub use facing::*;
 pub use flounce::*;
 pub use garment::*;
 pub use grade::*;
@@ -107,7 +111,9 @@ pub use trim::*;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use r3d_core::{Edge, EdgeCurve, EdgeId, Panel, PanelId, Point, PointId, Project, Transaction};
+use r3d_core::{
+    Edge, EdgeCurve, EdgeId, Panel, PanelId, Point, PointId, Project, SeamId, Transaction,
+};
 use r3d_geom::DVec2;
 
 use crate::error::{CommandError, Invalid};
@@ -138,8 +144,19 @@ pub(crate) fn mirror_family(p: &Project, id: PanelId) -> Vec<PanelId> {
         .collect()
 }
 
-/// A panel whose geometry may be edited directly: not a linked mirror copy.
+/// A panel whose geometry may be edited directly: neither a linked mirror
+/// copy nor a linked facing.
 pub(crate) fn editable_panel(tx: &Transaction<'_>, id: PanelId) -> Result<Panel, CommandError> {
+    let panel = own_panel(tx, id)?;
+    if panel.facing.is_some() {
+        return Err(CommandError::LinkedFacing { panel: id.into() });
+    }
+    Ok(panel)
+}
+
+/// A panel on which things may be drawn: not a linked mirror copy, which
+/// takes all from its source. Only a linked facing's outline is not its own.
+pub(crate) fn own_panel(tx: &Transaction<'_>, id: PanelId) -> Result<Panel, CommandError> {
     let panel = get_panel(tx.project(), id)?;
     if panel.mirror_of.is_some() {
         return Err(CommandError::LinkedMirror { panel: id.into() });
@@ -151,7 +168,25 @@ pub(crate) fn editable_panel(tx: &Transaction<'_>, id: PanelId) -> Result<Panel,
 /// Also refused when the edge mirroring it on a linked mirror copy is
 /// sewn: the copy's edge changes with it.
 pub(crate) fn not_sewn(tx: &Transaction<'_>, edge: EdgeId) -> Result<(), CommandError> {
+    not_sewn_but(tx.project(), edge, |_| false)
+}
+
+/// [`not_sewn`], but to the piece's own linked facings, which follow.
+/// Returns whether it is sewn to one.
+pub(crate) fn sewn_to_facings_only(
+    tx: &Transaction<'_>,
+    edge: EdgeId,
+) -> Result<bool, CommandError> {
     let p = tx.project();
+    not_sewn_but(p, edge, |seam| facing::facing_seam(p, seam))?;
+    Ok(not_sewn_but(p, edge, |_| false).is_err())
+}
+
+fn not_sewn_but(
+    p: &Project,
+    edge: EdgeId,
+    but: impl Fn(SeamId) -> bool,
+) -> Result<(), CommandError> {
     let owner = p.edge(edge).map(|e| e.panel);
     let at = owner
         .and_then(|id| p.panel(id))
@@ -167,7 +202,7 @@ pub(crate) fn not_sewn(tx: &Transaction<'_>, edge: EdgeId) -> Result<(), Command
         })
         .collect();
     for e in std::iter::once(edge).chain(twins) {
-        if let Some(seam) = p.seam_of(e) {
+        if let Some(seam) = p.seams_of(e).find(|id| !but(*id)) {
             return Err(CommandError::Sewn {
                 edge: e.into(),
                 seam: seam.into(),

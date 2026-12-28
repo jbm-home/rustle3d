@@ -75,11 +75,11 @@ class _EasePicking extends _Picking {
   }
 
   /// Before an amount is typed, a small one tells which seams would take it.
-  EasePreview _preview(List<String>? seams) => engine.easePreview(
+  StepPreview _preview(List<String>? seams) => engine.stepPreview(
     stepJson: jsonEncode(_step(_mm == 0 ? 10 : _mm, seams)),
   );
 
-  static Map<String, dynamic> _reportOf(EasePreview preview) =>
+  static Map<String, dynamic> _reportOf(StepPreview preview) =>
       jsonDecode(preview.report) as Map<String, dynamic>;
 
   static List<String> _seamsOf(Map<String, dynamic> report) => [
@@ -102,15 +102,7 @@ class _EasePicking extends _Picking {
       edges = preview.edges;
       _report = _reportOf(preview);
       _used = _seamsOf(_report);
-      if (_mm != 0) {
-        _outlines = [
-          for (final line in preview.outlines)
-            [
-              for (var i = 0; i + 1 < line.length; i += 2)
-                Offset(line[i], line[i + 1]),
-            ],
-        ];
-      }
+      if (_mm != 0) _outlines = _lines(preview);
     } on ApiError catch (e) {
       _why = said(e);
     }

@@ -1,6 +1,6 @@
 //! Traits implemented by every command and query.
 
-use r3d_core::{AnyId, Project, Transaction};
+use r3d_core::{AnyId, PanelId, Project, Transaction};
 use schemars::JsonSchema;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -71,13 +71,17 @@ pub struct CommandOutput {
     /// the ease, what is left to look at).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub report: Option<Value>,
+    /// Facings that no longer follow the piece they were made from: it was
+    /// cut there, or has no room for them any more. They stay as they were.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub unlinked: Vec<PanelId>,
 }
 
 impl CommandOutput {
     pub fn created(created: Vec<AnyId>) -> Self {
         Self {
             created,
-            report: None,
+            ..Self::default()
         }
     }
 }

@@ -699,6 +699,9 @@ fn split_edge(tx: &mut Transaction<'_>, edge: EdgeId, t: f64) -> Result<PointId,
             if !whole.insert(id) || split.iter().any(|s| s.edge == partner) {
                 continue;
             }
+            // A facing cannot follow a piece cut across the edge it was
+            // made from: it stays as it is, an ordinary piece.
+            super::facing::unlink_at(tx, partner)?;
             super::editable_edge_panel(tx, partner)?;
             let there = if mine_reversed == theirs_reversed {
                 along

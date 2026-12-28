@@ -182,6 +182,12 @@ pub enum Invalid {
     NotUpright,
     #[error("cannot name the level that changes")]
     KeptLevel,
+    #[error("is wider than the piece has room for along these edges")]
+    TooNarrow,
+    #[error("has a facing along these edges already")]
+    HasFacing,
+    #[error("is not a facing linked to a piece")]
+    NotAFacing,
 }
 
 impl Invalid {
@@ -267,6 +273,9 @@ impl Invalid {
             Invalid::NoUprightSeam => "invalid.no_upright_seam",
             Invalid::NotUpright => "invalid.not_upright",
             Invalid::KeptLevel => "invalid.kept_level",
+            Invalid::TooNarrow => "invalid.too_narrow",
+            Invalid::HasFacing => "invalid.has_facing",
+            Invalid::NotAFacing => "invalid.not_a_facing",
         }
     }
 }
@@ -285,6 +294,10 @@ pub enum CommandError {
     ConfirmationRequired { command: &'static str },
     #[error("{panel} is a linked mirror copy: edit its source, or unlink it first")]
     LinkedMirror { panel: AnyId },
+    #[error(
+        "{panel} is a facing linked to the piece it was made from: edit that piece, or unlink it first (facing.unlink)"
+    )]
+    LinkedFacing { panel: AnyId },
     #[error(
         "{id} follows other geometry (a linked mirror copy or the reflected half of a symmetric piece): edit what it follows"
     )]
@@ -450,6 +463,7 @@ impl Localizable for CommandError {
                 Message::new("confirmation_required", text).arg("command", command)
             }
             Self::LinkedMirror { panel } => Message::new("linked_mirror", text).arg("panel", panel),
+            Self::LinkedFacing { panel } => Message::new("linked_facing", text).arg("panel", panel),
             Self::Derived { id } => Message::new("derived", text).arg("id", id),
             Self::Formula { of, error } => {
                 let mut m = error.message();

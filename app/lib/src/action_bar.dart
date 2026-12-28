@@ -298,7 +298,7 @@ extension _Bar on _ShellState {
   /// turn, scale, mirror; join or cut out; delete.
   List<List<_BarAction>> _pieceActions(L l, Map<String, dynamic> panel) {
     final id = panel['id'] as String;
-    final linked = panel['mirror_of'] != null;
+    final linked = panel['mirror_of'] != null || panel['facing_of'] != null;
     return [
       if (!linked)
         [
@@ -443,6 +443,13 @@ extension _Bar on _ShellState {
       l.barBinding,
       l.barBindingHint,
       _addBinding,
+    ),
+    _tool(
+      'facing',
+      Icons.layers_outlined,
+      l.barFacing,
+      l.barFacingHint,
+      _addFacing,
     ),
     if (!several)
       _tool('strap', Icons.link_rounded, l.barStrap, l.barStrapHint, _addStrap),

@@ -10,9 +10,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use r3d_core::file::SCHEMA_VERSION;
 use r3d_core::{
-    AnyId, Button, ClothId, Constraint, Contrast, Detail, Edge, EdgeCurve, EdgeId, GarmentId,
-    Guide, GuideId, InternalLine, InternalLineId, Notch, NotchId, Panel, PanelId, PathSegment, Pin,
-    Placement, Point, PointId, Project, Remap, Seam, Symmetry, Transaction, Zipper,
+    AnyId, Button, ClothId, Constraint, Contrast, Detail, Edge, EdgeCurve, EdgeId, FacingEdge,
+    FacingLink, GarmentId, Guide, GuideId, InternalLine, InternalLineId, Notch, NotchId, Panel,
+    PanelId, PathSegment, Pin, Placement, Point, PointId, Project, Remap, Seam, Symmetry,
+    Transaction, Zipper,
 };
 use r3d_geom::DVec2;
 use schemars::JsonSchema;
@@ -527,6 +528,25 @@ pub(crate) fn paste(
             }),
             None => None,
         };
+        let facing = pn.facing.as_ref().and_then(|link| {
+            let edges = link.edges.iter().map(|e| {
+                Some(FacingEdge {
+                    of: ids.edge(e.of)?,
+                    from: match e.from {
+                        Some(p) => Some(ids.point(p)?),
+                        None => None,
+                    },
+                    ..*e
+                })
+            });
+            // Linked still when its piece comes along.
+            Some(FacingLink {
+                start: ids.point(link.start)?,
+                end: ids.point(link.end)?,
+                edges: edges.collect::<Option<_>>()?,
+                ..link.clone()
+            })
+        });
         tx.put_panel(
             panel(*id)?,
             Panel {
@@ -547,6 +567,7 @@ pub(crate) fn paste(
                 },
                 symmetry,
                 holes,
+                facing,
                 // A garment's pieces stay its template's; a piece pasted
                 // alone is one of its own, not drafted as its original.
                 template_piece: pn.template_piece.filter(|_| how.keep_places),

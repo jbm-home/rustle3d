@@ -50,6 +50,12 @@ pub struct PanelSummary {
     /// It is a mirror copy that follows its source.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub mirrored: bool,
+    /// The piece it is a linked mirror copy of.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub copy_of: Option<PanelId>,
+    /// It is a facing that follows this piece (facing.add).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub facing_of: Option<PanelId>,
     /// The pieces it is sewn to and lies under, or over (panel.set_layer).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub under: Vec<PanelId>,
@@ -102,6 +108,8 @@ fn summarize(p: &Project, id: PanelId) -> Result<PanelSummary, CommandError> {
         }),
         is_simple: p.panel_is_simple(id).unwrap_or(false),
         mirrored: panel.mirror_of.is_some(),
+        copy_of: panel.mirror_of.as_ref().map(|l| l.source),
+        facing_of: p.facing_source(id),
         under: sewn_beside(p, id, Goes::Under),
         over: sewn_beside(p, id, Goes::Over),
         from_main: match panel.tier {
@@ -232,7 +240,7 @@ impl QuerySpec for ProjectSummary {
 pub struct PanelList {}
 
 impl Described for PanelList {
-    const SUMMARY: &'static str = "List panels with area, perimeter, bounding box and validity; `mirrored` on a mirror copy that follows its source; `under` and `over`: the pieces it is sewn to and lies under or over (panel.set_layer), `from_main`: where it lies from its garment's main cloth.";
+    const SUMMARY: &'static str = "List panels with area, perimeter, bounding box and validity; `mirrored` on a mirror copy that follows its source, the piece `copy_of`; `facing_of`: the piece a linked facing (facing.add) follows; `under` and `over`: the pieces it is sewn to and lies under or over (panel.set_layer), `from_main`: where it lies from its garment's main cloth.";
 }
 
 impl QuerySpec for PanelList {
@@ -347,6 +355,9 @@ struct PanelOut {
     /// Present on linked mirror copies, which cannot be edited directly.
     #[serde(skip_serializing_if = "Option::is_none")]
     mirror_of: Option<MirrorOut>,
+    /// A linked facing's width; its piece is `facing_of`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    facing_width_mm: Option<f64>,
     /// Present on symmetric pieces (panel.unfold).
     #[serde(skip_serializing_if = "Option::is_none")]
     symmetry: Option<SymmetryOut>,
@@ -404,7 +415,7 @@ impl QuerySpec for PanelGet {
                 },
                 curve,
                 length_mm: r3(geom.length()),
-                derived: panel.mirror_of.is_none() && p.is_derived_edge(*eid),
+                derived: !panel.follows_another() && p.is_derived_edge(*eid),
             });
         }
         let notches = p
@@ -452,6 +463,7 @@ impl QuerySpec for PanelGet {
                 angle_deg: panel.print.angle_deg,
             },
             placement: panel.placement,
+            facing_width_mm: panel.facing.as_ref().map(|l| l.width_mm),
             mirror_of: panel.mirror_of.as_ref().map(|l| MirrorOut {
                 source: l.source,
                 axis_origin: r3v(l.origin),

@@ -115,6 +115,7 @@ fn a_garmentcode_skirt_comes_in_placed_sewn_and_drapes() {
     // How much of the cloth went through itself (M59): none on a plain
     // skirt.
     assert_eq!(draped["crossings"], 0, "{draped}");
+    assert_eq!(draped["crossed"], json!([]));
     let report = ws
         .run_step(&step(json!({"type": "drape.diagnose", "limit": 1})))
         .unwrap();

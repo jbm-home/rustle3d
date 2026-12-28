@@ -5597,4 +5597,55 @@ class LEn extends L {
   String errHeldByConstraints(String names) {
     return 'Dimensions or constraints hold this outline: change or remove them first ($names).';
   }
+
+  @override
+  String get barFacing => 'Facing';
+
+  @override
+  String get barFacingHint =>
+      'Line an edge from inside with a piece cut along it (a front edge, a neckline); it follows the piece when you reshape it.';
+
+  @override
+  String get facingTitle => 'Facing';
+
+  @override
+  String get facingWidth => 'Width';
+
+  @override
+  String get facingNoInterfacing => 'none';
+
+  @override
+  String get facingHint =>
+      'The facing is cut along the edges, up to the ends of the piece, sewn to them and laid under it. The mirrored piece gets its own.';
+
+  @override
+  String facingOf(String piece) {
+    return 'Facing of $piece';
+  }
+
+  @override
+  String get facingLinked => 'Facing, follows its piece';
+
+  @override
+  String facingUnlinked(String facing, String piece) {
+    return '$facing no longer follows $piece, which has no room for it any more: it stays as it was.';
+  }
+
+  @override
+  String errLinkedFacing(String panel) {
+    return '$panel is a facing that follows its piece: edit that piece, or unlink it first.';
+  }
+
+  @override
+  String get errTooNarrow =>
+      'The piece has no room for this width along these edges.';
+
+  @override
+  String get errHasFacing => 'These edges have a facing already.';
+
+  @override
+  String get errNotAFacing => 'This piece is not a facing linked to another.';
+
+  @override
+  String get tpFacingOf => 'facing of';
 }

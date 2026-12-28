@@ -32,6 +32,8 @@ pub enum IntegrityError {
     TooLarge { entity: AnyId },
     #[error("{panel} has an invalid mirror link (missing axis, self or chained source)")]
     BadMirror { panel: AnyId },
+    #[error("{panel} has an invalid facing link (missing or mixed-up source)")]
+    BadFacing { panel: AnyId },
     #[error("the avatar has invalid measurements")]
     BadAvatar,
     #[error("{seam} is invalid (missing or unjoined edges, a bad range, or an edge sewn twice)")]
@@ -100,6 +102,9 @@ impl Localizable for IntegrityError {
             }
             Self::BadMirror { panel } => {
                 Message::new("integrity.bad_mirror", text).arg("panel", panel)
+            }
+            Self::BadFacing { panel } => {
+                Message::new("integrity.bad_facing", text).arg("panel", panel)
             }
         }
     }
@@ -476,6 +481,22 @@ impl Project {
                     && link.dir.length_squared() > 0.0;
                 if !source_ok || !axis_ok {
                     return Err(E::BadMirror { panel: pid });
+                }
+            }
+            if let Some(link) = &panel.facing {
+                let ok = panel.mirror_of.is_none()
+                    && panel.symmetry.is_none()
+                    && link.width_mm.is_finite()
+                    && link.width_mm > 0.0
+                    && link.offset.is_finite()
+                    && link.edges.len() == panel.contour.len()
+                    && self.facing_source(*id).is_some_and(|source| source != *id)
+                    && link.edges.iter().all(|e| {
+                        self.edges.contains_key(&e.of)
+                            && e.from.is_none_or(|p| self.points.contains_key(&p))
+                    });
+                if !ok {
+                    return Err(E::BadFacing { panel: pid });
                 }
             }
             if panel.contour.len() < 2 {

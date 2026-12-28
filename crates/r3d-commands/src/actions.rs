@@ -254,7 +254,7 @@ fn default_frames() -> u32 {
 }
 
 impl Described for Simulate {
-    const SUMMARY: &'static str = "Drape the placed and sewn panels on the avatar for a number of frames (1/60 s each, deterministic) and cache the result in the project, so `r3d render --view 3d` shows it. With `motion`, the avatar walks, turns or raises its arms after 1.5 s and the cloth follows (or, with `motion_file`, plays a motion captured on a person from a BVH file in the project folder); renders and exports then show the body and the garment as they are at the last frame. Returns the garment's extent, how open the seams are, how many points buttons and closed zippers hold and how far apart they still are, each elastic's length on the cloth against its relaxed length, whether the cloth has settled (over the last second no point strayed by 1.5 cm; `strayed_mm` is the farthest; needs 60 frames), and `fallen`: the pieces that dropped 30 cm or more below where they started (they slid off the body or lie on the floor: check their seams, size and placement). Refused before the first frame when a pin cannot be right (`pin.far`: over 1 m from its cloth; `pin.in_body`: over 2 cm inside the body; `pin.apart`: farther from another pin of its piece than 1.5 times the cloth between them): the error names each such pin, its piece and the distance. A drape that blows up stops with `simulate.blew_up`: the piece that gave way (`panel`, `name`), where on its pattern (`at`, mm) and when (`time_s`); nothing is cached.";
+    const SUMMARY: &'static str = "Drape the placed and sewn panels on the avatar for a number of frames (1/60 s each, deterministic) and cache the result in the project, so `r3d render --view 3d` shows it. With `motion`, the avatar walks, turns or raises its arms after 1.5 s and the cloth follows (or, with `motion_file`, plays a motion captured on a person from a BVH file in the project folder); renders and exports then show the body and the garment as they are at the last frame. Returns the garment's extent, how open the seams are, how many points buttons and closed zippers hold and how far apart they still are, each elastic's length on the cloth against its relaxed length, whether the cloth has settled (over the last second no point strayed by 1.5 cm; `strayed_mm` is the farthest; needs 60 frames), `crossings`: how many times a garment's cloth goes through itself, and `crossed`: between which `panels` (the same twice: a piece through itself), the most crossed first, and `at`, where on the first one's pattern (mm), and `fallen`: the pieces that dropped 30 cm or more below where they started (they slid off the body or lie on the floor: check their seams, size and placement). Refused before the first frame when a pin cannot be right (`pin.far`: over 1 m from its cloth; `pin.in_body`: over 2 cm inside the body; `pin.apart`: farther from another pin of its piece than 1.5 times the cloth between them): the error names each such pin, its piece and the distance. A drape that blows up stops with `simulate.blew_up`: the piece that gave way (`panel`, `name`), where on its pattern (`at`, mm) and when (`time_s`); nothing is cached.";
 }
 
 impl ActionSpec for Simulate {
@@ -290,6 +290,7 @@ impl ActionSpec for Simulate {
             .filter_map(|id| project.panel(id).map(|p| (id, p)))
             .map(|(id, p)| json!({ "panel": id, "name": p.name, "garment": p.garment }))
             .collect();
+        let crossed = out.drape.crossed(project, &out.positions);
         let elastics: Vec<Value> = out
             .drape
             .elastic_lengths(&out.positions)
@@ -315,10 +316,18 @@ impl ActionSpec for Simulate {
             "max_seam_gap_mm": r3(f64::from(out.stats.max_seam_gap) * 1000.0),
             "closures": out.drape.scene.closures.len(),
             "max_closure_gap_mm": r3(f64::from(out.stats.max_closure_gap) * 1000.0),
-            "crossings": r3d_sim::untangle::crossings(
-                &r3d_sim::Model::new(out.drape.scene.clone()),
-                &out.positions,
-            ),
+            "crossings": crossed.iter().map(|c| c.crossings).sum::<usize>(),
+            "crossed": crossed
+                .iter()
+                .map(|c| {
+                    json!({
+                        "panels": c.panels,
+                        "names": c.panels.map(|id| project.panel(id).map(|p| &p.name)),
+                        "crossings": c.crossings,
+                        "at": [r3(c.at.x), r3(c.at.y)],
+                    })
+                })
+                .collect::<Vec<_>>(),
             "elastics": elastics,
             "max_speed_m_s": r3(out.stats.max_speed.into()),
             "strayed_mm": out.strayed.map(|m| r3(f64::from(m) * 1000.0)),

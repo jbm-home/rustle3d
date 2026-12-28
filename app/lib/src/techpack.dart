@@ -95,6 +95,7 @@ Map<String, String> techpackLabels(L l) {
     'pieces': l.tpPieces,
     'piece': l.tpPiece,
     'length': l.tpLength,
+    'facing_of': l.tpFacingOf,
     'piece_width': l.tpPieceWidth,
     'perimeter': l.tpPerimeter,
     'area': l.tpArea,

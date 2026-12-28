@@ -2047,6 +2047,42 @@ is (nothing lies between the legs): pushed in front of or behind the body
 as above the crotch, the back crotch point started 18 cm behind the front
 one and the inseam swept through the gap.
 
+### A folded lapel (M100, trial)
+
+Whether a front can be draped with its lapel turned over along a roll
+line, a facing on it (spec 78). Tried on the shirt's block in wool, no
+collar, the fronts 7 cm apart, the lapel about 10 cm deep, both facings
+11 cm wide, walking from 1.5 to 6.5 s. Not in the solver: only the trial is
+done.
+
+- **Order.** The flap's cloth and its facing get layers of their own past
+  the main cloth, their triangles turned to face out as worn. The contacts
+  between layers then hold them on the front with no rule of their own; a
+  particle on the fold only has to leave out the triangles it is a corner
+  of (the GPU does already, by its seam group).
+- **Start.** Each point of the flap starts over the point of the front it is
+  the mirror image of across the roll line, 4 mm out, 8 mm for the facing.
+- **Hold.** With no bending at the fold, one lapel falls open within 1.5 s.
+  With hinges at rest folded over (their angle taken from π, so neither side
+  of it needs telling apart) it stays: 2·10⁻⁴ to 10⁻³ N·m hold it, 10⁻² pulls
+  the front's cloth out of shape (80 crossings).
+
+Worst over the walk of the angle from folded flat (median of the points more
+than 2 cm from the fold), and edges through another layer at the end, at
+5·10⁻⁴ N·m, starts moved by up to 0.2 mm:
+
+| | Starts | Angle | Crossings at the end | Most during the walk |
+|---|---|---|---|---|
+| GPU | 7 | 38–45° | 0 to 9 | 11 |
+| CPU | 8 | 49–51° | 0, once 8 | 13 |
+
+**Buttoned**, both fronts faced, it fails: the facing of the buttonholes'
+front lies between the two fronts. As one layer: 184 to 224 crossings, the
+lapels open to 77°. With the buttonholes' front given layers past the
+other's wherever its facing reaches: 156 at 1 s, then more than 10 000, the
+fronts drawn into a knot. The same without any fold (2 254): the
+fault is the order of the two faced fronts, not the lapel.
+
 ### Self-collision
 
 - **Current** (`selfcollide`): particle–particle repulsion [7]. Each

@@ -484,7 +484,7 @@ pub struct PanelSetGarment {
 }
 
 impl Described for PanelSetGarment {
-    const SUMMARY: &'static str = "Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it. The piece is then cut in that garment's main cloth, and worn in its layer, neither under nor over its other pieces.";
+    const SUMMARY: &'static str = "Move a piece to another garment; its linked mirror copies (and the piece it mirrors) move with it, and their linked facings. The piece is then cut in that garment's main cloth, and worn in its layer, neither under nor over its other pieces.";
 }
 
 impl CommandSpec for PanelSetGarment {
@@ -494,7 +494,10 @@ impl CommandSpec for PanelSetGarment {
         if p.panel(self.panel).is_none() {
             return Err(CommandError::not_found(self.panel));
         }
-        let family = super::mirror_family(p, self.panel);
+        let mut family = super::mirror_family(p, self.panel);
+        // Its facings go along, still under it.
+        let facings: Vec<_> = family.iter().flat_map(|id| p.facings_of(*id)).collect();
+        family.extend(&facings);
         for id in family {
             let Some(pn) = tx.project().panel(id).cloned() else {
                 continue;
@@ -506,7 +509,7 @@ impl CommandSpec for PanelSetGarment {
                         garment: garment_id,
                         // The contrast cloths stay with their garment.
                         cloth: None,
-                        tier: 0,
+                        tier: if facings.contains(&id) { pn.tier } else { 0 },
                         ..pn
                     },
                 );

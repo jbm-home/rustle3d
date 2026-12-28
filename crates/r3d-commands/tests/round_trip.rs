@@ -286,9 +286,9 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "notch.remove", "notch": notch}));
 
     let line = h.round_trip(json!({"type": "internal_line.add", "panel": panel,
-    "start": [200, 100], "segments": [
+    "start": [200, 150], "segments": [
         {"kind": "line", "to": [200, 300]},
-        {"kind": "cubic", "c1": [200, 400], "c2": [250, 450], "to": [300, 500]}
+        {"kind": "cubic", "c1": [200, 320], "c2": [180, 360], "to": [150, 400]}
     ]}));
     let line = line.created[0].to_string();
 
@@ -485,6 +485,19 @@ fn every_command_round_trips() {
     let eased = h.round_trip(json!({"type": "garment.add_ease", "garment": skirt,
         "at": "hips", "mm": 40}));
     assert!(!eased.created.is_empty() && eased.report.is_some());
+
+    // A facing (spec 78).
+    let skirt_front = h.session.project().panels().iter().find(|(_, p)| {
+        p.facing.is_none() && p.mirror_of.is_none() && p.symmetry.is_none() && p.holes.is_empty()
+    });
+    let hem = skirt_front.map(|(_, p)| p.contour[0].to_string());
+    let faced = h.round_trip(json!({"type": "facing.add", "edges": [hem], "width_mm": 30}));
+    let facing = faced.created[0].to_string();
+    h.round_trip(
+        json!({"type": "facing.set", "facing": facing, "width_mm": 40,
+        "interfacing": "light"}),
+    );
+    h.round_trip(json!({"type": "facing.unlink", "facing": facing}));
 
     // An object (spec 36): the body goes, then the project is a garment
     // again.

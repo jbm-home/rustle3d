@@ -1105,6 +1105,63 @@ pub struct Panel {
     /// template pieces are matched in order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template_piece: Option<u32>,
+    /// Set when the panel is a facing linked to the piece it was made from
+    /// (spec 78, schema v48): its outline is worked out again from that
+    /// piece's after every change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facing: Option<FacingLink>,
+}
+
+impl Panel {
+    /// Whether its outline follows another piece's: a linked mirror copy,
+    /// or a linked facing. It cannot be edited itself.
+    pub fn follows_another(&self) -> bool {
+        self.mirror_of.is_some() || self.facing.is_some()
+    }
+}
+
+/// Link from a facing to the piece it was made from: the part of that
+/// piece within `width_mm` of a run of its outline.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FacingLink {
+    /// Where the run starts and ends on the piece's outline, in contour
+    /// order. The piece is the one these points are on.
+    pub start: PointId,
+    pub end: PointId,
+    pub width_mm: f64,
+    /// From the piece to the facing on the board (mm).
+    pub offset: DVec2,
+    /// What each edge of the facing's contour was made from, in contour
+    /// order: what keeps its ID when the piece changes.
+    pub edges: Vec<FacingEdge>,
+}
+
+/// What an edge of a linked facing was made from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FacingEdge {
+    pub part: FacingPart,
+    /// The edge of the piece it is a copy, a stretch or a parallel of.
+    pub of: EdgeId,
+    /// The point of the piece its start stands for; none where the inner
+    /// line meets the piece's outline, or bends between two curves.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<PointId>,
+}
+
+/// The parts of a facing's outline, in contour order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum FacingPart {
+    /// Along the run the facing was made from, sewn to it.
+    Sewn,
+    /// The piece's own outline past the run's end, as far as the inner line.
+    End,
+    /// The line inside the piece, parallel to the run.
+    Inner,
+    /// The piece's own outline before the run's start.
+    Start,
 }
 
 /// How far under or over the main cloth a piece may be ([`Panel::tier`]).
@@ -1417,13 +1474,13 @@ impl Project {
             })
     }
 
-    /// Whether an edge is derived (on a linked mirror copy, or on the
-    /// reflected half of a symmetric piece): it follows other geometry, so
+    /// Whether an edge is derived (on a linked mirror copy or facing, or on
+    /// the reflected half of a symmetric piece): it follows other geometry, so
     /// it cannot be edited or constrained itself.
     pub fn is_derived_edge(&self, id: EdgeId) -> bool {
         self.edge(id).is_some_and(|e| {
             self.panel(e.panel).is_some_and(|p| {
-                p.mirror_of.is_some()
+                p.follows_another()
                     || p.symmetry
                         .as_ref()
                         .is_some_and(|s| s.edges.iter().any(|[_, r]| *r == id))
@@ -1431,17 +1488,32 @@ impl Project {
         })
     }
 
-    /// Whether a point is derived: on a linked mirror copy, or on the
-    /// reflected half of a symmetric piece (see [`Project::is_derived_edge`]).
+    /// Whether a point is derived: on a linked mirror copy or facing, or on
+    /// the reflected half of a symmetric piece (see [`Project::is_derived_edge`]).
     pub fn is_derived_point(&self, id: PointId) -> bool {
         self.point(id)
             .and_then(|p| self.panel(p.panel))
             .is_some_and(|p| {
-                p.mirror_of.is_some()
+                p.follows_another()
                     || p.symmetry
                         .as_ref()
                         .is_some_and(|s| s.points.iter().any(|[_, r]| *r == id))
             })
+    }
+
+    /// The piece a linked facing was made from.
+    pub fn facing_source(&self, id: PanelId) -> Option<PanelId> {
+        let link = self.panel(id)?.facing.as_ref()?;
+        let on = |p: PointId| self.point(p).map(|p| p.panel);
+        on(link.start).filter(|source| on(link.end) == Some(*source))
+    }
+
+    /// The facings linked to piece `id`.
+    pub fn facings_of(&self, id: PanelId) -> impl Iterator<Item = PanelId> {
+        self.panels
+            .keys()
+            .copied()
+            .filter(move |f| self.facing_source(*f) == Some(id))
     }
 
     pub fn internal_lines(&self) -> &IdMap<InternalLineId, InternalLine> {

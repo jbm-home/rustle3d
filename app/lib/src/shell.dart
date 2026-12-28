@@ -45,6 +45,7 @@ part 'marker.dart';
 part 'game_export.dart';
 part 'model_export.dart';
 part 'ease.dart';
+part 'facing.dart';
 part 'fit.dart';
 part 'sketch.dart';
 part 'action_bar.dart';
@@ -191,6 +192,11 @@ class _ShellState extends State<Shell> {
 
   /// The undo history: every step's command name, oldest first, and how
   /// many are done.
+  /// The linked facings, and the name of the piece each follows; those the
+  /// last change unlinked.
+  Map<String, String> _facings = const {};
+  Set<String> _unlinked = const {};
+
   List<String> _history = const [];
   int _historyAt = 0;
 
@@ -824,6 +830,7 @@ class _ShellState extends State<Shell> {
       ];
       _historyAt = (history?['at'] as int?) ?? 0;
     });
+    _noteFacings();
     _asking?.picking.prune();
   }
 
@@ -1946,12 +1953,13 @@ class _ShellState extends State<Shell> {
 
   /// The selected piece's bounding box (mm), with Select and nothing
   /// picked on it, when it can be turned and scaled by its frame (not a
-  /// linked mirror copy: that one follows its source).
+  /// linked mirror copy or facing: these follow their source).
   Rect? get _frame {
     final panel = _panel;
     if (_tool != 'select' ||
         panel == null ||
         panel['mirror_of'] != null ||
+        panel['facing_of'] != null ||
         _pickedEdge != null ||
         _image != null ||
         _points.isNotEmpty) {

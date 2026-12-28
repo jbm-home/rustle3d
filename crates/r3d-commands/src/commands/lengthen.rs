@@ -103,7 +103,7 @@ impl CommandSpec for EdgeLengthen {
             let Some(panel) = p.panel(edge.panel) else {
                 continue;
             };
-            if panel.mirror_of.is_some() {
+            if panel.follows_another() {
                 continue;
             }
             // Outward along the grain: away from the panel's centre.

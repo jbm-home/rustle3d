@@ -1551,5 +1551,19 @@
   "errNoUprightSeam": "Nessuna cucitura verticale può prenderlo lì: taglia il pezzo in due o fai clic su una cucitura.",
   "errNotUpright": "Questa cucitura non sale lungo il capo tra due dei suoi pezzi.",
   "errKeptLevel": "Il livello da cambiare non può essere tra quelli mantenuti.",
-  "errHeldByConstraints": "Quote o vincoli tengono questo contorno: prima cambiali o rimuovili ({names})."
+  "errHeldByConstraints": "Quote o vincoli tengono questo contorno: prima cambiali o rimuovili ({names}).",
+  "barFacing": "Paramontura",
+  "barFacingHint": "Rifinisci un bordo dall’interno con un pezzo tagliato lungo di esso (il bordo davanti, uno scollo); segue il pezzo quando lo modifichi.",
+  "facingTitle": "Paramontura",
+  "facingWidth": "Larghezza",
+  "facingNoInterfacing": "nessuna",
+  "facingHint": "La paramontura è tagliata lungo i bordi, fino alle estremità del pezzo, cucita a essi e posta sotto. Il pezzo speculare riceve la sua.",
+  "facingOf": "Paramontura di {piece}",
+  "facingLinked": "Paramontura, segue il suo pezzo",
+  "facingUnlinked": "{facing} non segue più {piece}, che non ha più spazio: resta com’era.",
+  "errLinkedFacing": "{panel} è una paramontura che segue il suo pezzo: modifica quel pezzo, o prima scollegala.",
+  "errTooNarrow": "Il pezzo non ha spazio per questa larghezza lungo questi bordi.",
+  "errHasFacing": "Questi bordi hanno già una paramontura.",
+  "errNotAFacing": "Questo pezzo non è una paramontura collegata a un altro.",
+  "tpFacingOf": "paramontura di"
 }

@@ -68,13 +68,13 @@ pub(crate) fn graded_by_template(p: &Project, panel: PanelId) -> bool {
 
 /// Whether a piece keeps its width in every size; `None` when
 /// `garment.grade` has no say on it: no size range, a garment not graded
-/// yet or graded by what it was made from, a mirror copy, a piece not
+/// yet or graded by what it was made from, a mirror copy, a linked facing, a piece not
 /// placed around the body.
 pub(crate) fn keeps_width(p: &Project, panel: PanelId) -> Option<bool> {
     let piece = p.panel(panel)?;
     let graded = p.grading().is_some()
         && p.avatar().is_some()
-        && piece.mirror_of.is_none()
+        && !piece.follows_another()
         && wrapped(piece)
         && !p.ungraded_garments().contains(&piece.garment)
         && !graded_by_template(p, panel);

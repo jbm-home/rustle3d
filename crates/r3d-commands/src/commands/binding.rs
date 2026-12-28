@@ -40,13 +40,13 @@ pub enum ClothChoice {
     Main(MainCloth),
     /// One of its contrast cloths.
     Contrast(ClothId),
-    /// A new contrast cloth, made with the binding.
+    /// A new contrast cloth, made with what is cut in it.
     New(NewCloth),
 }
 
 impl ClothChoice {
     /// The cloth in `garment`, checked, or made there.
-    fn of(
+    pub(super) fn of(
         &self,
         tx: &mut Transaction<'_>,
         garment: GarmentId,

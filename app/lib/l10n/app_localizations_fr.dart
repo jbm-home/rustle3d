@@ -5646,4 +5646,56 @@ class LFr extends L {
   String errHeldByConstraints(String names) {
     return 'Des cotes ou des contraintes tiennent ce contour : changez-les ou retirez-les d’abord ($names).';
   }
+
+  @override
+  String get barFacing => 'Parementure';
+
+  @override
+  String get barFacingHint =>
+      'Doubler un bord par l’intérieur avec une pièce coupée le long de ce bord (bord devant, encolure) ; elle suit la pièce quand vous la modifiez.';
+
+  @override
+  String get facingTitle => 'Parementure';
+
+  @override
+  String get facingWidth => 'Largeur';
+
+  @override
+  String get facingNoInterfacing => 'aucun';
+
+  @override
+  String get facingHint =>
+      'La parementure est coupée le long des bords, jusqu’aux extrémités de la pièce, cousue à eux et posée dessous. La pièce symétrique reçoit la sienne.';
+
+  @override
+  String facingOf(String piece) {
+    return 'Parementure de $piece';
+  }
+
+  @override
+  String get facingLinked => 'Parementure, suit sa pièce';
+
+  @override
+  String facingUnlinked(String facing, String piece) {
+    return '$facing ne suit plus $piece, qui n’a plus la place pour elle : elle reste comme elle était.';
+  }
+
+  @override
+  String errLinkedFacing(String panel) {
+    return '$panel est une parementure qui suit sa pièce : modifiez cette pièce, ou déliez-la d’abord.';
+  }
+
+  @override
+  String get errTooNarrow =>
+      'La pièce n’a pas la place pour cette largeur le long de ces bords.';
+
+  @override
+  String get errHasFacing => 'Ces bords ont déjà une parementure.';
+
+  @override
+  String get errNotAFacing =>
+      'Cette pièce n’est pas une parementure liée à une autre.';
+
+  @override
+  String get tpFacingOf => 'parementure de';
 }

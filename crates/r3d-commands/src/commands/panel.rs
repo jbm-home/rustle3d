@@ -1,15 +1,15 @@
 use r3d_core::constraints::holds;
 use r3d_core::measure::FLATTEN_TOLERANCE_MM;
 use r3d_core::{
-    AnyId, Around, Constraint, Edge, EdgeCurve, EdgeId, GarmentId, MirrorLink, Panel, PanelId,
-    PathSegment, Placement, Point, Transaction,
+    AnyId, Around, Constraint, Edge, EdgeCurve, EdgeId, GarmentId, Panel, PanelId, PathSegment,
+    Placement, Point, Transaction,
 };
 use r3d_geom::{CubicBez, DVec2, polygon};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::internal_line::path_segments;
-use super::{SegmentSpec, Vec2, editable_panel, get_panel, v};
+use super::{SegmentSpec, Vec2, editable_panel, get_panel, own_panel, v};
 use crate::error::{CommandError, Invalid, finite, non_blank, non_negative, positive};
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
@@ -151,6 +151,7 @@ pub(crate) fn create_panel(
             holes: Vec::new(),
             print: Default::default(),
             template_piece: None,
+            facing: None,
         },
     );
     let mut created: Vec<AnyId> = vec![panel.into()];
@@ -489,7 +490,7 @@ pub struct PanelTranslate {
 }
 
 impl Described for PanelTranslate {
-    const SUMMARY: &'static str = "Move a whole panel on the board by a displacement in mm, with its buttons, pins and placement. Only that piece moves: a linked mirror copy moves without its source, and a source without its copies.";
+    const SUMMARY: &'static str = "Move a whole panel on the board by a displacement in mm, with its buttons, pins and placement. Only that piece moves: a linked mirror copy or facing moves without its source, and a source without them.";
 }
 
 impl CommandSpec for PanelTranslate {
@@ -497,14 +498,16 @@ impl CommandSpec for PanelTranslate {
         finite("delta", &self.delta)?;
         let d = v(self.delta);
         let mut panel = get_panel(tx.project(), self.panel)?;
-        // A linked copy is placed by its link's offset (the sync pass
-        // redraws its outline); its buttons, pins and placement move as
+        // A linked copy or facing is placed by its link's offset (the sync
+        // pass redraws its outline); its buttons, pins and placement move as
         // any piece's.
-        if let Some(link) = &panel.mirror_of {
-            panel.mirror_of = Some(MirrorLink {
-                offset: link.offset + d,
-                ..link.clone()
-            });
+        let offset = match (&mut panel.mirror_of, &mut panel.facing) {
+            (Some(link), _) => Some(&mut link.offset),
+            (None, Some(link)) => Some(&mut link.offset),
+            (None, None) => None,
+        };
+        if let Some(offset) = offset {
+            *offset += d;
             tx.put_panel(self.panel, panel.clone());
         }
         super::transform::map_panel(tx, self.panel, panel, glam::DAffine2::from_translation(d))?;
@@ -524,6 +527,15 @@ impl CommandSpec for PanelTranslate {
                 link.offset -= m.apply_vector(d);
                 tx.put_panel(id, copy);
             }
+        }
+        // Its facings stay where they are as well.
+        let facings: Vec<PanelId> = tx.project().facings_of(self.panel).collect();
+        for id in facings {
+            let mut facing = get_panel(tx.project(), id)?;
+            if let Some(link) = &mut facing.facing {
+                link.offset -= d;
+            }
+            tx.put_panel(id, facing);
         }
         Ok(CommandOutput::default())
     }
@@ -581,7 +593,7 @@ impl CommandSpec for PanelSetSeamAllowance {
             Some(link) => link.source,
             None => self.panel,
         };
-        let mut p = editable_panel(tx, id)?;
+        let mut p = own_panel(tx, id)?;
         p.seam_allowance_mm = self.mm;
         tx.put_panel(id, p);
         Ok(CommandOutput::default())
@@ -603,7 +615,7 @@ pub struct PanelDelete {
 }
 
 impl Described for PanelDelete {
-    const SUMMARY: &'static str = "Delete a panel with its points, edges, notches and internal lines. Linked mirror copies of it become independent. Destructive: requires \"confirm\": true.";
+    const SUMMARY: &'static str = "Delete a panel with its points, edges, notches and internal lines. Linked mirror copies and facings of it become independent. Destructive: requires \"confirm\": true.";
 }
 
 impl CommandSpec for PanelDelete {

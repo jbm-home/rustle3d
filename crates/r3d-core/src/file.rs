@@ -20,7 +20,7 @@ use crate::model::Project;
 /// Identifies a Rustle3D project file.
 pub const FORMAT: &str = "rustle3d.project";
 /// Version written by this build.
-pub const SCHEMA_VERSION: u32 = 47;
+pub const SCHEMA_VERSION: u32 = 48;
 
 type Migration = fn(Value) -> Result<Value, FileError>;
 
@@ -72,6 +72,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v44_to_v45,
     migrate_v45_to_v46,
     migrate_v46_to_v47,
+    migrate_v47_to_v48,
 ];
 
 fn object<'a>(
@@ -81,6 +82,12 @@ fn object<'a>(
     value.as_object_mut().ok_or_else(|| FileError::Json {
         detail: format!("{what} is not an object"),
     })
+}
+
+/// v48 lets a piece be a facing linked to another (`facing`, absent: it is
+/// not one).
+fn migrate_v47_to_v48(project: Value) -> Result<Value, FileError> {
+    Ok(project)
 }
 
 /// v47 lets a zipper run over several pieces: each of its sides is a list
