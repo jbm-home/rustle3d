@@ -1357,6 +1357,30 @@ class LIt extends L {
   }
 
   @override
+  String pinsFar(String pieces) {
+    return 'Spilli troppo lontani dal loro tessuto, su: $pieces.';
+  }
+
+  @override
+  String pinsInBody(String pieces) {
+    return 'Spilli dentro il corpo, su: $pieces.';
+  }
+
+  @override
+  String pinsApart(String pieces) {
+    return 'Spilli troppo distanti per il tessuto che li separa, su: $pieces.';
+  }
+
+  @override
+  String get pinsPaused =>
+      'Il drappeggio è in pausa: rimuovi questi spilli, in rosso nella scheda Drappeggio del progetto, per continuare.';
+
+  @override
+  String blewUp(String piece) {
+    return 'Il drappeggio è esploso su $piece. Controlla i suoi spilli, le sue cuciture e la sua taglia, poi ricomincia.';
+  }
+
+  @override
   String get motionTip => 'Fai muovere l’avatar';
 
   @override

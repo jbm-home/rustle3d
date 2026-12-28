@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: ceabaad9aa52417b
+source-sha256: 1e119ee0505cdd80
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1263,6 +1263,14 @@ rend le corps).
 - Quand une pièce tombe du corps, un avis en bas à gauche de la vue 3D la
   nomme : vérifiez ses coutures, sa taille et son **Placement**, puis
   recommencez.
+- Une épingle impossible met le drapé en pause, le tissu restant où il
+  est : à plus de 1 m de son tissu, à plus de 2 cm à l’intérieur du corps,
+  ou trop loin d’une autre épingle de sa pièce pour le tissu qui les
+  sépare. L’avis nomme les pièces, et les épingles sont en rouge sous
+  **Drapé** : retirez-les et le drapé continue.
+- Si un drapé explose (du tissu projeté au loin), il s’arrête et revient à
+  son départ, en pause ; l’avis nomme la pièce qui a cédé. Vérifiez ses
+  épingles, ses coutures et sa taille, puis recommencez.
 - Ce qui ne change que l’apparence (cheveux, peau, sous-vêtements,
   couleurs, imprimés, noms, scène photo) laisse le drapé tel quel.
 - Regarder autour : glissez pour tourner, molette ou pincement pour zoomer ;

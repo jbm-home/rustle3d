@@ -17,7 +17,7 @@
 //! skin the views draw. (Our own scheme, on top of the distance field of
 //! `collide`.)
 
-use glam::Vec3;
+use glam::{BVec3, Vec3};
 use r3d_geom::Rigid;
 
 use crate::collide::{Contact, Skin, StaticMesh};
@@ -51,6 +51,28 @@ impl BodyMotion {
                 .cycle
                 .get((i - self.intro.len()) % self.cycle.len().max(1)),
         }
+    }
+
+    /// Points whose box holds `body` over the whole motion.
+    pub fn bounds(&self, body: &StaticMesh) -> Vec<Vec3> {
+        let corners: Vec<Vec<Vec3>> = body
+            .part_boxes()
+            .iter()
+            .map(|(lo, hi)| {
+                if lo.cmpgt(*hi).any() {
+                    return Vec::new(); // A part that leads no skin.
+                }
+                (0..8)
+                    .map(|k| Vec3::select(BVec3::new(k & 1 > 0, k & 2 > 0, k & 4 > 0), *hi, *lo))
+                    .collect()
+            })
+            .collect();
+        self.intro
+            .iter()
+            .chain(&self.cycle)
+            .flat_map(|parts| parts.iter().zip(&corners))
+            .flat_map(|(part, corners)| corners.iter().map(|c| part.apply(*c)))
+            .collect()
     }
 
     /// Each part's motion at time `t`, between the two nearest samples.

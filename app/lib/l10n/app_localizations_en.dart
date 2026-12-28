@@ -1351,6 +1351,30 @@ class LEn extends L {
   }
 
   @override
+  String pinsFar(String pieces) {
+    return 'Pins too far from their cloth, on: $pieces.';
+  }
+
+  @override
+  String pinsInBody(String pieces) {
+    return 'Pins inside the body, on: $pieces.';
+  }
+
+  @override
+  String pinsApart(String pieces) {
+    return 'Pins too far apart for the cloth between them, on: $pieces.';
+  }
+
+  @override
+  String get pinsPaused =>
+      'The drape is paused: remove these pins, in red in the project’s Drape tab, to go on.';
+
+  @override
+  String blewUp(String piece) {
+    return 'The drape blew up at $piece. Check its pins, its seams and its size, then start again.';
+  }
+
+  @override
   String get motionTip => 'Make the avatar move';
 
   @override

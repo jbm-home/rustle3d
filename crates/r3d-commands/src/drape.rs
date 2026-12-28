@@ -30,8 +30,8 @@ use r3d_avatar::skeleton::{Pose, Skeleton, skin};
 use r3d_core::binding::BINDING_STITCH_MM;
 use r3d_core::seam::{Span, Track};
 use r3d_core::{
-    Around, ButtonId, DetailId, EdgeId, Fabric, Face, GarmentId, PanelId, PinId, PointId, Project,
-    SeamId, SeamSide, Transaction,
+    Around, ButtonId, DetailId, EdgeId, Fabric, Face, GarmentId, PanelId, PointId, Project, SeamId,
+    SeamSide, Transaction,
 };
 use r3d_geom::DVec2;
 use r3d_geom::Rigid;
@@ -40,14 +40,17 @@ use r3d_sim::collide::{Skin, StaticMesh};
 use r3d_sim::motion::BodyMotion;
 use r3d_sim::scene::{Closure, Particle, Stack, Triangle};
 use r3d_sim::{
-    CpuSolver, ElasticLine, FabricParams, FabricPreset, SUBSTEPS, SimScene, Solver, StepStats,
+    CpuSolver, ElasticLine, FabricParams, FabricPreset, SUBSTEPS, SimScene, Solver, StepError,
+    StepStats,
 };
 
 pub mod band;
 mod clearance;
+mod pins;
 mod seat;
 pub(crate) mod strap;
 
+pub use pins::{BadPin, PinFault, Pinned};
 pub use seat::Seat;
 pub(crate) use seat::seats;
 use strap::Strap;
@@ -84,8 +87,7 @@ pub struct Drape {
     pub scene: SimScene,
     /// One entry per simulated panel, in particle order.
     pub pieces: Vec<Piece>,
-    /// The particles each pin holds.
-    pub pins: Vec<(PinId, Vec<usize>)>,
+    pub pins: Vec<Pinned>,
     /// The particles along each simulated contour edge, start to end.
     pub edges: BTreeMap<EdgeId, Vec<usize>>,
     /// Each seam's sewn pairs in `scene.seams`.
@@ -126,6 +128,31 @@ impl Drape {
     pub fn start_at(&mut self, positions: &[Vec3]) {
         for (p, at) in self.scene.particles.iter_mut().zip(positions) {
             p.position = *at;
+        }
+    }
+
+    /// The error of a step that failed: a blow-up says which piece gave
+    /// way, and where on its pattern.
+    pub fn step_failed(&self, project: &Project, error: &StepError) -> CommandError {
+        let StepError::BlewUp { particle, time } = error else {
+            return CommandError::internal(error.to_string());
+        };
+        let piece = self
+            .pieces
+            .iter()
+            .find(|p| p.particles.contains(particle))
+            .zip(self.scene.particles.get(*particle));
+        let Some((piece, p)) = piece else {
+            return CommandError::internal(error.to_string());
+        };
+        CommandError::BlewUp {
+            panel: piece.panel,
+            name: project
+                .panel(piece.panel)
+                .map(|p| p.name.clone())
+                .unwrap_or_default(),
+            at: project.from_shown(piece.panel, p.rest.as_dvec2() * 1000.0),
+            time_s: f64::from(*time),
         }
     }
 
@@ -1021,6 +1048,11 @@ impl Form {
             rig,
             levels: None,
         }
+    }
+
+    /// The body's surface as it stands: its points and triangles.
+    pub fn surface(&self) -> (&[Vec3], &[[u32; 3]]) {
+        (&self.positions, &self.triangles)
     }
 
     /// The body's skeleton, each vertex's skin weights and the pose it
@@ -3995,21 +4027,32 @@ pub fn build(
     // its local shape, and does not move.
     let mut pins = Vec::new();
     let rest: Vec<Vec2> = scene.particles.iter().map(|p| p.rest).collect();
+    let starts: Vec<Vec3> = scene.particles.iter().map(|p| p.position).collect();
     for (id, pin) in project.pins() {
         let Some(piece) = pieces.iter().find(|p| p.panel == pin.panel) else {
             continue;
         };
-        let held = pinned_by(piece, &rest, (pin.at / 1000.0).as_vec2());
+        let at = (pin.at / 1000.0).as_vec2();
+        let held = pinned_by(piece, &rest, at);
         let Some(&center) = held.first() else {
             continue;
         };
         let origin = scene.particles[center].position;
+        let position = pin.position.as_vec3();
         for i in &held {
             let p = &mut scene.particles[*i];
-            p.position = pin.position.as_vec3() + (p.position - origin);
+            p.position = position + (p.position - origin);
             p.pinned = true;
         }
-        pins.push((*id, held));
+        pins.push(Pinned {
+            id: *id,
+            panel: pin.panel,
+            at,
+            position,
+            held,
+            from: starts[center],
+            kept: false,
+        });
     }
     // Where the pins took their hosts.
     if !pins.is_empty() {
@@ -4621,6 +4664,16 @@ pub fn carry_over(old: &Drape, positions: &[Vec3], new: &mut Drape) {
                 p.position = at;
             }
         }
+        // The pins hold on, or come to the cloth where it hangs.
+        for pin in new.pins.iter_mut().filter(|p| p.panel == piece.panel) {
+            pin.kept = old
+                .pins
+                .iter()
+                .any(|o| o.id == pin.id && o.position == pin.position);
+            if let Some(at) = locator.position(piece.panel, pin.at - moved, positions) {
+                pin.from = at;
+            }
+        }
     }
     // A piece just sewn on, or put under or over another, goes to its
     // place on the cloth as it hangs: left on the wrong side of it, it
@@ -4781,6 +4834,7 @@ pub fn simulate(
     if drape.pieces.is_empty() {
         return Err(CommandError::NothingToSimulate);
     }
+    drape.check_pins(project, form.as_ref().map(Form::surface))?;
     let animation = motion
         .filter(|_| form.is_some())
         .map(|m| Animation::starting(m, 0.0));
@@ -4796,7 +4850,8 @@ pub fn simulate(
         });
     }
     let start = Instant::now();
-    let stepped = step_frames(&mut solver, frames, progress);
+    let failed = |e| drape.step_failed(project, &e);
+    let stepped = step_frames(&mut solver, frames, &failed, progress);
     if let Some(watch) = progress.watch() {
         watch(Draping::End);
     }
@@ -4820,6 +4875,7 @@ pub fn simulate(
 fn step_frames(
     solver: &mut CpuSolver,
     frames: u32,
+    failed: &dyn Fn(StepError) -> CommandError,
     progress: &Progress,
 ) -> Result<Option<f32>, CommandError> {
     let last_second = frames.checked_sub(SETTLED_FRAMES);
@@ -4829,9 +4885,7 @@ fn step_frames(
         if last_second == Some(frame - 1) {
             extents = Some(Extents::new(solver.positions()));
         }
-        solver
-            .step(1.0 / 60.0)
-            .map_err(|e| CommandError::internal(e.to_string()))?;
+        solver.step(1.0 / 60.0).map_err(failed)?;
         if let Some(extents) = &mut extents {
             extents.add(solver.positions());
         }

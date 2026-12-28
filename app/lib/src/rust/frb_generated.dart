@@ -6132,8 +6132,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SimStatus dco_decode_sim_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
     return SimStatus(
       loaded: dco_decode_bool(arr[0]),
       running: dco_decode_bool(arr[1]),
@@ -6145,6 +6145,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       untangling: dco_decode_bool(arr[7]),
       motion: dco_decode_opt_String(arr[8]),
       fallen: dco_decode_String(arr[9]),
+      refusedPins: dco_decode_String(arr[10]),
+      pinsFar: dco_decode_String(arr[11]),
+      pinsInBody: dco_decode_String(arr[12]),
+      pinsApart: dco_decode_String(arr[13]),
+      blewUp: dco_decode_String(arr[14]),
     );
   }
 
@@ -7181,6 +7186,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_untangling = sse_decode_bool(deserializer);
     var var_motion = sse_decode_opt_String(deserializer);
     var var_fallen = sse_decode_String(deserializer);
+    var var_refusedPins = sse_decode_String(deserializer);
+    var var_pinsFar = sse_decode_String(deserializer);
+    var var_pinsInBody = sse_decode_String(deserializer);
+    var var_pinsApart = sse_decode_String(deserializer);
+    var var_blewUp = sse_decode_String(deserializer);
     return SimStatus(
       loaded: var_loaded,
       running: var_running,
@@ -7192,6 +7202,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       untangling: var_untangling,
       motion: var_motion,
       fallen: var_fallen,
+      refusedPins: var_refusedPins,
+      pinsFar: var_pinsFar,
+      pinsInBody: var_pinsInBody,
+      pinsApart: var_pinsApart,
+      blewUp: var_blewUp,
     );
   }
 
@@ -8154,6 +8169,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.untangling, serializer);
     sse_encode_opt_String(self.motion, serializer);
     sse_encode_String(self.fallen, serializer);
+    sse_encode_String(self.refusedPins, serializer);
+    sse_encode_String(self.pinsFar, serializer);
+    sse_encode_String(self.pinsInBody, serializer);
+    sse_encode_String(self.pinsApart, serializer);
+    sse_encode_String(self.blewUp, serializer);
   }
 
   @protected

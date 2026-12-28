@@ -1358,6 +1358,30 @@ class LEs extends L {
   }
 
   @override
+  String pinsFar(String pieces) {
+    return 'Alfileres demasiado lejos de su tela, en: $pieces.';
+  }
+
+  @override
+  String pinsInBody(String pieces) {
+    return 'Alfileres dentro del cuerpo, en: $pieces.';
+  }
+
+  @override
+  String pinsApart(String pieces) {
+    return 'Alfileres demasiado separados para la tela que hay entre ellos, en: $pieces.';
+  }
+
+  @override
+  String get pinsPaused =>
+      'El drapeado está en pausa: quita estos alfileres, en rojo en la pestaña Drapeado del proyecto, para seguir.';
+
+  @override
+  String blewUp(String piece) {
+    return 'El drapeado ha estallado en $piece. Revisa sus alfileres, sus costuras y su talla, y vuelve a empezar.';
+  }
+
+  @override
   String get motionTip => 'Hacer que el avatar se mueva';
 
   @override

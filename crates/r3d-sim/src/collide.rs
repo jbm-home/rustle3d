@@ -327,6 +327,16 @@ impl StaticMesh {
         &self.part_boxes
     }
 
+    /// Two opposite corners of a box holding the whole body as it stands;
+    /// none without a body.
+    pub fn bounds(&self) -> Vec<Vec3> {
+        if self.values.is_empty() {
+            return Vec::new();
+        }
+        let size = Vec3::from(self.dims.map(|d| d as f32)) * BRICK as f32 * self.voxel;
+        vec![self.origin, self.origin + size]
+    }
+
     pub fn grid(&self) -> Grid<'_> {
         Grid {
             origin: self.origin,

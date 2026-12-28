@@ -46,6 +46,7 @@ pub struct Recording {
 /// standing at rest, on the solver `solver` makes. The motion starts once
 /// the garment has closed on the body.
 pub fn record(
+    project: &Project,
     drape: &mut Drape,
     form: Option<&Form>,
     now: f32,
@@ -65,6 +66,10 @@ pub fn record(
     }
     if drape.pieces.is_empty() {
         return Err(CommandError::NothingToSimulate);
+    }
+    // A drape that goes on had its pins checked when it started.
+    if now <= 0.0 {
+        drape.check_pins(project, form.map(Form::surface))?;
     }
     let animation = Animation::starting(take.motion.clone(), now);
     let moving = form.and_then(|f| f.body_motion(&animation));
@@ -90,7 +95,7 @@ pub fn record(
             before.extend_from_slice(solver.positions());
             solver
                 .step((1.0 / STEPS_PER_S) as f32)
-                .map_err(|e| CommandError::internal(e.to_string()))?;
+                .map_err(|e| drape.step_failed(project, &e))?;
             done += 1;
             if done.is_multiple_of(PROGRESS_FRAMES) || done == total {
                 progress.report(&Status {
@@ -203,7 +208,16 @@ mod tests {
         let form = Form::of_project(project).unwrap().unwrap();
         let mut drape = drape::prepare(project, Some(&form)).unwrap();
         let none = Progress::default();
-        let out = record(&mut drape, Some(&form), 0.0, &take(0.5, 24), cpu, &none).unwrap();
+        let out = record(
+            s.project(),
+            &mut drape,
+            Some(&form),
+            0.0,
+            &take(0.5, 24),
+            cpu,
+            &none,
+        )
+        .unwrap();
         // Both ends: 12 intervals.
         assert_eq!(out.frames.len(), 13);
         let looks = crate::prints::Looks::read(project, None);
@@ -227,7 +241,16 @@ mod tests {
         assert!(moved > 0.01, "{moved}");
         // A drape already made goes on at once, without jumping.
         drape.start_at(&out.frames[0]);
-        let on = record(&mut drape, Some(&form), 5.0, &take(0.5, 30), cpu, &none).unwrap();
+        let on = record(
+            s.project(),
+            &mut drape,
+            Some(&form),
+            5.0,
+            &take(0.5, 30),
+            cpu,
+            &none,
+        )
+        .unwrap();
         assert_eq!(on.frames.len(), 16);
         assert_eq!(on.frames[0], out.frames[0]);
     }
@@ -240,6 +263,7 @@ mod tests {
         let none = Progress::default();
         for (seconds, fps) in [(0.0, 24), (f64::NAN, 24), (31.0, 24), (1.0, 0), (1.0, 61)] {
             let e = record(
+                s.project(),
                 &mut drape,
                 Some(&form),
                 0.0,
@@ -252,7 +276,15 @@ mod tests {
                 "{seconds} {fps}"
             );
         }
-        let e = record(&mut drape, None, 0.0, &take(1.0, 24), cpu, &none);
+        let e = record(
+            s.project(),
+            &mut drape,
+            None,
+            0.0,
+            &take(1.0, 24),
+            cpu,
+            &none,
+        );
         assert!(matches!(e, Err(CommandError::NoBodyToMove)));
     }
 }

@@ -1,4 +1,5 @@
-// A piece sewn to nothing falls off the body: the 3D view names it.
+// What goes wrong with a drape is said in the 3D view: a piece sewn to
+// nothing that falls off the body, a pin that cannot be right.
 
 import 'dart:convert';
 import 'dart:io';
@@ -64,5 +65,26 @@ void main() {
     }
     expect(notice, findsOneWidget);
     expect(find.textContaining('Loose patch'), findsWidgets);
+
+    // A pin 2 m above it, as an agent may add one: the drape pauses and
+    // says so; without the pin it goes on.
+    final pin = run({
+      'type': 'pin.add',
+      'panel': (piece['created'] as List).first,
+      'at': [75, 75],
+      'position': [0, 3, 0.2],
+    });
+    final refused = find.byKey(const ValueKey('refusedPins'));
+    for (var i = 0; i < 200 && refused.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(refused, findsOneWidget);
+    expect(engine.simulationStatus().running, isFalse);
+    engine.unpin(pin: (pin['created'] as List).first as String);
+    for (var i = 0; i < 200 && refused.evaluate().isNotEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(refused, findsNothing);
+    expect(engine.simulationStatus().running, isTrue);
   });
 }

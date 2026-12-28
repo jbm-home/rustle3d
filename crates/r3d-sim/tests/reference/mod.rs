@@ -7,7 +7,7 @@ use r3d_geom::Rigid;
 use r3d_sim::collide::{Skin, StaticMesh};
 use r3d_sim::motion::BodyMotion;
 use r3d_sim::scene::{Closure, Particle, Stack, Triangle};
-use r3d_sim::{FabricPreset, SimScene, Solver};
+use r3d_sim::{FabricPreset, SimScene, Solver, StepError};
 
 /// Makes a solver of the backend under test.
 pub type Make<'a> = &'a dyn Fn(SimScene) -> Box<dyn Solver>;
@@ -894,4 +894,54 @@ pub fn an_open_bag_is_not_stuffed(make: Make) {
         "the open bag swelled: {pushed} m, {bare} m without"
     );
     assert!(moved < 0.01, "drifted {moved} m");
+}
+
+/// Cloth thrown out of reach stops the step, which names a particle of the
+/// piece thrown; the positions stay those before. The pointer may pull
+/// cloth as far as it likes.
+pub fn cloth_thrown_away_stops_and_pulled_away_does_not(make: Make) {
+    let n = 8;
+    // A sheet at rest, then a cushion stuffed until it bursts.
+    let mut scene = sheet(0.3, 0.3, n, Vec2::Y, |r| Vec3::new(r.x + 1.0, r.y, 0.0));
+    let calm = scene.particles.len();
+    let bomb = cushion(0.3, n, 1e9, false);
+    scene.particles.extend(bomb.particles);
+    let shift = calm as u32;
+    scene
+        .triangles
+        .extend(bomb.triangles.iter().map(|t| Triangle {
+            vertices: t.vertices.map(|v| v + shift),
+            ..*t
+        }));
+    scene
+        .seams
+        .extend(bomb.seams.iter().map(|s| s.map(|v| v + shift)));
+    (scene.weightless, scene.pressure) = (true, bomb.pressure);
+    let mut s = make(scene);
+    let mut last = s.positions().to_vec();
+    let error = (0..180)
+        .find_map(|_| {
+            let e = s.step(1.0 / 60.0).err();
+            if e.is_none() {
+                last = s.positions().to_vec();
+            }
+            e
+        })
+        .expect("not stopped");
+    let StepError::BlewUp { particle, time } = error else {
+        panic!("{error}");
+    };
+    assert!(particle >= calm, "particle {particle} of the calm sheet");
+    assert!(time > 0.6, "before the stuffing pushes: {time} s");
+    assert_eq!(s.positions(), last);
+
+    let scene = sheet(0.3, 0.3, n, Vec2::Y, |r| Vec3::new(r.x, 1.0 + r.y, 0.0));
+    let mut s = make(scene);
+    s.grab(0);
+    for k in 1..=60 {
+        s.move_grab(Vec3::new(0.2 * k as f32, 1.0, 0.0));
+        s.step(1.0 / 60.0).unwrap();
+    }
+    let x = s.positions()[0].x;
+    assert!(x > 10.0, "not pulled: {x} m");
 }

@@ -10,8 +10,9 @@ are those already cited in docs/physics.md; nothing new is taken from one.
 
 Approved 2026-12-28, after a critical review the same day (the
 speed threshold, the return to an earlier state and the gradual pins of
-the first version are dropped: see "Considered and left out"). Not
-implemented. Before M95 (pins that follow the body).
+the first version are dropped: see "Considered and left out"). Steps 1
+and 2 coded the same day; the app not yet tried by hand. Step 3 waits for
+the agent's project. Before M95 (pins that follow the body).
 
 ## User story
 
@@ -81,6 +82,14 @@ move of a point in a frame, times 60):
   band). Telling a point deeper than that from one outside needs a test
   the field does not give.
 - Pins on two pieces sewn together are not compared.
+- A pin far off or inside the body is not compared with the others, which
+  are not at fault.
+- The distance on the pattern goes round a slit, a notch or a hole when
+  the straight line between the pins leaves the piece: the two sides of a
+  slit, side by side on the pattern, may be pinned well apart.
+- In a drape that goes on, the body is taken as it stands then, and a pin
+  the drape already had is not looked for in it again: a leg may walk
+  into a pin that was right.
 
 ### A blow-up stops the drape
 
@@ -88,7 +97,10 @@ A drape has blown up when, after a frame, a position is not a number or
 **a point is where no cloth can be**: outside the box around the body
 (over its whole motion), the start, the pins, the pointer pulling the
 cloth and the floor, grown on every side by the longest dimension of the
-largest piece.
+largest piece and, over a floor, sideways by the box's own height too.
+The second part was added when it was coded: a loose 15 cm patch dropped
+from the chest glances off the body and slides 30 cm behind it, out of
+the first box.
 
 - It says nothing of speed, so no sound drape can come near it: cloth
   falling to the floor, a train or a veil stay well inside.

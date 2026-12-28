@@ -1268,6 +1268,17 @@ A garment's fabric can take what the user measured on a sample
   alike. Now 14° and 1.6 s for silk, 17° and 2.1 s for cotton
   (`tests/material.rs`). What is left of the fabric's damping is its
   yarns' friction, 0.1/s.
+- **A drape that blows up stops** (M77, spec 74, `r3d_sim::reach`, both
+  backends): after each frame, a position that is not a number, or one
+  outside the box around the start, the pins, the body over its whole
+  motion, the pointer pulling the cloth and the floor, grown by the
+  longest dimension of the largest piece and, over a floor, sideways by
+  the box's height too (a loose piece glances off the body and slides:
+  30 cm behind it for a 15 cm patch dropped from the chest), fails the
+  step with
+  `StepError::BlewUp` and the particle farthest out. A scene without a
+  floor has no lower bound. Speed says nothing: sound seams snap shut at
+  7 to 35 m/s.
 - Simulated time is decoupled from wall time. If a frame is late, we drop
   simulated time rather than take larger steps.
 

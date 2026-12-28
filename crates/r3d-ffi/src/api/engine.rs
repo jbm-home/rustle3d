@@ -13,7 +13,7 @@ use flutter_rust_bridge::frb;
 
 use r3d_avatar::motion::Motion;
 use r3d_commands::actions::AvatarMotion;
-use r3d_commands::drape::{self, Animation, ClothAt, ClothMarks, Drape, Form};
+use r3d_commands::drape::{self, Animation, BadPin, ClothAt, ClothMarks, Drape, Form, PinFault};
 use r3d_commands::fit::{self, FitMap, Probe};
 use r3d_commands::prints::{Looks, PrintImage, Prints, aspect_of, piece_uvs};
 use r3d_commands::production;
@@ -21,7 +21,7 @@ use r3d_commands::recording::{Take, record};
 use r3d_commands::reliefs::{self, Reliefs};
 use r3d_commands::{CommandError, Progress, Script, Status, Step, Workspace};
 use r3d_io::scene3d::{Motion3d, Scene3d};
-use r3d_sim::{CpuSolver, SimScene, Solver};
+use r3d_sim::{CpuSolver, SimScene, Solver, StepError};
 use r3d_sim_gpu::{GpuContext, GpuSolver};
 
 use crate::agent_drape::{AgentDrape, News};
@@ -655,6 +655,38 @@ pub struct SimStatus {
     /// The names of the pieces that fell off the body, separated by
     /// commas (one text, so that two states compare); empty: none.
     pub fallen: String,
+    /// The pins that keep the drape from going on (spec 74), as
+    /// `fallen`; empty: none. The drape is paused until they are removed.
+    pub refused_pins: String,
+    /// The pieces with pins too far from their cloth, inside the body and
+    /// too far from each other, as `fallen`.
+    pub pins_far: String,
+    pub pins_in_body: String,
+    pub pins_apart: String,
+    /// The piece that gave way when the drape blew up: the cloth is back
+    /// where it starts, paused; empty: it did not.
+    pub blew_up: String,
+}
+
+/// Why the drape is paused (spec 74).
+#[derive(Debug, Clone)]
+enum Halt {
+    /// Pins that cannot be right; `running`: the drape was, and goes on
+    /// without them.
+    Pins { pins: Vec<BadPin>, running: bool },
+    /// It blew up, this piece giving way first.
+    BlewUp { piece: String },
+}
+
+/// `names`, each once, as one text.
+fn listed<'a>(names: impl Iterator<Item = &'a str>) -> String {
+    let mut out: Vec<&str> = Vec::new();
+    for name in names {
+        if !out.contains(&name) {
+            out.push(name);
+        }
+    }
+    out.join(", ")
 }
 
 /// A photo to render (see `Engine::start_photo`).
@@ -843,6 +875,8 @@ pub struct Engine {
     hidden: Mutex<BTreeSet<GarmentId>>,
     /// The body the loaded simulation drapes on.
     draped_on: Mutex<Option<FormKey>>,
+    /// Why the drape is paused, if not by the user.
+    halt: Mutex<Option<Halt>>,
     /// `drape::fingerprint` of the document the loaded drape is of.
     draped_from: Mutex<Option<u64>>,
     /// How the avatar moves while the garment drapes, if it does.
@@ -1007,6 +1041,7 @@ impl Engine {
             marks: Mutex::new(None),
             hidden: Mutex::new(BTreeSet::new()),
             draped_on: Mutex::new(None),
+            halt: Mutex::new(None),
             draped_from: Mutex::new(None),
             animation: Mutex::new(None),
             show_sizes: AtomicBool::new(true),
@@ -1179,6 +1214,9 @@ impl Engine {
     /// sees (2 cm), and an arm stayed out of its sleeve for good. Works on
     /// a copy of the document: fitting a new body takes seconds, and the
     /// UI's calls must not wait for it.
+    ///
+    /// Pins that cannot be right (spec 74) leave the cloth as it is,
+    /// paused ([`Halt::Pins`]), until a rebuild without them.
     fn rebuild(&self, carry: bool) -> Result<(), ApiError> {
         self.agent_drape.leave();
         let project = self.workspace()?.session().project().clone();
@@ -1193,10 +1231,51 @@ impl Engine {
         let mut cloth = self.cloth.lock().map_err(|_| poisoned())?;
         let mut draped_on = self.draped_on.lock().map_err(|_| poisoned())?;
         let new_body = *draped_on != key;
-        let keep_running = carry && now.running;
+        // Going, or as soon as its refused pins are gone.
+        let going = now.running
+            || matches!(
+                &*self.halt.lock().map_err(|_| poisoned())?,
+                Some(Halt::Pins { running: true, .. })
+            );
+        let keep_running = carry && going;
         let carry = carry && now.loaded && !new_body;
         if carry && let Some(old) = cloth.as_ref() {
             drape::carry_over(old, &now.positions, &mut drape);
+        }
+        {
+            // Against the body where the cloth is: as it moves, or as a
+            // drape starts.
+            let moving = if carry {
+                self.animation.lock().map_err(|_| poisoned())?.clone()
+            } else {
+                None
+            };
+            let body = form
+                .as_deref()
+                .filter(|_| !drape.pins.is_empty())
+                .map(|f| (f.posed(moving.as_ref(), now.time), &f.triangles[..]));
+            let checked = drape.check_pins(&project, body.as_ref().map(|(p, t)| (&p[..], *t)));
+            let mut halt = self.halt.lock().map_err(|_| poisoned())?;
+            match checked {
+                Ok(()) => {
+                    if !carry || matches!(&*halt, Some(Halt::Pins { .. })) {
+                        *halt = None;
+                    }
+                }
+                Err(CommandError::BadPins { pins }) => {
+                    thread.set_running(false);
+                    if now.failed.is_some() {
+                        // Its solver will not step again.
+                        thread.show_other(now.positions);
+                    }
+                    *halt = Some(Halt::Pins {
+                        pins,
+                        running: going,
+                    });
+                    return Ok(());
+                }
+                Err(e) => return Err(err(e)),
+            }
         }
         {
             // The avatar's motion goes on from where it is, or starts
@@ -1251,14 +1330,55 @@ impl Engine {
         GpuSolver::new(slot.as_ref()?, scene).ok()
     }
 
-    /// If the GPU solver failed, carry on from its last positions on the
-    /// CPU, for the rest of the session.
-    fn fall_back_if_failed(&self) -> Result<(), ApiError> {
-        let failed = self.sim()?.as_ref().is_some_and(SimThread::failed);
-        if failed && !self.cpu_only.swap(true, Ordering::Relaxed) {
-            self.rebuild(true)?;
+    /// If the solver failed: when its device did, carry on from its last
+    /// positions on the CPU, for the rest of the session; when the drape
+    /// blew up, put the cloth back where it starts, paused, and say which
+    /// piece gave way.
+    fn recover_if_failed(&self) -> Result<(), ApiError> {
+        let failed = self.sim()?.as_ref().and_then(SimThread::failed);
+        match failed {
+            None => {}
+            Some(StepError::Device(_)) => {
+                if !self.cpu_only.swap(true, Ordering::Relaxed) {
+                    self.rebuild(true)?;
+                }
+            }
+            Some(e @ StepError::BlewUp { .. }) => {
+                let project = self.workspace()?.session().project().clone();
+                let error = self
+                    .cloth
+                    .lock()
+                    .map_err(|_| poisoned())?
+                    .as_ref()
+                    .map(|d| d.step_failed(&project, &e));
+                self.rebuild(false)?;
+                if let Some(CommandError::BlewUp { name, .. }) = error {
+                    let mut halt = self.halt.lock().map_err(|_| poisoned())?;
+                    halt.get_or_insert(Halt::BlewUp { piece: name });
+                }
+            }
         }
         Ok(())
+    }
+
+    /// Before the drape runs: try again with the pins it was refused, which
+    /// may be gone. Whether it can run.
+    fn unhalt(&self) -> Result<bool, ApiError> {
+        if self.pins_allow()? {
+            return Ok(true);
+        }
+        self.rebuild(true)?;
+        self.pins_allow()
+    }
+
+    /// Whether no pin was refused; a drape about to run forgets that it
+    /// blew up.
+    fn pins_allow(&self) -> Result<bool, ApiError> {
+        let mut halt = self.halt.lock().map_err(|_| poisoned())?;
+        if matches!(&*halt, Some(Halt::BlewUp { .. })) {
+            *halt = None;
+        }
+        Ok(halt.is_none())
     }
 
     /// Carry pending edits into the running simulation, at most every
@@ -1273,12 +1393,17 @@ impl Engine {
             }
             due
         };
+        let refused = matches!(
+            &*self.halt.lock().map_err(|_| poisoned())?,
+            Some(Halt::Pins { .. })
+        );
         let loaded = self.cloth.lock().map_err(|_| poisoned())?.is_some();
-        if due && loaded {
+        if due && (loaded || refused) {
             let now = drape::fingerprint(self.workspace()?.session().project()).map_err(err)?;
             // An edit the drape does not depend on (an image moved on a
-            // piece) leaves it running.
-            if *self.draped_from.lock().map_err(|_| poisoned())? != Some(now) {
+            // piece) leaves it running. Refused pins are not of the
+            // drape: without them it is up to date, and goes on.
+            if refused || *self.draped_from.lock().map_err(|_| poisoned())? != Some(now) {
                 self.rebuild(true)?;
             }
         }
@@ -1341,6 +1466,7 @@ impl Engine {
         *self.draped_on.lock().map_err(|_| poisoned())? = key;
         *self.draped_from.lock().map_err(|_| poisoned())? = Some(fingerprint);
         *self.animation.lock().map_err(|_| poisoned())? = animation;
+        *self.halt.lock().map_err(|_| poisoned())? = None;
         *cloth = Some(*drape);
         *self.marks.lock().map_err(|_| poisoned())? = None;
         Ok(())
@@ -1378,6 +1504,19 @@ impl Engine {
         }
         if running {
             self.own_drape()?;
+            if !self.unhalt()? {
+                // Once they are gone.
+                if let Some(Halt::Pins { running, .. }) =
+                    self.halt.lock().map_err(|_| poisoned())?.as_mut()
+                {
+                    *running = true;
+                }
+                return self.simulation_status();
+            }
+        } else if let Some(Halt::Pins { running, .. }) =
+            self.halt.lock().map_err(|_| poisoned())?.as_mut()
+        {
+            *running = false;
         }
         if let Some(thread) = self.sim()?.as_ref() {
             thread.set_running(running);
@@ -1390,7 +1529,9 @@ impl Engine {
     /// happens while no garment is loaded.
     pub fn untangle_simulation(&self) -> Result<SimStatus, ApiError> {
         self.own_drape()?;
-        if let Some(thread) = self.sim()?.as_ref() {
+        if self.unhalt()?
+            && let Some(thread) = self.sim()?.as_ref()
+        {
             thread.untangle();
         }
         self.simulation_status()
@@ -1465,6 +1606,27 @@ impl Engine {
                 .collect();
             names.join(", ")
         };
+        let (pins, blew_up) = match self.halt.lock().map_err(|_| poisoned())?.clone() {
+            Some(Halt::Pins { pins, .. }) => (pins, String::new()),
+            Some(Halt::BlewUp { piece }) => (Vec::new(), piece),
+            None => (Vec::new(), String::new()),
+        };
+        // Both pins of a pair are too far from each other.
+        let mut ids: Vec<String> = Vec::new();
+        for p in &pins {
+            ids.push(p.pin.to_string());
+            if let PinFault::Apart { other, .. } = p.fault {
+                ids.push(other.to_string());
+            }
+        }
+        let refused_pins = listed(ids.iter().map(String::as_str));
+        let with = |code: &str| {
+            listed(
+                pins.iter()
+                    .filter(|p| p.fault.code() == code)
+                    .map(|p| p.name.as_str()),
+            )
+        };
         let motion = animation
             .and_then(|a| a.chosen())
             .map(|m| m.name().to_owned());
@@ -1479,6 +1641,11 @@ impl Engine {
             untangling: p.untangling,
             motion,
             fallen,
+            refused_pins,
+            pins_far: with("pin.far"),
+            pins_in_body: with("pin.in_body"),
+            pins_apart: with("pin.apart"),
+            blew_up,
         })
     }
 
@@ -1776,7 +1943,16 @@ impl Engine {
             _ => (drape::prepare(&project, Some(&form)).map_err(err)?, 0.0),
         };
         let solver = |scene| self.solver(scene);
-        let out = record(&mut drape, Some(&form), now, &take, solver, progress).map_err(err)?;
+        let out = record(
+            &project,
+            &mut drape,
+            Some(&form),
+            now,
+            &take,
+            solver,
+            progress,
+        )
+        .map_err(err)?;
         progress.report(&Status {
             task: "export",
             ..Status::default()
@@ -2616,7 +2792,7 @@ impl Engine {
     /// thread.
     pub fn render_view(&self, view: u32) -> Result<Option<f64>, ApiError> {
         let start = Instant::now();
-        self.fall_back_if_failed()?;
+        self.recover_if_failed()?;
         self.resync_if_due()?;
         self.follow_agent_drape()?;
         let picking = self.picking.lock().map_err(|_| poisoned())?.clone();
@@ -4825,6 +5001,9 @@ impl Engine {
             Tool::Pull { pulling } => {
                 if !pulling {
                     self.own_drape()?;
+                    if !self.pins_allow()? {
+                        return Ok(None);
+                    }
                 }
                 if let Some(thread) = self.sim()?.as_ref() {
                     if !pulling {
@@ -5786,5 +5965,149 @@ mod tests {
             "no_view"
         );
         assert!(engine.selection().unwrap().is_empty());
+    }
+
+    /// A pin that cannot be right pauses the running drape, the cloth as
+    /// it was; without it the drape goes on (spec 74).
+    #[test]
+    fn a_refused_pin_pauses_the_drape_until_it_is_gone() {
+        let tmp = tempfile::tempdir().unwrap();
+        let engine = dressed(&tmp);
+        engine.run_simulation(true).unwrap();
+        let status = || engine.simulation_status().unwrap();
+        while status().time_s < 0.1 {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        let project = engine.workspace().unwrap().session().project().clone();
+        let (id, panel) = project
+            .panels()
+            .iter()
+            .find(|(_, p)| p.name == "Front")
+            .unwrap();
+        let at = project.panel_bounding_box(*id).unwrap();
+        let pin = serde_json::json!({"type": "pin.add", "panel": id,
+            "at": [(at.min.x + at.max.x) / 2.0, at.min.y], "position": [0.0, 3.0, 0.3]});
+        let out: serde_json::Value =
+            serde_json::from_str(&engine.run(pin.to_string()).unwrap()).unwrap();
+        let pin = out["created"][0].as_str().unwrap().to_owned();
+        // As the views do, once the edit is due.
+        let resync = || {
+            std::thread::sleep(RESYNC_EVERY);
+            engine.resync_if_due().unwrap();
+        };
+        resync();
+        let paused = status();
+        assert!(paused.loaded && !paused.running && paused.time_s > 0.0);
+        assert_eq!(paused.refused_pins, pin);
+        assert_eq!(paused.pins_far, panel.name);
+        assert!(paused.pins_in_body.is_empty() && paused.blew_up.is_empty());
+        let high = |s: &SimThread| s.latest().positions.iter().map(|p| p.y).fold(0.0, f32::max);
+        assert!(
+            engine
+                .sim()
+                .unwrap()
+                .as_ref()
+                .is_some_and(|s| high(s) < 2.0)
+        );
+        // Simulate does not get round it.
+        assert!(!engine.run_simulation(true).unwrap().running);
+
+        engine.unpin(pin).unwrap();
+        resync();
+        let on = status();
+        assert!(on.running && on.refused_pins.is_empty() && on.pins_far.is_empty());
+        assert!(on.time_s >= paused.time_s);
+    }
+
+    /// A drape that blows up goes back to its start, paused, with the
+    /// piece that gave way; it starts again, on the same backend.
+    #[test]
+    fn a_blown_up_drape_goes_back_to_its_start() {
+        /// Throws its last particle away at the first step.
+        #[derive(Debug)]
+        struct Bomb(CpuSolver);
+        impl Solver for Bomb {
+            fn backend(&self) -> &'static str {
+                self.0.backend()
+            }
+            fn step(&mut self, _: f32) -> Result<(), StepError> {
+                Err(StepError::BlewUp {
+                    particle: self.0.positions().len() - 1,
+                    time: 0.0,
+                })
+            }
+            fn positions(&self) -> &[glam::Vec3] {
+                self.0.positions()
+            }
+            fn time(&self) -> f32 {
+                self.0.time()
+            }
+            fn stats(&self) -> r3d_sim::StepStats {
+                self.0.stats()
+            }
+            fn continue_at(&mut self, t: f32) {
+                self.0.continue_at(t);
+            }
+            fn grab(&mut self, index: usize) {
+                self.0.grab(index);
+            }
+            fn move_grab(&mut self, target: glam::Vec3) {
+                self.0.move_grab(target);
+            }
+            fn release(&mut self) {
+                self.0.release();
+            }
+            fn untangle(&mut self) {
+                self.0.untangle();
+            }
+            fn crossings(&self) -> usize {
+                self.0.crossings()
+            }
+            fn untangling(&self) -> bool {
+                self.0.untangling()
+            }
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let engine = dressed(&tmp);
+        engine.cpu_only.store(false, Ordering::Relaxed);
+        engine.reset_simulation().unwrap();
+        let backend = engine.simulation_status().unwrap().backend;
+        let on_cpu = engine.cpu_only.load(Ordering::Relaxed);
+        let (scene, last) = {
+            let cloth = engine.cloth.lock().unwrap();
+            let drape = cloth.as_ref().unwrap();
+            (drape.scene.clone(), drape.pieces.last().unwrap().panel)
+        };
+        {
+            let sim = engine.sim().unwrap();
+            let thread = sim.as_ref().unwrap();
+            thread.load(Box::new(Bomb(CpuSolver::new(scene))));
+            thread.set_running(true);
+            while thread.failed().is_none() {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+        }
+        engine.recover_if_failed().unwrap();
+        let status = engine.simulation_status().unwrap();
+        let project = engine.workspace().unwrap().session().project().clone();
+        assert_eq!(status.blew_up, project.panel(last).unwrap().name);
+        assert!(status.loaded && !status.running && status.time_s == 0.0);
+        assert_eq!(status.backend, backend);
+        assert_eq!(engine.cpu_only.load(Ordering::Relaxed), on_cpu);
+        let again = engine.run_simulation(true).unwrap();
+        assert!(again.running && again.blew_up.is_empty());
+    }
+
+    /// A project with a skirt on a woman's body, draped on the CPU.
+    fn dressed(tmp: &tempfile::TempDir) -> Engine {
+        let engine = Engine::open(tmp.path().join("P.r3d").to_string_lossy().into()).unwrap();
+        engine.cpu_only.store(true, Ordering::Relaxed);
+        for step in [
+            r#"{"type":"avatar.set","preset":"Women M","body":{"masculinity":0,"height_cm":168,"bust_cm":90,"waist_cm":73,"hips_cm":98}}"#,
+            r#"{"type":"template.apply","template":"a_line_skirt"}"#,
+        ] {
+            engine.run_long(step.into()).unwrap();
+        }
+        engine
     }
 }

@@ -22,7 +22,7 @@
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap};
 
-use glam::{Vec2, Vec3};
+use glam::{IVec3, Vec2, Vec3};
 
 /// Particle radius as a fraction of its garment's median rest edge length.
 const RADIUS_PER_SPACING: f32 = 0.4;
@@ -30,6 +30,14 @@ const RADIUS_PER_SPACING: f32 = 0.4;
 const EXCLUDE_RADII: f32 = 4.0;
 /// Extra distance when gathering candidates, for motion within a frame (m).
 pub const MARGIN: f32 = 0.01;
+
+/// The cell of a grid of cells `size` wide holding `p`. Bounded, so that
+/// cells next to it and between two of them can be counted wherever cloth
+/// thrown away in the middle of a frame went.
+pub(crate) fn cell(p: Vec3, size: f32) -> IVec3 {
+    const FARTHEST: Vec3 = Vec3::splat(1e9);
+    (p / size).floor().clamp(-FARTHEST, FARTHEST).as_ivec3()
+}
 
 /// Whether the cloth `x` has moved far enough from `gathered` (where it
 /// was when the candidates were gathered) to need new ones: two particles
@@ -279,7 +287,7 @@ impl SelfContact {
         pairs.clear();
         // One grid per garment, its cells as wide as its particles reach.
         let reach = |i: usize| 2.0 * self.radius[i] + MARGIN;
-        let cell = |i: usize, p: Vec3| (p / reach(i)).floor().as_ivec3().to_array();
+        let cell = |i: usize, p: Vec3| cell(p, reach(i)).to_array();
         let mut grid: HashMap<(u16, [i32; 3]), Vec<u32>> = HashMap::new();
         for (i, p) in x.iter().enumerate() {
             let at = (self.garment[i], cell(i, *p));

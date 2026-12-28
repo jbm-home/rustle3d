@@ -1361,6 +1361,30 @@ class LFr extends L {
   }
 
   @override
+  String pinsFar(String pieces) {
+    return 'Épingles trop loin de leur tissu, sur : $pieces.';
+  }
+
+  @override
+  String pinsInBody(String pieces) {
+    return 'Épingles à l’intérieur du corps, sur : $pieces.';
+  }
+
+  @override
+  String pinsApart(String pieces) {
+    return 'Épingles trop écartées pour le tissu qui les sépare, sur : $pieces.';
+  }
+
+  @override
+  String get pinsPaused =>
+      'Le drapé est en pause : retirez ces épingles, en rouge dans l’onglet Drapé du projet, pour continuer.';
+
+  @override
+  String blewUp(String piece) {
+    return 'Le drapé a explosé à la pièce $piece. Vérifiez ses épingles, ses coutures et sa taille, puis recommencez.';
+  }
+
+  @override
   String get motionTip => 'Faire bouger l’avatar';
 
   @override

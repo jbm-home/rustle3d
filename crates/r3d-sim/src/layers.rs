@@ -590,7 +590,7 @@ impl LayerContact {
         if self.reach <= 0.0 {
             return;
         }
-        let cell = |p: Vec3| (p / self.reach).floor().as_ivec3();
+        let cell = |p: Vec3| crate::selfcollide::cell(p, self.reach);
         let hash = |c: IVec3| {
             u64::from(c.x as u32).wrapping_mul(73_856_093)
                 ^ u64::from(c.y as u32).wrapping_mul(19_349_663)

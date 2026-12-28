@@ -75,7 +75,7 @@ fn a_pin_holds_the_cloth_where_it_says() {
 
     let form = Form::of_project(s.project()).unwrap().unwrap();
     let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
-    let held = drape.pins[0].1.clone();
+    let held = drape.pins[0].held.clone();
     assert!(held.len() > 3, "{held:?}");
     let mut solver = CpuSolver::new(drape.scene);
     for _ in 0..60 {

@@ -11,6 +11,7 @@ use glam::{Vec2, Vec3};
 use crate::collide::StaticMesh;
 use crate::layers::LayerContact;
 use crate::motion::BodyMotion;
+use crate::reach::Reach;
 use crate::scene::{SimScene, Stack};
 use crate::selfcollide::SelfContact;
 use crate::solver::{SEWING_STIFFENING, WEIGHTLESS_DAMPING, WEIGHTLESS_INERTIA};
@@ -152,6 +153,8 @@ pub struct Model {
     /// Per cloth triangle (in `layers.triangles` order): whether the
     /// pressure pushes it, i.e. it lies on cloth closed all around.
     pub inflated: Vec<bool>,
+    /// Where the cloth can be: past it, it has blown up.
+    pub reach: Reach,
 }
 
 impl Model {
@@ -431,7 +434,9 @@ impl Model {
         let self_contact =
             SelfContact::new(&rest_positions, &corners, &ties, &overlaps, &layers.garment);
         layers.sewn = self_contact.sewn.clone();
+        let reach = Reach::new(&scene, &corners);
         Self {
+            reach,
             positions: scene.particles.iter().map(|p| p.position).collect(),
             inv_mass,
             thickness,
@@ -465,6 +470,30 @@ impl Model {
     }
 }
 
+/// The root of `i`'s group in the union-find forest `parent`.
+pub(crate) fn root(parent: &mut [u32], mut i: u32) -> u32 {
+    while let Some(&p) = parent.get(i as usize) {
+        if p == i {
+            break;
+        }
+        // Path halving.
+        let up = parent.get(p as usize).copied().unwrap_or(p);
+        if let Some(slot) = parent.get_mut(i as usize) {
+            *slot = up;
+        }
+        i = up;
+    }
+    i
+}
+
+/// Make one of the groups of `a` and `b` in `parent`.
+pub(crate) fn join(parent: &mut [u32], a: u32, b: u32) {
+    let (ra, rb) = (root(parent, a), root(parent, b));
+    if let Some(slot) = parent.get_mut(ra as usize) {
+        *slot = rb;
+    }
+}
+
 /// Per triangle of `corners` (over `n` particles, joined by `ties`, with
 /// [`LayerContact::free`] edges `free`): whether it lies on a piece of
 /// cloth closed all around, its pieces joined by seams and closures with
@@ -472,26 +501,6 @@ impl Model {
 /// its faces but its mouth would drift away (docs/physics.md, "Objects").
 fn closed(n: usize, corners: &[[u32; 3]], ties: &[[u32; 2]], free: &[u8]) -> Vec<bool> {
     let mut parent: Vec<u32> = (0..n as u32).collect();
-    fn root(parent: &mut [u32], mut i: u32) -> u32 {
-        while let Some(&p) = parent.get(i as usize) {
-            if p == i {
-                break;
-            }
-            // Path halving.
-            let up = parent.get(p as usize).copied().unwrap_or(p);
-            if let Some(slot) = parent.get_mut(i as usize) {
-                *slot = up;
-            }
-            i = up;
-        }
-        i
-    }
-    let join = |parent: &mut Vec<u32>, a: u32, b: u32| {
-        let (ra, rb) = (root(parent, a), root(parent, b));
-        if let Some(slot) = parent.get_mut(ra as usize) {
-            *slot = rb;
-        }
-    };
     for t in corners {
         join(&mut parent, t[0], t[1]);
         join(&mut parent, t[1], t[2]);

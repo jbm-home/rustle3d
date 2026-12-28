@@ -37,6 +37,7 @@ use r3d_sim::collide::{BAND, BRICK};
 use r3d_sim::layers::{BORDER, LAYER_SKIN, OPEN_SEAM, OVERHANG, RECOVER, RECOVERY_SPEED, TURNED};
 use r3d_sim::model::{Hinge, Model};
 use r3d_sim::motion::{BodyMotion, ITERATIONS, ON_SKIN};
+use r3d_sim::reach::Reach;
 use r3d_sim::selfcollide::MARGIN;
 use r3d_sim::solver::{
     AIR_DRAG, BAND_COMPLIANCE, CLOSING_SPEED, CLOSURE_COMPLIANCE, Drift, GRAB_COMPLIANCE, NEAR,
@@ -668,6 +669,8 @@ pub struct GpuSolver {
     /// motion at the start (each a quaternion and a translation).
     body_buffer: wgpu::Buffer,
     motion: Option<BodyMotion>,
+    /// Where the cloth can be ([`r3d_sim::reach`]).
+    reach: Reach,
     x_buffer: wgpu::Buffer,
     /// Where the particles were when the layers' candidates were gathered,
     /// and whether each is dressed.
@@ -1730,6 +1733,7 @@ impl GpuSolver {
         let untangling = Untangling::new(&model);
         Ok(Self {
             context: context.clone(),
+            reach: model.reach,
             groups: bind_groups,
             uniforms,
             step_buffer,
@@ -1853,8 +1857,9 @@ impl GpuSolver {
     }
 
     /// Copy the positions to the readback buffer, run the frame and read
-    /// them back (the previous ones kept in `start`).
-    fn run_frame(&mut self, encoder: wgpu::CommandEncoder) -> Result<(), StepError> {
+    /// them back (the previous ones kept in `start`); the frame ends at
+    /// `end` (s).
+    fn run_frame(&mut self, encoder: wgpu::CommandEncoder, end: f32) -> Result<(), StepError> {
         let mut encoder = encoder;
         let n = self.x.len() as u64;
         encoder.copy_buffer_to_buffer(&self.x_buffer, 0, &self.readback, 0, 16 * n);
@@ -1871,7 +1876,7 @@ impl GpuSolver {
         rx.recv()
             .map_err(|e| StepError::Device(e.to_string()))?
             .map_err(|e| StepError::Device(e.to_string()))?;
-        let finite = {
+        {
             let view = slice
                 .get_mapped_range()
                 .map_err(|e| StepError::Device(e.to_string()))?;
@@ -1880,13 +1885,15 @@ impl GpuSolver {
             std::mem::swap(&mut self.start, &mut self.x);
             self.x.clear();
             self.x.extend(x.iter().map(|p| Vec3::new(p[0], p[1], p[2])));
-            self.x.iter().all(|p| p.is_finite())
-        };
+        }
         self.readback.unmap();
-        if !finite {
-            // Keep the last good positions (the CPU fallback goes on from them).
+        if let Some(particle) = self.reach.left(&self.x) {
+            // Keep the last good positions.
             std::mem::swap(&mut self.start, &mut self.x);
-            return Err(StepError::Diverged);
+            return Err(StepError::BlewUp {
+                particle,
+                time: end,
+            });
         }
         Ok(())
     }
@@ -2044,7 +2051,7 @@ impl Solver for GpuSolver {
                     label: Some("cloth frame"),
                 });
         self.encode(&mut encoder, substeps);
-        let result = self.run_frame(encoder);
+        let result = self.run_frame(encoder, self.time + frame_dt);
         if let Some(e) = pollster::block_on(scope.pop()) {
             return Err(StepError::Device(e.to_string()));
         }
@@ -2107,6 +2114,7 @@ impl Solver for GpuSolver {
 
     fn move_grab(&mut self, target: Vec3) {
         if let Some(g) = &mut self.grab {
+            self.reach.include(target);
             *g = target;
         }
     }

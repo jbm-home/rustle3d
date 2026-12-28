@@ -412,6 +412,40 @@ class _ShellState extends State<Shell> {
     }
   }
 
+  /// What went wrong with the drape, if anything: pins that keep it from
+  /// going on, a piece that gave way, or pieces that fell off the body.
+  Widget? _drapeNotice(L l) {
+    final sim = _sim;
+    if (sim == null) return null;
+    if (sim.refusedPins.isNotEmpty) {
+      return _DrapeNotice(
+        key: const ValueKey('refusedPins'),
+        icon: Icons.push_pin_rounded,
+        text: [
+          if (sim.pinsFar.isNotEmpty) l.pinsFar(sim.pinsFar),
+          if (sim.pinsInBody.isNotEmpty) l.pinsInBody(sim.pinsInBody),
+          if (sim.pinsApart.isNotEmpty) l.pinsApart(sim.pinsApart),
+          l.pinsPaused,
+        ].join('\n'),
+      );
+    }
+    if (sim.blewUp.isNotEmpty) {
+      return _DrapeNotice(
+        key: const ValueKey('blewUp'),
+        icon: Icons.warning_amber_rounded,
+        text: l.blewUp(sim.blewUp),
+      );
+    }
+    if (sim.fallen.isNotEmpty) {
+      return _DrapeNotice(
+        key: const ValueKey('fallen'),
+        icon: Icons.south_rounded,
+        text: l.fallenPieces(sim.fallen),
+      );
+    }
+    return null;
+  }
+
   /// Shows or hides the underwear of a body in a skin tone (spec 58);
   /// none for the dress form or an imported body.
   Widget? _underwearToggle(L l) {
@@ -3919,18 +3953,14 @@ class _ShellState extends State<Shell> {
                                               legend: legend,
                                             ),
                                           ),
-                                        if (_sim?.fallen case final pieces?
-                                            when pieces.isNotEmpty &&
-                                                _photo == null &&
+                                        if (_drapeNotice(l) case final notice?
+                                            when _photo == null &&
                                                 _scene == null)
                                           // Above the buttons at the bottom.
                                           Positioned(
                                             left: Space.m,
                                             bottom: 64,
-                                            child: _FallenNotice(
-                                              key: const ValueKey('fallen'),
-                                              pieces: pieces,
-                                            ),
+                                            child: notice,
                                           ),
                                         // Bottom left: the size switch is
                                         // bottom right.
@@ -4049,6 +4079,9 @@ class _ShellState extends State<Shell> {
                                   edge: _edge,
                                   seams: _seams,
                                   pins: _pins,
+                                  refusedPins: {
+                                    ...?_sim?.refusedPins.split(', '),
+                                  },
                                   onUnpin: (pin) {
                                     _guard(() => widget.engine.unpin(pin: pin));
                                     _refresh();
@@ -5366,11 +5399,12 @@ class _Pill extends StatelessWidget {
   }
 }
 
-/// Says which pieces fell off the body.
-class _FallenNotice extends StatelessWidget {
-  const _FallenNotice({super.key, required this.pieces});
+/// Says what went wrong with the drape.
+class _DrapeNotice extends StatelessWidget {
+  const _DrapeNotice({super.key, required this.icon, required this.text});
 
-  final String pieces;
+  final IconData icon;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
@@ -5386,9 +5420,9 @@ class _FallenNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.south_rounded, size: 18, color: p.danger),
+          Icon(icon, size: 18, color: p.danger),
           const SizedBox(width: Space.s),
-          Expanded(child: Text(context.l.fallenPieces(pieces))),
+          Expanded(child: Text(text)),
         ],
       ),
     );

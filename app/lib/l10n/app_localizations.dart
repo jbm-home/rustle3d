@@ -2431,6 +2431,36 @@ abstract class L {
   /// **'Fallen off the body: {pieces}. Check their seams, their size and where they start.'**
   String fallenPieces(String pieces);
 
+  /// No description provided for @pinsFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Pins too far from their cloth, on: {pieces}.'**
+  String pinsFar(String pieces);
+
+  /// No description provided for @pinsInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Pins inside the body, on: {pieces}.'**
+  String pinsInBody(String pieces);
+
+  /// No description provided for @pinsApart.
+  ///
+  /// In en, this message translates to:
+  /// **'Pins too far apart for the cloth between them, on: {pieces}.'**
+  String pinsApart(String pieces);
+
+  /// No description provided for @pinsPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'The drape is paused: remove these pins, in red in the project’s Drape tab, to go on.'**
+  String get pinsPaused;
+
+  /// No description provided for @blewUp.
+  ///
+  /// In en, this message translates to:
+  /// **'The drape blew up at {piece}. Check its pins, its seams and its size, then start again.'**
+  String blewUp(String piece);
+
   /// No description provided for @motionTip.
   ///
   /// In en, this message translates to:

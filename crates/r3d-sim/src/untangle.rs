@@ -201,7 +201,7 @@ impl Untangler {
             .unwrap_or(0.01)
             .max(0.002)
             * 2.0;
-        let key = |p: Vec3| (p / cell).floor().as_ivec3();
+        let key = |p: Vec3| crate::selfcollide::cell(p, cell);
         let hash = |c: glam::IVec3| {
             (c.x as u32 as u64).wrapping_mul(73_856_093)
                 ^ (c.y as u32 as u64).wrapping_mul(19_349_663)

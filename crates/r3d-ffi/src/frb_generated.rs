@@ -7308,6 +7308,11 @@ impl SseDecode for crate::api::engine::SimStatus {
         let mut var_untangling = <bool>::sse_decode(deserializer);
         let mut var_motion = <Option<String>>::sse_decode(deserializer);
         let mut var_fallen = <String>::sse_decode(deserializer);
+        let mut var_refusedPins = <String>::sse_decode(deserializer);
+        let mut var_pinsFar = <String>::sse_decode(deserializer);
+        let mut var_pinsInBody = <String>::sse_decode(deserializer);
+        let mut var_pinsApart = <String>::sse_decode(deserializer);
+        let mut var_blewUp = <String>::sse_decode(deserializer);
         return crate::api::engine::SimStatus {
             loaded: var_loaded,
             running: var_running,
@@ -7319,6 +7324,11 @@ impl SseDecode for crate::api::engine::SimStatus {
             untangling: var_untangling,
             motion: var_motion,
             fallen: var_fallen,
+            refused_pins: var_refusedPins,
+            pins_far: var_pinsFar,
+            pins_in_body: var_pinsInBody,
+            pins_apart: var_pinsApart,
+            blew_up: var_blewUp,
         };
     }
 }
@@ -8290,6 +8300,11 @@ impl flutter_rust_bridge::IntoDart for crate::api::engine::SimStatus {
             self.untangling.into_into_dart().into_dart(),
             self.motion.into_into_dart().into_dart(),
             self.fallen.into_into_dart().into_dart(),
+            self.refused_pins.into_into_dart().into_dart(),
+            self.pins_far.into_into_dart().into_dart(),
+            self.pins_in_body.into_into_dart().into_dart(),
+            self.pins_apart.into_into_dart().into_dart(),
+            self.blew_up.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -9105,6 +9120,11 @@ impl SseEncode for crate::api::engine::SimStatus {
         <bool>::sse_encode(self.untangling, serializer);
         <Option<String>>::sse_encode(self.motion, serializer);
         <String>::sse_encode(self.fallen, serializer);
+        <String>::sse_encode(self.refused_pins, serializer);
+        <String>::sse_encode(self.pins_far, serializer);
+        <String>::sse_encode(self.pins_in_body, serializer);
+        <String>::sse_encode(self.pins_apart, serializer);
+        <String>::sse_encode(self.blew_up, serializer);
     }
 }
 

@@ -7,9 +7,9 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `cloth_ref`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_moving`, `export_to`, `extend_stroke`, `fall_back_if_failed`, `field_of_view`, `follow_agent_drape`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `hidden_particles`, `import_from`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `motion_named`, `moving_avatar`, `new`, `new`, `offset_along`, `own_drape`, `parse_track`, `pick_cloth`, `piece_meshes`, `placed_image`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `show_agent_drape`, `shown_in_3d`, `sim`, `solver`, `standing`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `wire_name`, `workspace`, `write_failed`, `write_usd`
-// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Graphics`, `View`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `cloth_ref`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_moving`, `export_to`, `extend_stroke`, `field_of_view`, `follow_agent_drape`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `hidden_particles`, `import_from`, `listed`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `motion_named`, `moving_avatar`, `new`, `new`, `offset_along`, `own_drape`, `parse_track`, `pick_cloth`, `piece_meshes`, `pins_allow`, `placed_image`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `recover_if_failed`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `show_agent_drape`, `shown_in_3d`, `sim`, `solver`, `standing`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `unhalt`, `wire_name`, `workspace`, `write_failed`, `write_usd`
+// These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Graphics`, `Halt`, `View`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// The GPU adapter the UI composites on (Windows: its LUID; Linux: the
 /// device number of its DRM render node), so the views render on it and
@@ -1538,6 +1538,20 @@ class SimStatus {
   /// commas (one text, so that two states compare); empty: none.
   final String fallen;
 
+  /// The pins that keep the drape from going on (spec 74), as
+  /// `fallen`; empty: none. The drape is paused until they are removed.
+  final String refusedPins;
+
+  /// The pieces with pins too far from their cloth, inside the body and
+  /// too far from each other, as `fallen`.
+  final String pinsFar;
+  final String pinsInBody;
+  final String pinsApart;
+
+  /// The piece that gave way when the drape blew up: the cloth is back
+  /// where it starts, paused; empty: it did not.
+  final String blewUp;
+
   const SimStatus({
     required this.loaded,
     required this.running,
@@ -1549,6 +1563,11 @@ class SimStatus {
     required this.untangling,
     this.motion,
     required this.fallen,
+    required this.refusedPins,
+    required this.pinsFar,
+    required this.pinsInBody,
+    required this.pinsApart,
+    required this.blewUp,
   });
 
   @override
@@ -1562,7 +1581,12 @@ class SimStatus {
       backend.hashCode ^
       untangling.hashCode ^
       motion.hashCode ^
-      fallen.hashCode;
+      fallen.hashCode ^
+      refusedPins.hashCode ^
+      pinsFar.hashCode ^
+      pinsInBody.hashCode ^
+      pinsApart.hashCode ^
+      blewUp.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1578,7 +1602,12 @@ class SimStatus {
           backend == other.backend &&
           untangling == other.untangling &&
           motion == other.motion &&
-          fallen == other.fallen;
+          fallen == other.fallen &&
+          refusedPins == other.refusedPins &&
+          pinsFar == other.pinsFar &&
+          pinsInBody == other.pinsInBody &&
+          pinsApart == other.pinsApart &&
+          blewUp == other.blewUp;
 }
 
 /// Where a pointer lands on the board, and why: `kind` is `point`,

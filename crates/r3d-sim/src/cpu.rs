@@ -599,10 +599,16 @@ impl Solver for CpuSolver {
             }
             self.substep(h);
             self.time += h;
+            if !self.x.iter().all(|p| p.is_finite()) {
+                break; // Blown up: named below.
+            }
         }
-        if !self.x.iter().all(|p| p.is_finite()) {
+        if let Some(particle) = self.model.reach.left(&self.x) {
             self.x.clone_from(&self.start);
-            return Err(StepError::Diverged);
+            return Err(StepError::BlewUp {
+                particle,
+                time: self.time,
+            });
         }
         self.stats = StepStats::measure(
             &self.x,
@@ -655,6 +661,7 @@ impl Solver for CpuSolver {
 
     fn move_grab(&mut self, target: Vec3) {
         if let Some(g) = &mut self.grab {
+            self.model.reach.include(target);
             g.target = target;
         }
     }

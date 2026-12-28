@@ -39,6 +39,7 @@ class _RightPanel extends StatelessWidget {
     required this.edge,
     required this.seams,
     required this.pins,
+    required this.refusedPins,
     required this.onUnpin,
     required this.run,
     required this.runLive,
@@ -110,6 +111,9 @@ class _RightPanel extends StatelessWidget {
   final String? edge;
   final List<dynamic> seams;
   final List<dynamic> pins;
+
+  /// The ids of those that keep the drape from going on.
+  final Set<String> refusedPins;
   final ValueChanged<String> onUnpin;
   final ValueChanged<Map<String, Object?>> run;
   final _RunLive runLive;
@@ -248,6 +252,7 @@ class _RightPanel extends StatelessWidget {
         showSizes: showSizes,
         onShowSizes: onShowSizes,
         pins: pins,
+        refusedPins: refusedPins,
         onUnpin: onUnpin,
         tab: tabs['project'],
         onTab: (t) => onTab('project', t),
@@ -465,6 +470,7 @@ class _ProjectSettings extends StatelessWidget {
     required this.showSizes,
     required this.onShowSizes,
     required this.pins,
+    required this.refusedPins,
     required this.onUnpin,
     required this.tab,
     required this.onTab,
@@ -476,6 +482,9 @@ class _ProjectSettings extends StatelessWidget {
   final bool showSizes;
   final ValueChanged<bool> onShowSizes;
   final List<dynamic> pins;
+
+  /// The ids of those that keep the drape from going on.
+  final Set<String> refusedPins;
   final ValueChanged<String> onUnpin;
   final String? tab;
   final ValueChanged<String> onTab;
@@ -523,7 +532,7 @@ class _ProjectSettings extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Space.l),
-            _PinList(pins: pins, onUnpin: onUnpin),
+            _PinList(pins: pins, refusedPins: refusedPins, onUnpin: onUnpin),
           ],
         ),
       ],
@@ -533,9 +542,16 @@ class _ProjectSettings extends StatelessWidget {
 
 /// The pins holding the cloth, each removable.
 class _PinList extends StatelessWidget {
-  const _PinList({required this.pins, required this.onUnpin});
+  const _PinList({
+    required this.pins,
+    required this.refusedPins,
+    required this.onUnpin,
+  });
 
   final List<dynamic> pins;
+
+  /// The ids of those that keep the drape from going on.
+  final Set<String> refusedPins;
   final ValueChanged<String> onUnpin;
 
   @override
@@ -558,12 +574,21 @@ class _PinList extends StatelessWidget {
             padding: const EdgeInsets.only(top: Space.s),
             child: Row(
               children: [
-                Icon(Icons.push_pin_rounded, size: 16, color: p.accent),
+                Icon(
+                  Icons.push_pin_rounded,
+                  size: 16,
+                  color: refusedPins.contains(pin['id']) ? p.danger : p.accent,
+                ),
                 const SizedBox(width: Space.s),
                 Expanded(
                   child: Text(
                     '${pin['panel_name'] ?? pin['panel']}',
-                    style: ts(fontSize: 13, color: p.text),
+                    style: ts(
+                      fontSize: 13,
+                      color: refusedPins.contains(pin['id'])
+                          ? p.danger
+                          : p.text,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

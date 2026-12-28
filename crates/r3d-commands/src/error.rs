@@ -2,7 +2,10 @@
 //! English `Display` fallback. See `docs/architecture.md` §7.7.
 
 use r3d_core::integrity::MAX_REACH_MM;
-use r3d_core::{AnyId, Localizable, Message};
+use r3d_core::{AnyId, Localizable, Message, PanelId};
+use r3d_geom::DVec2;
+
+use crate::drape::BadPin;
 
 /// Why an argument is invalid.
 #[derive(Debug, Clone, Copy, PartialEq, thiserror::Error)]
@@ -305,6 +308,23 @@ pub enum CommandError {
     LineOutside { line: AnyId },
     #[error("nothing to simulate: place at least one panel around the body (panel.place)")]
     NothingToSimulate,
+    /// Pins the drape cannot start with (docs/specs/74-blow-up-stops.md).
+    #[error(
+        "the drape cannot start, its pins cannot be right: {}; remove them (pin.remove) or pin the cloth nearer to where it is",
+        each(pins, "; ")
+    )]
+    BadPins { pins: Vec<BadPin> },
+    #[error(
+        "the drape blew up after {time_s:.2} s and was stopped: {name} ({panel}) gave way at ({:.0}, {:.0}) mm; check its pins, its seams and its size",
+        at.x, at.y
+    )]
+    BlewUp {
+        panel: PanelId,
+        name: String,
+        /// On the pattern (mm).
+        at: DVec2,
+        time_s: f64,
+    },
     #[error("{id} would be too large or too far away (at most {} m)", MAX_REACH_MM / 1000.0)]
     TooLarge { id: AnyId },
     #[error("the pieces placed are too large to simulate: make them smaller, or take some off")]
@@ -420,6 +440,28 @@ impl Localizable for CommandError {
             Self::NothingToUndo => Message::new("nothing_to_undo", text),
             Self::NothingToRedo => Message::new("nothing_to_redo", text),
             Self::NothingToSimulate => Message::new("nothing_to_simulate", text),
+            Self::BadPins { pins } => {
+                let column =
+                    |of: fn(&BadPin) -> String| pins.iter().map(of).collect::<Vec<_>>().join(", ");
+                // The first one's fault; the text tells every one's.
+                let code = pins.first().map_or("pin.far", |p| p.fault.code());
+                Message::new(code, text)
+                    .arg("pins", column(|p| p.pin.to_string()))
+                    .arg("panels", column(|p| p.panel.to_string()))
+                    .arg("names", column(|p| p.name.clone()))
+                    .arg("faults", column(|p| p.fault.code().to_owned()))
+                    .arg("distances_mm", column(|p| format!("{:.0}", p.fault.mm())))
+            }
+            Self::BlewUp {
+                panel,
+                name,
+                at,
+                time_s,
+            } => Message::new("simulate.blew_up", text)
+                .arg("panel", panel)
+                .arg("name", name)
+                .arg("at", format!("{:.0}, {:.0}", at.x, at.y))
+                .arg("time_s", format!("{time_s:.2}")),
             Self::TooLarge { id } => Message::new("too_large", text).arg("id", id),
             Self::TooMuchCloth => Message::new("too_much_cloth", text),
             Self::TooManyPages { limit } => {
@@ -464,10 +506,15 @@ impl Localizable for CommandError {
 
 /// IDs as a comma-separated list.
 fn list(ids: &[AnyId]) -> String {
-    ids.iter()
+    each(ids, ", ")
+}
+
+fn each(items: &[impl ToString], between: &str) -> String {
+    items
+        .iter()
         .map(ToString::to_string)
         .collect::<Vec<_>>()
-        .join(", ")
+        .join(between)
 }
 
 /// Check that every number is finite.

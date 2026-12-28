@@ -356,13 +356,15 @@ impl StepStats {
 }
 
 /// Why a step failed: a GPU backend can lose its device, and any backend
-/// can blow up (a position no longer finite).
+/// can blow up ([`crate::reach`]).
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 pub enum StepError {
     #[error("the simulation device failed: {0}")]
     Device(String),
-    #[error("the simulation diverged")]
-    Diverged,
+    /// `particle` went where no cloth can be, in the frame that ended at
+    /// `time` (simulated, s).
+    #[error("the cloth blew up at particle {particle}, after {time} s")]
+    BlewUp { particle: usize, time: f32 },
 }
 
 /// A cloth solver backend.

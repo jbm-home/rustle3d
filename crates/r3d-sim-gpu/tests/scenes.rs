@@ -123,6 +123,11 @@ fn a_stuffed_cushion_swells_smooth_and_stays_put() {
 }
 
 #[test]
+fn cloth_thrown_away_stops_and_pulled_away_does_not() {
+    on_gpu(reference::cloth_thrown_away_stops_and_pulled_away_does_not);
+}
+
+#[test]
 fn an_open_bag_is_not_stuffed() {
     on_gpu(reference::an_open_bag_is_not_stuffed);
 }

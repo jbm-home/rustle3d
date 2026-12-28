@@ -9,7 +9,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use glam::Vec3;
-use r3d_sim::Solver;
+use r3d_sim::{Solver, StepError};
 
 /// Simulated time per step (s).
 const FRAME_DT: f32 = 1.0 / 60.0;
@@ -47,9 +47,9 @@ pub(crate) struct Published {
     pub untangling: bool,
     /// Where the solver runs (`"cpu"` or `"gpu"`).
     pub backend: &'static str,
-    /// Why the solver stopped stepping (its device failed); the positions
-    /// are those of its last good step.
-    pub failed: Option<String>,
+    /// Why the solver stopped stepping; the positions are those of its
+    /// last good step.
+    pub failed: Option<StepError>,
     /// Counts the publications: the same serial, the same state (what the
     /// views redraw from).
     pub serial: u64,
@@ -100,9 +100,11 @@ impl SimThread {
     pub fn load(&self, solver: Box<dyn Solver>) {
         let positions = solver.positions().to_vec();
         let backend = solver.backend();
+        let time = solver.time();
         self.publish_now(|p| {
             *p = Published {
                 positions,
+                time,
                 loaded: true,
                 backend,
                 ..Published::default()
@@ -175,13 +177,14 @@ impl SimThread {
             .clone()
     }
 
-    /// Whether the solver failed (read without copying the positions).
-    pub fn failed(&self) -> bool {
+    /// Why the solver failed, if it did (read without copying the
+    /// positions).
+    pub fn failed(&self) -> Option<StepError> {
         self.published
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .failed
-            .is_some()
+            .clone()
     }
 }
 
@@ -199,7 +202,7 @@ fn publish(
     solver: Option<&dyn Solver>,
     running: bool,
     step_ms: f64,
-    failed: Option<&String>,
+    failed: Option<&StepError>,
 ) {
     let mut p = out.lock().unwrap_or_else(PoisonError::into_inner);
     let serial = p.serial + 1;
@@ -223,7 +226,7 @@ fn publish(
 
 fn run(rx: &Receiver<Control>, out: &Mutex<Published>) {
     let mut solver: Option<Box<dyn Solver>> = None;
-    let mut failed: Option<String> = None;
+    let mut failed: Option<StepError> = None;
     let mut running = false;
     let mut step_ms = 0.0;
     let frame = Duration::from_secs_f32(FRAME_DT);
@@ -297,7 +300,7 @@ fn run(rx: &Receiver<Control>, out: &Mutex<Published>) {
                     let start = Instant::now();
                     match s.step(FRAME_DT) {
                         Ok(()) => step_ms = start.elapsed().as_secs_f64() * 1000.0,
-                        Err(e) => failed = Some(e.to_string()),
+                        Err(e) => failed = Some(e),
                     }
                 } else {
                     changed = false;

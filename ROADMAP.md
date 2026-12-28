@@ -86,7 +86,7 @@ maintainer's briefs that specs cite as "ROADMAP Mxx" in their
 | M73 | A sound cloth engine (done 2026-12-18) | On the templates and the corpus: no cloth through itself or another garment at rest, no whip at the start, a circle skirt's band held at the waist (about 3 %), the GPU frame time at most 15 % over today's |
 | M74 | Trial: contacts that cannot cross, by Divide and Truncate (stopped 2026-12-18 at its first measure: at most 8 % of the crossings on the CPU and 17 % on the GPU are born after the sewing, physics.md) | After the sewing, no cloth goes through itself on the circle skirt, the hoodie and the ball gown, within a frame time fixed before starting |
 | M76 | Cloth that folds and moves like cloth (physics.md, "Buckling", "Air") | Robe Asym without a knot at rest, after a pull and after a walk; a bare silk curtain hangs in folds; a sheet let go swings under 25° past the vertical; tight leggings stay where they are put on; no exception per fabric or garment |
-| M77 | A drape that blows up stops | A pin placed far from the cloth no longer throws it 2 m up: the drape stops at its last sound state and says which piece gave way |
+| M77 | A drape that blows up stops, spec 74 (steps 1 and 2 done 2026-12-28, app try pending; step 3 waits for the agent's project) | A pin placed far from the cloth is refused and named before the drape starts; a drape that blows up stops and says which piece gave way |
 | M78 | Colour in the app, fabric and colour per piece, done 2026-12-21, spec 65 (a garment's main cloth and named contrast ones) | A shirt gets its colour from the garment's card, and its collar and cuffs another fabric |
 | M79 | Several layers sewn on one edge, spec 68 (done 2026-12-21, tried by the maintainer 2026-12-22) | A neckline sewn with its facing and its lining in the same seam, draped closed |
 | M80 | Grade rule tables (`.rul`) with DXF-AAMA | A graded shirt goes out as a DXF and its `.rul` and comes back with the same sizes |
@@ -727,13 +727,11 @@ garment-making knowledge and open standards:
 
 - **M77 — A drape that blows up stops** (spec 74, approved 2026-12-28;
   B1 of the 2026-12-15 report):
-  today only positions that are not numbers stop it
-  (`StepError::Diverged`, both backends); cloth thrown metres away goes
-  on. Detect the blow-up while positions are still finite, go back to
-  the last sound state, name the piece and the place, let the user go
-  on. Pins that pull in gradually, and a pin inside the body or far from
-  the cloth refused, belong here too. The threshold must not stop a
-  normal sewing start.
+  pins far from their cloth, inside the body or too far apart are refused
+  and named, and cloth thrown out of reach stops the drape with the piece
+  that gave way (steps 1 and 2, done 2026-12-28; the app to be tried by
+  the maintainer). Left: the cause of the report's blow-up (step 3), once
+  the agent's project is at hand.
 - **M78 — Colour in the app, fabric and colour per piece**: a control
   for `garment.set_color`, which only agents and scripts reach today;
   then a piece may have its own fabric and colour, the garment's

@@ -17,6 +17,7 @@ pub mod fabric;
 pub mod layers;
 pub mod model;
 pub mod motion;
+pub mod reach;
 pub mod scene;
 pub mod selfcollide;
 pub mod solver;

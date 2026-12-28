@@ -254,7 +254,7 @@ fn default_frames() -> u32 {
 }
 
 impl Described for Simulate {
-    const SUMMARY: &'static str = "Drape the placed and sewn panels on the avatar for a number of frames (1/60 s each, deterministic) and cache the result in the project, so `r3d render --view 3d` shows it. With `motion`, the avatar walks, turns or raises its arms after 1.5 s and the cloth follows (or, with `motion_file`, plays a motion captured on a person from a BVH file in the project folder); renders and exports then show the body and the garment as they are at the last frame. Returns the garment's extent, how open the seams are, how many points buttons and closed zippers hold and how far apart they still are, each elastic's length on the cloth against its relaxed length, whether the cloth has settled (over the last second no point strayed by 1.5 cm; `strayed_mm` is the farthest; needs 60 frames), and `fallen`: the pieces that dropped 30 cm or more below where they started (they slid off the body or lie on the floor: check their seams, size and placement).";
+    const SUMMARY: &'static str = "Drape the placed and sewn panels on the avatar for a number of frames (1/60 s each, deterministic) and cache the result in the project, so `r3d render --view 3d` shows it. With `motion`, the avatar walks, turns or raises its arms after 1.5 s and the cloth follows (or, with `motion_file`, plays a motion captured on a person from a BVH file in the project folder); renders and exports then show the body and the garment as they are at the last frame. Returns the garment's extent, how open the seams are, how many points buttons and closed zippers hold and how far apart they still are, each elastic's length on the cloth against its relaxed length, whether the cloth has settled (over the last second no point strayed by 1.5 cm; `strayed_mm` is the farthest; needs 60 frames), and `fallen`: the pieces that dropped 30 cm or more below where they started (they slid off the body or lie on the floor: check their seams, size and placement). Refused before the first frame when a pin cannot be right (`pin.far`: over 1 m from its cloth; `pin.in_body`: over 2 cm inside the body; `pin.apart`: farther from another pin of its piece than 1.5 times the cloth between them): the error names each such pin, its piece and the distance. A drape that blows up stops with `simulate.blew_up`: the piece that gave way (`panel`, `name`), where on its pattern (`at`, mm) and when (`time_s`); nothing is cached.";
 }
 
 impl ActionSpec for Simulate {
@@ -619,7 +619,15 @@ fn recorded(
         (0.0, "start")
     };
     let cpu = |scene| Box::new(CpuSolver::new(scene)) as Box<dyn Solver>;
-    let out = record(&mut latest.drape, Some(form), now, take, cpu, progress)?;
+    let out = record(
+        project,
+        &mut latest.drape,
+        Some(form),
+        now,
+        take,
+        cpu,
+        progress,
+    )?;
     let looks = crate::prints::Looks::read(project, Some(ws.dir()));
     let (scene, motion) = out.scene(project, &latest.drape, form, avatar, &looks);
     Ok((scene, motion, state))

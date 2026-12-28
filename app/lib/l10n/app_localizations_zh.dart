@@ -1290,6 +1290,29 @@ class LZh extends L {
   }
 
   @override
+  String pinsFar(String pieces) {
+    return '固定针离布料太远：$pieces。';
+  }
+
+  @override
+  String pinsInBody(String pieces) {
+    return '固定针位于身体内部：$pieces。';
+  }
+
+  @override
+  String pinsApart(String pieces) {
+    return '固定针之间的距离超过了其间的布料：$pieces。';
+  }
+
+  @override
+  String get pinsPaused => '悬垂已暂停：请移除这些固定针（在项目的“悬垂”选项卡中以红色显示）以继续。';
+
+  @override
+  String blewUp(String piece) {
+    return '悬垂在“$piece”处失控。请检查其固定针、缝合和尺寸，然后重新开始。';
+  }
+
+  @override
   String get motionTip => '让虚拟人体动起来';
 
   @override
