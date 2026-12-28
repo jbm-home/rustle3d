@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: fdef0640a41b7e2a
+source-sha256: eb3f094f6c1f39a7
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -580,6 +580,30 @@ pour revenir au début.
   déplace le long de la ligne.
 - Un bord courbe peut redevenir droit avec **Redresser** dans sa fiche, ou
   devenir un arc de cercle avec **Arc**.
+
+### Plus d’aisance à un endroit
+Trop serré aux hanches, trop large à la poitrine ? Cliquez le vêtement dans
+la liste de droite, puis **Aisance…**. Pour chaque niveau que le vêtement
+entoure (poitrine, taille, hanches, haut du bras, cuisse), la fenêtre
+affiche le corps, le vêtement et l’**aisance** entre les deux, mesurée sur
+le patron à plat.
+- Saisissez l’aisance voulue à un niveau. Le nouveau contour se dessine sur
+  le patron pendant la saisie ; **Appliquer** fait le changement, en une
+  seule étape d’annulation.
+- Ce qui est voisin ne bouge pas : aux hanches, la taille ne change pas, et
+  une jupe ou une robe tombe droit à partir de là (cochez **Garder la
+  largeur de l’ourlet** pour la resserrer). Un pantalon garde ses genoux.
+- Les coutures qui montent le long du vêtement se la partagent, en
+  surbrillance sur le patron. Cliquez une couture pour l’ajouter ou
+  l’écarter. Les ouvertures, la fourche et l’entrejambe ne sont pas touchés,
+  sauf si vous les cliquez.
+- Les coutures s’accordent toujours : une manche suit son emmanchure, une
+  ceinture sa taille. Si l’une ne le peut pas, la fenêtre dit de combien.
+- Chaque taille d’une gamme reçoit la même aisance.
+
+Un niveau à la fois : rouvrez **Aisance…** pour un autre. Un vêtement issu
+d’un modèle et retracé pour un autre corps repart de son patron d’origine,
+sans le changement.
 
 ### Contraintes et cotes
 Les contraintes gardent une pièce comme vous la voulez pendant que vous

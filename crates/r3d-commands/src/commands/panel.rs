@@ -156,7 +156,7 @@ pub(crate) fn create_panel(
     let mut created: Vec<AnyId> = vec![panel.into()];
     created.extend(point_ids.into_iter().map(AnyId::from));
     created.extend(edge_ids.into_iter().map(AnyId::from));
-    Ok(CommandOutput { created })
+    Ok(CommandOutput::created(created))
 }
 
 /// Create a rectangular panel.

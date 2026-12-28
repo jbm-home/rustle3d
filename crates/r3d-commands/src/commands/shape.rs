@@ -284,6 +284,6 @@ impl CommandSpec for EdgeSetArc {
                 }
             }
         }
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }

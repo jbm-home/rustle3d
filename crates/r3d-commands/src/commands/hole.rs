@@ -277,7 +277,7 @@ impl CommandSpec for PanelAddHole {
         tx.put_panel(self.panel, panel);
         let mut created: Vec<AnyId> = points.into_iter().map(AnyId::from).collect();
         created.extend(edges.into_iter().map(AnyId::from));
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }
 

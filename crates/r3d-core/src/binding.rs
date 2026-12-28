@@ -193,7 +193,7 @@ impl Project {
     }
 
     /// The outline point a side is walked from, if it starts at one.
-    pub(crate) fn walk_start(&self, side: &SeamSide) -> Option<PointId> {
+    pub fn walk_start(&self, side: &SeamSide) -> Option<PointId> {
         if side.reversed {
             self.last_point(side)
         } else {
@@ -202,7 +202,7 @@ impl Project {
     }
 
     /// The outline point a side is walked to, likewise.
-    pub(crate) fn walk_end(&self, side: &SeamSide) -> Option<PointId> {
+    pub fn walk_end(&self, side: &SeamSide) -> Option<PointId> {
         self.walk_start(&side.flipped())
     }
 

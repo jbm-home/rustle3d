@@ -2115,6 +2115,7 @@ version = "26.12.23"
 dependencies = [
  "glam",
  "png",
+ "proptest",
  "r3d-avatar",
  "r3d-core",
  "r3d-geom",

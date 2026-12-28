@@ -2484,6 +2484,7 @@ class LEn extends L {
       'grading_clear': 'Remove sizes',
       'grading_show_size': 'Show size',
       'garment_grade': 'Grade garment',
+      'garment_add_ease': 'Add ease',
       'point_set_grade': 'Grade point',
       'template_apply': 'Add template',
       'pattern_import': 'Import pattern',
@@ -5492,4 +5493,108 @@ class LEn extends L {
 
   @override
   String get garmentsHideAll => 'Hide every garment in the 3D view';
+
+  @override
+  String get easeTitle => 'Ease';
+
+  @override
+  String get easeButton => 'Ease…';
+
+  @override
+  String get easeGarment => 'Garment';
+
+  @override
+  String get easeColumn => 'Ease';
+
+  @override
+  String easeLevel(String at) {
+    String _temp0 = intl.Intl.selectLogic(at, {
+      'chest': 'Chest',
+      'waist': 'Waist',
+      'hips': 'Hips',
+      'upper_arm': 'Upper arm',
+      'thigh': 'Thigh',
+      'other': '$at',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get easeHint =>
+      'Type the ease you want at one level: the new outline shows on the board.';
+
+  @override
+  String easeKept(String at) {
+    String _temp0 = intl.Intl.selectLogic(at, {
+      'chest': 'The waist and the shoulders do not change.',
+      'waist': 'The chest and the hips do not change.',
+      'hips': 'The waist does not change.',
+      'hips_legs': 'The waist and the knees do not change.',
+      'upper_arm': 'The wrists do not change; the top of the sleeve still fits the armhole.',
+      'thigh': 'The hips and the knees do not change.',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get easeKeepHem => 'Keep the hem as wide as it is';
+
+  @override
+  String easeSeams(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count seams share it, lit up on the board: click a seam to add it or leave it out.',
+      one: '1 seam takes it, lit up on the board: click a seam to add it or leave it out.',
+      zero: 'No seam takes it: click one.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get easeInsideLeg =>
+      'That much on the side seam alone may throw the leg off its crease.';
+
+  @override
+  String get easeAddInsideLeg => 'Use the inside leg too';
+
+  @override
+  String easeDiffer(int count, String length) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seams no longer match as they did, by up to $length.',
+      one: '1 seam no longer matches as it did, by up to $length.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get easeTemplate =>
+      'Drafting this garment again for another body starts from its pattern as it was, without this change.';
+
+  @override
+  String get easeNone =>
+      'No piece of this garment goes around the body: place its pieces on the body first.';
+
+  @override
+  String get errNotAround => 'The garment does not go around the body there.';
+
+  @override
+  String get errNoUprightSeam =>
+      'No upright seam can take it there: cut the piece in two, or click a seam.';
+
+  @override
+  String get errNotUpright =>
+      'This seam does not run up the garment between two of its pieces.';
+
+  @override
+  String get errKeptLevel => 'The level to change cannot be one of those kept.';
+
+  @override
+  String errHeldByConstraints(String names) {
+    return 'Dimensions or constraints hold this outline: change or remove them first ($names).';
+  }
 }

@@ -2497,6 +2497,7 @@ class LEs extends L {
       'grading_clear': 'Quitar tallas',
       'grading_show_size': 'Mostrar talla',
       'garment_grade': 'Escalar prenda',
+      'garment_add_ease': 'Añadir holgura',
       'point_set_grade': 'Escalar punto',
       'template_apply': 'Añadir plantilla',
       'pattern_import': 'Importar patrón',
@@ -5527,4 +5528,111 @@ class LEs extends L {
 
   @override
   String get garmentsHideAll => 'Ocultar todas las prendas en la vista 3D';
+
+  @override
+  String get easeTitle => 'Holgura';
+
+  @override
+  String get easeButton => 'Holgura…';
+
+  @override
+  String get easeGarment => 'Prenda';
+
+  @override
+  String get easeColumn => 'Holgura';
+
+  @override
+  String easeLevel(String at) {
+    String _temp0 = intl.Intl.selectLogic(at, {
+      'chest': 'Pecho',
+      'waist': 'Cintura',
+      'hips': 'Cadera',
+      'upper_arm': 'Parte alta del brazo',
+      'thigh': 'Muslo',
+      'other': '$at',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get easeHint =>
+      'Escribe la holgura que quieres en un nivel: el nuevo contorno se ve en el tablero.';
+
+  @override
+  String easeKept(String at) {
+    String _temp0 = intl.Intl.selectLogic(at, {
+      'chest': 'La cintura y los hombros no cambian.',
+      'waist': 'El pecho y la cadera no cambian.',
+      'hips': 'La cintura no cambia.',
+      'hips_legs': 'La cintura y las rodillas no cambian.',
+      'upper_arm': 'Los puños no cambian; la copa de la manga sigue encajando en la sisa.',
+      'thigh': 'La cadera y las rodillas no cambian.',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get easeKeepHem => 'Mantener el ancho del bajo';
+
+  @override
+  String easeSeams(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count costuras se la reparten, resaltadas en el tablero: haz clic en una costura para añadirla o quitarla.',
+      one: '1 costura la toma, resaltada en el tablero: haz clic en una costura para añadirla o quitarla.',
+      zero: 'Ninguna costura la toma: haz clic en una.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get easeInsideLeg =>
+      'Tanto solo en la costura lateral puede desviar la pierna de su raya.';
+
+  @override
+  String get easeAddInsideLeg => 'Usar también la entrepierna';
+
+  @override
+  String easeDiffer(int count, String length) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count costuras ya no coinciden como antes, con hasta $length de diferencia.',
+      one:
+          '1 costura ya no coincide como antes, con hasta $length de diferencia.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get easeTemplate =>
+      'Volver a trazar esta prenda para otro cuerpo parte del patrón original, sin este cambio.';
+
+  @override
+  String get easeNone =>
+      'Ninguna pieza de esta prenda rodea el cuerpo: coloca antes sus piezas sobre el cuerpo.';
+
+  @override
+  String get errNotAround => 'La prenda no rodea el cuerpo en ese punto.';
+
+  @override
+  String get errNoUprightSeam =>
+      'Ninguna costura vertical puede tomarla ahí: corta la pieza en dos o haz clic en una costura.';
+
+  @override
+  String get errNotUpright =>
+      'Esta costura no sube por la prenda entre dos de sus piezas.';
+
+  @override
+  String get errKeptLevel =>
+      'El nivel que cambia no puede ser uno de los que se mantienen.';
+
+  @override
+  String errHeldByConstraints(String names) {
+    return 'Hay cotas o restricciones que fijan este contorno: cámbialas o quítalas antes ($names).';
+  }
 }

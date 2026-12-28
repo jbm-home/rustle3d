@@ -159,9 +159,7 @@ impl CommandSpec for ButtonAdd {
         checked(p, &button)?;
         let id = tx.new_button_id();
         tx.put_button(id, button);
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 
@@ -423,9 +421,7 @@ impl CommandSpec for ZipperAdd {
         let open_mm = open(self.open_mm.unwrap_or(0.0))?;
         let id = tx.new_zipper_id();
         tx.put_zipper(id, Zipper { a, b, open_mm });
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 

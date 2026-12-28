@@ -7,9 +7,9 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `cloth_ref`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_moving`, `export_to`, `extend_stroke`, `field_of_view`, `follow_agent_drape`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `hidden_particles`, `import_from`, `listed`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `motion_named`, `moving_avatar`, `new`, `new`, `offset_along`, `own_drape`, `parse_track`, `pick_cloth`, `piece_meshes`, `pins_allow`, `placed_image`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `recover_if_failed`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `show_agent_drape`, `shown_in_3d`, `sim`, `solver`, `standing`, `start_scene_photo`, `stroke_hit`, `subject`, `to_theme`, `top`, `unhalt`, `wire_name`, `workspace`, `write_failed`, `write_usd`
+// These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `cloth_ref`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_moving`, `export_to`, `extend_stroke`, `field_of_view`, `follow_agent_drape`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `hidden_particles`, `import_from`, `listed`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `motion_named`, `moving_avatar`, `new`, `new`, `offset_along`, `own_drape`, `parse_track`, `pick_cloth`, `piece_meshes`, `pins_allow`, `placed_image`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `recover_if_failed`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `show_agent_drape`, `shown_in_3d`, `sim`, `solver`, `standing`, `start_scene_photo`, `step_of`, `stroke_hit`, `subject`, `to_theme`, `top`, `unhalt`, `wire_name`, `workspace`, `write_failed`, `write_usd`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Graphics`, `Halt`, `View`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// The GPU adapter the UI composites on (Windows: its LUID; Linux: the
 /// device number of its DRM render node), so the views render on it and
@@ -158,6 +158,9 @@ abstract class Engine implements RustOpaqueInterface {
   /// Where the corner being dragged on the board last landed, if it
   /// snapped to something.
   Snap? dragSnap();
+
+  /// What a `garment.add_ease` step would do; nothing changes.
+  EasePreview easePreview({required String stepJson});
 
   /// The editable edge within `max_mm` of pattern point (`x_mm`, `y_mm`)
   /// and how far along it that point is: where a dart or a pleat clicked
@@ -891,6 +894,37 @@ class CanvasColors {
           ground == other.ground &&
           avatar == other.avatar &&
           pieces == other.pieces;
+}
+
+/// What adding ease would do to the pattern (spec 77), to show before it
+/// is done.
+class EasePreview {
+  /// The new outlines of the pieces that change: x, y, x, y… (mm).
+  final List<Float64List> outlines;
+
+  /// The edges, as they are now, of the seams that take it.
+  final List<String> edges;
+
+  /// The command's `report` (JSON).
+  final String report;
+
+  const EasePreview({
+    required this.outlines,
+    required this.edges,
+    required this.report,
+  });
+
+  @override
+  int get hashCode => outlines.hashCode ^ edges.hashCode ^ report.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EasePreview &&
+          runtimeType == other.runtimeType &&
+          outlines == other.outlines &&
+          edges == other.edges &&
+          report == other.report;
 }
 
 /// A place on an edge: the edge, how far along it (mm), its length (mm).

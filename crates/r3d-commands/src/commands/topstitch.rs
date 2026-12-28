@@ -118,9 +118,7 @@ impl CommandSpec for TopstitchAdd {
         )?;
         let id = tx.new_detail_id();
         tx.put_detail(id, Detail::Topstitch(t));
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 

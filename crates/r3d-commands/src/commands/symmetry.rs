@@ -111,7 +111,7 @@ impl CommandSpec for PanelUnfold {
             });
         let mut created: Vec<AnyId> = sym.points.iter().map(|[_, r]| (*r).into()).collect();
         created.extend(sym.edges.iter().map(|[_, r]| AnyId::from(*r)));
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }
 

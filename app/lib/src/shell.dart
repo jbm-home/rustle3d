@@ -44,6 +44,7 @@ import 'views/rust_view.dart';
 part 'marker.dart';
 part 'game_export.dart';
 part 'model_export.dart';
+part 'ease.dart';
 part 'fit.dart';
 part 'sketch.dart';
 part 'action_bar.dart';
@@ -2230,6 +2231,11 @@ class _ShellState extends State<Shell> {
       canvas.drawCircle(toScreen(at), 7, line);
       point(toScreen(at), 2.5);
     }
+    for (final outline in _asking?.picking.outlines ?? const <List<Offset>>[]) {
+      final path = Path()
+        ..addPolygon([for (final q in outline) toScreen(q)], true);
+      canvas.drawPath(path, line);
+    }
     // The active button's place in the accent, the other's paler.
     for (final (at, active)
         in _asking?.picking.spots ?? const <(Offset, bool)>[]) {
@@ -4040,6 +4046,7 @@ class _ShellState extends State<Shell> {
                                   onTab: _showTab,
                                   onBlank: _addBlankGarment,
                                   onKeys: _keys.requestFocus,
+                                  onEase: _openEase,
                                   points: _points,
                                   edges: _edges,
                                   constraints: _constraints,

@@ -820,8 +820,18 @@ code; M94's waits for its first look, below, to be done early:
 - **M98 — A zipper across several pieces** (spec 76, done 2026-12-28, to be
   tried by the maintainer): it passes over the seams between them, which
   stay sewn; two zippers end to end joined into one.
-- **M99 — Add ease** (spec 77, proposed): at the hips or the chest, the waist kept.
+- **M99 — Add ease** (spec 77, coded 2026-12-28, to be
+  tried by the maintainer): at the hips or the chest, the waist kept.
 - **M100 — Facings and lapels in one piece** (spec 78, proposed), made from the front's edge.
+- **M101 — Shoes on the avatar** (asked by the maintainer 2026-12-28, not
+  scheduled, no spec yet): several kinds to choose from (sneakers, pumps,
+  boots, sandals…), shown like the hair and the underwear in the 3D view,
+  photos and motions, for nicer renders. To settle in the spec: models
+  drawn by us or under a licence that allows commercial redistribution
+  (CLAUDE.md §1, provenance in `assets/avatars/README.md`); fitted to the
+  foot of every body, children included; heels, which change the foot's
+  pose and the body's height, so hems too; the foot's roll in the walk;
+  trouser hems and long skirts colliding with the shoe; the exports.
 - **Small** (2026-12-28, to be tried by the maintainer):
   - Done: a new piece joins the garment named when it is made (`garment`
     on `panel.create_*`; in the app, the one picked in the list).

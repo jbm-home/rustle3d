@@ -310,9 +310,7 @@ impl CommandSpec for GarmentAdd {
                 layer,
             ),
         );
-        Ok(CommandOutput {
-            created: vec![AnyId::Garment(id)],
-        })
+        Ok(CommandOutput::created(vec![AnyId::Garment(id)]))
     }
 }
 

@@ -137,6 +137,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CanvasColors dco_decode_canvas_colors(dynamic raw);
 
   @protected
+  EasePreview dco_decode_ease_preview(dynamic raw);
+
+  @protected
   EdgeSpot dco_decode_edge_spot(dynamic raw);
 
   @protected
@@ -189,6 +192,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HairPreview> dco_decode_list_hair_preview(dynamic raw);
+
+  @protected
+  List<Float64List> dco_decode_list_list_prim_f_64_strict(dynamic raw);
 
   @protected
   List<PickedPoint> dco_decode_list_picked_point(dynamic raw);
@@ -454,6 +460,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CanvasColors sse_decode_canvas_colors(SseDeserializer deserializer);
 
   @protected
+  EasePreview sse_decode_ease_preview(SseDeserializer deserializer);
+
+  @protected
   EdgeSpot sse_decode_edge_spot(SseDeserializer deserializer);
 
   @protected
@@ -512,6 +521,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HairPreview> sse_decode_list_hair_preview(SseDeserializer deserializer);
+
+  @protected
+  List<Float64List> sse_decode_list_list_prim_f_64_strict(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<PickedPoint> sse_decode_list_picked_point(SseDeserializer deserializer);
@@ -822,6 +836,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_canvas_colors(CanvasColors self, SseSerializer serializer);
 
   @protected
+  void sse_encode_ease_preview(EasePreview self, SseSerializer serializer);
+
+  @protected
   void sse_encode_edge_spot(EdgeSpot self, SseSerializer serializer);
 
   @protected
@@ -887,6 +904,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_hair_preview(
     List<HairPreview> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_list_prim_f_64_strict(
+    List<Float64List> self,
     SseSerializer serializer,
   );
 

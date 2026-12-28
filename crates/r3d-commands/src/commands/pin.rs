@@ -70,9 +70,7 @@ impl CommandSpec for PinAdd {
                 radius_mm,
             },
         );
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 

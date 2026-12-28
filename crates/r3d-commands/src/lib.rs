@@ -27,6 +27,7 @@ pub mod commands;
 pub mod diagnose;
 pub mod docs;
 pub mod drape;
+mod ease;
 pub mod environments;
 pub mod error;
 pub mod fabric_fit;

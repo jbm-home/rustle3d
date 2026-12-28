@@ -160,9 +160,7 @@ impl CommandSpec for ConstraintAdd {
         }
         let id = tx.new_constraint_id();
         tx.put_constraint(id, c);
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 
@@ -651,9 +649,7 @@ impl CommandSpec for PointSetSmooth {
         );
         let id = tx.new_constraint_id();
         tx.put_constraint(id, Constraint::Tangent { point: self.point });
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 
@@ -685,9 +681,7 @@ impl CommandSpec for GuideAdd {
         let g = guide(self.a, self.b)?;
         let id = tx.new_guide_id();
         tx.put_guide(id, g);
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 

@@ -186,9 +186,7 @@ impl CommandSpec for SeamAdd {
                 ease_mm: ease,
             },
         );
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 

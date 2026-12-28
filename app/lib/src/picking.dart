@@ -206,6 +206,9 @@ class _Picking extends ChangeNotifier {
     }
   }
 
+  /// Outlines drawn on the board over the pattern (mm).
+  List<List<Offset>> get outlines => const [];
+
   @override
   void dispose() {
     _closed = true;

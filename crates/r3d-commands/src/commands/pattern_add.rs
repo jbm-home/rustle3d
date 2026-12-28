@@ -199,6 +199,6 @@ impl CommandSpec for PatternAdd {
                 detail: e.to_string(),
             })?;
         garments.extend(created);
-        Ok(CommandOutput { created: garments })
+        Ok(CommandOutput::created(garments))
     }
 }

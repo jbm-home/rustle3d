@@ -105,9 +105,7 @@ impl CommandSpec for ImageAdd {
         )?;
         let id = tx.new_detail_id();
         tx.put_detail(id, Detail::Image(image));
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 

@@ -82,7 +82,7 @@ fn cubic(g: EdgeGeometry) -> CubicBez {
     }
 }
 
-fn geometry(tx: &Transaction<'_>, edge: EdgeId) -> Result<EdgeGeometry, CommandError> {
+pub(super) fn geometry(tx: &Transaction<'_>, edge: EdgeId) -> Result<EdgeGeometry, CommandError> {
     tx.project()
         .edge_geometry(edge)
         .ok_or_else(|| CommandError::not_found(edge))
@@ -355,7 +355,7 @@ impl CommandSpec for PanelCut {
             }
             .apply(tx)?;
         }
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }
 
@@ -805,7 +805,7 @@ fn part_seams(
 /// Split an edge at parameter `t` (the shape is kept): returns the new
 /// point, the new second edge and the first half's length. Notches past
 /// the point move to the second edge.
-fn split_at(
+pub(super) fn split_at(
     tx: &mut Transaction<'_>,
     id: EdgeId,
     t: f64,

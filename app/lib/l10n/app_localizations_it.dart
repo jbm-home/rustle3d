@@ -2494,6 +2494,7 @@ class LIt extends L {
       'grading_clear': 'Rimuovi taglie',
       'grading_show_size': 'Mostra taglia',
       'garment_grade': 'Sviluppa capo',
+      'garment_add_ease': 'Aggiungi agio',
       'point_set_grade': 'Sviluppa punto',
       'template_apply': 'Aggiungi modello',
       'pattern_import': 'Importa cartamodello',
@@ -5520,4 +5521,111 @@ class LIt extends L {
 
   @override
   String get garmentsHideAll => 'Nascondi tutti i capi nella vista 3D';
+
+  @override
+  String get easeTitle => 'Agio';
+
+  @override
+  String get easeButton => 'Agio…';
+
+  @override
+  String get easeGarment => 'Capo';
+
+  @override
+  String get easeColumn => 'Agio';
+
+  @override
+  String easeLevel(String at) {
+    String _temp0 = intl.Intl.selectLogic(at, {
+      'chest': 'Petto',
+      'waist': 'Vita',
+      'hips': 'Fianchi',
+      'upper_arm': 'Parte alta del braccio',
+      'thigh': 'Coscia',
+      'other': '$at',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get easeHint =>
+      'Scrivi l’agio che vuoi a un livello: il nuovo contorno appare sul piano.';
+
+  @override
+  String easeKept(String at) {
+    String _temp0 = intl.Intl.selectLogic(at, {
+      'chest': 'La vita e le spalle non cambiano.',
+      'waist': 'Il petto e i fianchi non cambiano.',
+      'hips': 'La vita non cambia.',
+      'hips_legs': 'La vita e le ginocchia non cambiano.',
+      'upper_arm': 'I polsi non cambiano; il colmo della manica entra ancora nel giromanica.',
+      'thigh': 'I fianchi e le ginocchia non cambiano.',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get easeKeepHem => 'Mantieni la larghezza dell’orlo';
+
+  @override
+  String easeSeams(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count cuciture se lo dividono, evidenziate sul piano: fai clic su una cucitura per aggiungerla o escluderla.',
+      one: '1 cucitura lo prende, evidenziata sul piano: fai clic su una cucitura per aggiungerla o escluderla.',
+      zero: 'Nessuna cucitura lo prende: fai clic su una.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get easeInsideLeg =>
+      'Così tanto sulla sola cucitura laterale può far deviare la gamba dalla piega.';
+
+  @override
+  String get easeAddInsideLeg => 'Usa anche l’interno gamba';
+
+  @override
+  String easeDiffer(int count, String length) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count cuciture non combaciano più come prima, fino a $length di differenza.',
+      one:
+          '1 cucitura non combacia più come prima, fino a $length di differenza.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get easeTemplate =>
+      'Ridisegnare questo capo per un altro corpo riparte dal cartamodello originale, senza questa modifica.';
+
+  @override
+  String get easeNone =>
+      'Nessun pezzo di questo capo avvolge il corpo: prima posiziona i pezzi sul corpo.';
+
+  @override
+  String get errNotAround => 'Il capo non avvolge il corpo in quel punto.';
+
+  @override
+  String get errNoUprightSeam =>
+      'Nessuna cucitura verticale può prenderlo lì: taglia il pezzo in due o fai clic su una cucitura.';
+
+  @override
+  String get errNotUpright =>
+      'Questa cucitura non sale lungo il capo tra due dei suoi pezzi.';
+
+  @override
+  String get errKeptLevel =>
+      'Il livello da cambiare non può essere tra quelli mantenuti.';
+
+  @override
+  String errHeldByConstraints(String names) {
+    return 'Quote o vincoli tengono questo contorno: prima cambiali o rimuovili ($names).';
+  }
 }

@@ -174,6 +174,14 @@ pub enum Invalid {
     BiasTooStiff,
     #[error("hangs as if limp on the drape's mesh: push the strip less far over the edge")]
     TooLimp,
+    #[error("does not go around the body there")]
+    NotAround,
+    #[error("has no upright seam to take it: cut the piece (panel.cut), or name a seam")]
+    NoUprightSeam,
+    #[error("must be seams that go up between two pieces of the garment placed around the body")]
+    NotUpright,
+    #[error("cannot name the level that changes")]
+    KeptLevel,
 }
 
 impl Invalid {
@@ -255,6 +263,10 @@ impl Invalid {
             Invalid::Fitted(..) => "invalid.fitted",
             Invalid::BiasTooStiff => "invalid.bias_too_stiff",
             Invalid::TooLimp => "invalid.too_limp",
+            Invalid::NotAround => "invalid.not_around",
+            Invalid::NoUprightSeam => "invalid.no_upright_seam",
+            Invalid::NotUpright => "invalid.not_upright",
+            Invalid::KeptLevel => "invalid.kept_level",
         }
     }
 }
@@ -285,6 +297,8 @@ pub enum CommandError {
     },
     #[error("the constraints cannot all hold ({}): nothing was changed", list(.constraints))]
     Unsolvable { constraints: Vec<AnyId> },
+    #[error("held by {}: change its value, or remove it first", list(.constraints))]
+    HeldByConstraints { constraints: Vec<AnyId> },
     #[error("{edge} is sewn ({seam}): remove the seam first")]
     Sewn { edge: AnyId, seam: AnyId },
     #[error(
@@ -445,6 +459,9 @@ impl Localizable for CommandError {
             }
             Self::Unsolvable { constraints } => {
                 Message::new("constraints_unsolvable", text).arg("constraints", list(constraints))
+            }
+            Self::HeldByConstraints { constraints } => {
+                Message::new("held_by_constraints", text).arg("constraints", list(constraints))
             }
             Self::Sewn { edge, seam } => Message::new("sewn", text)
                 .arg("edge", edge)

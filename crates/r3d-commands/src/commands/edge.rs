@@ -154,9 +154,7 @@ impl CommandSpec for EdgeSplit {
                 },
             );
         }
-        Ok(CommandOutput {
-            created: vec![point.into(), new_edge.into()],
-        })
+        Ok(CommandOutput::created(vec![point.into(), new_edge.into()]))
     }
 }
 

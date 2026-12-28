@@ -139,7 +139,7 @@ impl CommandSpec for DartAdd {
         .apply(tx)?;
         let mut created: Vec<AnyId> = vec![apex.into(), leg1.into(), leg2.into()];
         created.extend(seam.created);
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }
 
@@ -246,7 +246,7 @@ impl CommandSpec for PleatAdd {
             rest.extend(n.created);
         }
         seams.extend(rest);
-        Ok(CommandOutput { created: seams })
+        Ok(CommandOutput::created(seams))
     }
 }
 

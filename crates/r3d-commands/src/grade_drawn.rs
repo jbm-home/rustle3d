@@ -29,16 +29,16 @@ const LONG_SIDE: f64 = 1.5;
 /// share of the shorter one's height.
 const BESIDE: f64 = 0.4;
 /// Where the bust and the underbust are, from the waist up to the nape.
-const BUST_UP: f64 = 0.32;
+pub(crate) const BUST_UP: f64 = 0.32;
 const UNDERBUST_UP: f64 = 0.2;
 /// The shoulders' tips, likewise: the body there is twice its shoulder
 /// width around, which hardly grows with its build.
-const SHOULDER_UP: f64 = 0.85;
+pub(crate) const SHOULDER_UP: f64 = 0.85;
 /// The knee's and the ankle's heights over the stature.
-const KNEE_UP: f64 = 0.28;
+pub(crate) const KNEE_UP: f64 = 0.28;
 const ANKLE_UP: f64 = 0.05;
 /// How far down the arm its girth is the upper arm's, over its length.
-const UPPER_ARM: f64 = 0.35;
+pub(crate) const UPPER_ARM: f64 = 0.35;
 /// How much lower a place on the avatar's arm is, per cm along it.
 const ARM_FALL: f64 = 0.7;
 /// A piece's centre line is the body's when it starts this near the
@@ -121,7 +121,7 @@ pub(crate) fn wrapped(panel: &Panel) -> bool {
 }
 
 /// Linear between the points of `line` (by rising x), flat outside.
-fn between(line: &[(f64, f64)], x: f64) -> f64 {
+pub(crate) fn between(line: &[(f64, f64)], x: f64) -> f64 {
     let mut last: Option<(f64, f64)> = None;
     for &(at, v) in line {
         if x <= at {
@@ -234,29 +234,29 @@ impl Bodies {
 }
 
 /// A piece as it lies around the body.
-struct Laid {
-    around: Around,
+pub(crate) struct Laid {
+    pub around: Around,
     angle_deg: f64,
     top_cm: f64,
     outline: Vec<DVec2>,
-    min: DVec2,
-    max: DVec2,
+    pub min: DVec2,
+    pub max: DVec2,
     /// Where it stays as it widens (mm).
     middle: f64,
     /// What its gathers take up (mm).
-    gathers: f64,
+    pub gathers: f64,
     /// The pieces side by side around the same part, itself included.
-    ring: usize,
+    pub ring: usize,
 }
 
 impl Laid {
-    fn on_arm(&self) -> bool {
+    pub fn on_arm(&self) -> bool {
         matches!(self.around, Around::LeftArm | Around::RightArm)
     }
 
     /// The place of the pattern's `y`: cm above the floor, or along the
     /// arm.
-    fn place(&self, y: f64, shoulder_cm: f64) -> f64 {
+    pub fn place(&self, y: f64, shoulder_cm: f64) -> f64 {
         let below = (self.max.y - y) / 10.0;
         if self.on_arm() {
             (shoulder_cm - self.top_cm).max(0.0) / ARM_FALL + below
@@ -266,7 +266,7 @@ impl Laid {
     }
 
     /// Its width (mm) at a place; nothing past its ends.
-    fn width(&self, place: f64, shoulder_cm: f64) -> f64 {
+    pub fn width(&self, place: f64, shoulder_cm: f64) -> f64 {
         let (top, bottom) = (
             self.place(self.max.y, shoulder_cm),
             self.place(self.min.y, shoulder_cm),
@@ -290,24 +290,24 @@ impl Laid {
     }
 }
 
-struct Garment<'a> {
+pub(crate) struct Garment<'a> {
     p: &'a Project,
-    laid: BTreeMap<PanelId, Laid>,
+    pub laid: BTreeMap<PanelId, Laid>,
     kept: BTreeSet<PanelId>,
-    shoulder_cm: f64,
+    pub shoulder_cm: f64,
 }
 
 /// The two sides of a seam or a zipper; whether one is gathered.
-type Join<'a> = (&'a SeamSide, &'a SeamSide, bool);
+pub(crate) type Join<'a> = (&'a SeamSide, &'a SeamSide, bool);
 
-fn joins(p: &Project) -> impl Iterator<Item = Join<'_>> {
+pub(crate) fn joins(p: &Project) -> impl Iterator<Item = Join<'_>> {
     let seams = p.seams().values().map(|s| (&s.a, &s.b, s.gathered));
     let zippers = p.zippers().values().flat_map(|z| z.facing());
     seams.chain(zippers.map(|(a, b)| (a, b, false)))
 }
 
 /// From one end of a side to the other.
-fn run_of(p: &Project, side: &SeamSide) -> Option<DVec2> {
+pub(crate) fn run_of(p: &Project, side: &SeamSide) -> Option<DVec2> {
     let line = p.side_polyline(side)?;
     Some(*line.last()? - *line.first()?)
 }
@@ -318,7 +318,7 @@ fn middle_of(p: &Project, side: &SeamSide) -> Option<DVec2> {
 }
 
 impl<'a> Garment<'a> {
-    fn new(p: &'a Project, avatar: &Avatar, garment: GarmentId) -> Self {
+    pub fn new(p: &'a Project, avatar: &Avatar, garment: GarmentId) -> Self {
         let mut laid = BTreeMap::new();
         for (id, panel) in p.panels() {
             let (Some(place), Some(b), Some(outline)) = (
@@ -568,11 +568,11 @@ impl Strip {
 
 /// A point that follows another: the drawn one, and what its moves are
 /// reflected across, in order.
-type Followed = (PointId, Vec<Mirror>);
+pub(crate) type Followed = (PointId, Vec<Mirror>);
 
 /// For every point of a reflected half or a linked copy, the drawn point
 /// it follows.
-fn followed(p: &Project) -> BTreeMap<PointId, Followed> {
+pub(crate) fn followed(p: &Project) -> BTreeMap<PointId, Followed> {
     let mut out: BTreeMap<PointId, Followed> = BTreeMap::new();
     for panel in p.panels().values() {
         if let Some(s) = &panel.symmetry
@@ -611,17 +611,17 @@ fn followed(p: &Project) -> BTreeMap<PointId, Followed> {
 
 /// One seam to match in one size: how far its sides are from growing
 /// alike (mm), and how a move of each free point changes that.
-struct Row {
-    off: f64,
-    pull: BTreeMap<PointId, DVec2>,
+pub(crate) struct Row {
+    pub off: f64,
+    pub pull: BTreeMap<PointId, DVec2>,
 }
 
-struct Matching<'a> {
-    base: &'a Project,
+pub(crate) struct Matching<'a> {
+    pub base: &'a Project,
     /// Points that may move.
-    free: BTreeSet<PointId>,
-    followed: BTreeMap<PointId, Followed>,
-    joins: Vec<Join<'a>>,
+    pub free: BTreeSet<PointId>,
+    pub followed: BTreeMap<PointId, Followed>,
+    pub joins: Vec<Join<'a>>,
 }
 
 impl Matching<'_> {
@@ -659,7 +659,7 @@ impl Matching<'_> {
         }
     }
 
-    fn rows(&self, sized: &Project) -> Vec<Row> {
+    pub fn rows(&self, sized: &Project) -> Vec<Row> {
         // The sides as they are in the size: their stretches moved.
         let there: Vec<Join<'_>> = joins(sized).collect();
         let all: Vec<Join<'_>> = joins(self.base).collect();
@@ -702,7 +702,7 @@ impl Matching<'_> {
 
 /// The smallest moves that bring every row to zero: x = −Jᵀ(JJᵀ)⁻¹r, a
 /// trace of damping for seams that say the same thing twice.
-fn least_moves(rows: &[Row]) -> BTreeMap<PointId, DVec2> {
+pub(crate) fn least_moves(rows: &[Row]) -> BTreeMap<PointId, DVec2> {
     let n = rows.len();
     let dot = |a: &Row, b: &Row| -> f64 {
         a.pull

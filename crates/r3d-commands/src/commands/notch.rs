@@ -41,9 +41,7 @@ impl CommandSpec for NotchAdd {
                 offset_mm: self.offset_mm,
             },
         );
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 

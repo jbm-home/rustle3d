@@ -195,9 +195,7 @@ impl CommandSpec for GarmentAddCloth {
         };
         let cloth_id = new.add_to(tx, id)?;
         cut_in(tx, id, Some(cloth_id), &self.panels)?;
-        Ok(CommandOutput {
-            created: vec![cloth_id.into()],
-        })
+        Ok(CommandOutput::created(vec![cloth_id.into()]))
     }
 }
 

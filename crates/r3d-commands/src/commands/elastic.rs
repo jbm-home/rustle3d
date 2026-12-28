@@ -150,9 +150,7 @@ impl CommandSpec for ElasticAdd {
                 shirring: false,
             }),
         );
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 
@@ -384,7 +382,7 @@ impl CommandSpec for ElasticShirr {
             created.push(line.into());
             created.push(elastic.into());
         }
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }
 

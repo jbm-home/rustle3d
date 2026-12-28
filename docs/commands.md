@@ -9336,6 +9336,140 @@ Grade a garment drawn by hand in every size of the range: each piece placed arou
 
 </details>
 
+### `garment.add_ease`
+
+Make a garment wider (or, with mm < 0, narrower) at one level of the body, the others kept: `mm` is shared equally between the upright seams around the body there, each side of a seam moving half, and runs to nothing at the levels kept; under the hips a skirt or a dress grows down to its hem. The seams get a point where they bend, and the sides are matched again; sleeves, waistbands, facings and linings sewn to what grew follow. Openings (buttons, zippers), the crotch and the inside of the legs are left alone unless named in `seams`. The grade rules stay, so every size gets the same. Returns the points added, and `report`: the seams used, how far each side moved, the seams whose sides now differ (mm), `template` when drafting the garment again would lose the change, and `inside_leg`, the seams to add when a thigh takes too much on one side. Read `garment.ease` first.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "EaseLevel": {
+      "description": "A place around the body where ease is read or added.",
+      "oneOf": [
+        {
+          "enum": [
+            "waist"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "chest",
+          "description": "The fullest part of the bust.",
+          "type": "string"
+        },
+        {
+          "const": "hips",
+          "description": "The fullest part of the hips.",
+          "type": "string"
+        },
+        {
+          "const": "upper_arm",
+          "description": "The top of each arm.",
+          "type": "string"
+        },
+        {
+          "const": "thigh",
+          "description": "The top of each leg.",
+          "type": "string"
+        }
+      ]
+    },
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "HemEase": {
+      "description": "What happens to the hem under the level.",
+      "oneOf": [
+        {
+          "const": "straight",
+          "description": "It grows as much, so that the cloth falls straight.",
+          "type": "string"
+        },
+        {
+          "const": "keep",
+          "description": "It stays as wide: the change runs to nothing there.",
+          "type": "string"
+        }
+      ]
+    },
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "SeamId": {
+      "description": "Identifier of a seam, e.g. `seam:1`.",
+      "pattern": "^seam:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Add ease at one level.",
+  "properties": {
+    "at": {
+      "$ref": "#/$defs/EaseLevel"
+    },
+    "garment": {
+      "$ref": "#/$defs/GarmentId"
+    },
+    "hem": {
+      "$ref": "#/$defs/HemEase",
+      "default": "straight",
+      "description": "The hem when nothing is kept above it, as under the hips of a\nskirt: `straight` (default) widens it as much; `keep` leaves it as\nit is. Trousers taper to the knee."
+    },
+    "keep": {
+      "description": "The levels that do not change. Default: the nearest ones (the\nwaist for the hips; the waist and the shoulders for the chest; the\nchest and the hips for the waist; the hips and the knee for the\nthigh; the wrist for the upper arm).",
+      "items": {
+        "$ref": "#/$defs/EaseLevel"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "mm": {
+      "description": "The change of the garment's girth there (mm, −200 to 300; under\nzero takes ease away): around the body, or around each arm or leg\nfor `upper_arm` and `thigh`.",
+      "format": "double",
+      "type": "number"
+    },
+    "panels": {
+      "description": "Only the seams on these pieces.",
+      "items": {
+        "$ref": "#/$defs/PanelId"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "seams": {
+      "description": "The upright seams that take it. Default: all of them, but openings,\nthe crotch and the inside of the legs.",
+      "items": {
+        "$ref": "#/$defs/SeamId"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "garment",
+    "at",
+    "mm"
+  ],
+  "title": "GarmentAddEase",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `pattern.add`
 
 Add the garments of a saved pattern (a project document, as library patterns are kept; library.add reads one from the library) to this project: each one with its pieces, seams, notches, internal lines, pins, construction details, buttons, zippers, constraints and variables (a variable the project already has keeps the project's formula), its fabric, colour, print and notes, worn over the garments already there. Pieces drafted from the body are drafted again for this project's avatar, keeping what was done to them since: from a template (the template's body measurements follow the body; lengths and ease stay), from a Seamly2D/Valentina pattern, and dimensions given by formulas; the others come as drawn. In a size range they are graded. Returns the garments, then the panels and seams.
@@ -11206,6 +11340,39 @@ The starter garments template.apply can draft, each with the sizes it reads (cm)
   "additionalProperties": false,
   "description": "The starter garments and their default sizes.",
   "title": "TemplateList",
+  "type": "object"
+}
+```
+
+</details>
+
+### `garment.ease`
+
+The ease of a garment on its flat pattern, in the base size, without a drape: at each level it goes around (`chest`, `waist`, `hips`, `upper_arm`, `thigh`; one arm, one leg), the body's girth, the garment's (its outer pieces side by side, less darts, pleats, gathers and what overlaps at the buttons) and the ease between them (mm; under zero, it must stretch). Pieces not placed around the body are left out. `garment.add_ease` changes it at one level; `fit.report` reads it on a drape.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The ease of a garment on its flat pattern.",
+  "properties": {
+    "garment": {
+      "$ref": "#/$defs/GarmentId"
+    }
+  },
+  "required": [
+    "garment"
+  ],
+  "title": "GarmentEase",
   "type": "object"
 }
 ```

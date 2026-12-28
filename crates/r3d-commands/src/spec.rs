@@ -67,6 +67,19 @@ pub struct CommandOutput {
     /// its points, then its edges).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub created: Vec<AnyId>,
+    /// What came of a command that decides for itself (which seams took
+    /// the ease, what is left to look at).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub report: Option<Value>,
+}
+
+impl CommandOutput {
+    pub fn created(created: Vec<AnyId>) -> Self {
+        Self {
+            created,
+            report: None,
+        }
+    }
 }
 
 /// Registry entry: everything a front-end needs to expose an operation.

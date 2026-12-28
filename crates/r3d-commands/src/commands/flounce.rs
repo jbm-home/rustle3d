@@ -207,7 +207,7 @@ impl CommandSpec for FlounceAdd {
         }
         let mut created: Vec<AnyId> = pieces.into_iter().map(AnyId::from).collect();
         created.extend(seams.into_iter().map(AnyId::from));
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }
 

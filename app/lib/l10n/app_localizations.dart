@@ -4276,7 +4276,7 @@ abstract class L {
   /// A step of the undo history, by its command name with dots as underscores.
   ///
   /// In en, this message translates to:
-  /// **'{step, select, pattern_add{Add pattern} project_rename{Rename project} project_set_display_unit{Change units} avatar_set{Change body} avatar_set_skin{Change skin} avatar_set_hair{Change hair} avatar_set_underwear{Change underwear} avatar_remove{Remove body} panel_create_rect{Add rectangle} panel_create_polygon{Add polygon} panel_create_path{Add curved piece} panel_rename{Rename piece} panel_translate{Move piece} panel_rotate{Rotate piece} panel_scale{Scale piece} panel_set_grain{Set grainline} panel_set_seam_allowance{Set seam allowance} panel_mirror{Mirror piece} panel_unlink{Unlink copy} panel_place{Place piece} panel_delete{Delete piece} panel_cut{Cut piece} panel_paste{Paste} point_move{Move point} point_set_distance{Set distance} point_remove{Remove point} edge_set_curve{Bend edge} edge_split{Add point} edge_move{Move edge} notch_add{Add notch} notch_move{Move notch} notch_remove{Remove notch} internal_line_add{Draw line} internal_line_remove{Remove line} seam_add{Sew} seam_remove{Unsew} seam_flip{Flip seam} seam_set_gathered{Gather seam} edge_lengthen{Lengthen} edge_set_length{Set length} seam_take_in{Take in} seam_match_length{Match lengths} pin_add{Pin} pin_remove{Unpin} garment_set_fabric{Change fabric} garment_arrange{Arrange pieces} garment_set_color{Change colour} garment_add{Add garment} garment_rename{Rename garment} garment_remove{Remove garment} garment_add_cloth{Add fabric} garment_rename_cloth{Rename fabric} garment_remove_cloth{Remove fabric} panel_set_cloth{Change fabric of pieces} garment_set_layer{Change layer} panel_set_garment{Move to garment} grading_set_sizes{Set sizes} grading_use_chart{Use size chart} grading_clear{Remove sizes} grading_show_size{Show size} garment_grade{Grade garment} point_set_grade{Grade point} template_apply{Add template} pattern_import{Import pattern} batch{Several changes} constraint_add{Add constraint} constraint_remove{Remove constraint} constraint_set_value{Change dimension} point_set_smooth{Smooth point} panel_unfold{Unfold piece} guide_add{Add construction line} guide_move{Move construction line} guide_remove{Remove construction line} panel_create_ellipse{Add ellipse} panel_create_sector{Add circle skirt} edge_set_arc{Make arc} constraint_set_formula{Set formula} variable_set{Set variable} variable_remove{Remove variable} seam_set_ease{Set ease} dart_add{Add dart} pleat_add{Add pleat} panel_add_hole{Cut hole} panel_remove_hole{Fill hole} panel_boolean{Join or cut pieces} object_set{Make an object} object_clear{Wear on a body} other{{step}}}'**
+  /// **'{step, select, pattern_add{Add pattern} project_rename{Rename project} project_set_display_unit{Change units} avatar_set{Change body} avatar_set_skin{Change skin} avatar_set_hair{Change hair} avatar_set_underwear{Change underwear} avatar_remove{Remove body} panel_create_rect{Add rectangle} panel_create_polygon{Add polygon} panel_create_path{Add curved piece} panel_rename{Rename piece} panel_translate{Move piece} panel_rotate{Rotate piece} panel_scale{Scale piece} panel_set_grain{Set grainline} panel_set_seam_allowance{Set seam allowance} panel_mirror{Mirror piece} panel_unlink{Unlink copy} panel_place{Place piece} panel_delete{Delete piece} panel_cut{Cut piece} panel_paste{Paste} point_move{Move point} point_set_distance{Set distance} point_remove{Remove point} edge_set_curve{Bend edge} edge_split{Add point} edge_move{Move edge} notch_add{Add notch} notch_move{Move notch} notch_remove{Remove notch} internal_line_add{Draw line} internal_line_remove{Remove line} seam_add{Sew} seam_remove{Unsew} seam_flip{Flip seam} seam_set_gathered{Gather seam} edge_lengthen{Lengthen} edge_set_length{Set length} seam_take_in{Take in} seam_match_length{Match lengths} pin_add{Pin} pin_remove{Unpin} garment_set_fabric{Change fabric} garment_arrange{Arrange pieces} garment_set_color{Change colour} garment_add{Add garment} garment_rename{Rename garment} garment_remove{Remove garment} garment_add_cloth{Add fabric} garment_rename_cloth{Rename fabric} garment_remove_cloth{Remove fabric} panel_set_cloth{Change fabric of pieces} garment_set_layer{Change layer} panel_set_garment{Move to garment} grading_set_sizes{Set sizes} grading_use_chart{Use size chart} grading_clear{Remove sizes} grading_show_size{Show size} garment_grade{Grade garment} garment_add_ease{Add ease} point_set_grade{Grade point} template_apply{Add template} pattern_import{Import pattern} batch{Several changes} constraint_add{Add constraint} constraint_remove{Remove constraint} constraint_set_value{Change dimension} point_set_smooth{Smooth point} panel_unfold{Unfold piece} guide_add{Add construction line} guide_move{Move construction line} guide_remove{Remove construction line} panel_create_ellipse{Add ellipse} panel_create_sector{Add circle skirt} edge_set_arc{Make arc} constraint_set_formula{Set formula} variable_set{Set variable} variable_remove{Remove variable} seam_set_ease{Set ease} dart_add{Add dart} pleat_add{Add pleat} panel_add_hole{Cut hole} panel_remove_hole{Fill hole} panel_boolean{Join or cut pieces} object_set{Make an object} object_clear{Wear on a body} other{{step}}}'**
   String stepName(String step);
 
   /// No description provided for @undoStep.
@@ -9300,6 +9300,120 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Hide every garment in the 3D view'**
   String get garmentsHideAll;
+
+  /// No description provided for @easeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ease'**
+  String get easeTitle;
+
+  /// No description provided for @easeButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Ease…'**
+  String get easeButton;
+
+  /// No description provided for @easeGarment.
+  ///
+  /// In en, this message translates to:
+  /// **'Garment'**
+  String get easeGarment;
+
+  /// No description provided for @easeColumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ease'**
+  String get easeColumn;
+
+  /// No description provided for @easeLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'{at, select, chest{Chest} waist{Waist} hips{Hips} upper_arm{Upper arm} thigh{Thigh} other{{at}}}'**
+  String easeLevel(String at);
+
+  /// No description provided for @easeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the ease you want at one level: the new outline shows on the board.'**
+  String get easeHint;
+
+  /// No description provided for @easeKept.
+  ///
+  /// In en, this message translates to:
+  /// **'{at, select, chest{The waist and the shoulders do not change.} waist{The chest and the hips do not change.} hips{The waist does not change.} hips_legs{The waist and the knees do not change.} upper_arm{The wrists do not change; the top of the sleeve still fits the armhole.} thigh{The hips and the knees do not change.} other{}}'**
+  String easeKept(String at);
+
+  /// No description provided for @easeKeepHem.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the hem as wide as it is'**
+  String get easeKeepHem;
+
+  /// No description provided for @easeSeams.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No seam takes it: click one.} =1{1 seam takes it, lit up on the board: click a seam to add it or leave it out.} other{{count} seams share it, lit up on the board: click a seam to add it or leave it out.}}'**
+  String easeSeams(int count);
+
+  /// No description provided for @easeInsideLeg.
+  ///
+  /// In en, this message translates to:
+  /// **'That much on the side seam alone may throw the leg off its crease.'**
+  String get easeInsideLeg;
+
+  /// No description provided for @easeAddInsideLeg.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the inside leg too'**
+  String get easeAddInsideLeg;
+
+  /// No description provided for @easeDiffer.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 seam no longer matches as it did, by up to {length}.} other{{count} seams no longer match as they did, by up to {length}.}}'**
+  String easeDiffer(int count, String length);
+
+  /// No description provided for @easeTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Drafting this garment again for another body starts from its pattern as it was, without this change.'**
+  String get easeTemplate;
+
+  /// No description provided for @easeNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No piece of this garment goes around the body: place its pieces on the body first.'**
+  String get easeNone;
+
+  /// No description provided for @errNotAround.
+  ///
+  /// In en, this message translates to:
+  /// **'The garment does not go around the body there.'**
+  String get errNotAround;
+
+  /// No description provided for @errNoUprightSeam.
+  ///
+  /// In en, this message translates to:
+  /// **'No upright seam can take it there: cut the piece in two, or click a seam.'**
+  String get errNoUprightSeam;
+
+  /// No description provided for @errNotUpright.
+  ///
+  /// In en, this message translates to:
+  /// **'This seam does not run up the garment between two of its pieces.'**
+  String get errNotUpright;
+
+  /// No description provided for @errKeptLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'The level to change cannot be one of those kept.'**
+  String get errKeptLevel;
+
+  /// No description provided for @errHeldByConstraints.
+  ///
+  /// In en, this message translates to:
+  /// **'Dimensions or constraints hold this outline: change or remove them first ({names}).'**
+  String errHeldByConstraints(String names);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

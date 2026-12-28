@@ -96,7 +96,7 @@ impl CommandSpec for TemplateApply {
             };
             created.extend(draft(tx, recipe, progress)?);
         }
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }
 
@@ -157,6 +157,6 @@ impl TemplateApply {
                 .collect();
             created.extend(tier);
         }
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }

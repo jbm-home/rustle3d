@@ -274,7 +274,7 @@ impl CommandSpec for PatternImport {
                 .created,
             );
         }
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }
 

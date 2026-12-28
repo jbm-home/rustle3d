@@ -96,9 +96,7 @@ impl CommandSpec for InternalLineAdd {
         if !inside_piece(tx.project(), self.panel, id) {
             return Err(CommandError::invalid("segments", Invalid::OutsidePiece));
         }
-        Ok(CommandOutput {
-            created: vec![id.into()],
-        })
+        Ok(CommandOutput::created(vec![id.into()]))
     }
 }
 

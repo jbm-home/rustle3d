@@ -2360,6 +2360,7 @@ class LZh extends L {
       'grading_clear': '移除尺码',
       'grading_show_size': '显示尺码',
       'garment_grade': '服装放码',
+      'garment_add_ease': '添加松量',
       'point_set_grade': '设置点档差',
       'template_apply': '添加模板',
       'pattern_import': '导入纸样',
@@ -5219,4 +5220,99 @@ class LZh extends L {
 
   @override
   String get garmentsHideAll => '在 3D 视图中隐藏所有服装';
+
+  @override
+  String get easeTitle => '松量';
+
+  @override
+  String get easeButton => '松量…';
+
+  @override
+  String get easeGarment => '服装';
+
+  @override
+  String get easeColumn => '松量';
+
+  @override
+  String easeLevel(String at) {
+    String _temp0 = intl.Intl.selectLogic(at, {
+      'chest': '胸围',
+      'waist': '腰围',
+      'hips': '臀围',
+      'upper_arm': '上臂',
+      'thigh': '大腿',
+      'other': '$at',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get easeHint => '在某一部位输入所需松量：新轮廓会显示在画板上。';
+
+  @override
+  String easeKept(String at) {
+    String _temp0 = intl.Intl.selectLogic(at, {
+      'chest': '腰部和肩部不变。',
+      'waist': '胸部和臀部不变。',
+      'hips': '腰部不变。',
+      'hips_legs': '腰部和膝部不变。',
+      'upper_arm': '袖口不变；袖山仍与袖窿吻合。',
+      'thigh': '臀部和膝部不变。',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get easeKeepHem => '保持下摆宽度不变';
+
+  @override
+  String easeSeams(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '由 $count 条缝线分担，已在画板上高亮：点击缝线可加入或排除。',
+      zero: '没有缝线分担：请点击一条。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get easeInsideLeg => '仅在侧缝增加这么多，裤腿可能会偏离裤线。';
+
+  @override
+  String get easeAddInsideLeg => '同时使用内侧缝';
+
+  @override
+  String easeDiffer(int count, String length) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 条缝线不再像原来那样吻合，最多相差 $length。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get easeTemplate => '为另一身体重新绘制此服装时，将从原始版型开始，不含此更改。';
+
+  @override
+  String get easeNone => '此服装没有环绕身体的衣片：请先将衣片放置到身体上。';
+
+  @override
+  String get errNotAround => '服装在该处没有环绕身体。';
+
+  @override
+  String get errNoUprightSeam => '该处没有可分担的竖向缝线：请将衣片裁为两片，或点击一条缝线。';
+
+  @override
+  String get errNotUpright => '此缝线不是服装两片衣片之间的竖向缝线。';
+
+  @override
+  String get errKeptLevel => '要更改的部位不能同时是保持不变的部位。';
+
+  @override
+  String errHeldByConstraints(String names) {
+    return '此轮廓受尺寸标注或约束限制：请先更改或移除它们（$names）。';
+  }
 }

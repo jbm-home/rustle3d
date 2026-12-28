@@ -145,7 +145,7 @@ impl CommandSpec for PatternImportParametric {
         );
         sources::grade(tx, garment, progress)?;
         created.extend(out.created);
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }
 

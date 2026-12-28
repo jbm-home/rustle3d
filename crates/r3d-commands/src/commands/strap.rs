@@ -137,7 +137,7 @@ impl CommandSpec for StrapAdd {
             seams.extend(sewn.map(AnyId::from));
         }
         pieces.extend(seams);
-        Ok(CommandOutput { created: pieces })
+        Ok(CommandOutput::created(pieces))
     }
 }
 

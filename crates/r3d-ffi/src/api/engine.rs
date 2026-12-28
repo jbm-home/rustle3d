@@ -21,7 +21,7 @@ use r3d_commands::prints::{Looks, PrintImage, Prints, aspect_of, piece_uvs};
 use r3d_commands::production;
 use r3d_commands::recording::{Take, record};
 use r3d_commands::reliefs::{self, Reliefs};
-use r3d_commands::{CommandError, Progress, Script, Status, Step, Workspace};
+use r3d_commands::{CommandError, Progress, Script, Session, Status, Step, Workspace};
 use r3d_io::scene3d::{Motion3d, Scene3d};
 use r3d_sim::{CpuSolver, SimScene, Solver, StepError};
 use r3d_sim_gpu::{GpuContext, GpuSolver};
@@ -124,6 +124,16 @@ fn wire_name(choice: serde_json::Result<serde_json::Value>) -> String {
         .ok()
         .and_then(|v| v.as_str().map(str::to_owned))
         .unwrap_or_default()
+}
+
+/// A step, as JSON.
+fn step_of(json: &str) -> Result<Step, ApiError> {
+    let value: serde_json::Value = serde_json::from_str(json).map_err(|e| ApiError {
+        code: "malformed".into(),
+        args: HashMap::from([("detail".into(), e.to_string())]),
+        text: format!("malformed step: {e}"),
+    })?;
+    Step::from_value(value).map_err(err)
 }
 
 /// A marker's spec, as JSON.
@@ -440,6 +450,18 @@ pub struct Picks {
     pub paler: Vec<String>,
     /// The edge or the piece under the pointer.
     pub pointed: Option<String>,
+}
+
+/// What adding ease would do to the pattern (spec 77), to show before it
+/// is done.
+#[derive(Debug, Clone)]
+pub struct EasePreview {
+    /// The new outlines of the pieces that change: x, y, x, y… (mm).
+    pub outlines: Vec<Vec<f64>>,
+    /// The edges, as they are now, of the seams that take it.
+    pub edges: Vec<String>,
+    /// The command's `report` (JSON).
+    pub report: String,
 }
 
 /// A corner picked on the board, and where it is (mm).
@@ -1698,12 +1720,7 @@ impl Engine {
         progress: &Progress,
         save: bool,
     ) -> Result<String, ApiError> {
-        let value: serde_json::Value = serde_json::from_str(step_json).map_err(|e| ApiError {
-            code: "malformed".into(),
-            args: HashMap::from([("detail".into(), e.to_string())]),
-            text: format!("malformed step: {e}"),
-        })?;
-        let step = Step::from_value(value).map_err(err)?;
+        let step = step_of(step_json)?;
         let mut ws = self.workspace()?;
         let result = ws.run_step_with(&step, progress).map_err(err)?;
         if !matches!(step, Step::Query(_) | Step::List | Step::Try { .. }) {
@@ -1729,6 +1746,38 @@ impl Engine {
         }
         self.forget_missing(ws.session().project())?;
         Ok(result.to_string())
+    }
+
+    /// What a `garment.add_ease` step would do; nothing changes.
+    #[frb(sync)]
+    pub fn ease_preview(&self, step_json: String) -> Result<EasePreview, ApiError> {
+        let step = step_of(&step_json)?;
+        let now = self.workspace()?.session().project().clone();
+        let mut session = Session::new(now.clone());
+        let done = session.run_step(&step).map_err(err)?;
+        let then = session.project();
+        let outlines = then
+            .panels()
+            .keys()
+            .map(|id| (now.panel_outline(*id), then.panel_outline(*id)))
+            .filter(|(before, after)| before != after)
+            .filter_map(|(_, after)| after)
+            .map(|line| line.iter().flat_map(|q| q.to_array()).collect())
+            .collect();
+        let report = &done["report"];
+        let edges = report["seams"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|id| now.seams().get(&id.as_str()?.parse().ok()?))
+            .flat_map(|s| s.a.edges.iter().chain(&s.b.edges))
+            .map(ToString::to_string)
+            .collect();
+        Ok(EasePreview {
+            outlines,
+            edges,
+            report: report.to_string(),
+        })
     }
 
     /// Run a script (a JSON array of steps, with `"$N.path"` references to
@@ -5910,6 +5959,40 @@ mod tests {
             assert_eq!(&a.png[1..4], b"PNG", "{}", a.fabric);
             assert!(previews[i + 1..].iter().all(|b| a.png != b.png));
         }
+    }
+
+    /// The preview of more ease says what the step then does (spec 77).
+    #[test]
+    fn an_ease_preview_changes_nothing() {
+        let tmp = tempfile::tempdir().unwrap();
+        let engine = Engine::open(tmp.path().join("P.r3d").to_string_lossy().into()).unwrap();
+        for step in [
+            r#"{"type":"avatar.set","preset":"Women M","body":{"masculinity":0,"height_cm":168,"bust_cm":90,"waist_cm":73,"hips_cm":98}}"#,
+            r#"{"type":"template.apply","template":"dress"}"#,
+        ] {
+            engine.run(step.into()).unwrap();
+        }
+        let project = || engine.workspace().unwrap().session().project().clone();
+        let before = project();
+        let garment = *before.garments().keys().next().unwrap();
+        let step =
+            format!(r#"{{"type":"garment.add_ease","garment":"{garment}","at":"hips","mm":40}}"#);
+        let preview = engine.ease_preview(step.clone()).unwrap();
+        assert!(project() == before);
+        assert!(!preview.outlines.is_empty() && preview.report.contains("each_side_mm"));
+        for id in &preview.edges {
+            assert!(before.edge(id.parse().unwrap()).is_some());
+        }
+        assert!(preview.edges.len() >= 4);
+
+        engine.run(step).unwrap();
+        let outlines: Vec<Vec<f64>> = project()
+            .panels()
+            .keys()
+            .filter_map(|id| project().panel_outline(*id))
+            .map(|line| line.iter().flat_map(|q| q.to_array()).collect())
+            .collect();
+        assert!(preview.outlines.iter().all(|o| outlines.contains(o)));
     }
 
     /// A garment hidden in the 3D view is neither drawn nor picked there,

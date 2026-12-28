@@ -744,8 +744,6 @@ impl CommandSpec for PanelPaste {
         tx.project()
             .check_integrity()
             .map_err(|e| malformed(e.to_string()))?;
-        Ok(CommandOutput {
-            created: pasted.created,
-        })
+        Ok(CommandOutput::created(pasted.created))
     }
 }

@@ -49,6 +49,7 @@ class _RightPanel extends StatelessWidget {
     required this.onLibrary,
     required this.onBlank,
     required this.onKeys,
+    required this.onEase,
   });
 
   /// For the prints' previews and images.
@@ -71,6 +72,9 @@ class _RightPanel extends StatelessWidget {
 
   /// Gives the keys back to the tools: a press in the list, as on a view.
   final VoidCallback onKeys;
+
+  /// Opens the ease of a garment.
+  final ValueChanged<String> onEase;
   final List<String> selection;
 
   /// The garment picked in the list, or [_bodyLine]; none while a piece is
@@ -227,6 +231,7 @@ class _RightPanel extends StatelessWidget {
         figures: _figures,
         run: run,
         runLive: runLive,
+        onEase: onEase,
         tab: tabs['garment'],
         onTab: (t) => onTab('garment', t),
       ),
@@ -1612,6 +1617,7 @@ class _GarmentSettings extends StatefulWidget {
     required this.figures,
     required this.run,
     required this.runLive,
+    required this.onEase,
     required this.tab,
     required this.onTab,
   });
@@ -1623,6 +1629,7 @@ class _GarmentSettings extends StatefulWidget {
   final List<Map<String, dynamic>> Function() figures;
   final ValueChanged<Map<String, Object?>> run;
   final _RunLive runLive;
+  final ValueChanged<String> onEase;
   final String? tab;
   final ValueChanged<String> onTab;
 
@@ -1668,6 +1675,12 @@ class _GarmentSettingsState extends State<_GarmentSettings> {
               l.garmentSource(file.split('/').last),
               style: ts(fontSize: 12, color: p.textMuted),
             ),
+          const SizedBox(height: Space.s),
+          OutlinedButton(
+            key: const Key('garment-ease'),
+            onPressed: () => widget.onEase(id),
+            child: Text(l.easeButton),
+          ),
         ],
       ),
       current: tab,

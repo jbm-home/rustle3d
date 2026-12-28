@@ -122,7 +122,7 @@ impl CommandSpec for PanelMirror {
                 .filter_map(|e| p.edge(*e).map(|e| AnyId::from(e.start))),
         );
         created.extend(synced.contour.iter().map(|e| AnyId::from(*e)));
-        Ok(CommandOutput { created })
+        Ok(CommandOutput::created(created))
     }
 }
 

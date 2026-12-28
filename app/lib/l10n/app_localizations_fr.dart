@@ -2501,6 +2501,7 @@ class LFr extends L {
       'grading_clear': 'Retirer les tailles',
       'grading_show_size': 'Afficher la taille',
       'garment_grade': 'Grader le vêtement',
+      'garment_add_ease': 'Ajouter de l’aisance',
       'point_set_grade': 'Grader le point',
       'template_apply': 'Ajouter un modèle',
       'pattern_import': 'Importer un patron',
@@ -5538,4 +5539,111 @@ class LFr extends L {
 
   @override
   String get garmentsHideAll => 'Masquer tous les vêtements dans la vue 3D';
+
+  @override
+  String get easeTitle => 'Aisance';
+
+  @override
+  String get easeButton => 'Aisance…';
+
+  @override
+  String get easeGarment => 'Vêtement';
+
+  @override
+  String get easeColumn => 'Aisance';
+
+  @override
+  String easeLevel(String at) {
+    String _temp0 = intl.Intl.selectLogic(at, {
+      'chest': 'Poitrine',
+      'waist': 'Taille',
+      'hips': 'Hanches',
+      'upper_arm': 'Haut du bras',
+      'thigh': 'Cuisse',
+      'other': '$at',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get easeHint =>
+      'Saisissez l’aisance voulue à un niveau : le nouveau contour s’affiche sur le plan.';
+
+  @override
+  String easeKept(String at) {
+    String _temp0 = intl.Intl.selectLogic(at, {
+      'chest': 'La taille et les épaules ne changent pas.',
+      'waist': 'La poitrine et les hanches ne changent pas.',
+      'hips': 'La taille ne change pas.',
+      'hips_legs': 'La taille et les genoux ne changent pas.',
+      'upper_arm': 'Les poignets ne changent pas ; la tête de manche va toujours dans l’emmanchure.',
+      'thigh': 'Les hanches et les genoux ne changent pas.',
+      'other': '',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get easeKeepHem => 'Garder la largeur de l’ourlet';
+
+  @override
+  String easeSeams(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count coutures se la partagent, en surbrillance sur le plan : cliquez sur une couture pour l’ajouter ou l’écarter.',
+      one: '1 couture la prend, en surbrillance sur le plan : cliquez sur une couture pour l’ajouter ou l’écarter.',
+      zero: 'Aucune couture ne la prend : cliquez sur l’une d’elles.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get easeInsideLeg =>
+      'Autant sur la seule couture de côté peut dévier la jambe de son pli.';
+
+  @override
+  String get easeAddInsideLeg => 'Ajouter l’entrejambe';
+
+  @override
+  String easeDiffer(int count, String length) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count coutures ne s’accordent plus comme avant, jusqu’à $length d’écart.',
+      one: '1 couture ne s’accorde plus comme avant, jusqu’à $length d’écart.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get easeTemplate =>
+      'Retracer ce vêtement pour un autre corps repart du patron d’origine, sans ce changement.';
+
+  @override
+  String get easeNone =>
+      'Aucune pièce de ce vêtement n’entoure le corps : placez d’abord ses pièces sur le corps.';
+
+  @override
+  String get errNotAround =>
+      'Le vêtement n’entoure pas le corps à cet endroit.';
+
+  @override
+  String get errNoUprightSeam =>
+      'Aucune couture verticale ne peut la prendre à cet endroit : coupez la pièce en deux, ou cliquez sur une couture.';
+
+  @override
+  String get errNotUpright =>
+      'Cette couture ne monte pas le long du vêtement entre deux de ses pièces.';
+
+  @override
+  String get errKeptLevel =>
+      'Le niveau à changer ne peut pas être de ceux qui sont gardés.';
+
+  @override
+  String errHeldByConstraints(String names) {
+    return 'Des cotes ou des contraintes tiennent ce contour : changez-les ou retirez-les d’abord ($names).';
+  }
 }

@@ -479,6 +479,13 @@ fn every_command_round_trips() {
         serde_json::from_str(&r3d_core::file::to_json(h.session.project()).unwrap()).unwrap();
     h.round_trip(json!({"type": "pattern.add", "pattern": pattern}));
 
+    // Ease added at the hips of a skirt (spec 77).
+    h.round_trip(json!({"type": "template.apply", "template": "straight_skirt"}));
+    let skirt = h.session.project().newest_garment().unwrap().to_string();
+    let eased = h.round_trip(json!({"type": "garment.add_ease", "garment": skirt,
+        "at": "hips", "mm": 40}));
+    assert!(!eased.created.is_empty() && eased.report.is_some());
+
     // An object (spec 36): the body goes, then the project is a garment
     // again.
     h.round_trip(json!({"type": "object.set"}));

@@ -10,7 +10,8 @@ the armhole); our own specs 13, 18, 29 and 72.
 
 ## Status
 
-Proposed 2026-12-28. To be reviewed before any code.
+Approved and coded 2026-12-28; the app not yet tried by hand. What
+changed on the way is under "As coded".
 
 ## User story
 
@@ -107,6 +108,30 @@ like any others.
 - As one types, the new outline is drawn on the board over the old one,
   the seams used lit up; clicking a seam adds or takes it out (spec 71).
 - The dialog says what is kept, in words: "The waist does not change."
+
+## As coded
+
+- **Levels on the pattern**: the chest and the upper arm are read just
+  under the armhole, the thigh just under the crotch, when these are lower
+  than the body's own level: above, a piece's width is not a girth. A
+  waist or a hip seam within 4 cm of the body's level is the garment's.
+- **Checked on drapes** (women's M): the dress reads 4.2, 22.0 and
+  14.1 cm at the chest, waist and hips on the flat, 5.5, 22.5 and 15.3 cm
+  draped; 40 mm added at the hips gives 4.1 cm more there and 0.2 cm at
+  the waist. The T-shirt with 40 mm more at the chest gains 2.8 cm
+  draped: the tape is taken higher than the armhole's bottom.
+- **30 mm at the thigh**: at 40 mm on the side seam alone the trousers
+  bulge like breeches; shared with the inside leg they hang as before. The
+  crotch moves with the inside leg, so the centre seams get a point at the
+  hips, which stay.
+- **There and back**: at the upper arm, the sleeve's top finds a new shape
+  under the same armhole length; taking the ease away again gives it back
+  within 1.5 mm, not 0.1.
+- **One level at a time** in the app: typing at another level puts the
+  first back. A click on a seam takes the seams that go with it, its line
+  and its mirror image.
+- The result's `seams` are named as before the change, so that they can be
+  given back in `seams`.
 
 ## Not in this spec
 
