@@ -183,6 +183,8 @@ case "$os" in
   *)
     cp -R "$built/." "$stage/"
     cp "$r3d" "$legal"/* "$stage/"
+    # Must start on a Windows without the Visual C++ runtime (spec 55).
+    "$python" packaging/windows/check-imports.py "$(cygpath -w "$stage")"
     # Portable: the installer's folder, zipped and compressed with Python
     # (Git Bash has no zip; python -m zipfile does not compress).
     portable="dist/Rustle3D-$version-windows-x64.zip"

@@ -8,7 +8,8 @@ authors (requirements, submission, verification, metainfo guidelines),
 winget (microsoft/winget-pkgs README, Microsoft Learn manifest pages,
 winget-create's docs), Homebrew (Acceptable Casks, Package Acceptance
 Policy, Security and Supply Chain); the AppStream and Desktop Entry open
-specifications.
+specifications. The GPL FAQ (WindowsRuntimeAndGPL, read 2026-12-28) and
+Microsoft's PE format specification, for the Visual C++ runtime.
 
 ## Status (2026-12-09, M64 step 1)
 
@@ -73,7 +74,9 @@ way, without the maintainer doing anything by hand at each release.
   the three manifests (schema 1.12.0, `winget validate` passes) of
   `Rustle3D.Rustle3D`: Inno Setup installer, a user scope
   (`/CURRENTUSER`, the default) and a machine scope (`/ALLUSERS`), the
-  product code of the installer's AppId.
+  product code of the installer's AppId, and a dependency on
+  `Microsoft.VCRedist.2015+.x64`, asked for by winget's review
+  (2026-12, pull request 507344): the builds up to 26.12.23 need it.
 - The release workflow's `winget` job, after the GitHub release, hashes
   the published installer, writes the manifests and sends them with
   wingetcreate 1.28.1.0 (pinned) as a pull request to
@@ -84,6 +87,19 @@ way, without the maintainer doing anything by hand at each release.
 - The installer is not signed. winget does not ask for a signature, but
   its checks run antivirus scans and Defender in a sandbox; a false
   positive is reported to Microsoft.
+
+### Windows: the Visual C++ runtime
+
+- Up to 26.12.23 the app did not start on a Windows without the Visual
+  C++ runtime (`VCRUNTIME140_1.dll was not found`). It is now linked
+  statically: `.cargo/config.toml` (`crt-static`) for `r3d.exe` and
+  `r3d_ffi.dll`, `app/windows/CMakeLists.txt` for the app and its
+  plugins. Flutter's own DLL does not need it.
+- Its DLLs are not shipped beside the app: the GPL FAQ says they stop
+  being "System Libraries" once distributed with the program.
+- `packaging/windows/check-imports.py`, run by `release.sh`, reads the
+  import tables of the packaged binaries and stops the release if one
+  needs these DLLs.
 
 ## What is left (the maintainer)
 
@@ -126,6 +142,9 @@ Flathub and Homebrew are on pause, for the reasons below.
 - The AppImage part of `release.sh` run on a stand-in app folder (WSL
   Debian 13): the AppImage builds, starts the app and `r3d`, its
   metainfo and desktop entry validate, the `.zsync` is written.
+- `check-imports.py` fails on the published 26.12.23 (six binaries) and
+  must pass on the next Windows build; then start the app in Windows
+  Sandbox, which has no Visual C++ runtime.
 - `winget validate` on manifests from `manifests.sh`.
 - The Linux folder move and the full AppImage are checked at the first
   release that has them (CI); the `winget` job at the first release

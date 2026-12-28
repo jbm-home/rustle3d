@@ -1,2 +1,7 @@
 [alias]
 xtask = "run --quiet -p xtask --"
+
+# The Visual C++ runtime inside the binaries: a fresh Windows does not have
+# its DLLs (docs/specs/55-app-stores.md).
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

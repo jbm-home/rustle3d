@@ -1,3 +1,10 @@
+# The Visual C++ runtime is linked statically, in the plugins too: a fresh
+# Windows does not have its DLLs, and the GPL does not let us ship them
+# (docs/specs/55-app-stores.md). CMP0091 makes CMake read the variable below;
+# its default is set here for the plugins, which ask for an older CMake.
+set(CMAKE_POLICY_DEFAULT_CMP0091 NEW)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 # Project-level configuration.
 cmake_minimum_required(VERSION 3.14)
 project(rustle3d LANGUAGES CXX)
