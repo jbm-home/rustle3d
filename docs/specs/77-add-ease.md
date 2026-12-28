@@ -59,9 +59,15 @@ like any others.
 
 - By default, every upright seam around the body at that level, in equal
   parts, each side moving half.
-- Left alone unless named: an opening (buttons, a zipper), and the crotch
-  and inside leg seams. Moving them changes how a garment closes or sits,
-  not only its room.
+- Left alone unless named (maintainer, 2026-12-28): an opening (buttons, a
+  zipper), and the crotch and inside leg seams. Moving them changes how a
+  garment closes or sits, not only its room; the inside leg's top is the
+  crotch's point. A centre front or back without an opening takes its
+  share.
+- **The thigh** follows the same rule: the side seam alone. Over 30 mm,
+  all on one side may throw the leg off its crease: the result says so,
+  and the app offers to add the inside leg, never by itself. 30 mm is a
+  guess, to be checked in a drape.
 - `seams` names the ones to use.
 - With none (a tube in one piece), nothing is done and the message says
   to cut the piece or pick an edge.
@@ -129,8 +135,3 @@ like any others.
 - In sizes 38 to 48, the ease at the hips grows by 40 mm in each.
 - The command round-trips; property test on random upright seams: sewn
   sides keep equal lengths.
-
-## Open question
-
-- Trousers: is the inside leg left alone the right default when the
-  thigh is asked for?

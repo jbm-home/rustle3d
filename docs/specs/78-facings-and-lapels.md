@@ -1,8 +1,9 @@
 # 78 — Facings and lapels in one piece
 
 Provenance: maintainer's functional brief (ROADMAP M100, 2026-12-28:
-facings and lapels in one piece, made from the front's edge) and choice
-(2026-12-28: the facing stays linked to the front); general garment-making
+facings and lapels in one piece, made from the front's edge) and choices
+(2026-12-28: the facing stays linked to the front; it is a piece of its
+own, sewn to the front's edge); general garment-making
 knowledge (a front facing is a copy of the front along its edge, 5 to
 8 cm wide, going up to the shoulder; it finishes the opening from inside;
 on a lapel the front folds back along the roll line, from the top button
@@ -121,6 +122,10 @@ its facing, on the body.
 
 ## Not in this spec
 
+- **A facing cut in one with the front**, folded at the edge without a
+  seam: possible on a straight edge only, a shirt's button band above all.
+  It needs the same lasting fold as the lapel: an option for later, if the
+  trial of step 2 succeeds.
 - The collar that meets the lapel, its notch and its fold.
 - Facings of armholes and waists over several pieces; the edges are on
   one piece for now.
@@ -138,10 +143,3 @@ its facing, on the body.
 - An unlinked facing no longer changes with the front.
 - The lapel: the gate above, in the app too.
 - Every command round-trips; migration and golden file.
-
-## Open question
-
-- "In one piece" is read here as the facing and the lapel's upper side
-  being one piece, sewn to the front's edge. The other reading is a facing
-  cut in one **with the front**, folded at the edge without a seam (for a
-  straight edge only). To be confirmed; the second could be an option.
