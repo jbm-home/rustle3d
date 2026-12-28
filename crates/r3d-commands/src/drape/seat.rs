@@ -143,8 +143,17 @@ impl Seat {
         Some(outline)
     }
 
-    fn apply(&self, p: DVec2) -> DVec2 {
+    pub(super) fn apply(&self, p: DVec2) -> DVec2 {
         self.laps.iter().fold(p, |p, lap| lap.apply(p))
+    }
+
+    /// The other way round: a point of the host on the piece's pattern.
+    /// None when no motion lays the piece there.
+    pub(super) fn undo(&self, p: DVec2) -> Option<DVec2> {
+        self.laps.iter().rev().try_fold(p, |p, lap| match lap {
+            Way::Flat(lap) => Some(lap.undo(p)),
+            Way::Along(_) => None,
+        })
     }
 }
 

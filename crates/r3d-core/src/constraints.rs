@@ -1097,6 +1097,7 @@ mod tests {
                 print: Default::default(),
                 template_piece: None,
                 facing: None,
+                lapel: None,
             },
         );
         tx.commit();

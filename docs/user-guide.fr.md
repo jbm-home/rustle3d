@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: ba51c95f56538ce3
+source-sha256: c06fa2b471c65add
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -804,6 +804,17 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   devient trop étroite pour elle, ou est coupée à travers ce bord,
   l’application le dit et la parementure reste comme elle était, déliée. Un bord
   avec une fermeture éclair ne prend pas de parementure.
+- **Revers** : posez d’abord la parementure du devant, plus large que le
+  revers. Puis, le devant sélectionné, choisissez **Revers** dans la barre
+  d’actions et cliquez les deux extrémités de la ligne de pliure : sur le bord
+  devant, là où le pli commence, puis sur l’encolure ou l’épaule. En 3D, le
+  devant se replie vers l’extérieur le long de cette ligne et montre sa
+  parementure, sur le devant symétrique aussi. La ligne est en tirets sur le
+  patron et suit la pièce dans toutes les tailles.
+
+  Dans les réglages de la pièce, à droite, **Revers replié** le met à plat ou
+  le replie, et la croix le retire. Pour l’instant, un revers ne se replie que
+  sur un devant porté ouvert : ouvrez d’abord les boutons, ou mettez-le à plat.
 - **Plusieurs pièces dans une couture** (une parementure et une doublure
   sur une encolure ; une jupe, sa doublure et sa ceinture) : cousez la
   pièce suivante au bord déjà cousu. L’application demande si elle va

@@ -5686,4 +5686,45 @@ class LEs extends L {
 
   @override
   String get tpFacingOf => 'vista de';
+
+  @override
+  String get barLapel => 'Solapa';
+
+  @override
+  String get barLapelHint =>
+      'Doblar un delantero hacia fuera a lo largo de una línea, de su borde al escote o al hombro; se ve su vista.';
+
+  @override
+  String get lapelTitle => 'Solapa';
+
+  @override
+  String get lapelFrom => 'Dónde empieza el doblez, en el borde delantero';
+
+  @override
+  String get lapelTo => 'Dónde termina, en el escote o el hombro';
+
+  @override
+  String get lapelHint =>
+      'El delantero se dobla hacia fuera a lo largo de la línea entre los dos puntos. Ponle antes una vista, más ancha que la solapa. El delantero reflejado también se dobla.';
+
+  @override
+  String get lapelFolded => 'Solapa doblada';
+
+  @override
+  String get errNoFlap =>
+      'La línea no dobla nada: debe cruzar la pieza de borde a borde.';
+
+  @override
+  String get errLapelPartlyFaced =>
+      'La vista es más estrecha que la solapa: ensánchala primero.';
+
+  @override
+  String get errLapelButtoned =>
+      'Este delantero está abotonado: una solapa solo se dobla en un delantero abierto. Abre los botones o deja la solapa plana.';
+
+  @override
+  String get errNoLapel => 'Esta pieza no tiene solapa.';
+
+  @override
+  String get lapelRemove => 'Quitar la solapa';
 }

@@ -298,6 +298,13 @@ struct EdgeOut {
 }
 
 #[derive(Serialize)]
+struct LapelOut {
+    from: PointId,
+    to: PointId,
+    folded: bool,
+}
+
+#[derive(Serialize)]
 struct SymmetryOut {
     axis_origin: Vec2,
     axis_dir: Vec2,
@@ -358,6 +365,9 @@ struct PanelOut {
     /// A linked facing's width; its piece is `facing_of`.
     #[serde(skip_serializing_if = "Option::is_none")]
     facing_width_mm: Option<f64>,
+    /// Its lapel's roll line (lapel.add).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    lapel: Option<LapelOut>,
     /// Present on symmetric pieces (panel.unfold).
     #[serde(skip_serializing_if = "Option::is_none")]
     symmetry: Option<SymmetryOut>,
@@ -469,6 +479,11 @@ impl QuerySpec for PanelGet {
                 axis_origin: r3v(l.origin),
                 axis_dir: r3v(l.dir),
                 offset: r3v(l.offset),
+            }),
+            lapel: panel.lapel.map(|l| LapelOut {
+                from: l.from,
+                to: l.to,
+                folded: l.folded,
             }),
             symmetry: panel.symmetry.as_ref().map(|s| SymmetryOut {
                 axis_origin: r3v(s.origin),

@@ -46,6 +46,7 @@ part 'game_export.dart';
 part 'model_export.dart';
 part 'ease.dart';
 part 'facing.dart';
+part 'lapel.dart';
 part 'fit.dart';
 part 'sketch.dart';
 part 'action_bar.dart';

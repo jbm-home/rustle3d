@@ -343,6 +343,13 @@ fn draw(
                 });
             }
         }
+        if let Some(line) = project.lapel_line(*id) {
+            d.lines.push(Polyline {
+                points: line.to_vec(),
+                closed: false,
+                stroke: Stroke::Internal,
+            });
+        }
         if let Some((a, b)) = grainline(&outline, panel.grain_angle_deg) {
             let center = (a + b) * 0.5;
             let dir = (b - a).normalize_or_zero();

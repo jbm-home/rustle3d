@@ -955,6 +955,7 @@ class _PieceSettings extends StatelessWidget {
           details: _list('detail.list'),
           run: run,
         ),
+      if (panel['lapel'] != null) _LapelCard(panel: panel, run: run),
       if (_linked || symmetric) ...[
         _Badge(
           icon: Icons.flip_rounded,

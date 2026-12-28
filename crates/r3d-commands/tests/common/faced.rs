@@ -426,3 +426,179 @@ pub fn wrong_side(drape: &Drape, x: &[Vec3]) -> usize {
     }
     wrong
 }
+
+/// A jacket to be worn open, from the shirt's block in wool: no collar, no
+/// front buttons, its fronts 7 cm apart, both faced and with a lapel about
+/// 10 cm deep.
+pub fn open_jacket(folded: bool) -> Session {
+    let mut s = unbuttoned();
+    let front = piece(&s, "Front left");
+    let length = {
+        let edge = front.edges[6].as_str().unwrap().parse().unwrap();
+        s.project().edge_length(edge).unwrap()
+    };
+    run(
+        &mut s,
+        json!({"type": "edge.split", "edge": front.edges[6], "at_mm": 0.38 * length}),
+    );
+    let front = piece(&s, "Front left");
+    // The front edge back from the middle, from the break point down; its
+    // top out, for the lapel.
+    for (k, by) in [(0, 35.0), (7, 35.0), (6, -50.0)] {
+        let id = front.points[k].as_str().unwrap().parse().unwrap();
+        let at = s.project().point(id).unwrap().pos;
+        run(
+            &mut s,
+            json!({"type": "point.move", "point": front.points[k], "to": [at.x + by, at.y]}),
+        );
+    }
+    face_fronts(&mut s);
+    add_lapel(&mut s, folded);
+    s
+}
+
+/// The shirt in wool without its collar and front buttons.
+pub fn unbuttoned() -> Session {
+    let mut s = Session::new(Project::new("Jacket"));
+    women_m(&mut s);
+    run(
+        &mut s,
+        json!({"type": "template.apply", "template": "shirt"}),
+    );
+    run(
+        &mut s,
+        json!({"type": "garment.set_fabric", "fabric": "wool"}),
+    );
+    let collar = piece(&s, "Collar").panel;
+    run(
+        &mut s,
+        json!({"type": "panel.delete", "panel": collar, "confirm": true}),
+    );
+    let on_fronts: Vec<String> = s
+        .project()
+        .buttons()
+        .iter()
+        .filter(|(_, b)| b.panel != b.hole.panel)
+        .map(|(id, _)| id.to_string())
+        .collect();
+    for button in on_fronts {
+        run(&mut s, json!({"type": "button.remove", "button": button}));
+    }
+    s
+}
+
+/// Both fronts faced, 11 cm wide, from the shoulder down to the hem.
+pub fn face_fronts(s: &mut Session) {
+    let front = piece(s, "Front left");
+    run(
+        s,
+        json!({"type": "facing.add", "edges": front.edges[4..], "width_mm": 110}),
+    );
+}
+
+/// The roll line, from the break point, a little over half way up, to the
+/// middle of the neckline.
+pub fn add_lapel(s: &mut Session, folded: bool) -> Value {
+    let front = piece(s, "Front left");
+    let length = |k: usize| {
+        let edge = front.edges[k].as_str().unwrap().parse().unwrap();
+        s.project().edge_length(edge).unwrap()
+    };
+    let along = 0.45 * length(4);
+    // Cut there already, or not.
+    let down = if front.edges.len() > 7 { 1.0 } else { 0.38 } * length(6);
+    run(
+        s,
+        json!({"type": "lapel.add", "panel": front.panel, "folded": folded,
+               "from": {"edge": front.edges[6], "at_mm": down},
+               "to": {"edge": front.edges[4], "at_mm": along}}),
+    )
+}
+
+/// How far the lapels are turned from folded flat on the front (degrees):
+/// the median of a front's points more than 2 cm past its roll line, on the
+/// side the most open.
+pub fn lapel_opening(s: &Session, drape: &Drape, x: &[Vec3]) -> f32 {
+    let p = s.project();
+    let locator = r3d_commands::drape::Locator::new(drape);
+    let mut widest = 0.0f32;
+    for piece in &drape.pieces {
+        let Some([a, b]) = p.lapel_line(piece.panel) else {
+            continue;
+        };
+        let dir = (b - a).normalize();
+        let past = |q: DVec2| dir.perp_dot(q - a);
+        // The flap is the smaller part.
+        let rest = |i: usize| drape.scene.particles[i].rest.as_dvec2() * 1000.0;
+        let side = piece
+            .particles
+            .clone()
+            .map(|i| past(rest(i)))
+            .sum::<f64>()
+            .signum();
+        let mut angles = Vec::new();
+        for i in piece.particles.clone() {
+            let q = rest(i);
+            let deep = -side * past(q);
+            if deep <= 20.0 {
+                continue;
+            }
+            let over = 2.0 * (a + dir * (q - a).dot(dir)) - q;
+            let on = locator
+                .position(piece.panel, (over / 1000.0).as_vec2(), x)
+                .unwrap();
+            let half = x[i].distance(on) / (deep as f32 / 500.0);
+            angles.push(2.0 * half.min(1.0).asin().to_degrees());
+        }
+        angles.sort_by(f32::total_cmp);
+        widest = widest.max(angles[angles.len() / 2]);
+    }
+    widest
+}
+
+/// The edges through cloth of another layer of the scene (the flaps have
+/// their own), but next to the seams.
+pub fn layer_crossings(drape: &Drape, x: &[Vec3]) -> usize {
+    let mut tris: Vec<([usize; 3], u16)> = drape
+        .scene
+        .triangles
+        .iter()
+        .map(|t| (t.vertices.map(|v| v as usize), t.garment))
+        .collect();
+    let edges: BTreeMap<[usize; 2], u16> = tris
+        .iter()
+        .flat_map(|(t, g)| {
+            [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]].map(|[a, b]| ([a.min(b), a.max(b)], *g))
+        })
+        .collect();
+    // Triangles by where they start along x, to look only at those near.
+    let along = |t: &[usize; 3]| {
+        let c = t.map(|i| x[i].x);
+        (c[0].min(c[1]).min(c[2]), c[0].max(c[1]).max(c[2]))
+    };
+    tris.sort_by(|(a, _), (b, _)| along(a).0.total_cmp(&along(b).0));
+    let starts: Vec<f32> = tris.iter().map(|(t, _)| along(t).0).collect();
+    let widest = tris
+        .iter()
+        .map(|(t, _)| along(t).1 - along(t).0)
+        .fold(0.0, f32::max);
+    let near = |a: usize, b: usize| x[a].distance(x[b]) < 1e-3;
+    let mut out = 0;
+    for ([p, q], g) in &edges {
+        let (lo, hi) = (x[*p].min(x[*q]), x[*p].max(x[*q]));
+        let first = starts.partition_point(|s| *s < lo.x - widest);
+        let last = starts.partition_point(|s| *s <= hi.x);
+        for (t, h) in &tris[first..last] {
+            let c = t.map(|i| x[i]);
+            if g != h
+                && c[0].min(c[1]).min(c[2]).cmple(hi).all()
+                && c[0].max(c[1]).max(c[2]).cmpge(lo).all()
+                && !t.iter().any(|i| near(*i, *p) || near(*i, *q))
+                && crosses(x[*p], x[*q], c)
+            {
+                out += 1;
+            }
+        }
+    }
+    out
+}

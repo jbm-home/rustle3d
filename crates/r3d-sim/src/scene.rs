@@ -106,6 +106,9 @@ pub struct SimScene {
     /// quilting's stitched lines): their two particles and the bending
     /// rigidity there (N·m).
     pub creases: Vec<([u32; 2], f32)>,
+    /// Mesh edges where the cloth is folded over at rest, a lapel's roll
+    /// line (docs/physics.md, "A folded lapel").
+    pub folds: Vec<[u32; 2]>,
     /// The body, if any.
     pub collider: Option<StaticMesh>,
     /// How the body's parts move; `None`: it stands still. Needs a

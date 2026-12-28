@@ -46,10 +46,13 @@ use r3d_sim::{
 
 pub mod band;
 mod clearance;
+mod fold;
 mod pins;
 mod seat;
 pub(crate) mod strap;
 
+pub use fold::Fold;
+pub(crate) use fold::{NoFold, folded, roll_line};
 pub use pins::{BadPin, PinFault, Pinned, follows_body, pins_on_body_of};
 pub use seat::Seat;
 pub(crate) use seat::seats;
@@ -101,6 +104,8 @@ pub struct Drape {
     pub puff: Vec<f32>,
     /// The pieces that start on another (spec 68).
     pub seats: BTreeMap<PanelId, Seat>,
+    /// The pieces with a flap folded over (spec 78).
+    pub folds: BTreeMap<PanelId, Fold>,
 }
 
 /// The [`Laid::layer`] of a piece that starts from others.
@@ -3416,14 +3421,29 @@ pub fn build(
         .collect();
     // What the contacts between garments tell apart: the garments, and in
     // each the pieces under and over the others.
-    let numbers: Vec<(GarmentId, i8)> = garments
+    let folds = fold::folds(project, &seats);
+    let numbers: Vec<(GarmentId, Worn)> = garments
         .iter()
         .flat_map(|g| {
-            let mut tiers = tiers(*g, true);
-            tiers.insert(0);
-            tiers.into_iter().map(|t| (*g, t))
+            let mut layers: BTreeSet<Worn> = tiers(*g, true).into_iter().map(Worn::Flat).collect();
+            layers.insert(Worn::Flat(0));
+            let of_garment = |id: &&PanelId| project.panel(**id).is_some_and(|p| p.garment == *g);
+            layers.extend(
+                folds
+                    .keys()
+                    .filter(of_garment)
+                    .map(|id| Worn::folded(tier_of(*id))),
+            );
+            layers.into_iter().map(|t| (*g, t))
         })
         .collect();
+    let number = |id: PanelId, worn: Worn| -> usize {
+        let garment = project.panel(id).map(|p| p.garment);
+        numbers
+            .iter()
+            .position(|(g, w)| Some(*g) == garment && *w == worn)
+            .unwrap_or(0)
+    };
 
     // An object floats where it was laid, weightless, its closed parts
     // stuffed (spec 36).
@@ -3518,6 +3538,8 @@ pub fn build(
                     .map(|l| evenly(l, spacing)),
             );
         }
+        // A lapel folds along one.
+        line_pts.extend(folds.get(panel_id).map(|f| evenly(&f.own, spacing)));
         // So do the bands of bias bindings.
         for (_, b) in project.bindings().filter(|(_, b)| band_meshed(b, spacing)) {
             for bound in project.binding_bounds(b, *panel_id) {
@@ -4011,11 +4033,24 @@ pub fn build(
         });
         let grain = (panel.grain_angle_deg as f32).to_radians();
         let warp = Vec2::new(grain.cos(), grain.sin());
-        let garment = numbers
-            .iter()
-            .position(|n| *n == (panel.garment, tier_of(l.panel)))
-            .and_then(|k| u16::try_from(k).ok())
-            .unwrap_or(0);
+        let layer = |worn| u16::try_from(number(l.panel, worn)).unwrap_or(0);
+        let garment = layer(Worn::Flat(tier_of(l.panel)));
+        // The flap of a lapel is a layer of its own, over the others.
+        let fold = folds.get(&l.panel);
+        let flap = layer(Worn::folded(tier_of(l.panel)));
+        if let Some(fold) = fold {
+            let on_line = |i: &u32| {
+                let at = mesh.vertices.get(*i as usize);
+                at.is_some_and(|p| fold.past(*p).abs() < fold::ON_LINE_MM)
+            };
+            for [a, b, c] in &mesh.triangles {
+                for pair in [[a, b], [b, c], [c, a]] {
+                    if pair.into_iter().all(on_line) {
+                        scene.folds.push(pair.map(|i| offset + i));
+                    }
+                }
+            }
+        }
         let cloth = project
             .cloth_ref(l.panel)
             .and_then(|at| cloths.iter().position(|c| *c == at))
@@ -4060,10 +4095,18 @@ pub fn build(
                 }
             };
             let [a, b, c] = t.map(|i| offset + i);
+            let folded = fold.is_some_and(|fold| {
+                let centre = corners_of(t).iter().sum::<DVec2>() / 3.0;
+                fold.past(centre) > 0.0
+            });
             scene.triangles.push(Triangle {
-                vertices: if turned { [a, c, b] } else { [a, b, c] },
+                vertices: if turned != folded {
+                    [a, c, b]
+                } else {
+                    [a, b, c]
+                },
                 fabric,
-                garment,
+                garment: if folded { flap } else { garment },
                 warp,
             });
         }
@@ -4248,6 +4291,13 @@ pub fn build(
     if !pins.is_empty() {
         seat_pieces(&seats, &pieces, &mut scene.particles, |_| true);
     }
+    fold::fold_over(
+        &folds,
+        &pieces,
+        &mut scene.particles,
+        |piece| Worn::folded(piece.tier).rank(),
+        |_, _| true,
+    );
     let edges = edge_vertices
         .into_iter()
         .map(|(e, v)| (e, v.into_iter().map(|i| i as usize).collect()))
@@ -4267,9 +4317,34 @@ pub fn build(
         elastics,
         puff,
         seats,
+        folds,
     };
     drape.scene.stacks = stacks(&laps, &drape);
     Ok(drape)
+}
+
+/// A layer of a garment, from the body out: its pieces lying flat, by
+/// tier, then the flaps folded over them, where the pieces under the main
+/// cloth come over it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Worn {
+    Flat(i8),
+    /// Minus the tier.
+    Folded(i8),
+}
+
+impl Worn {
+    fn folded(tier: i8) -> Self {
+        Self::Folded(-tier)
+    }
+
+    /// How many steps a flap starts over the front it is folded on.
+    fn rank(self) -> f32 {
+        match self {
+            Self::Flat(_) => 0.0,
+            Self::Folded(over) => 1.0 + f32::from(over.max(0)),
+        }
+    }
 }
 
 /// Start the pieces of `seats` that are `chosen` on their hosts, where
@@ -4901,13 +4976,14 @@ impl ClothMarks {
 /// where it lies on the board does not change the drape.
 pub fn carry_over(old: &Drape, positions: &[Vec3], new: &mut Drape) {
     let locator = Locator::new(old);
-    for piece in &new.pieces {
-        let moved = old
-            .pieces
-            .iter()
-            .find(|o| o.panel == piece.panel)
+    let moved = |piece: &Piece| {
+        let before = old.pieces.iter().find(|o| o.panel == piece.panel);
+        before
             .and_then(|o| moved_by(&o.corners, &piece.corners))
-            .unwrap_or(Vec2::ZERO);
+            .unwrap_or(Vec2::ZERO)
+    };
+    for piece in &new.pieces {
+        let moved = moved(piece);
         for i in piece.particles.clone() {
             let Some(p) = new.scene.particles.get_mut(i) else {
                 continue;
@@ -4939,7 +5015,20 @@ pub fn carry_over(old: &Drape, positions: &[Vec3], new: &mut Drape) {
         before.is_none_or(|o| o.tier != piece.tier)
             || host(old, piece.panel) != new.seats.get(&piece.panel).map(|s| s.host)
     };
-    seat_pieces(&new.seats, &new.pieces, &mut new.scene.particles, new_place);
+    // A flap turned back, then those folded over now.
+    let particles = &mut new.scene.particles;
+    let folds = &new.folds;
+    fold::unfold(&old.folds, &new.pieces, particles, |piece| {
+        !folds.contains_key(&piece.panel)
+    });
+    seat_pieces(&new.seats, &new.pieces, particles, new_place);
+    fold::fold_over(
+        folds,
+        &new.pieces,
+        particles,
+        |piece| Worn::folded(piece.tier).rank(),
+        |piece, fold| new_place(piece) || fold.newly(&old.folds, piece, moved(piece)),
+    );
 }
 
 /// The displacement every corner of a piece shares from `old` to `new`

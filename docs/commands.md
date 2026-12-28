@@ -2112,6 +2112,151 @@ Make a linked facing an ordinary piece: it keeps its shape, its seam and its pla
 
 </details>
 
+### `lapel.add`
+
+Give a front a lapel: along a straight roll line between two points of its outline (`from` on the front edge, `to` on the neckline or the shoulder), the smaller part folds back outwards when draped, with the facing sewn to it, which then shows. Face the front first (facing.add), at least as wide as the lapel; both ends get a point there, on the facing too. The line follows its two points in every size; a linked mirror copy folds too. Refused: `invalid.no_flap` when the line leaves the piece or cuts nothing off, `invalid.lapel_partly_faced` when a facing covers only a part of the lapel, `invalid.lapel_buttoned` when the front is buttoned to another piece (open the buttons, or `folded: false`: a lapel is worn on an open front only). A piece has one lapel: another replaces it. Returns the points added.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "EdgeId": {
+      "description": "Identifier of a edge, e.g. `edge:1`.",
+      "pattern": "^edge:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "LapelEnd": {
+      "additionalProperties": false,
+      "description": "One end of a roll line, on the piece's outline.",
+      "properties": {
+        "at_mm": {
+          "description": "From the edge's start, along it (mm).",
+          "format": "double",
+          "type": "number"
+        },
+        "edge": {
+          "$ref": "#/$defs/EdgeId"
+        }
+      },
+      "required": [
+        "edge",
+        "at_mm"
+      ],
+      "type": "object"
+    },
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Fold a front back into a lapel.",
+  "properties": {
+    "folded": {
+      "description": "Worn folded (default), or flat.",
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
+    "from": {
+      "$ref": "#/$defs/LapelEnd",
+      "description": "Where the front starts to fold, on its front edge (the break point)."
+    },
+    "panel": {
+      "$ref": "#/$defs/PanelId"
+    },
+    "to": {
+      "$ref": "#/$defs/LapelEnd",
+      "description": "Where the fold ends, on the neckline or the shoulder."
+    }
+  },
+  "required": [
+    "panel",
+    "from",
+    "to"
+  ],
+  "title": "LapelAdd",
+  "type": "object"
+}
+```
+
+</details>
+
+### `lapel.set`
+
+Wear a front's lapel folded back, or flat (a jacket buttoned up to the neck); a linked mirror copy's too. Folding is refused as in lapel.add.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Fold a lapel, or lay it flat.",
+  "properties": {
+    "folded": {
+      "description": "Worn folded, or flat as a jacket buttoned up.",
+      "type": "boolean"
+    },
+    "panel": {
+      "$ref": "#/$defs/PanelId"
+    }
+  },
+  "required": [
+    "panel",
+    "folded"
+  ],
+  "title": "LapelSet",
+  "type": "object"
+}
+```
+
+</details>
+
+### `lapel.remove`
+
+Take a front's lapel away, and its linked mirror copy's: the front lies flat again. The two points it was drawn between stay.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Take a lapel away.",
+  "properties": {
+    "panel": {
+      "$ref": "#/$defs/PanelId"
+    }
+  },
+  "required": [
+    "panel"
+  ],
+  "title": "LapelRemove",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `panel.place`
 
 Place a panel around the body (or around an arm, for sleeves) for the 3D simulation: angle (0 front, 90 left side, 180 back, 270 right side; around an arm 0 is its outside), height of its top in cm, distance from the body in mm. Unplaced panels are not simulated.

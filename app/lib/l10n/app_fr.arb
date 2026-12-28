@@ -1565,5 +1565,17 @@
   "errTooNarrow": "La pièce n’a pas la place pour cette largeur le long de ces bords.",
   "errHasFacing": "Ces bords ont déjà une parementure.",
   "errNotAFacing": "Cette pièce n’est pas une parementure liée à une autre.",
-  "tpFacingOf": "parementure de"
+  "tpFacingOf": "parementure de",
+  "barLapel": "Revers",
+  "barLapelHint": "Replier un devant le long d’une ligne, de son bord à l’encolure ou à l’épaule ; sa parementure devient visible.",
+  "lapelTitle": "Revers",
+  "lapelFrom": "Où le pli commence, sur le bord devant",
+  "lapelTo": "Où il finit, sur l’encolure ou l’épaule",
+  "lapelHint": "Le devant se replie vers l’extérieur le long de la ligne entre les deux points. Posez d’abord sa parementure, plus large que le revers. Le devant symétrique se replie aussi.",
+  "lapelFolded": "Revers replié",
+  "errNoFlap": "La ligne ne replie rien : elle doit traverser la pièce d’un bord à l’autre.",
+  "errLapelPartlyFaced": "La parementure est plus étroite que le revers : élargissez-la d’abord.",
+  "errLapelButtoned": "Ce devant est boutonné : un revers ne se replie que sur un devant ouvert. Ouvrez les boutons, ou mettez le revers à plat.",
+  "errNoLapel": "Cette pièce n’a pas de revers.",
+  "lapelRemove": "Retirer le revers"
 }

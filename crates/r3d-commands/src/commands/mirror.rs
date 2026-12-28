@@ -107,6 +107,8 @@ impl CommandSpec for PanelMirror {
                 // A piece of its own (a template's mirror is ranked as it
                 // is drafted).
                 template_piece: None,
+                // Drawn on the copy's own points below.
+                lapel: None,
                 placement,
                 ..source
             },
@@ -428,6 +430,18 @@ fn sync_panel(tx: &mut Transaction<'_>, copy_id: PanelId) -> Result<(), CommandE
         (pts, edges)
     };
 
+    let twin = |of: PointId| {
+        let j = src_edges.iter().position(|e| e.end == of)?;
+        point_ids.get(n - 1 - j).copied()
+    };
+    let lapel = source.lapel.and_then(|lapel| {
+        Some(r3d_core::Lapel {
+            from: twin(lapel.from)?,
+            to: twin(lapel.to)?,
+            ..lapel
+        })
+    });
+
     // 3. Write what changed.
     for ((id, pos), grade) in point_ids.iter().zip(&positions).zip(grades) {
         put_if_changed!(
@@ -461,6 +475,7 @@ fn sync_panel(tx: &mut Transaction<'_>, copy_id: PanelId) -> Result<(), CommandE
             contour: edge_ids.clone(),
             grain_angle_deg: mirrored_angle(&m, source.grain_angle_deg),
             seam_allowance_mm: source.seam_allowance_mm,
+            lapel,
             ..copy
         }
     );

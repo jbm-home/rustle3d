@@ -12,9 +12,10 @@ own specs 21, 31, 64 and 68.
 
 ## Status
 
-Approved 2026-12-28. Step 1 (the facing) coded the same day, the app not
-yet tried by hand; step 3 waits for the trial drape of step 2. What
-changed on the way is under "As coded".
+Approved 2026-12-28. Coded the same day: the facing, and the lapel of a
+front worn open; the app not yet tried by hand. A buttoned front with
+both facings is a milestone apart (M102). What changed on the way is
+under "As coded".
 
 ## User story
 
@@ -151,7 +152,21 @@ its facing, on the body.
   lapel"): on a jacket worn open it stays folded over a walk, the gate is
   met. On a buttoned one, both fronts faced, the layers tangle: the
   order facing, front, facing, front is still to be found (spec 68's
-  limit).
+  limit, M102).
+- **The lapel** (`Panel::lapel`, schema v49) is a straight line between
+  two points of the outline, not an internal line: `lapel.add` adds the
+  points where they are missing, so that the line follows edits and sizes,
+  and the linked facing shares them. Without one of them the lapel is
+  dropped. A linked mirror copy has the same lapel.
+- Refused, by `lapel.add` or by a later change: a line that leaves no
+  flap, a facing narrower than the flap, a folded lapel on a front
+  buttoned to another piece (`folded: false` is allowed). A symmetric
+  piece has no lapel.
+- In the app the line's two ends are clicked on the outline, not dragged,
+  and none is proposed. **Lapel folded back** and its removal are in the
+  piece's settings.
+- Folding or unfolding during a drape takes the flap to its place; the
+  rest stays where it hangs.
 - A drag that leaves no room and comes back finds the facing linked
   again; it is unlinked for good once let go.
 

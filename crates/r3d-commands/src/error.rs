@@ -188,6 +188,14 @@ pub enum Invalid {
     HasFacing,
     #[error("is not a facing linked to a piece")]
     NotAFacing,
+    #[error("folds nothing back: the roll line must cross the piece from edge to edge")]
+    NoFlap,
+    #[error("has a facing narrower than the lapel")]
+    LapelPartlyFaced,
+    #[error("is buttoned: a lapel folds back on an open front only")]
+    LapelButtoned,
+    #[error("has no lapel")]
+    NoLapel,
 }
 
 impl Invalid {
@@ -276,6 +284,10 @@ impl Invalid {
             Invalid::TooNarrow => "invalid.too_narrow",
             Invalid::HasFacing => "invalid.has_facing",
             Invalid::NotAFacing => "invalid.not_a_facing",
+            Invalid::NoFlap => "invalid.no_flap",
+            Invalid::LapelPartlyFaced => "invalid.lapel_partly_faced",
+            Invalid::LapelButtoned => "invalid.lapel_buttoned",
+            Invalid::NoLapel => "invalid.no_lapel",
         }
     }
 }

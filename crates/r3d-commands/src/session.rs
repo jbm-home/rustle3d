@@ -272,6 +272,7 @@ fn apply_all<'a>(
     }
     let was_between = crate::commands::between_buttons(project);
     let was_shared = crate::commands::one_layer_shared(project);
+    let was_folding = crate::commands::lapel_fault(project).is_none();
     let linked = project
         .panels()
         .iter()
@@ -295,6 +296,7 @@ fn apply_all<'a>(
     crate::commands::settle_trims(&mut tx);
     crate::commands::settle_shirring(&mut tx);
     crate::commands::settle_details(&mut tx);
+    crate::commands::settle_lapels(&mut tx);
     crate::commands::sync_derived(&mut tx)?;
     crate::commands::settle_layers(&mut tx);
     let on_its_own = |id: &PanelId| tx.project().panel(*id).is_some_and(|p| p.facing.is_none());
@@ -308,6 +310,9 @@ fn apply_all<'a>(
     }
     if was_shared.is_none() && crate::commands::one_layer_shared(tx.project()).is_some() {
         return Err(CommandError::invalid("panel", Invalid::SharedLayer));
+    }
+    if was_folding && let Some(why) = crate::commands::lapel_fault(tx.project()) {
+        return Err(CommandError::invalid("panel", why));
     }
     // Never commit a document that breaks an invariant: but for a size
     // asked for, that would be a bug in a command. The transaction is

@@ -452,6 +452,14 @@ extension _Bar on _ShellState {
       _addFacing,
     ),
     if (!several)
+      _tool(
+        'lapel',
+        Icons.turn_right_rounded,
+        l.barLapel,
+        l.barLapelHint,
+        _addLapel,
+      ),
+    if (!several)
       _tool('strap', Icons.link_rounded, l.barStrap, l.barStrapHint, _addStrap),
     _tool(
       'elastic',

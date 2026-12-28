@@ -5363,4 +5363,40 @@ class LZh extends L {
 
   @override
   String get tpFacingOf => '贴边，属于';
+
+  @override
+  String get barLapel => '驳头';
+
+  @override
+  String get barLapelHint => '沿一条线把前片向外翻折，从门襟边到领口或肩部；露出贴边。';
+
+  @override
+  String get lapelTitle => '驳头';
+
+  @override
+  String get lapelFrom => '翻折起点，在门襟边上';
+
+  @override
+  String get lapelTo => '翻折终点，在领口或肩部';
+
+  @override
+  String get lapelHint => '前片沿两点之间的线向外翻折。请先添加贴边，且要比驳头宽。镜像前片也会翻折。';
+
+  @override
+  String get lapelFolded => '驳头翻折';
+
+  @override
+  String get errNoFlap => '这条线没有翻折任何部分：它必须从一边到另一边穿过衣片。';
+
+  @override
+  String get errLapelPartlyFaced => '贴边比驳头窄：请先加宽贴边。';
+
+  @override
+  String get errLapelButtoned => '此前片已扣上：驳头只能在敞开的前片上翻折。请解开纽扣，或将驳头放平。';
+
+  @override
+  String get errNoLapel => '此衣片没有驳头。';
+
+  @override
+  String get lapelRemove => '移除驳头';
 }

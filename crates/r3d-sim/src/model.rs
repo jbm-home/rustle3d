@@ -3,7 +3,7 @@
 //! §3). Plain data, built once per scene; the backends only differ in how
 //! they run it.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::f32::consts::PI;
 
 use glam::{Vec2, Vec3};
@@ -69,7 +69,13 @@ pub struct ElasticLink {
     pub stiffness: f32,
 }
 
-/// Dihedral bending on an interior edge (rest: flat).
+/// How stiffly cloth is held folded over ([`SimScene::folds`]), N·m: from
+/// 2·10⁻⁴ to 10⁻³ a wool lapel stays folded over a walk; softer it falls
+/// open, stiffer it pulls the front out of shape (docs/physics.md, "A
+/// folded lapel").
+pub const FOLD_BENDING: f32 = 5e-4;
+
+/// Dihedral bending on an interior edge (rest: flat, or folded over).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Hinge {
     /// Opposite vertex of triangle A, opposite vertex of triangle B, then
@@ -85,6 +91,8 @@ pub struct Hinge {
     /// 3 (|e|/2A₁ + |e|/2A₂)². Tells which hinges are far softer than
     /// their particles' inertia (the GPU solves those all at once).
     pub gradient: f32,
+    /// At rest folded over, one triangle on the other.
+    pub folded: bool,
 }
 
 /// No seam partner (in [`Model::partner`]).
@@ -289,6 +297,11 @@ impl Model {
             .iter()
             .map(|([a, b], bending)| ((*a.min(b), *a.max(b)), *bending))
             .collect();
+        let folds: HashSet<(u32, u32)> = scene
+            .folds
+            .iter()
+            .map(|[a, b]| (*a.min(b), *a.max(b)))
+            .collect();
         let mut open: HashMap<(u32, u32), (usize, u32, u32, u32)> = HashMap::new();
         let mut hinges = Vec::new();
         for (ti, t) in triangles.iter().enumerate() {
@@ -303,10 +316,15 @@ impl Model {
                     ) else {
                         continue;
                     };
-                    let bending = creases
-                        .get(&key)
-                        .copied()
-                        .unwrap_or(0.5 * (fabric_a.bending + fabric_b.bending));
+                    let folded = folds.contains(&key);
+                    let bending = if folded {
+                        FOLD_BENDING
+                    } else {
+                        creases
+                            .get(&key)
+                            .copied()
+                            .unwrap_or(0.5 * (fabric_a.bending + fabric_b.bending))
+                    };
                     let e2 = (rest(a0) - rest(b0)).length_squared();
                     let areas = rest_area[tj] + rest_area[ti];
                     if areas > 1e-10 && bending > 0.0 {
@@ -330,6 +348,7 @@ impl Model {
                             alpha: 1.0 / k,
                             alpha_sewing: 1.0 / (k * sewing),
                             gradient: 3.0 * reach * reach,
+                            folded,
                         });
                     }
                 } else {
@@ -437,6 +456,8 @@ impl Model {
         let self_contact =
             SelfContact::new(&rest_positions, &corners, &ties, &overlaps, &layers.garment);
         layers.sewn = self_contact.sewn.clone();
+        layers.folded = scene.folds.iter().flatten().copied().collect();
+        layers.folded.sort_unstable();
         let reach = Reach::new(&scene, &corners);
         let moving = scene.motion.is_some() && scene.collider.is_some();
         let pinned = |i: u32| scene.particles.get(i as usize).is_some_and(|p| p.pinned);

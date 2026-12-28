@@ -191,6 +191,9 @@ pub struct LayerContact {
     /// particle of their summed mass. Pushed alone, the top of a fly
     /// zipper over a tucked shirt opened by 8 mm.
     pub sewn: Vec<Vec<u32>>,
+    /// The particles on a fold ([`SimScene::folds`](crate::SimScene::folds)),
+    /// sorted.
+    pub folded: Vec<u32>,
     pub triangle_garment: Vec<u16>,
     /// Per triangle, its free edges: bit k for the edge opposite corner
     /// k, when no other triangle and no seam continue the cloth there;
@@ -401,6 +404,7 @@ impl LayerContact {
             cloth,
             bridged,
             sewn: Vec::new(),
+            folded: Vec::new(),
             free,
             incident,
             probes,
@@ -708,11 +712,15 @@ impl LayerContact {
     /// Whether a corner of triangle `t` is sewn or fastened to particle
     /// `i`: a garment sewn onto another (a flounce on a bodice) lies on it
     /// there, and a contact holding them a thickness apart would fight the
-    /// seam without end.
+    /// seam without end. Nor does a particle on a fold, where one layer goes
+    /// on as another, touch the triangles it is a corner of.
     fn joined(&self, i: usize, t: [u32; 3]) -> bool {
-        self.sewn
-            .get(i)
-            .is_some_and(|group| t.iter().any(|v| group.contains(v)))
+        let own = || t.iter().any(|v| *v as usize == i);
+        (own() && self.folded.binary_search(&(i as u32)).is_ok())
+            || self
+                .sewn
+                .get(i)
+                .is_some_and(|group| t.iter().any(|v| group.contains(v)))
     }
 
     /// Whether particle `i` is through the cloth of `garment`, whose

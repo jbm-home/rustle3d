@@ -209,7 +209,8 @@ struct GpuElastic {
 struct GpuHinge {
     v: [u32; 4],
     /// Compliance, compliance while sewn, the most hinge corners on one of
-    /// its corners' welded groups and the hinge's `gradient`
+    /// its corners' welded groups and the hinge's `gradient`, negative at
+    /// rest folded over
     /// (`hinge_jacobi` in xpbd.wgsl).
     alpha: [f32; 4],
 }
@@ -1048,7 +1049,12 @@ impl GpuSolver {
         };
         let gpu_hinge = |h: &Hinge| GpuHinge {
             v: h.v,
-            alpha: [h.alpha, h.alpha_sewing, most(h), h.gradient],
+            alpha: [
+                h.alpha,
+                h.alpha_sewing,
+                most(h),
+                if h.folded { -h.gradient } else { h.gradient },
+            ],
         };
         let (soft_hinges, stiff_hinges): (Vec<&Hinge>, Vec<&Hinge>) =
             model.hinges.iter().partition(|h| soft(h));

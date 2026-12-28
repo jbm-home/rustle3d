@@ -36,7 +36,6 @@ docs. The order can change as we learn (see "Firm vs. flexible" in
 | 🔨 | M68 | The garment in the usual 3D programs | One export dialog: glTF, USD (cloth moving too), OBJ, STL, FBX | The skeleton in USD, once Maya or 3ds Max is tried | [59](docs/specs/59-3d-export-formats.md) |
 | 🔨 | M69 | Complex outfits stay fluid | The ball gown from 2–4 s to 32 ms a frame (2026-12-15) | [Speed](#speed), below | — |
 | 🔨 | M77 | A drape that blows up stops | Wrong pins refused and named, a blow-up stops the drape (👀) | The cause of the first blow-up: needs the agent's project | [74](docs/specs/74-blow-up-stops.md) |
-| 🔨 | M100 | Facings and lapels in one piece | A facing cut along an edge, linked to its piece (👀 pick a front's edge, **Facing**, reshape the front) | The lapel: its trial drape holds on an open jacket, not on a buttoned one with both fronts faced (order of the layers, spec 68) | [78](docs/specs/78-facings-and-lapels.md) |
 
 ## To be tried by the maintainer
 
@@ -49,6 +48,7 @@ docs. The order can change as we learn (see "Firm vs. flexible" in
 | 👀 | M95 | Pins that follow the body | Pin a veil on the shoulder, walk, change size | 2026-12-28 | [75](docs/specs/75-pins-follow-the-body.md) |
 | 👀 | M96 | Photo views | **Top** in the app; the hair's gloss in photos | 2026-12-28 | [73](docs/specs/73-photo-views.md) |
 | 👀 | M98 | A zipper across several pieces | A zipper over the waist seam of a dress; join two zippers | 2026-12-28 | [76](docs/specs/76-zipper-across-pieces.md) |
+| 👀 | M100 | Facings and lapels in one piece | Pick a front’s edge, **Facing**, reshape the front; then **Lapel** on a jacket worn open, and walk | 2026-12-28 | [78](docs/specs/78-facings-and-lapels.md) |
 | 👀 | M99 | Add ease | More room at the hips or the chest, the waist kept | 2026-12-28 | [77](docs/specs/77-add-ease.md) |
 
 Smaller things never seen on screen:
@@ -78,6 +78,7 @@ adjustments will come later as change requests, nothing blocks.
 | ⬜ | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking | none yet |
 | ⬜ | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos | none yet |
 | ⬜ | M101 | Shoes on the avatar | Several kinds to choose from, for nicer renders and motions | none yet |
+| ⬜ | M102 | Buttoned fronts with both facings | A jacket buttoned up, both fronts faced, drapes without a tangle, its lapels folded | none yet |
 
 ### Notes for the milestones without a spec
 
@@ -101,6 +102,12 @@ adjustments will come later as change requests, nothing blocks.
   included; heels, which change the foot's pose and the body's height, so
   hems too; the foot's roll in the walk; trouser hems and long skirts
   colliding with the shoe; the exports.
+- **M102**: the order is facing, front, facing, front, which the layers of
+  whole pieces cannot say (spec 68, Limits). Tried and failed: layers of
+  its own for the faced part of the buttonholes’ front (docs/physics.md,
+  "A folded lapel"). Also: a lapel laid flat on a front left open crosses
+  the other front in the middle, and on the CPU a facing sometimes comes
+  through the front at the waist over a walk.
 
 ## Stopped, set aside, dropped
 

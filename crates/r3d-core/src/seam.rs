@@ -309,6 +309,7 @@ mod tests {
                 print: Default::default(),
                 template_piece: None,
                 facing: None,
+                lapel: None,
             },
         );
         let line = tx.new_internal_line_id();

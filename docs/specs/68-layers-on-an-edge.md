@@ -118,7 +118,7 @@ the pieces on all its seams with it, and one cut is cut on all of them.
   facing, front, which layers of a whole garment cannot say (a shirt with
   both its facings: 130 to 160 crossings). The buttonholes' facing, the
   one between the fronts, is refused; the buttons' drapes. Refused with
-  a clear message; to be studied apart.
+  a clear message; to be studied apart (M102).
 - Walking, some of the lining comes through the dress (14 to 33 edges in
   the trial): contacts between garments do not undo it once dressed.
 - A facing at a hem, sewn along it only, hangs below it: nothing holds

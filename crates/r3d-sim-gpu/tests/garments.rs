@@ -65,6 +65,32 @@ fn a_skirt_loose_at_the_waist_stays_on_the_hips_on_the_gpu() {
     assert!(high > hips + 0.08, "slid: top at {high}, hips at {hips}");
 }
 
+/// Lapels folded back on a jacket worn open stay so over a walk, nothing
+/// through anything (docs/physics.md, "A folded lapel").
+#[test]
+fn lapels_stay_folded_over_a_walk_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    let s = faced::open_jacket(true);
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+    let mut scene = drape.scene.clone();
+    scene.motion = form.body_motion(&Animation::starting(AvatarMotion::Walk.into(), 0.0));
+    let mut solver = GpuSolver::new(gpu, scene).unwrap();
+    let mut widest = 0.0f32;
+    for frame in 1..=390 {
+        solver.step(1.0 / 60.0).unwrap();
+        if frame >= 60 && frame % 30 == 0 {
+            widest = widest.max(faced::lapel_opening(&s, &drape, solver.positions()));
+        }
+    }
+    let through = faced::layer_crossings(&drape, solver.positions());
+    eprintln!("lapels: {widest:.0} degrees open at most, {through} crossings");
+    assert!(widest < 75.0, "{widest}");
+    assert!(through < 15, "{through}");
+}
+
 /// A facing drawn mirrored and elsewhere on the board, and a lining sewn
 /// to its other edge, drape inside the dress on the GPU as on the CPU
 /// (`r3d-commands` `tests/layers.rs`), from starts moved by 10 µm.

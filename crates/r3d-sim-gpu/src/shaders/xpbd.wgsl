@@ -86,7 +86,8 @@ struct Hinge {
     v: vec4u,
     // x: compliance, y: compliance while sewn (r3d-sim `Hinge`); z: the
     // most hinge corners one of its corners' welded groups carries
-    // (`hinge_jacobi`'s split), w: r3d-sim `Hinge::gradient`.
+    // (`hinge_jacobi`'s split), w: r3d-sim `Hinge::gradient`, negative at
+    // rest folded over.
     alpha: vec4f,
 }
 
@@ -226,6 +227,7 @@ fn joined_w(i: u32) -> f32 {
 // its end, w the particle (exact as a float).
 @group(1) @binding(44) var<storage, read> carried: array<vec4f>;
 const UNSEWN: u32 = 0xffffffffu;
+const PI: f32 = 3.14159265;
 
 const WG: u32 = 64u;
 
@@ -474,7 +476,12 @@ fn bend(hg: Hinge, split: f32) -> Bend {
     if denom <= 1e-12 || !finite(theta) {
         return out;
     }
-    let dl = -theta / denom;
+    // Measured from folded over, it is the same whichever side it opens to.
+    var off = theta;
+    if hg.alpha.w < 0.0 {
+        off = theta - select(-PI, PI, theta >= 0.0);
+    }
+    let dl = -off / denom;
     out.d0 = u0 * (dl * w.x);
     out.d1 = u1 * (dl * w.y);
     out.d2 = u2 * (dl * w.z);
@@ -521,7 +528,7 @@ fn hinge_jacobi(@builtin(global_invocation_id) id: vec3u) {
     let w = max(max(joined_w(hg.v.x), joined_w(hg.v.y)), max(joined_w(hg.v.z), joined_w(hg.v.w)));
     let stiffness = 1.0 / hg.alpha.x;
     let alpha = 1.0 / (stiffness + (1.0 / hg.alpha.y - stiffness) * step.sewing.z);
-    let inertia = w * hg.alpha.w;
+    let inertia = w * abs(hg.alpha.w);
     var split = 1.0;
     if inertia > 0.0 {
         split = max(1.0, hg.alpha.z - alpha * step.params.z / inertia);

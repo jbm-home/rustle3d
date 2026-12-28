@@ -8,7 +8,7 @@ use std::collections::BTreeSet;
 
 use r3d_commands::step::parse_command;
 use r3d_commands::{Command, CommandOutput, Session};
-use r3d_core::Project;
+use r3d_core::{PanelId, Project};
 use serde_json::{Value, json};
 
 struct Harness {
@@ -498,6 +498,18 @@ fn every_command_round_trips() {
         "interfacing": "light"}),
     );
     h.round_trip(json!({"type": "facing.unlink", "facing": facing}));
+
+    // A lapel laid flat, then folded with a facing on it (spec 78).
+    let front = h.round_trip(json!({"type": "panel.create_rect", "name": "Jacket front",
+        "origin": [9000, 0], "width": 300, "height": 600}));
+    let front: PanelId = front.created[0].to_string().parse().unwrap();
+    let sides = h.session.project().panel(front).unwrap().contour.clone();
+    h.round_trip(json!({"type": "facing.add", "edges": [sides[1], sides[2]],
+        "width_mm": 120}));
+    h.round_trip(json!({"type": "lapel.add", "panel": front, "folded": false,
+        "from": {"edge": sides[1], "at_mm": 400}, "to": {"edge": sides[2], "at_mm": 80}}));
+    h.round_trip(json!({"type": "lapel.set", "panel": front, "folded": true}));
+    h.round_trip(json!({"type": "lapel.remove", "panel": front}));
 
     // An object (spec 36): the body goes, then the project is a garment
     // again.

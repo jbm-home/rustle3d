@@ -1565,5 +1565,17 @@
   "errTooNarrow": "La pieza no tiene sitio para este ancho a lo largo de estos bordes.",
   "errHasFacing": "Estos bordes ya tienen una vista.",
   "errNotAFacing": "Esta pieza no es una vista vinculada a otra.",
-  "tpFacingOf": "vista de"
+  "tpFacingOf": "vista de",
+  "barLapel": "Solapa",
+  "barLapelHint": "Doblar un delantero hacia fuera a lo largo de una línea, de su borde al escote o al hombro; se ve su vista.",
+  "lapelTitle": "Solapa",
+  "lapelFrom": "Dónde empieza el doblez, en el borde delantero",
+  "lapelTo": "Dónde termina, en el escote o el hombro",
+  "lapelHint": "El delantero se dobla hacia fuera a lo largo de la línea entre los dos puntos. Ponle antes una vista, más ancha que la solapa. El delantero reflejado también se dobla.",
+  "lapelFolded": "Solapa doblada",
+  "errNoFlap": "La línea no dobla nada: debe cruzar la pieza de borde a borde.",
+  "errLapelPartlyFaced": "La vista es más estrecha que la solapa: ensánchala primero.",
+  "errLapelButtoned": "Este delantero está abotonado: una solapa solo se dobla en un delantero abierto. Abre los botones o deja la solapa plana.",
+  "errNoLapel": "Esta pieza no tiene solapa.",
+  "lapelRemove": "Quitar la solapa"
 }

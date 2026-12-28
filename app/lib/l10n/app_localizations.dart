@@ -9498,6 +9498,78 @@ abstract class L {
   /// In en, this message translates to:
   /// **'facing of'**
   String get tpFacingOf;
+
+  /// No description provided for @barLapel.
+  ///
+  /// In en, this message translates to:
+  /// **'Lapel'**
+  String get barLapel;
+
+  /// No description provided for @barLapelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fold a front back along a line, from its front edge to the neckline or the shoulder; its facing shows.'**
+  String get barLapelHint;
+
+  /// No description provided for @lapelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lapel'**
+  String get lapelTitle;
+
+  /// No description provided for @lapelFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the fold starts, on the front edge'**
+  String get lapelFrom;
+
+  /// No description provided for @lapelTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Where it ends, on the neckline or the shoulder'**
+  String get lapelTo;
+
+  /// No description provided for @lapelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The front folds back outwards along the line between the two points. Face it first, wider than the lapel. The mirrored front folds too.'**
+  String get lapelHint;
+
+  /// No description provided for @lapelFolded.
+  ///
+  /// In en, this message translates to:
+  /// **'Lapel folded back'**
+  String get lapelFolded;
+
+  /// No description provided for @errNoFlap.
+  ///
+  /// In en, this message translates to:
+  /// **'The line folds nothing back: it must cross the piece from edge to edge.'**
+  String get errNoFlap;
+
+  /// No description provided for @errLapelPartlyFaced.
+  ///
+  /// In en, this message translates to:
+  /// **'The facing is narrower than the lapel: widen it first.'**
+  String get errLapelPartlyFaced;
+
+  /// No description provided for @errLapelButtoned.
+  ///
+  /// In en, this message translates to:
+  /// **'This front is buttoned: a lapel folds back on an open front only. Open the buttons, or lay the lapel flat.'**
+  String get errLapelButtoned;
+
+  /// No description provided for @errNoLapel.
+  ///
+  /// In en, this message translates to:
+  /// **'This piece has no lapel.'**
+  String get errNoLapel;
+
+  /// No description provided for @lapelRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the lapel'**
+  String get lapelRemove;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

@@ -495,6 +495,7 @@ fn unlink(tx: &mut Transaction<'_>, id: PanelId) -> Result<(), CommandError> {
         id,
         Panel {
             facing: None,
+            lapel: None,
             ..panel
         },
     );

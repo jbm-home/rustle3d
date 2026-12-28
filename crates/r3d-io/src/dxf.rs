@@ -245,6 +245,9 @@ fn write_dxf(project: &Project, sized: &[(Project, Option<String>)]) -> String {
                     w.polyline(INTERNAL, &thin(&pts), false);
                 }
             }
+            if let Some(line) = project.lapel_line(*id) {
+                w.polyline(INTERNAL, &line, false);
+            }
             w.pair(0, "ENDBLK");
             w.pair(8, "0");
             names.push(block);

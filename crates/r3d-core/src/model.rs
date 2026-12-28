@@ -1110,6 +1110,22 @@ pub struct Panel {
     /// piece's after every change.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub facing: Option<FacingLink>,
+    /// Its lapel: what lies past a straight line across it, folded over
+    /// (spec 78, schema v49).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lapel: Option<Lapel>,
+}
+
+/// The roll line of a front's lapel, between two points of its contour: it
+/// follows them, in every size.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lapel {
+    pub from: PointId,
+    pub to: PointId,
+    /// Worn folded outwards along the line; else flat, as a jacket buttoned
+    /// up.
+    pub folded: bool,
 }
 
 impl Panel {
@@ -1506,6 +1522,12 @@ impl Project {
         let link = self.panel(id)?.facing.as_ref()?;
         let on = |p: PointId| self.point(p).map(|p| p.panel);
         on(link.start).filter(|source| on(link.end) == Some(*source))
+    }
+
+    /// The roll line of piece `id`'s lapel, if it has one (mm).
+    pub fn lapel_line(&self, id: PanelId) -> Option<[DVec2; 2]> {
+        let lapel = self.panel(id)?.lapel?;
+        Some([self.point(lapel.from)?.pos, self.point(lapel.to)?.pos])
     }
 
     /// The facings linked to piece `id`.

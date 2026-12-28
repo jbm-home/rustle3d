@@ -855,5 +855,11 @@ fn bend(x: &mut [Vec3], w: &[f32], hinge: &Hinge, alpha: f32, h2: f32) {
     let Some((theta, grads)) = dihedral(idx.map(|i| x[i])) else {
         return;
     };
-    project(x, w, &idx, &grads, theta, alpha / h2);
+    // Measured from folded over, it is the same whichever side it opens to.
+    let off = if hinge.folded {
+        theta - std::f32::consts::PI.copysign(theta)
+    } else {
+        theta
+    };
+    project(x, w, &idx, &grads, off, alpha / h2);
 }

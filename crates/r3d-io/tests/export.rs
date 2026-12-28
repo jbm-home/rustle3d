@@ -56,6 +56,7 @@ fn project(w: f64, h: f64, allowance: f64) -> Project {
             print: Default::default(),
             template_piece: None,
             facing: None,
+            lapel: None,
         },
     );
     tx.commit();

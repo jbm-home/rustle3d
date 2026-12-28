@@ -20,7 +20,7 @@ use crate::model::Project;
 /// Identifies a Rustle3D project file.
 pub const FORMAT: &str = "rustle3d.project";
 /// Version written by this build.
-pub const SCHEMA_VERSION: u32 = 48;
+pub const SCHEMA_VERSION: u32 = 49;
 
 type Migration = fn(Value) -> Result<Value, FileError>;
 
@@ -73,6 +73,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v45_to_v46,
     migrate_v46_to_v47,
     migrate_v47_to_v48,
+    migrate_v48_to_v49,
 ];
 
 fn object<'a>(
@@ -82,6 +83,11 @@ fn object<'a>(
     value.as_object_mut().ok_or_else(|| FileError::Json {
         detail: format!("{what} is not an object"),
     })
+}
+
+/// v49 lets a piece have a lapel (`lapel`, absent: it has none).
+fn migrate_v48_to_v49(project: Value) -> Result<Value, FileError> {
+    Ok(project)
 }
 
 /// v48 lets a piece be a facing linked to another (`facing`, absent: it is

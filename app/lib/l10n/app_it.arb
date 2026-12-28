@@ -1565,5 +1565,17 @@
   "errTooNarrow": "Il pezzo non ha spazio per questa larghezza lungo questi bordi.",
   "errHasFacing": "Questi bordi hanno già una paramontura.",
   "errNotAFacing": "Questo pezzo non è una paramontura collegata a un altro.",
-  "tpFacingOf": "paramontura di"
+  "tpFacingOf": "paramontura di",
+  "barLapel": "Revers",
+  "barLapelHint": "Ripiega un davanti lungo una linea, dal suo bordo allo scollo o alla spalla; si vede la sua paramontura.",
+  "lapelTitle": "Revers",
+  "lapelFrom": "Dove inizia la piega, sul bordo davanti",
+  "lapelTo": "Dove finisce, sullo scollo o sulla spalla",
+  "lapelHint": "Il davanti si ripiega verso l’esterno lungo la linea tra i due punti. Aggiungi prima la paramontura, più larga del revers. Anche il davanti speculare si ripiega.",
+  "lapelFolded": "Revers ripiegato",
+  "errNoFlap": "La linea non ripiega nulla: deve attraversare il pezzo da bordo a bordo.",
+  "errLapelPartlyFaced": "La paramontura è più stretta del revers: allargala prima.",
+  "errLapelButtoned": "Questo davanti è abbottonato: un revers si ripiega solo su un davanti aperto. Apri i bottoni o lascia il revers piatto.",
+  "errNoLapel": "Questo pezzo non ha revers.",
+  "lapelRemove": "Rimuovi il revers"
 }

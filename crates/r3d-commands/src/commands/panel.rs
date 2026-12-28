@@ -152,6 +152,7 @@ pub(crate) fn create_panel(
             print: Default::default(),
             template_piece: None,
             facing: None,
+            lapel: None,
         },
     );
     let mut created: Vec<AnyId> = vec![panel.into()];

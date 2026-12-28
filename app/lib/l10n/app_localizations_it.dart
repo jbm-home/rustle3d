@@ -5680,4 +5680,45 @@ class LIt extends L {
 
   @override
   String get tpFacingOf => 'paramontura di';
+
+  @override
+  String get barLapel => 'Revers';
+
+  @override
+  String get barLapelHint =>
+      'Ripiega un davanti lungo una linea, dal suo bordo allo scollo o alla spalla; si vede la sua paramontura.';
+
+  @override
+  String get lapelTitle => 'Revers';
+
+  @override
+  String get lapelFrom => 'Dove inizia la piega, sul bordo davanti';
+
+  @override
+  String get lapelTo => 'Dove finisce, sullo scollo o sulla spalla';
+
+  @override
+  String get lapelHint =>
+      'Il davanti si ripiega verso l’esterno lungo la linea tra i due punti. Aggiungi prima la paramontura, più larga del revers. Anche il davanti speculare si ripiega.';
+
+  @override
+  String get lapelFolded => 'Revers ripiegato';
+
+  @override
+  String get errNoFlap =>
+      'La linea non ripiega nulla: deve attraversare il pezzo da bordo a bordo.';
+
+  @override
+  String get errLapelPartlyFaced =>
+      'La paramontura è più stretta del revers: allargala prima.';
+
+  @override
+  String get errLapelButtoned =>
+      'Questo davanti è abbottonato: un revers si ripiega solo su un davanti aperto. Apri i bottoni o lascia il revers piatto.';
+
+  @override
+  String get errNoLapel => 'Questo pezzo non ha revers.';
+
+  @override
+  String get lapelRemove => 'Rimuovi il revers';
 }

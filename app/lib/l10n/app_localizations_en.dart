@@ -5648,4 +5648,45 @@ class LEn extends L {
 
   @override
   String get tpFacingOf => 'facing of';
+
+  @override
+  String get barLapel => 'Lapel';
+
+  @override
+  String get barLapelHint =>
+      'Fold a front back along a line, from its front edge to the neckline or the shoulder; its facing shows.';
+
+  @override
+  String get lapelTitle => 'Lapel';
+
+  @override
+  String get lapelFrom => 'Where the fold starts, on the front edge';
+
+  @override
+  String get lapelTo => 'Where it ends, on the neckline or the shoulder';
+
+  @override
+  String get lapelHint =>
+      'The front folds back outwards along the line between the two points. Face it first, wider than the lapel. The mirrored front folds too.';
+
+  @override
+  String get lapelFolded => 'Lapel folded back';
+
+  @override
+  String get errNoFlap =>
+      'The line folds nothing back: it must cross the piece from edge to edge.';
+
+  @override
+  String get errLapelPartlyFaced =>
+      'The facing is narrower than the lapel: widen it first.';
+
+  @override
+  String get errLapelButtoned =>
+      'This front is buttoned: a lapel folds back on an open front only. Open the buttons, or lay the lapel flat.';
+
+  @override
+  String get errNoLapel => 'This piece has no lapel.';
+
+  @override
+  String get lapelRemove => 'Remove the lapel';
 }

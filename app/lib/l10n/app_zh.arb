@@ -1565,5 +1565,17 @@
   "errTooNarrow": "沿这些边，衣片没有足够空间容纳此宽度。",
   "errHasFacing": "这些边已有贴边。",
   "errNotAFacing": "此衣片不是链接到其他衣片的贴边。",
-  "tpFacingOf": "贴边，属于"
+  "tpFacingOf": "贴边，属于",
+  "barLapel": "驳头",
+  "barLapelHint": "沿一条线把前片向外翻折，从门襟边到领口或肩部；露出贴边。",
+  "lapelTitle": "驳头",
+  "lapelFrom": "翻折起点，在门襟边上",
+  "lapelTo": "翻折终点，在领口或肩部",
+  "lapelHint": "前片沿两点之间的线向外翻折。请先添加贴边，且要比驳头宽。镜像前片也会翻折。",
+  "lapelFolded": "驳头翻折",
+  "errNoFlap": "这条线没有翻折任何部分：它必须从一边到另一边穿过衣片。",
+  "errLapelPartlyFaced": "贴边比驳头窄：请先加宽贴边。",
+  "errLapelButtoned": "此前片已扣上：驳头只能在敞开的前片上翻折。请解开纽扣，或将驳头放平。",
+  "errNoLapel": "此衣片没有驳头。",
+  "lapelRemove": "移除驳头"
 }

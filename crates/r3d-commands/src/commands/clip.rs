@@ -547,6 +547,13 @@ pub(crate) fn paste(
                 ..link.clone()
             })
         });
+        let lapel = pn.lapel.and_then(|lapel| {
+            Some(r3d_core::Lapel {
+                from: ids.point(lapel.from)?,
+                to: ids.point(lapel.to)?,
+                ..lapel
+            })
+        });
         tx.put_panel(
             panel(*id)?,
             Panel {
@@ -568,6 +575,7 @@ pub(crate) fn paste(
                 symmetry,
                 holes,
                 facing,
+                lapel,
                 // A garment's pieces stay its template's; a piece pasted
                 // alone is one of its own, not drafted as its original.
                 template_piece: pn.template_piece.filter(|_| how.keep_places),

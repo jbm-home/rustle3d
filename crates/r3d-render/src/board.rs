@@ -93,7 +93,8 @@ pub struct BoardScene {
     /// Construction lines: each the line through two points, drawn across
     /// the board.
     pub guides: Vec<[DVec2; 2]>,
-    /// Symmetric pieces' axes, between the drawn half's two ends.
+    /// Symmetric pieces' axes, between the drawn half's two ends, and
+    /// lapels' roll lines.
     pub axes: Vec<[DVec2; 2]>,
     /// The cloths' prints the pieces are filled with.
     pub prints: Vec<BoardPrint>,
@@ -303,6 +304,12 @@ impl BoardScene {
                 let sym = panel.symmetry.as_ref()?;
                 Some([pos(sym.start)?, pos(sym.end)?])
             })
+            .chain(
+                project
+                    .panels()
+                    .keys()
+                    .filter_map(|id| project.lapel_line(*id)),
+            )
             .collect();
         let buttons = project
             .buttons()

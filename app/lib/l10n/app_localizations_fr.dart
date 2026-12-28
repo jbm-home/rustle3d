@@ -5698,4 +5698,45 @@ class LFr extends L {
 
   @override
   String get tpFacingOf => 'parementure de';
+
+  @override
+  String get barLapel => 'Revers';
+
+  @override
+  String get barLapelHint =>
+      'Replier un devant le long d’une ligne, de son bord à l’encolure ou à l’épaule ; sa parementure devient visible.';
+
+  @override
+  String get lapelTitle => 'Revers';
+
+  @override
+  String get lapelFrom => 'Où le pli commence, sur le bord devant';
+
+  @override
+  String get lapelTo => 'Où il finit, sur l’encolure ou l’épaule';
+
+  @override
+  String get lapelHint =>
+      'Le devant se replie vers l’extérieur le long de la ligne entre les deux points. Posez d’abord sa parementure, plus large que le revers. Le devant symétrique se replie aussi.';
+
+  @override
+  String get lapelFolded => 'Revers replié';
+
+  @override
+  String get errNoFlap =>
+      'La ligne ne replie rien : elle doit traverser la pièce d’un bord à l’autre.';
+
+  @override
+  String get errLapelPartlyFaced =>
+      'La parementure est plus étroite que le revers : élargissez-la d’abord.';
+
+  @override
+  String get errLapelButtoned =>
+      'Ce devant est boutonné : un revers ne se replie que sur un devant ouvert. Ouvrez les boutons, ou mettez le revers à plat.';
+
+  @override
+  String get errNoLapel => 'Cette pièce n’a pas de revers.';
+
+  @override
+  String get lapelRemove => 'Retirer le revers';
 }

@@ -2825,5 +2825,17 @@
   "errTooNarrow": "The piece has no room for this width along these edges.",
   "errHasFacing": "These edges have a facing already.",
   "errNotAFacing": "This piece is not a facing linked to another.",
-  "tpFacingOf": "facing of"
+  "tpFacingOf": "facing of",
+  "barLapel": "Lapel",
+  "barLapelHint": "Fold a front back along a line, from its front edge to the neckline or the shoulder; its facing shows.",
+  "lapelTitle": "Lapel",
+  "lapelFrom": "Where the fold starts, on the front edge",
+  "lapelTo": "Where it ends, on the neckline or the shoulder",
+  "lapelHint": "The front folds back outwards along the line between the two points. Face it first, wider than the lapel. The mirrored front folds too.",
+  "lapelFolded": "Lapel folded back",
+  "errNoFlap": "The line folds nothing back: it must cross the piece from edge to edge.",
+  "errLapelPartlyFaced": "The facing is narrower than the lapel: widen it first.",
+  "errLapelButtoned": "This front is buttoned: a lapel folds back on an open front only. Open the buttons, or lay the lapel flat.",
+  "errNoLapel": "This piece has no lapel.",
+  "lapelRemove": "Remove the lapel"
 }

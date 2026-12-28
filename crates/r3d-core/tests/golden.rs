@@ -125,6 +125,7 @@ fn sample() -> Project {
             },
             template_piece: Some(2),
             facing: None,
+            lapel: None,
         },
     );
     let outer = tx.new_garment_id();
@@ -687,9 +688,16 @@ fn sample() -> Project {
                 .map(|(part, of, from)| FacingEdge { part, of, from })
                 .into(),
             }),
-            ..front
+            ..front.clone()
         },
     );
+    // A lapel on the front (v49).
+    let lapel = Some(r3d_core::Lapel {
+        from: pts[0],
+        to: pts[2],
+        folded: true,
+    });
+    tx.put_panel(panel, Panel { lapel, ..front });
     tx.commit();
     p
 }

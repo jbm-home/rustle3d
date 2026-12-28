@@ -2047,13 +2047,13 @@ is (nothing lies between the legs): pushed in front of or behind the body
 as above the crotch, the back crotch point started 18 cm behind the front
 one and the inseam swept through the gap.
 
-### A folded lapel (M100, trial)
+### A folded lapel (M100)
 
 Whether a front can be draped with its lapel turned over along a roll
 line, a facing on it (spec 78). Tried on the shirt's block in wool, no
 collar, the fronts 7 cm apart, the lapel about 10 cm deep, both facings
-11 cm wide, walking from 1.5 to 6.5 s. Not in the solver: only the trial is
-done.
+11 cm wide, walking from 1.5 to 6.5 s. In the solvers since 2026-12-28, for
+a front worn open (`r3d-commands/src/drape/fold.rs`, `SimScene::folds`).
 
 - **Order.** The flap's cloth and its facing get layers of their own past
   the main cloth, their triangles turned to face out as worn. The contacts
@@ -2069,12 +2069,34 @@ done.
 
 Worst over the walk of the angle from folded flat (median of the points more
 than 2 cm from the fold), and edges through another layer at the end, at
-5·10⁻⁴ N·m, starts moved by up to 0.2 mm:
+5·10⁻⁴ N·m, starts moved by up to 0.2 mm, in the trial:
 
 | | Starts | Angle | Crossings at the end | Most during the walk |
 |---|---|---|---|---|
 | GPU | 7 | 38–45° | 0 to 9 | 11 |
 | CPU | 8 | 49–51° | 0, once 8 | 13 |
+
+As coded, on a jacket whose front edge runs straight down from the break
+point, faced from the shoulder to the hem, 8 starts each; the angle is now
+the side the most open:
+
+| | Angle | Crossings at the end | Of these, at the lapel |
+|---|---|---|---|
+| GPU | 57–70° | 2 to 10 | 2 to 10 |
+| CPU | 50–59° | 4 to 13, once 174 | 2 to 13 |
+
+At the lapel they are single points: its tip, the break point. The others lie
+between the facing and the front further down, at the waist, where the arm
+swings: on the CPU in 2 starts of 8 (3 and 172), and in 3 of 8 with the lapel
+laid flat (4 to 75), so without a fold too; once on the GPU (4). Laid flat and
+not buttoned, the two fronts' tops overlap in the middle and cross there (5 to
+186 on the CPU, 15 to 101 on the GPU in 4 starts): the order of two faced
+fronts again, M102.
+
+Only the particles on the fold leave out the triangles they are a corner of.
+Applied to all, it also took away the contacts of the triangles that bridge
+the seams: a skirt with its gathered lining went from 0 to 11 crossings
+(median of 8 starts).
 
 **Buttoned**, both fronts faced, it fails: the facing of the buttonholes'
 front lies between the two fronts. As one layer: 184 to 224 crossings, the

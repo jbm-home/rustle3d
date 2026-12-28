@@ -34,6 +34,8 @@ pub enum IntegrityError {
     BadMirror { panel: AnyId },
     #[error("{panel} has an invalid facing link (missing or mixed-up source)")]
     BadFacing { panel: AnyId },
+    #[error("{panel} has an invalid lapel (its roll line's ends are not on its outline)")]
+    BadLapel { panel: AnyId },
     #[error("the avatar has invalid measurements")]
     BadAvatar,
     #[error("{seam} is invalid (missing or unjoined edges, a bad range, or an edge sewn twice)")]
@@ -105,6 +107,9 @@ impl Localizable for IntegrityError {
             }
             Self::BadFacing { panel } => {
                 Message::new("integrity.bad_facing", text).arg("panel", panel)
+            }
+            Self::BadLapel { panel } => {
+                Message::new("integrity.bad_lapel", text).arg("panel", panel)
             }
         }
     }
@@ -481,6 +486,15 @@ impl Project {
                     && link.dir.length_squared() > 0.0;
                 if !source_ok || !axis_ok {
                     return Err(E::BadMirror { panel: pid });
+                }
+            }
+            if let Some(lapel) = &panel.lapel {
+                let on_contour = |id: PointId| {
+                    let mut edges = panel.contour.iter().filter_map(|e| self.edges.get(e));
+                    edges.any(|e| e.start == id)
+                };
+                if lapel.from == lapel.to || !on_contour(lapel.from) || !on_contour(lapel.to) {
+                    return Err(E::BadLapel { panel: pid });
                 }
             }
             if let Some(link) = &panel.facing {
