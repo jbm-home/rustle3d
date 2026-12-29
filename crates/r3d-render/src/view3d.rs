@@ -25,7 +25,8 @@ struct Globals {
     light_proj: [[f32; 4]; 4],
     /// Direction to the key light.
     key: [f32; 4],
-    /// Radius of the shadows' soft edge on the map (texture coordinates).
+    /// Radius of the shadows' soft edge on the map (texture coordinates),
+    /// then the ground's height (m).
     shadow: [f32; 4],
 }
 
@@ -342,6 +343,9 @@ impl LightFrame {
 
 /// Renders the 3D view into a texture of the format given at creation.
 pub struct ViewRenderer3d {
+    /// The height of the ground (m): lower than 0 under shoes
+    /// ([`crate::avatar::floor`]).
+    pub floor: f32,
     format: wgpu::TextureFormat,
     backdrop: wgpu::RenderPipeline,
     ground: wgpu::RenderPipeline,
@@ -606,6 +610,7 @@ impl ViewRenderer3d {
             cache: None,
         });
         Self {
+            floor: 0.0,
             format,
             backdrop: pipeline(
                 "backdrop",
@@ -859,7 +864,7 @@ impl ViewRenderer3d {
             ground: theme.ground,
             light_proj: light.proj.to_cols_array_2d(),
             key: key_light().extend(0.0).to_array(),
-            shadow: [light.softness.x, light.softness.y, 0.0, 0.0],
+            shadow: [light.softness.x, light.softness.y, self.floor, 0.0],
         };
         gpu.queue
             .write_buffer(&self.globals, 0, bytemuck::bytes_of(&globals));

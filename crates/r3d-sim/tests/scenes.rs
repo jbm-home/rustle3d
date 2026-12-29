@@ -81,7 +81,7 @@ fn grabbed_cloth_follows_the_hand_and_falls_when_released() {
 fn simulation_is_deterministic() {
     let make = || {
         let mut scene = sheet(0.3, 0.3, 11, Vec2::Y, |r| Vec3::new(r.x, 0.4, r.y));
-        scene.ground = true;
+        scene.ground = Some(0.0);
         scene
     };
     let a = run(&cpu, make(), 0.5);
@@ -94,7 +94,7 @@ fn results_do_not_depend_on_the_thread_count() {
     let make = || {
         let mut scene = sheet(0.4, 0.4, 25, Vec2::Y, |r| Vec3::new(r.x, 0.6, r.y));
         scene.collider = Some(sphere(Vec3::new(0.2, 0.4, 0.2), 0.15));
-        scene.ground = true;
+        scene.ground = Some(0.0);
         scene
     };
     let one = rayon::ThreadPoolBuilder::new()

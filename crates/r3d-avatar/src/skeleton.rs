@@ -43,6 +43,8 @@ pub struct Skeleton {
     /// Points under the feet (bone, rest position): poses keep the lowest
     /// of them on the floor.
     soles: Vec<(usize, Vec3)>,
+    /// The height of the floor (m): 0 for bare feet, lower under shoes.
+    floor: f32,
 }
 
 /// Each bone's rotation about its head joint, in the rest pose's axes,
@@ -118,13 +120,36 @@ impl Skeleton {
                 feet.contains(&bone).then_some((bone, *p))
             })
             .collect();
-        Self { bones, soles }
+        Self {
+            bones,
+            soles,
+            floor: 0.0,
+        }
+    }
+
+    /// The same standing in shoes: `soles` under them, the floor at
+    /// `floor`.
+    pub fn shod(self, soles: Vec<(usize, Vec3)>, floor: f32) -> Self {
+        Self {
+            bones: self.bones,
+            soles,
+            floor,
+        }
+    }
+
+    /// The height of the floor (m): 0 for bare feet, lower under shoes.
+    pub fn floor(&self) -> f32 {
+        self.floor
     }
 
     /// A skeleton of `bones` (parents first) whose feet rest on `soles`
     /// (bone, rest point).
     pub fn from_parts(bones: Vec<SkeletonBone>, soles: Vec<(usize, Vec3)>) -> Self {
-        Self { bones, soles }
+        Self {
+            bones,
+            soles,
+            floor: 0.0,
+        }
     }
 
     pub fn find(&self, name: &str) -> Option<usize> {
@@ -151,7 +176,7 @@ impl Skeleton {
             .fold(f32::INFINITY, f32::min);
         if lowest.is_finite() {
             for t in &mut out {
-                t.translation.y -= lowest;
+                t.translation.y -= lowest - self.floor;
             }
         }
         out

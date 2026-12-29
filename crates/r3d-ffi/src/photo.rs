@@ -110,6 +110,8 @@ pub(crate) struct Subject {
     /// Trims and stitches, each a mesh in a plain colour.
     pub trims: Vec<(Mesh, Surface)>,
     pub body: Option<Mesh>,
+    /// Where the body's vertices are at rest, when it moved.
+    pub rest: Option<Vec<glam::Vec3>>,
     pub appearance: r3d_render::avatar::Appearance,
     pub camera: OrbitCamera,
     /// The light around instead of the studio.
@@ -136,7 +138,7 @@ impl Subject {
         let avatar = self
             .body
             .as_ref()
-            .map(|b| r3d_render::avatar::parts(b, self.appearance))
+            .map(|b| r3d_render::avatar::parts(self.rest.as_deref(), b, self.appearance))
             .unwrap_or_default();
         let scene = PhotoScene::new(&cloth, &extras, &avatar);
         match self.environment {

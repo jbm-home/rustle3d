@@ -266,6 +266,11 @@ impl BodyModel {
         &self.pack.bones
     }
 
+    /// The vertices of the pack's own body, which its shoes are on.
+    pub(crate) fn base(&self) -> &[Vec3] {
+        &self.pack.positions
+    }
+
     /// Each vertex's skin weights.
     pub fn weights(&self) -> &[Influences] {
         &self.pack.weights

@@ -181,6 +181,7 @@ fn a_face_shapes_the_head_alone_and_keeps_the_measurements() {
         &s.project().avatar().unwrap().body,
         &Default::default(),
         Default::default(),
+        Default::default(),
     )
     .unwrap();
     assert_eq!(child.positions, own_child.positions);

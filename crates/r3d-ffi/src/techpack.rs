@@ -19,6 +19,8 @@ pub(crate) struct Dressed {
     /// Buttons and zippers on the cloth.
     pub trims: Vec<(Mesh, Material)>,
     pub body: Option<Mesh>,
+    /// Where the body's vertices are at rest, when it moved.
+    pub rest: Option<Vec<glam::Vec3>>,
     pub appearance: r3d_render::avatar::Appearance,
 }
 
@@ -41,7 +43,7 @@ pub(crate) fn views(
     let avatar = dressed
         .body
         .as_ref()
-        .map(|body| r3d_render::avatar::parts(body, dressed.appearance))
+        .map(|body| r3d_render::avatar::parts(dressed.rest.as_deref(), body, dressed.appearance))
         .unwrap_or_default();
     let mut draws: Vec<Draw<'_>> = avatar
         .iter()
@@ -78,6 +80,7 @@ pub(crate) fn views(
         overlays: &[],
     }));
     let mut renderer = ViewRenderer3d::new(gpu, PNG_FORMAT);
+    renderer.floor = r3d_render::avatar::floor(&avatar);
     let (width, height) = VIEW;
     [
         (0.0, request.label("front")),

@@ -45,7 +45,7 @@ struct Scene {
     sdf_origin: vec4f,
     // xyz: bricks along x, y, z; w: 1 if there is a body.
     sdf_dims: vec4u,
-    // x: 1 to collide with the ground.
+    // x: 1 to collide with the ground, y: its height (m).
     ground: vec4f,
     // x: particles, y: hash table size (power of two), z: grabbed
     // particles, w: probes of the triangles (r3d-sim `Probe`).
@@ -1036,9 +1036,10 @@ fn collide(@builtin(global_invocation_id) id: vec3u) {
             }
         }
     }
-    if scene.ground.x > 0.5 && p.y < d.y {
-        depth = d.y - p.y;
-        p.y = d.y;
+    let rest = scene.ground.y + d.y;
+    if scene.ground.x > 0.5 && p.y < rest {
+        depth = rest - p.y;
+        p.y = rest;
         // Pre-stabilisation, as on the CPU: cloth under the floor when the
         // substep began comes up without the speed of the push.
         if p.y > prev[i].y {

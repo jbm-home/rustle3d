@@ -129,15 +129,20 @@ pub fn hanging_cloth_sags_and_settles(make: Make) {
 }
 
 pub fn cloth_lands_on_the_ground(make: Make) {
+    // On the floor, and on one lowered under shoes.
+    for ground in [0.0, -0.03] {
+        lands_on(make, ground);
+    }
+}
+
+fn lands_on(make: Make, ground: f32) {
     let mut scene = sheet(0.4, 0.4, 15, Vec2::Y, |r| Vec3::new(r.x, 0.3, r.y));
-    scene.ground = true;
+    scene.ground = Some(ground);
     let s = run(make, scene, 2.0);
     let thickness = FabricPreset::Cotton.params().thickness;
-    assert!(
-        min_y(&*s) >= thickness * 0.99,
-        "under the ground: {}",
-        min_y(&*s)
-    );
+    let low = min_y(&*s) - ground;
+    assert!(low < thickness + 0.002, "above the ground: {low}");
+    assert!(low >= thickness * 0.99, "under the ground: {}", min_y(&*s));
     assert!(s.stats().max_speed < 0.2, "{:?}", s.stats());
 }
 
@@ -146,7 +151,7 @@ pub fn cloth_lands_on_the_ground(make: Make) {
 /// in a substep, it left at hundreds of metres a second.
 pub fn cloth_under_the_floor_comes_up_without_flying(make: Make) {
     let mut scene = sheet(0.4, 0.4, 15, Vec2::Y, |r| Vec3::new(r.x, -0.3, r.y));
-    scene.ground = true;
+    scene.ground = Some(0.0);
     // The first frame moves it 0.3 m; the second shows its speed.
     let s = run(make, scene, 2.0 / 60.0);
     let thickness = FabricPreset::Cotton.params().thickness;
@@ -165,7 +170,7 @@ pub fn cloth_drapes_over_a_sphere_without_going_through(make: Make) {
     let radius = 0.15;
     let mut scene = sheet(0.5, 0.5, 31, Vec2::Y, |r| Vec3::new(r.x, 0.6, r.y));
     scene.collider = Some(sphere(center, radius));
-    scene.ground = true;
+    scene.ground = Some(0.0);
     let s = run(make, scene, 2.5);
     let inside = s
         .positions()
@@ -217,7 +222,7 @@ pub fn a_moving_body_carries_the_cloth(make: Make) {
         Vec3::new(r.x + 0.05, 0.45, r.y + 0.05)
     });
     scene.collider = Some(moving_box(lo, hi));
-    scene.ground = true;
+    scene.ground = Some(0.0);
     let ease = |x: f32| x * x * (3.0 - 2.0 * x);
     let offset = |k: usize| shift * ease(k.min(60) as f32 / 60.0);
     scene.motion = Some(BodyMotion {
@@ -502,7 +507,7 @@ pub fn stacked_sheets_do_not_pass_through_each_other(make: Make) {
             vertices: t.vertices.map(|v| v + offset),
             ..t
         }));
-    scene.ground = true;
+    scene.ground = Some(0.0);
     let s = run(make, scene, 2.0);
     let (low, high) = s.positions().split_at(offset as usize);
     let top_of_lower = low.iter().map(|p| p.y).fold(f32::MIN, f32::max);
@@ -533,7 +538,7 @@ pub fn a_sheet_caught_through_another_comes_apart(make: Make) {
             vertices: t.vertices.map(|v| v + offset),
             ..t
         }));
-    scene.ground = true;
+    scene.ground = Some(0.0);
     let mut s = make(scene);
     for _ in 0..150 {
         s.step(1.0 / 60.0).unwrap();
@@ -561,7 +566,7 @@ pub fn a_sheet_caught_through_another_comes_apart(make: Make) {
 pub fn grabbed_cloth_follows_the_hand_and_falls_when_released(make: Make) {
     let n = 15;
     let mut scene = sheet(0.3, 0.3, n, Vec2::Y, |r| Vec3::new(r.x, 0.0, r.y));
-    scene.ground = true;
+    scene.ground = Some(0.0);
     let mut s = run(make, scene, 0.5);
     let corner = n * n - 1;
     let start = s.positions()[corner];

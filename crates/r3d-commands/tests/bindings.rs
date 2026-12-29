@@ -397,7 +397,7 @@ fn the_band_is_exported_in_its_cloth_around_the_edge() {
     let (_, d) = laid(&s);
     let x: Vec<glam::Vec3> = d.scene.particles.iter().map(|p| p.position).collect();
     let looks = Looks::default();
-    let scene = drape::scene3d(s.project(), &d, &x, None, &looks);
+    let scene = drape::scene3d(s.project(), &d, &x, None, None, &looks);
     let bands: Vec<_> = scene
         .pieces
         .iter()

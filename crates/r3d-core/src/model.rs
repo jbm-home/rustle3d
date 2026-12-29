@@ -499,9 +499,22 @@ pub struct Avatar {
     /// on an adult.
     #[serde(default, skip_serializing_if = "crate::Face::is_default")]
     pub face: crate::Face,
+    /// The shoes of the built-in body in a skin tone (spec 81).
+    #[serde(default, skip_serializing_if = "crate::Shoes::is_default")]
+    pub shoes: crate::Shoes,
 }
 
 impl Avatar {
+    /// The shoes it stands in: none on the dress form nor on an imported
+    /// body, whatever is chosen.
+    pub fn shod(&self) -> crate::ShoeStyle {
+        if self.skin.is_mannequin() || self.mesh.is_some() {
+            crate::ShoeStyle::None
+        } else {
+            self.shoes.style
+        }
+    }
+
     /// Every measurement besides the four of `body`: typed or estimated.
     pub fn measure(&self, m: Measure) -> crate::body::MeasureValue {
         crate::body::value(&self.body, &self.measures, m)

@@ -545,7 +545,7 @@ pub fn run(root: &Path) -> Result<(), String> {
              commit {COMMIT}). Body only, metres, feet at y = 0; gender targets are the average of \
              the african/asian/caucasian targets of each age (young, child, baby); the default skeleton reduced to {} bones \
              (fingers, toes, face and twist bones merged into the bone they hang from), four skin \
-             weights per vertex. Files: {}. The faces (face-NN targets) are our own mixes of the head, nose, mouth, eyes, eyebrows, chin and cheek targets and of the young population heads minus their average, cut to the head. The face's expression from poseunits/face-poseunits (weights our own). The look (texture coordinates, eyes, hair, eyebrows, eyelashes) and the images in assets/avatars/skins and assets/avatars/hair from MakeHuman's CC0 system assets, and hairstyles from the MakeHuman community's hair packs (hair01 CC0, hair02 and hair03 CC-BY, authors in assets/avatars/README.md): {}",
+             weights per vertex. Files: {}. The faces (face-NN targets) are our own mixes of the head, nose, mouth, eyes, eyebrows, chin and cheek targets and of the young population heads minus their average, cut to the head. The face's expression from poseunits/face-poseunits (weights our own). The look (texture coordinates, eyes, hair, eyebrows, eyelashes, shoes) and the images in assets/avatars/skins, assets/avatars/hair and assets/avatars/shoes from MakeHuman's CC0 system assets, and hairstyles from the MakeHuman community's hair packs (hair01 CC0, hair02 and hair03 CC-BY, authors in assets/avatars/README.md): {}",
             rig.bones.len(),
             files.join(", "),
             look_files.join(", ")

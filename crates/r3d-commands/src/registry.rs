@@ -141,6 +141,7 @@ command_registry! {
     "avatar.set_hair" => AvatarSetHair,
     "avatar.set_face" => AvatarSetFace,
     "avatar.set_underwear" => AvatarSetUnderwear,
+    "avatar.set_shoes" => AvatarSetShoes,
     "avatar.remove" => AvatarRemove,
     "avatar.import_mesh" => AvatarImportMesh,
     "avatar.orient" => AvatarOrient,

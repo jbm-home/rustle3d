@@ -345,6 +345,8 @@ pub struct PhotoScene {
     images: Vec<(u64, r3d_core::Texture)>,
     /// The light around, instead of the studio.
     environment: Option<Environment>,
+    /// The height of the floor (m), lower than 0 under shoes.
+    floor: f32,
 }
 
 impl Default for PhotoScene {
@@ -374,6 +376,7 @@ impl PhotoScene {
             overlays: Vec::new(),
             images: Vec::new(),
             environment: None,
+            floor: crate::avatar::floor(avatar),
         };
         for part in avatar {
             match &part.image {
@@ -899,7 +902,7 @@ impl PhotoRenderer {
         let backdrop = if environment.is_some() {
             Vec::new()
         } else {
-            studio::backdrop(radius, height_m)
+            studio::backdrop(radius, height_m, scene.floor)
         };
         surface_of.extend(std::iter::repeat_n(0, backdrop.len()));
         triangles.extend(backdrop.into_iter().map(|(p, n)| (p, n, [[0.0; 4]; 3])));
@@ -1123,7 +1126,7 @@ impl PhotoRenderer {
         let pixels = Pixels::new(gpu, &bindings, width, height);
         let stage = Stage {
             centre,
-            floor_y: lo.y.min(0.0),
+            floor_y: lo.y.min(scene.floor),
             backdrop: environment.is_none().then_some((radius, height_m)),
             environment: environment.map(|e| (e.exposure(), e.floor_irradiance())),
         };

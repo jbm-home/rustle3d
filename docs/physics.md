@@ -51,7 +51,8 @@ pub trait Solver: Send + Debug {
 `SimScene` is plain data built by the sim bridge in `r3d-commands`:
 particles (rest positions in 2D and 3D, mass), triangles, per-triangle
 material frame (warp/weft directions from the grainline), seam pairs,
-colliders (avatar SDF, ground plane) and material parameter sets.
+colliders (avatar SDF, ground plane, at the height of the soles' floor when
+the avatar wears shoes, 0 barefoot) and material parameter sets.
 `Model::new` compiles it once into what every backend runs: per-particle
 data, flat constraint arrays with their compliances, the self-contact
 topology. A scene edit rebuilds the solver (pins and materials are part

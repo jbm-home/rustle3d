@@ -8,7 +8,8 @@ own specs 22, 52, 58 and 61; general knowledge of footwear.
 
 ## Status
 
-Proposed 2026-12-29; the maintainer's choices of the same day are in.
+Step 1 (flat shoes) coded 2026-12-29, to be tried in the app. The source of
+step 2's kinds is to be chosen; step 3 is not started.
 
 ## User story
 
@@ -25,7 +26,8 @@ as they will when worn.
   under CC0, all flat, with socks, on three meshes of about 1 600 to 2 100
   faces: a lace-up town shoe (brown, black), a plain black shoe, a trainer
   (camouflage, white, blue). The white trainer has three stripes that
-  recall a brand: it is left out.
+  recall a brand, and the blue one's image is a photo of a branded shoe:
+  both are left out. The trainer is the camouflage one, in grey.
 
 ## Behavior
 
@@ -33,14 +35,17 @@ as they will when worn.
 
 - **Shoes** in the body's appearance: none (default), **Town**, **Plain**,
   **Trainers**, each in a few colours, tinted as the hair is.
-- They fit every body of ours, children too, as the hair does: tied to the
-  skin's vertices. An imported body has none.
-- **Socks** are hidden. A switch shows them, if parting them from the shoe
-  proves easy; else there are none.
-- They bend at the ball of the foot in the walk, with the foot's bones.
-- The body is raised by the sole, so that the shoe stands on the floor and
-  not in it. The garment goes up with it: heights stored in the project
-  (`top_cm`, pins) stay measured on the bare body.
+- They fit every body of ours, children too: a shoe takes the shape its
+  foot took from the pack's own body, its sole kept level
+  (`r3d_avatar::shoes`). An imported body and the dress form have none.
+- **Socks**: none. They part easily from the shoes, but only their top
+  would be seen, and the ankle is skinned as it is.
+- They do not bend at the ball of the foot: our skeleton has one bone per
+  foot. The foot rolls over the step in one piece, barefoot too.
+- The shoe stands on the floor and not in it: the floor is lowered by the
+  sole instead of the body being raised, which comes to the same, and every
+  height stored in the project (`top_cm`, pins) stays measured on the bare
+  body. The 3D exports put the floor back at 0.
 - The cloth meets the shoe: the foot's part of the collider is the shoe's.
 - Photos, the tech pack, renders for agents and the 3D exports show them.
 
@@ -58,9 +63,10 @@ whose licence allows commercial redistribution. To be chosen after step 1.
 
 ## Commands
 
-- `avatar.set_shoes { style, colour?, socks? }`; `avatar.get` gives them and the
-  sole's height.
-- Schema: `shoes` on the avatar, absent: barefoot. Migration, golden file.
+- `avatar.set_shoes { style, colour? }`; `avatar.get` gives them (`shoes`)
+  and the sole's height (`sole_cm`).
+- Schema v52: `shoes` on the avatar, absent: barefoot. Migration, golden file.
+- The kind changes the drape (its fingerprint), the colour does not.
 
 ## App
 
@@ -81,7 +87,7 @@ Shoe design, laces simulated, tights and socks as garments.
 
 ## Choices (maintainer, 2026-12-29)
 
-- Socks hidden; showing them is an option, not a must.
+- Socks hidden; showing them is an option, not a must (left out, see step 1).
 - Not answered, so as proposed: the flat shoes first; the source of the
   other kinds is chosen after step 1.
 

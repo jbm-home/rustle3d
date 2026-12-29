@@ -669,7 +669,7 @@ class LZh extends L {
   String get bodyAppearance => '外观';
 
   @override
-  String get bodyAppearanceHint => '选择一种肤色即可为身体添加头发和内衣：灰色人台没有这些。';
+  String get bodyAppearanceHint => '选择一种肤色即可为身体添加头发、内衣和鞋子：灰色人台没有这些。';
 
   @override
   String get bodySkin => '肤色';
@@ -803,6 +803,39 @@ class LZh extends L {
 
   @override
   String get underwearHide => '隐藏内衣';
+
+  @override
+  String get bodyShoes => '鞋子';
+
+  @override
+  String get shoesNone => '赤脚';
+
+  @override
+  String get shoesTown => '正装鞋';
+
+  @override
+  String get shoesPlain => '素面鞋';
+
+  @override
+  String get shoesTrainers => '运动鞋';
+
+  @override
+  String get shoesBlack => '黑色';
+
+  @override
+  String get shoesBrown => '棕色';
+
+  @override
+  String get shoesTan => '棕褐色';
+
+  @override
+  String get shoesWhite => '白色';
+
+  @override
+  String get shoesNavy => '藏青色';
+
+  @override
+  String get shoesRed => '红色';
 
   @override
   String get bodyCup => '罩杯';
@@ -2318,6 +2351,7 @@ class LZh extends L {
       'avatar_set_skin': '更改肤色',
       'avatar_set_hair': '更改头发',
       'avatar_set_underwear': '更改内衣',
+      'avatar_set_shoes': '更改鞋子',
       'avatar_remove': '移除人体',
       'panel_create_rect': '添加矩形',
       'panel_create_polygon': '添加多边形',

@@ -94,7 +94,7 @@ fn simulation_is_deterministic() {
             glam::Vec3::new(r.x, 0.6, r.y)
         });
         scene.collider = Some(reference::sphere(glam::Vec3::new(0.2, 0.4, 0.2), 0.15));
-        scene.ground = true;
+        scene.ground = Some(0.0);
         let make =
             |scene: SimScene| -> Box<dyn Solver> { Box::new(GpuSolver::new(gpu, scene).unwrap()) };
         reference::run(&make, scene, 0.5).positions().to_vec()

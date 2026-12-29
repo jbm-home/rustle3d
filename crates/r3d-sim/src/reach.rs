@@ -17,7 +17,7 @@ pub struct Reach {
     hi: Vec3,
     /// The longest dimension of the largest piece (m).
     piece: f32,
-    ground: bool,
+    ground: Option<f32>,
 }
 
 impl Reach {
@@ -36,9 +36,9 @@ impl Reach {
         let (mut lo, mut hi) = points.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| {
             (lo.min(*p), hi.max(*p))
         });
-        if scene.ground {
-            lo.y = lo.y.min(0.0);
-            hi.y = hi.y.max(0.0);
+        if let Some(ground) = scene.ground {
+            lo.y = lo.y.min(ground);
+            hi.y = hi.y.max(ground);
         } else if !scene.weightless {
             lo.y = f32::NEG_INFINITY;
         }
@@ -62,7 +62,7 @@ impl Reach {
     /// The point of `x` farthest out of reach, or one that is not a
     /// number; `None` when all are within reach.
     pub fn left(&self, x: &[Vec3]) -> Option<usize> {
-        let fall = if self.ground { self.hi.y } else { 0.0 };
+        let fall = self.ground.map_or(0.0, |y| self.hi.y - y);
         let margin = Vec3::new(fall, 0.0, fall) + self.piece;
         let (lo, hi) = (self.lo - margin, self.hi + margin);
         let out = |p: Vec3| {
@@ -124,7 +124,7 @@ mod tests {
                 garment: 0,
                 warp: Vec2::Y,
             }],
-            ground: true,
+            ground: Some(0.0),
             ..SimScene::default()
         }
     }
@@ -149,7 +149,7 @@ mod tests {
     #[test]
     fn without_a_floor_cloth_may_fall_for_ever() {
         let mut s = scene();
-        s.ground = false;
+        s.ground = None;
         let reach = Reach::new(&s, &[[0, 1, 2]]);
         assert_eq!(reach.left(&[Vec3::Y * -100.0]), None);
         assert_eq!(reach.left(&[Vec3::Y * 100.0]), Some(0));

@@ -707,7 +707,7 @@ class LEn extends L {
 
   @override
   String get bodyAppearanceHint =>
-      'Choose a skin tone to give the body hair and underwear: the grey dress form has none.';
+      'Choose a skin tone to give the body hair, underwear and shoes: the grey dress form has none.';
 
   @override
   String get bodySkin => 'Skin';
@@ -841,6 +841,39 @@ class LEn extends L {
 
   @override
   String get underwearHide => 'Hide the underwear';
+
+  @override
+  String get bodyShoes => 'Shoes';
+
+  @override
+  String get shoesNone => 'Barefoot';
+
+  @override
+  String get shoesTown => 'Town';
+
+  @override
+  String get shoesPlain => 'Plain';
+
+  @override
+  String get shoesTrainers => 'Trainers';
+
+  @override
+  String get shoesBlack => 'Black';
+
+  @override
+  String get shoesBrown => 'Brown';
+
+  @override
+  String get shoesTan => 'Tan';
+
+  @override
+  String get shoesWhite => 'White';
+
+  @override
+  String get shoesNavy => 'Navy';
+
+  @override
+  String get shoesRed => 'Red';
 
   @override
   String get bodyCup => 'Cup';
@@ -2443,6 +2476,7 @@ class LEn extends L {
       'avatar_set_skin': 'Change skin',
       'avatar_set_hair': 'Change hair',
       'avatar_set_underwear': 'Change underwear',
+      'avatar_set_shoes': 'Change shoes',
       'avatar_remove': 'Remove body',
       'panel_create_rect': 'Add rectangle',
       'panel_create_polygon': 'Add polygon',

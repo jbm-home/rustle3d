@@ -214,6 +214,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<(String, String)> dco_decode_list_record_string_string(dynamic raw);
 
   @protected
+  List<ShoePreview> dco_decode_list_shoe_preview(dynamic raw);
+
+  @protected
   Movement dco_decode_movement(dynamic raw);
 
   @protected
@@ -302,6 +305,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SewSpot dco_decode_sew_spot(dynamic raw);
+
+  @protected
+  ShoePreview dco_decode_shoe_preview(dynamic raw);
 
   @protected
   SimStatus dco_decode_sim_status(dynamic raw);
@@ -547,6 +553,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ShoePreview> sse_decode_list_shoe_preview(SseDeserializer deserializer);
+
+  @protected
   Movement sse_decode_movement(SseDeserializer deserializer);
 
   @protected
@@ -653,6 +662,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SewSpot sse_decode_sew_spot(SseDeserializer deserializer);
+
+  @protected
+  ShoePreview sse_decode_shoe_preview(SseDeserializer deserializer);
 
   @protected
   SimStatus sse_decode_sim_status(SseDeserializer deserializer);
@@ -949,6 +961,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_shoe_preview(
+    List<ShoePreview> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_movement(Movement self, SseSerializer serializer);
 
   @protected
@@ -1076,6 +1094,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sew_spot(SewSpot self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_shoe_preview(ShoePreview self, SseSerializer serializer);
 
   @protected
   void sse_encode_sim_status(SimStatus self, SseSerializer serializer);

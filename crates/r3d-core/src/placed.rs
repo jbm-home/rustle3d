@@ -117,7 +117,8 @@ impl Project {
     /// looks or is called (placed images, the avatar's skin, hair and
     /// underwear, colours, prints and reliefs, the photo scene, names and
     /// notes), whichever IDs come next. The face stays: it shapes the head
-    /// the cloth rests on.
+    /// the cloth rests on; so do the shoes worn. For comparing two states:
+    /// without its skin, this one would be draped barefoot.
     pub fn draped_as(&self) -> Project {
         let mut p = self.clone();
         p.details.retain(|_, d| !matches!(d, Detail::Image(_)));
@@ -126,6 +127,11 @@ impl Project {
         p.display_unit = Default::default();
         p.photo = None;
         if let Some(a) = &mut p.avatar {
+            // The cloth meets the shoes worn, whatever their colour.
+            a.shoes = crate::Shoes {
+                style: a.shod(),
+                ..Default::default()
+            };
             a.skin = Default::default();
             a.hair = Default::default();
             a.underwear = Default::default();

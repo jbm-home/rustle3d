@@ -1318,7 +1318,7 @@ abstract class L {
   /// No description provided for @bodyAppearanceHint.
   ///
   /// In en, this message translates to:
-  /// **'Choose a skin tone to give the body hair and underwear: the grey dress form has none.'**
+  /// **'Choose a skin tone to give the body hair, underwear and shoes: the grey dress form has none.'**
   String get bodyAppearanceHint;
 
   /// No description provided for @bodySkin.
@@ -1566,6 +1566,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Hide the underwear'**
   String get underwearHide;
+
+  /// No description provided for @bodyShoes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shoes'**
+  String get bodyShoes;
+
+  /// No description provided for @shoesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Barefoot'**
+  String get shoesNone;
+
+  /// No description provided for @shoesTown.
+  ///
+  /// In en, this message translates to:
+  /// **'Town'**
+  String get shoesTown;
+
+  /// No description provided for @shoesPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get shoesPlain;
+
+  /// No description provided for @shoesTrainers.
+  ///
+  /// In en, this message translates to:
+  /// **'Trainers'**
+  String get shoesTrainers;
+
+  /// No description provided for @shoesBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get shoesBlack;
+
+  /// No description provided for @shoesBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown'**
+  String get shoesBrown;
+
+  /// No description provided for @shoesTan.
+  ///
+  /// In en, this message translates to:
+  /// **'Tan'**
+  String get shoesTan;
+
+  /// No description provided for @shoesWhite.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get shoesWhite;
+
+  /// No description provided for @shoesNavy.
+  ///
+  /// In en, this message translates to:
+  /// **'Navy'**
+  String get shoesNavy;
+
+  /// No description provided for @shoesRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get shoesRed;
 
   /// No description provided for @bodyCup.
   ///
@@ -4300,7 +4366,7 @@ abstract class L {
   /// A step of the undo history, by its command name with dots as underscores.
   ///
   /// In en, this message translates to:
-  /// **'{step, select, pattern_add{Add pattern} project_rename{Rename project} project_set_display_unit{Change units} avatar_set{Change body} avatar_set_skin{Change skin} avatar_set_hair{Change hair} avatar_set_underwear{Change underwear} avatar_remove{Remove body} panel_create_rect{Add rectangle} panel_create_polygon{Add polygon} panel_create_path{Add curved piece} panel_rename{Rename piece} panel_translate{Move piece} panel_rotate{Rotate piece} panel_scale{Scale piece} panel_set_grain{Set grainline} panel_set_seam_allowance{Set seam allowance} panel_mirror{Mirror piece} panel_unlink{Unlink copy} panel_place{Place piece} panel_delete{Delete piece} panel_cut{Cut piece} panel_paste{Paste} point_move{Move point} point_set_distance{Set distance} point_remove{Remove point} edge_set_curve{Bend edge} edge_split{Add point} edge_move{Move edge} notch_add{Add notch} notch_move{Move notch} notch_remove{Remove notch} internal_line_add{Draw line} internal_line_remove{Remove line} seam_add{Sew} seam_remove{Unsew} seam_flip{Flip seam} seam_set_gathered{Gather seam} edge_lengthen{Lengthen} edge_set_length{Set length} seam_take_in{Take in} seam_match_length{Match lengths} pin_add{Pin} pin_remove{Unpin} garment_set_fabric{Change fabric} garment_arrange{Arrange pieces} garment_set_color{Change colour} garment_add{Add garment} garment_rename{Rename garment} garment_remove{Remove garment} garment_add_cloth{Add fabric} garment_rename_cloth{Rename fabric} garment_remove_cloth{Remove fabric} panel_set_cloth{Change fabric of pieces} garment_set_layer{Change layer} panel_set_garment{Move to garment} grading_set_sizes{Set sizes} grading_use_chart{Use size chart} grading_clear{Remove sizes} grading_show_size{Show size} garment_grade{Grade garment} garment_add_ease{Add ease} point_set_grade{Grade point} template_apply{Add template} pattern_import{Import pattern} batch{Several changes} constraint_add{Add constraint} constraint_remove{Remove constraint} constraint_set_value{Change dimension} point_set_smooth{Smooth point} panel_unfold{Unfold piece} guide_add{Add construction line} guide_move{Move construction line} guide_remove{Remove construction line} panel_create_ellipse{Add ellipse} panel_create_sector{Add circle skirt} edge_set_arc{Make arc} constraint_set_formula{Set formula} variable_set{Set variable} variable_remove{Remove variable} seam_set_ease{Set ease} dart_add{Add dart} pleat_add{Add pleat} panel_add_hole{Cut hole} panel_remove_hole{Fill hole} panel_boolean{Join or cut pieces} object_set{Make an object} object_clear{Wear on a body} other{{step}}}'**
+  /// **'{step, select, pattern_add{Add pattern} project_rename{Rename project} project_set_display_unit{Change units} avatar_set{Change body} avatar_set_skin{Change skin} avatar_set_hair{Change hair} avatar_set_underwear{Change underwear} avatar_set_shoes{Change shoes} avatar_remove{Remove body} panel_create_rect{Add rectangle} panel_create_polygon{Add polygon} panel_create_path{Add curved piece} panel_rename{Rename piece} panel_translate{Move piece} panel_rotate{Rotate piece} panel_scale{Scale piece} panel_set_grain{Set grainline} panel_set_seam_allowance{Set seam allowance} panel_mirror{Mirror piece} panel_unlink{Unlink copy} panel_place{Place piece} panel_delete{Delete piece} panel_cut{Cut piece} panel_paste{Paste} point_move{Move point} point_set_distance{Set distance} point_remove{Remove point} edge_set_curve{Bend edge} edge_split{Add point} edge_move{Move edge} notch_add{Add notch} notch_move{Move notch} notch_remove{Remove notch} internal_line_add{Draw line} internal_line_remove{Remove line} seam_add{Sew} seam_remove{Unsew} seam_flip{Flip seam} seam_set_gathered{Gather seam} edge_lengthen{Lengthen} edge_set_length{Set length} seam_take_in{Take in} seam_match_length{Match lengths} pin_add{Pin} pin_remove{Unpin} garment_set_fabric{Change fabric} garment_arrange{Arrange pieces} garment_set_color{Change colour} garment_add{Add garment} garment_rename{Rename garment} garment_remove{Remove garment} garment_add_cloth{Add fabric} garment_rename_cloth{Rename fabric} garment_remove_cloth{Remove fabric} panel_set_cloth{Change fabric of pieces} garment_set_layer{Change layer} panel_set_garment{Move to garment} grading_set_sizes{Set sizes} grading_use_chart{Use size chart} grading_clear{Remove sizes} grading_show_size{Show size} garment_grade{Grade garment} garment_add_ease{Add ease} point_set_grade{Grade point} template_apply{Add template} pattern_import{Import pattern} batch{Several changes} constraint_add{Add constraint} constraint_remove{Remove constraint} constraint_set_value{Change dimension} point_set_smooth{Smooth point} panel_unfold{Unfold piece} guide_add{Add construction line} guide_move{Move construction line} guide_remove{Remove construction line} panel_create_ellipse{Add ellipse} panel_create_sector{Add circle skirt} edge_set_arc{Make arc} constraint_set_formula{Set formula} variable_set{Set variable} variable_remove{Remove variable} seam_set_ease{Set ease} dart_add{Add dart} pleat_add{Add pleat} panel_add_hole{Cut hole} panel_remove_hole{Fill hole} panel_boolean{Join or cut pieces} object_set{Make an object} object_clear{Wear on a body} other{{step}}}'**
   String stepName(String step);
 
   /// No description provided for @undoStep.

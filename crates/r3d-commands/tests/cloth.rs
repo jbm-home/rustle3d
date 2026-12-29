@@ -303,6 +303,7 @@ fn each_piece_drapes_in_its_own_cloth() {
             .map(|q| q.position)
             .collect::<Vec<_>>(),
         None,
+        None,
         &Looks::read(p, None),
     );
     let of = |panel: PanelId| {

@@ -24,11 +24,12 @@ fn builtin(model: &BodyModel) -> Mesh {
 fn the_built_in_body_wears_its_skin_and_has_eyes() {
     let model = BodyModel::shared().unwrap();
     let body = builtin(model);
-    let form = parts(&body, Appearance::default());
+    let form = parts(None, &body, Appearance::default());
     assert_eq!(form.len(), 1);
     assert_eq!(form[0].kind, Kind::Plain(Skin::Mannequin));
 
     let skin = parts(
+        None,
         &body,
         Appearance {
             skin: Skin::Brown,
@@ -78,6 +79,7 @@ fn another_body_is_its_tone_plain() {
     };
     imported.recompute_normals();
     let out = parts(
+        None,
         &imported,
         Appearance {
             skin: Skin::Dark,

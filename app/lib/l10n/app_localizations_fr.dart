@@ -711,7 +711,7 @@ class LFr extends L {
 
   @override
   String get bodyAppearanceHint =>
-      'Choisissez une teinte de peau pour donner au corps des cheveux et des sous-vêtements : le mannequin gris n’en a pas.';
+      'Choisissez une teinte de peau pour donner au corps des cheveux, des sous-vêtements et des chaussures : le mannequin gris n’en a pas.';
 
   @override
   String get bodySkin => 'Peau';
@@ -845,6 +845,39 @@ class LFr extends L {
 
   @override
   String get underwearHide => 'Masquer les sous-vêtements';
+
+  @override
+  String get bodyShoes => 'Chaussures';
+
+  @override
+  String get shoesNone => 'Pieds nus';
+
+  @override
+  String get shoesTown => 'Ville';
+
+  @override
+  String get shoesPlain => 'Simples';
+
+  @override
+  String get shoesTrainers => 'Baskets';
+
+  @override
+  String get shoesBlack => 'Noir';
+
+  @override
+  String get shoesBrown => 'Marron';
+
+  @override
+  String get shoesTan => 'Fauve';
+
+  @override
+  String get shoesWhite => 'Blanc';
+
+  @override
+  String get shoesNavy => 'Marine';
+
+  @override
+  String get shoesRed => 'Rouge';
 
   @override
   String get bodyCup => 'Bonnet';
@@ -2460,6 +2493,7 @@ class LFr extends L {
       'avatar_set_skin': 'Changer la peau',
       'avatar_set_hair': 'Changer les cheveux',
       'avatar_set_underwear': 'Changer les sous-vêtements',
+      'avatar_set_shoes': 'Changer les chaussures',
       'avatar_remove': 'Retirer le corps',
       'panel_create_rect': 'Ajouter un rectangle',
       'panel_create_polygon': 'Ajouter un polygone',

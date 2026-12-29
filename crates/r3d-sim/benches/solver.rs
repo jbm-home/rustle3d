@@ -81,7 +81,7 @@ fn draping(n: usize) -> CpuSolver {
         triangles,
         fabrics: vec![FabricPreset::Cotton.params()],
         collider: Some(sphere(Vec3::new(0.0, 0.6, 0.0), 0.3)),
-        ground: true,
+        ground: Some(0.0),
         ..SimScene::default()
     });
     for _ in 0..60 {

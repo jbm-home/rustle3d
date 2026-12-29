@@ -1,8 +1,9 @@
 //! The avatar as the views draw it (specs 51 and 52): the dress form, or
-//! skin, with its face and hair (see [`r3d_avatar::look`]).
+//! skin, with its face, hair and shoes (see [`r3d_avatar::look`]).
 
 use std::sync::Arc;
 
+use glam::Vec3;
 use r3d_core::Texture;
 
 use crate::mesh::Mesh;
@@ -46,6 +47,11 @@ impl Part {
                 shading: Shading::Hair,
                 ..Material::matte([1.0; 4], [1.0; 4], 0.0)
             },
+            Kind::Shoe => Material {
+                roughness: 0.45,
+                specular: 1.0,
+                ..Material::matte([1.0; 4], [1.0; 4], 0.0)
+            },
         }
     }
 
@@ -69,16 +75,33 @@ impl Part {
                 cutout: true,
                 ..Surface::plain([1.0; 4])
             },
+            Kind::Shoe => Surface {
+                roughness: 0.4,
+                specular: 1.0,
+                ..Surface::plain([1.0; 4])
+            },
         }
     }
 }
 
-/// The avatar's parts: `body` (with normals) as it stands, looking as
-/// `appearance` says (see [`r3d_avatar::look::parts`]).
-pub fn parts(body: &Mesh, appearance: Appearance) -> Vec<Part> {
+/// The height of the floor an avatar of these `parts` stands on (m): 0, or
+/// lower in shoes, their lowest point in any pose.
+pub fn floor(parts: &[Part]) -> f32 {
+    parts
+        .iter()
+        .filter(|p| p.kind == Kind::Shoe)
+        .flat_map(|p| &p.mesh.positions)
+        .map(|p| p.y)
+        .fold(0.0, f32::min)
+}
+
+/// The avatar's parts: `body` (with normals) as it stands, its vertices at
+/// `rest` when it moved from there, looking as `appearance` says (see
+/// [`r3d_avatar::look::parts`]).
+pub fn parts(rest: Option<&[Vec3]>, body: &Mesh, appearance: Appearance) -> Vec<Part> {
     let (triangles, _) = body.indices.as_chunks::<3>();
     let triangles: Vec<[u32; 3]> = triangles.to_vec();
-    r3d_avatar::look::parts(&body.positions, &body.normals, &triangles, appearance)
+    r3d_avatar::look::parts(rest, &body.positions, &body.normals, &triangles, appearance)
         .into_iter()
         .map(|p| Part {
             kind: p.kind,

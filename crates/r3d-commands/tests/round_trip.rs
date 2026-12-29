@@ -67,6 +67,8 @@ fn every_command_round_trips() {
         "colour": "white"}),
     );
     h.round_trip(json!({"type": "avatar.set_underwear", "shown": false}));
+    h.round_trip(json!({"type": "avatar.set_shoes", "style": "trainers", "colour": "white"}));
+    h.round_trip(json!({"type": "avatar.set_shoes", "style": "none"}));
     h.round_trip(json!({"type": "avatar.remove"}));
 
     // An imported body: the built-in one written as an OBJ, read into
@@ -74,6 +76,7 @@ fn every_command_round_trips() {
     let form = r3d_commands::drape::Form::of_body(
         &serde_json::from_value(body.clone()).unwrap(),
         &Default::default(),
+        Default::default(),
         Default::default(),
     )
     .unwrap();

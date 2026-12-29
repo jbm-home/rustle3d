@@ -6,6 +6,8 @@ use glam::Vec3;
 use r3d_avatar::look::{Appearance, Kind, Part, parts};
 use r3d_core::Project;
 
+use crate::drape::Form;
+
 /// A material of the exported avatar.
 pub(crate) struct LookMaterial {
     pub name: &'static str,
@@ -18,18 +20,17 @@ pub(crate) struct LookMaterial {
     pub png: Option<Vec<u8>>,
 }
 
-/// The avatar standing at `positions` (`triangles`), as the project says
-/// it looks: its parts, each with its material's index into the
+/// The avatar `form` standing at `positions`, as the project says it
+/// looks: its parts, each with its material's index into the
 /// materials (the two eyes share theirs).
 pub(crate) fn export_look(
     project: &Project,
+    form: &Form,
     positions: &[Vec3],
-    triangles: &[[u32; 3]],
 ) -> (Vec<(Part, usize)>, Vec<LookMaterial>) {
-    let normals = r3d_avatar::model::vertex_normals(positions, triangles);
     let mut materials: Vec<(Option<u64>, LookMaterial)> = Vec::new();
     let mut out = Vec::new();
-    for part in parts(positions, &normals, triangles, Appearance::of(project)) {
+    for part in parts_of(project, form, positions) {
         let key = part.image.as_ref().map(|(k, _)| *k);
         let index = match materials
             .iter()
@@ -46,15 +47,25 @@ pub(crate) fn export_look(
     (out, materials.into_iter().map(|(_, m)| m).collect())
 }
 
+fn parts_of(project: &Project, form: &Form, positions: &[Vec3]) -> Vec<Part> {
+    let normals = r3d_avatar::model::vertex_normals(positions, &form.triangles);
+    parts(
+        Some(&form.positions),
+        positions,
+        &normals,
+        &form.triangles,
+        Appearance::of(project),
+    )
+}
+
 /// Where the points of each of [`export_look`]'s parts are with the avatar
 /// standing at `positions`.
 pub(crate) fn part_positions(
     project: &Project,
+    form: &Form,
     positions: &[Vec3],
-    triangles: &[[u32; 3]],
 ) -> Vec<Vec<[f32; 3]>> {
-    let normals = r3d_avatar::model::vertex_normals(positions, triangles);
-    parts(positions, &normals, triangles, Appearance::of(project))
+    parts_of(project, form, positions)
         .iter()
         .map(|part| part.positions.iter().map(|p| p.to_array()).collect())
         .collect()
@@ -69,6 +80,7 @@ fn material(project: &Project, part: &Part) -> LookMaterial {
         Kind::Plain(_) | Kind::Skin => (0.7, false, false),
         Kind::Eye => (0.15, false, false),
         Kind::Hair => (0.45, true, true),
+        Kind::Shoe => (0.45, true, false),
     };
     LookMaterial {
         name: part.name,

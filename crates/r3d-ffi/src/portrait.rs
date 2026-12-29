@@ -1,10 +1,10 @@
 //! Pictures of the avatar's head in each hairstyle (spec 61) and with each
-//! face (spec 62), for the body's settings, and as it is, for its line in
+//! face (spec 62), of its feet in each kind of shoes (spec 81), for the body's settings, and as it is, for its line in
 //! the right panel (spec 63): the project's own body, skin and hair
 //! colour, seen three-quarter from the front.
 
 use glam::Vec3;
-use r3d_core::{Face, Hair, Hairstyle};
+use r3d_core::{Face, Hair, Hairstyle, ShoeStyle, Shoes};
 use r3d_render::avatar::Appearance;
 use r3d_render::offscreen::{PNG_FORMAT, render_png};
 use r3d_render::{Draw, Gpu, Mesh, OrbitCamera, Printed, Target, Theme, ViewRenderer3d};
@@ -100,6 +100,50 @@ pub(crate) fn faces(
     Ok(bodies.iter().map(|(f, _)| *f).zip(pictures).collect())
 }
 
+/// The ankle's height, of the body's: what a picture of the feet reaches.
+const ANKLE: f32 = 0.075;
+
+/// One square PNG of `size` pixels per kind of shoes, in
+/// [`ShoeStyle::ALL`]'s order: the feet of `body`, dressed as `appearance`
+/// but for its shoes, from the side of the left one.
+pub(crate) fn shoes(
+    gpu: &Gpu,
+    body: &Mesh,
+    appearance: Appearance,
+    size: u32,
+) -> Result<Vec<(ShoeStyle, Vec<u8>)>, String> {
+    let top = body.positions.iter().map(|p| p.y).fold(0.0, f32::max);
+    let feet = body.positions.iter().filter(|p| p.y < ANKLE * top);
+    let (lo, hi) = feet.fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| {
+        (lo.min(*p), hi.max(*p))
+    });
+    if lo.x > hi.x {
+        return Err("empty body".to_owned());
+    }
+    let camera = OrbitCamera {
+        pitch: 0.35,
+        ..OrbitCamera::framing(lo, hi, 0.9)
+    };
+    let shots: Vec<(&Mesh, Appearance)> = ShoeStyle::ALL
+        .iter()
+        .map(|style| {
+            let shoes = Shoes {
+                style: *style,
+                ..appearance.shoes
+            };
+            (
+                body,
+                Appearance {
+                    shoes,
+                    ..appearance
+                },
+            )
+        })
+        .collect();
+    let pictures = pictures(gpu, &shots, size, &camera)?;
+    Ok(ShoeStyle::ALL.into_iter().zip(pictures).collect())
+}
+
 /// One square PNG of `size` pixels per shot: the head of its body, as it
 /// looks, framed as `frame` says on the first body.
 fn heads(
@@ -141,6 +185,17 @@ fn heads(
         pitch: 0.05,
         ..OrbitCamera::framing(lo, hi, frame.yaw)
     };
+    pictures(gpu, shots, size, &camera)
+}
+
+/// One square PNG of `size` pixels per shot: its body, as it looks, seen by
+/// `camera`.
+fn pictures(
+    gpu: &Gpu,
+    shots: &[(&Mesh, Appearance)],
+    size: u32,
+    camera: &OrbitCamera,
+) -> Result<Vec<Vec<u8>>, String> {
     let theme = Theme::LIGHT;
     let mut renderer = ViewRenderer3d::new(gpu, PNG_FORMAT);
     shots
@@ -151,7 +206,8 @@ fn heads(
                 hatted: false,
                 ..*look
             };
-            let parts = r3d_render::avatar::parts(body, bare);
+            let parts = r3d_render::avatar::parts(None, body, bare);
+            renderer.floor = r3d_render::avatar::floor(&parts);
             let draws: Vec<Draw<'_>> = parts
                 .iter()
                 .map(|part| Draw {
@@ -171,7 +227,7 @@ fn heads(
                     width: size,
                     height: size,
                 };
-                renderer.render(gpu, target, &camera, &draws, &theme);
+                renderer.render(gpu, target, camera, &draws, &theme);
             })
             .map_err(|e| e.to_string())
         })

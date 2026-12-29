@@ -426,9 +426,11 @@ impl CpuSolver {
                         contact = Some((c.normal, depth, carried));
                     }
                 }
-                if ground && x.y < *thickness {
-                    let depth = *thickness - x.y;
-                    x.y = *thickness;
+                if let Some(rest) = ground.map(|y| y + thickness)
+                    && x.y < rest
+                {
+                    let depth = rest - x.y;
+                    x.y = rest;
                     // Pre-stabilisation, as for the body: cloth that was
                     // under the floor when the substep began (a long piece
                     // laid out below it) comes up without the speed of

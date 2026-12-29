@@ -1,6 +1,6 @@
 // The body's settings in the right panel (spec 63): choose a preset, enter
 // measurements, fit the avatar, and manage the user's own presets; its
-// appearance (skin, face, hair, underwear, spec 61).
+// appearance (skin, face, hair, underwear, shoes, spec 61).
 
 import 'dart:convert';
 import 'dart:math';
@@ -206,6 +206,36 @@ String _underwearColourName(L l, String colour) => switch (colour) {
   _ => l.underwearCharcoal,
 };
 
+/// The shoes, as `avatar.set_shoes` names them.
+const _shoeStyles = ['none', 'town', 'plain', 'trainers'];
+
+String _shoeName(L l, String style) => switch (style) {
+  'town' => l.shoesTown,
+  'plain' => l.shoesPlain,
+  'trainers' => l.shoesTrainers,
+  _ => l.shoesNone,
+};
+
+/// The shoes' colours, as `avatar.set_shoes` names them, with their colour
+/// (`r3d_core::ShoeColour::rgb`).
+const _shoeColours = {
+  'black': Color(0xFF2A2A2C),
+  'brown': Color(0xFF5E3A24),
+  'tan': Color(0xFFA9764A),
+  'white': Color(0xFFDEDCD6),
+  'navy': Color(0xFF2B3B5C),
+  'red': Color(0xFF8E2B2B),
+};
+
+String _shoeColourName(L l, String colour) => switch (colour) {
+  'brown' => l.shoesBrown,
+  'tan' => l.shoesTan,
+  'white' => l.shoesWhite,
+  'navy' => l.shoesNavy,
+  'red' => l.shoesRed,
+  _ => l.shoesBlack,
+};
+
 /// The cup nearest the bust's excess over the underbust `cm`.
 String _cupOf(double cm) => _cups.entries
     .reduce((a, b) => (a.value - cm).abs() <= (b.value - cm).abs() ? a : b)
@@ -259,15 +289,20 @@ class BodyEdit extends ChangeNotifier {
   /// Its underwear (`avatar.get`'s `underwear`).
   Map<String, dynamic> _underwear = const {};
 
+  /// Its shoes (`avatar.get`'s `shoes`): style and colour.
+  String _shoeStyle = 'none';
+  String _shoeColour = 'black';
+
   /// Its face (`avatar.get`'s `face`), and the faces offered its body:
   /// none for a child.
   int _face = 1;
   List<int> _faces = const [];
 
-  /// The body's head with each face and in each hairstyle, and the look
-  /// they were drawn for.
+  /// The body's head with each face and in each hairstyle, its feet in
+  /// each kind of shoes, and the look they were drawn for.
   Map<int, Uint8List> _facePreviews = const {};
   Map<String, Uint8List> _previews = const {};
+  Map<String, Uint8List> _shoePreviews = const {};
   String? _previewsOf;
 
   /// The appearance's sections that are open.
@@ -349,6 +384,9 @@ class BodyEdit extends ChangeNotifier {
     _hairStyle = hair?['style'] as String? ?? 'none';
     _hairColour = hair?['colour'] as String? ?? 'dark_brown';
     _underwear = (got['underwear'] as Map<String, dynamic>?) ?? const {};
+    final shoes = got['shoes'] as Map<String, dynamic>?;
+    _shoeStyle = shoes?['style'] as String? ?? 'none';
+    _shoeColour = shoes?['colour'] as String? ?? 'black';
     _face = (got['face'] as num?)?.toInt() ?? 1;
     final masculine = ((body?['masculinity'] as num?) ?? 0) >= 0.5;
     // Twelve faces each: face 6 for men only, 13 for women only.
@@ -605,17 +643,26 @@ class BodyEdit extends ChangeNotifier {
         'colour': colour ?? _hairColour,
       });
 
+  void _setShoes(BuildContext context, {String? style, String? colour}) =>
+      _look(context, {
+        'type': 'avatar.set_shoes',
+        'style': style ?? _shoeStyle,
+        'colour': colour ?? _shoeColour,
+      });
+
   void _toggle(String section) => _change(
     () => _unfolded = _unfolded.contains(section)
         ? ({..._unfolded}..remove(section))
         : {..._unfolded, section},
   );
 
-  /// Draw the faces' pictures, and on a skin the hairstyles', for the
-  /// body as it looks now, off the UI thread, while one of them shows.
+  /// Draw the faces' pictures, and on a skin the hairstyles' and the
+  /// shoes', for the body as it looks now, off the UI thread, while one of
+  /// them shows.
   Future<void> _drawPreviews() async {
-    if (!_unfolded.contains('face') && !_unfolded.contains('hair')) return;
-    final asked = '$_body $_skin $_hairColour ${jsonEncode(_measures)}';
+    if (!const ['face', 'hair', 'shoes'].any(_unfolded.contains)) return;
+    final asked =
+        '$_body $_skin $_hairColour $_shoeColour ${jsonEncode(_measures)}';
     if (asked == _previewsOf) return;
     _previewsOf = asked;
     // Older answers are dropped.
@@ -625,6 +672,9 @@ class BodyEdit extends ChangeNotifier {
       if (stale()) return;
       _change(() => _facePreviews = {for (final p in faces) p.face: p.png});
       if (_skin == 'mannequin') return;
+      final shoes = await engine.shoePreviews(size: 160);
+      if (stale()) return;
+      _change(() => _shoePreviews = {for (final p in shoes) p.style: p.png});
       final previews = await engine.hairPreviews(size: 160);
       if (stale()) return;
       _change(() => _previews = {for (final p in previews) p.style: p.png});
@@ -929,8 +979,8 @@ class BodySettings extends StatelessWidget {
     ];
   }
 
-  /// The skin, an adult's face, then the hair and the underwear, which
-  /// the dress form does not wear: sections that fold, what is chosen
+  /// The skin, an adult's face, then the hair, the underwear and the shoes,
+  /// which the dress form does not wear: sections that fold, what is chosen
   /// beside their names.
   List<Widget> _look(BuildContext context, L l) {
     final onSkin = edit._skin != 'mannequin';
@@ -1020,8 +1070,49 @@ class BodySettings extends StatelessWidget {
         null,
         () => _worn(context, l, enabled: onSkin),
       ),
+      section(
+        'shoes',
+        l.bodyShoes,
+        onSkin ? _shoeName(l, edit._shoeStyle) : null,
+        () => _shoes(context, l, enabled: onSkin),
+      ),
     ];
   }
+
+  /// The shoes (on a skin, not on the dress form): one round swatch per
+  /// colour, then each kind, a picture of the body's feet in it, the
+  /// current one ringed.
+  List<Widget> _shoes(BuildContext context, L l, {required bool enabled}) => [
+    Wrap(
+      runSpacing: Space.s,
+      children: [
+        for (final e in _shoeColours.entries)
+          Swatch(
+            key: Key('shoeColour_${e.key}'),
+            color: e.value,
+            name: _shoeColourName(l, e.key),
+            chosen: e.key == edit._shoeColour,
+            onTap: enabled
+                ? () => edit._setShoes(context, colour: e.key)
+                : null,
+          ),
+      ],
+    ),
+    const SizedBox(height: Space.m),
+    _Pictures(
+      tiles: [
+        for (final style in _shoeStyles)
+          (side) => PictureTile(
+            key: Key('shoes_$style'),
+            side: side,
+            name: _shoeName(l, style),
+            picture: enabled ? edit._shoePreviews[style] : null,
+            chosen: style == edit._shoeStyle,
+            onTap: enabled ? () => edit._setShoes(context, style: style) : null,
+          ),
+      ],
+    ),
+  ];
 
   /// The hair (drawn on a skin, not on the dress form): one round swatch
   /// per colour, then no hair and every style group by group, each a

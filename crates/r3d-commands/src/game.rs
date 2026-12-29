@@ -397,15 +397,20 @@ pub fn game_scene(
             add_avatar(
                 &mut scene,
                 dressed.project,
+                f,
                 &f.positions,
-                &f.triangles,
                 Some((r.weights, shift)),
             );
         }
     } else if s.avatar
         && let (Some(f), Some(body)) = (form, &posed_body)
     {
-        add_avatar(&mut scene, dressed.project, body, &f.triangles, None);
+        add_avatar(&mut scene, dressed.project, f, body, None);
+    }
+    // The floor, lower under shoes, is at 0 in the file; the joints are
+    // placed from it already.
+    for m in &mut scene.meshes {
+        crate::drape::above(form.map_or(0.0, Form::floor), &mut m.positions);
     }
     let report = GameReport {
         lods: s.lods.iter().copied().zip(lod_triangles).collect(),
@@ -960,11 +965,11 @@ fn add_garment(
 fn add_avatar(
     scene: &mut GameScene,
     project: &r3d_core::Project,
+    form: &Form,
     positions: &[Vec3],
-    triangles: &[[u32; 3]],
     skin: Option<(&[Influences], u8)>,
 ) {
-    let (parts, looks) = crate::avatar_look::export_look(project, positions, triangles);
+    let (parts, looks) = crate::avatar_look::export_look(project, form, positions);
     let first = scene.materials.len();
     for m in looks {
         let base_colour = m.png.map(|bytes| {
@@ -1079,10 +1084,7 @@ fn joints(skeleton: &Skeleton, bind: Option<&[Rigid]>) -> (Vec<Joint>, u8) {
                 .and_then(|t| t.get(i))
                 .copied()
                 .unwrap_or(Rigid::IDENTITY);
-            Rigid {
-                rotation: t.rotation,
-                translation: t.apply(b.head),
-            }
+            standing(skeleton, b.head, &t)
         })
         .collect();
     for (bone, w) in skeleton.bones.iter().zip(&world) {
@@ -1101,6 +1103,15 @@ fn joints(skeleton: &Skeleton, bind: Option<&[Rigid]>) -> (Vec<Joint>, u8) {
         });
     }
     (out, shift as u8)
+}
+
+/// The place in the scene, whose floor is at 0, of the joint at `head` in
+/// the rest pose, its bone moved by `t`.
+fn standing(skeleton: &Skeleton, head: Vec3, t: &Rigid) -> Rigid {
+    Rigid {
+        rotation: t.rotation,
+        translation: t.apply(head) - Vec3::Y * skeleton.floor(),
+    }
 }
 
 /// One cycle of `motion` at full amplitude, from phase 0, as local joint
@@ -1124,10 +1135,7 @@ fn clip(skeleton: &Skeleton, motion: &Motion, shift: u8, name: &str) -> Clip {
             .bones
             .iter()
             .zip(&transforms)
-            .map(|(b, t)| Rigid {
-                rotation: t.rotation,
-                translation: t.apply(b.head),
-            })
+            .map(|(b, t)| standing(skeleton, b.head, t))
             .collect();
         for (i, bone) in skeleton.bones.iter().enumerate() {
             let Some(w) = world.get(i) else {

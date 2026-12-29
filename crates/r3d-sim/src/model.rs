@@ -156,7 +156,8 @@ pub struct Model {
     /// Pinned particles it carries ([`SimScene::followers`]; none when it
     /// stands still).
     pub followers: Vec<Follower>,
-    pub ground: bool,
+    /// The ground's height (m), if there is one.
+    pub ground: Option<f32>,
     /// No gravity ([`SimScene::weightless`]).
     pub weightless: bool,
     /// The stuffing's pressure (Pa, [`SimScene::pressure`]).

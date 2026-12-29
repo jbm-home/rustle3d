@@ -144,7 +144,7 @@ fn skirt_scene_in(
     PhotoScene::new(
         &cloth,
         &[],
-        &r3d_render::avatar::parts(&avatar, Default::default()),
+        &r3d_render::avatar::parts(None, &avatar, Default::default()),
     )
 }
 

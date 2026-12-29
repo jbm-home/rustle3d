@@ -397,6 +397,11 @@ fn sample() -> Project {
         },
         // A face (v39).
         face: r3d_core::Face::new(5).unwrap(),
+        // Shoes (v52).
+        shoes: r3d_core::Shoes {
+            style: r3d_core::ShoeStyle::Trainers,
+            colour: r3d_core::ShoeColour::White,
+        },
     }));
     let size = |name: &str, bust_cm: f64| Size {
         name: name.into(),

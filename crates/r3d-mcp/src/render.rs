@@ -538,6 +538,8 @@ impl DressedPiece {
 /// The garments as the 3D views show them.
 struct Dressed {
     avatar: Option<Mesh>,
+    /// Where the avatar's vertices are at rest.
+    rest: Option<Vec<Vec3>>,
     /// How the avatar looks.
     appearance: r3d_render::avatar::Appearance,
     /// Each piece with its garment's fabric, colour and print.
@@ -557,7 +559,7 @@ impl Dressed {
     fn avatar_parts(&self) -> Vec<r3d_render::avatar::Part> {
         self.avatar
             .as_ref()
-            .map(|a| r3d_render::avatar::parts(a, self.appearance))
+            .map(|a| r3d_render::avatar::parts(self.rest.as_deref(), a, self.appearance))
             .unwrap_or_default()
     }
 
@@ -679,6 +681,7 @@ impl Dressed {
         });
         Ok(Self {
             avatar,
+            rest: latest.form.as_ref().map(|f| f.positions.clone()),
             appearance: r3d_render::avatar::Appearance::of(project),
             pieces,
             lines,
@@ -812,6 +815,7 @@ fn garment_png(
         overlays: &[],
     }));
     let mut renderer = ViewRenderer3d::new(gpu, PNG_FORMAT);
+    renderer.floor = r3d_render::avatar::floor(&avatar);
     let mut pixels = render_pixels(gpu, width, height, |view| {
         let target = Target {
             view,

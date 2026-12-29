@@ -126,7 +126,7 @@ fn summarize(p: &Project, id: PanelId) -> Result<PanelSummary, CommandError> {
 pub struct ProjectSummary {}
 
 impl Described for ProjectSummary {
-    const SUMMARY: &'static str = "Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown, and `ungraded`: the garments that stay the same in every size; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear`, as avatar.set_underwear sets it; null without one; avatar.get tells more), entity counts and a summary of every panel.";
+    const SUMMARY: &'static str = "Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown, and `ungraded`: the garments that stay the same in every size; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear` and `shoes`, as avatar.set_underwear and avatar.set_shoes set them; null without one; avatar.get tells more), entity counts and a summary of every panel.";
 }
 
 #[derive(Serialize)]
@@ -221,6 +221,7 @@ impl QuerySpec for ProjectSummary {
                 serde_json::json!({
                     "body": a.body, "skin": a.skin, "imported": a.mesh.is_some(),
                     "face": a.face, "hair": a.hair, "underwear": a.underwear,
+                    "shoes": a.shoes,
                 })
             }),
             counts: Counts {
@@ -649,7 +650,7 @@ fn underwear(avatar: &r3d_core::Avatar) -> Value {
 pub struct AvatarGet {}
 
 impl Described for AvatarGet {
-    const SUMMARY: &'static str = "The avatar's requested measurements, its preset, its `skin` (avatar.set_skin), `hair` (avatar.set_hair), `face` (avatar.set_face) and `underwear` (avatar.set_underwear: its settings, and the `top_worn` and `bottom_worn` `auto` gives on this body, null for none), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.";
+    const SUMMARY: &'static str = "The avatar's requested measurements, its preset, its `skin` (avatar.set_skin), `hair` (avatar.set_hair), `face` (avatar.set_face) and `underwear` (avatar.set_underwear: its settings, and the `top_worn` and `bottom_worn` `auto` gives on this body, null for none), its `shoes` (avatar.set_shoes) and `sole_cm`, how high their soles lift it (0 barefoot: on the dress form or an imported body too; every height, like `heights_cm`, is from the bare sole, so the floor is `sole_cm` below 0), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.";
 }
 
 impl QuerySpec for AvatarGet {
@@ -687,6 +688,8 @@ impl QuerySpec for AvatarGet {
                 "hair": avatar.hair,
                 "face": avatar.face,
                 "underwear": underwear(avatar),
+                "shoes": avatar.shoes,
+                "sole_cm": 0.0,
                 "size": nearest_size(&avatar.body),
                 "achieved": avatar.body,
                 "heights_cm": {
@@ -704,6 +707,7 @@ impl QuerySpec for AvatarGet {
         let shaped = r3d_avatar::fit::fitted_body(model, &fit);
         let h = r3d_avatar::measure::heights(&shaped.positions, model.triangles());
         let taped = r3d_avatar::tape::tape(model, &shaped);
+        let sole = r3d_avatar::shoes::sole_height(model, &shaped.positions, avatar.shod());
         let r1 = |v: f32| (v as f64 * 10.0).round() / 10.0;
         Ok(serde_json::json!({
             "body": avatar.body,
@@ -712,6 +716,8 @@ impl QuerySpec for AvatarGet {
             "hair": avatar.hair,
             "face": avatar.face,
             "underwear": underwear(avatar),
+            "shoes": avatar.shoes,
+            "sole_cm": r1(sole * 100.0),
             "size": nearest_size(&avatar.body),
             "achieved": {
                 "height_cm": r1(a.height_cm),

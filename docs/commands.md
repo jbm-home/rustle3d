@@ -513,6 +513,84 @@ Set the avatar's underwear: a `top` (`auto`, `none`, `bra`), a `bottom` (`auto`,
 
 </details>
 
+### `avatar.set_shoes`
+
+Set the avatar's shoes: a `style` (`none`: barefoot; `town`: lace-up leather shoes, `plain`: derby shoes, `trainers`; all flat) and a `colour` (`black`, `brown`, `tan`, `white`, `navy`, `red`; left out, it stays). Worn by the built-in body in a skin tone (avatar.set_skin), children included, in the 3D view, photos, the tech pack and the 3D exports. The body stands on their soles, the garment going up with it: heights such as panel.place top_cm stay measured on the bare body, and a hem is then `sole_cm` (avatar.get) further from the floor. The cloth meets the shoes, so another style needs a new drape; another colour does not.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "ShoeColour": {
+      "description": "The shoes' colour.",
+      "enum": [
+        "black",
+        "brown",
+        "tan",
+        "white",
+        "navy",
+        "red"
+      ],
+      "type": "string"
+    },
+    "ShoeStyle": {
+      "description": "A kind of shoes: MakeHuman's, from its system assets (CC0); the names\nare our own.",
+      "oneOf": [
+        {
+          "enum": [
+            "trainers"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "Barefoot.",
+          "type": "string"
+        },
+        {
+          "const": "town",
+          "description": "Lace-up leather shoes with a square toe.",
+          "type": "string"
+        },
+        {
+          "const": "plain",
+          "description": "Plain derby shoes with a stitched welt.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Set the avatar's shoes (spec 81).",
+  "properties": {
+    "colour": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ShoeColour"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`black`, `brown`, `tan`, `white`, `navy` or `red`; left out, the\ncurrent colour stays."
+    },
+    "style": {
+      "$ref": "#/$defs/ShoeStyle",
+      "description": "`none` (barefoot), `town`, `plain` or `trainers`."
+    }
+  },
+  "required": [
+    "style"
+  ],
+  "title": "AvatarSetShoes",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `avatar.remove`
 
 Remove the avatar from the project.
@@ -11641,7 +11719,7 @@ Read-only. Lengths in mm, areas in mm², rounded to 0.001.
 
 ### `project.summary`
 
-Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown, and `ungraded`: the garments that stay the same in every size; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear`, as avatar.set_underwear sets it; null without one; avatar.get tells more), entity counts and a summary of every panel.
+Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown, and `ungraded`: the garments that stay the same in every size; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear` and `shoes`, as avatar.set_underwear and avatar.set_shoes set them; null without one; avatar.get tells more), entity counts and a summary of every panel.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -11830,7 +11908,7 @@ Length (mm) along a panel contour from one point to another, walking in contour 
 
 ### `avatar.get`
 
-The avatar's requested measurements, its preset, its `skin` (avatar.set_skin), `hair` (avatar.set_hair), `face` (avatar.set_face) and `underwear` (avatar.set_underwear: its settings, and the `top_worn` and `bottom_worn` `auto` gives on this body, null for none), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.
+The avatar's requested measurements, its preset, its `skin` (avatar.set_skin), `hair` (avatar.set_hair), `face` (avatar.set_face) and `underwear` (avatar.set_underwear: its settings, and the `top_worn` and `bottom_worn` `auto` gives on this body, null for none), its `shoes` (avatar.set_shoes) and `sole_cm`, how high their soles lift it (0 barefoot: on the dress form or an imported body too; every height, like `heights_cm`, is from the bare sole, so the floor is `sole_cm` below 0), the measurements the fitted 3D body actually reaches (they can differ slightly for extreme sizes), and the heights above the floor (cm) of its waist (narrowest girth), hips (largest girth) and crotch, to draft and place skirts and trousers (panel.place top_cm). `measures`: every other measurement (neck, shoulder_width, arm_length…, as formulas name them) with its group (torso, arms, legs), its value in cm, whether it is `estimated` from the four (else typed with avatar.set_measures), whether the 3D body `follows` it, and what the built-in body `reached_cm` (null on an imported body). Null when there is no avatar.
 
 <details><summary>Parameters (JSON schema)</summary>
 

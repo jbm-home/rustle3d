@@ -92,7 +92,7 @@ void main() {
     await frames();
     expect(
       find.text(
-        'Choose a skin tone to give the body hair and underwear: '
+        'Choose a skin tone to give the body hair, underwear and shoes: '
         'the grey dress form has none.',
       ),
       findsOneWidget,
@@ -175,6 +175,28 @@ void main() {
     expect(worn['underwear']['bottom'], 'boxers');
     expect(worn['underwear']['colour'], 'navy');
     expect(worn['underwear']['shown'], false);
+
+    // And the shoes: a colour, then a kind by its picture.
+    await tester.ensureVisible(find.byKey(const Key('look_underwear')));
+    await frames();
+    await tester.tap(find.byKey(const Key('look_underwear')));
+    await frames();
+    await tester.ensureVisible(find.byKey(const Key('look_shoes')));
+    await frames();
+    await tester.tap(find.byKey(const Key('look_shoes')));
+    await frames();
+    final navy = find.byKey(const Key('shoeColour_navy'));
+    await tester.ensureVisible(navy);
+    await frames();
+    await tester.tap(navy);
+    await frames();
+    final trainers = find.byKey(const Key('shoes_trainers'));
+    await tester.ensureVisible(trainers);
+    await frames();
+    await tester.tap(trainers);
+    await frames();
+    final shod = jsonDecode(engine.run(stepJson: '{"type": "avatar.get"}'));
+    expect(shod['shoes'], {'style': 'trainers', 'colour': 'navy'});
 
     // A cup chosen types the underbust under the bust when applied; Apply
     // then goes.

@@ -1,16 +1,16 @@
 //! How the avatar looks (specs 51, 52 and 58): the dress form, or the
 //! built-in body in a skin tone with its face, eyes, eyebrows, eyelashes,
-//! hair and underwear; an imported body is the tone, plain.
+//! hair, underwear and shoes; an imported body is the tone, plain.
 //!
-//! The images are MakeHuman's (CC0, `assets/avatars/skins` and
-//! `assets/avatars/hair`, written by `cargo xtask fetch-makehuman`),
-//! recoloured to the skin tone and the hair colour.
+//! The images are MakeHuman's (CC0, `assets/avatars/skins`,
+//! `assets/avatars/hair` and `assets/avatars/shoes`, written by `cargo xtask fetch-makehuman`),
+//! recoloured to the skin tone and the hair's and the shoes' colours.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use glam::Vec3;
-use r3d_core::{Hair, HairColour, Skin, Texture};
+use r3d_core::{Hair, HairColour, Shoes, Skin, Texture};
 
 use crate::hat::Covered;
 use crate::model::{BodyModel, vertex_normals};
@@ -211,14 +211,31 @@ const HAIR_IMAGES: [(&str, &[u8]); 45] = [
     ),
 ];
 
-/// The grey the hair images' median brightness is (the colour it
-/// becomes).
+/// The shoes' images: their brightness, and where they take the shoes'
+/// colour (the soles keep their grey).
+const SHOE_IMAGES: [(&str, &[u8]); 3] = [
+    (
+        "shoes-town",
+        include_bytes!("../../../assets/avatars/shoes/shoes-town.png"),
+    ),
+    (
+        "shoes-plain",
+        include_bytes!("../../../assets/avatars/shoes/shoes-plain.png"),
+    ),
+    (
+        "shoes-trainers",
+        include_bytes!("../../../assets/avatars/shoes/shoes-trainers.png"),
+    ),
+];
+
+/// The grey the hair's and the shoes' images' median brightness is (the
+/// colour it becomes).
 const MID_GREY: u8 = 128;
 
 /// The eyelashes' colour (sRGB), whatever the hair's.
 const EYELASHES_RGB: u32 = 0x1A1412;
 
-/// How the project's avatar looks: its skin, hair and underwear, and
+/// How the project's avatar looks: its skin, hair, underwear and shoes, and
 /// whether it is a man's (an adult's, mostly masculine).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Appearance {
@@ -226,6 +243,7 @@ pub struct Appearance {
     pub hair: Hair,
     pub masculine: bool,
     pub underwear: Worn,
+    pub shoes: Shoes,
     /// A piece goes around the head: it presses the hair (spec 80).
     pub hatted: bool,
 }
@@ -237,6 +255,7 @@ impl Appearance {
             hair: a.hair,
             masculine: a.body.age_years.is_none() && a.body.masculinity >= 0.5,
             underwear: Worn::of(a),
+            shoes: a.shoes,
             hatted: project.panels().values().any(|p| {
                 p.placement
                     .is_some_and(|at| at.around == r3d_core::Around::Head)
@@ -256,6 +275,8 @@ pub enum Kind {
     /// Hair, eyebrows and eyelashes: strands drawn on cards, the image's
     /// transparent texels cut out, seen from both sides.
     Hair,
+    /// Shoes, seen from both sides: their opening shows their inside.
+    Shoe,
 }
 
 /// A part of the avatar: its surface, and the image on it (a key that
@@ -286,7 +307,10 @@ pub enum Follows {
 
 /// The avatar's parts: the body with vertices `body` and normals
 /// `normals` (as it stands; `triangles`), looking as `appearance` says.
+/// `rest` is where its vertices are at rest, when it moved from there: its
+/// shoes are put on there.
 pub fn parts(
+    rest: Option<&[Vec3]>,
     body: &[Vec3],
     normals: &[Vec3],
     triangles: &[[u32; 3]],
@@ -320,7 +344,13 @@ pub fn parts(
     let mut face = body.to_vec();
     look.express(&mut face);
     let normals = vertex_normals(&face, triangles);
-    let mut out = vec![textured(&face, &normals, look, image)];
+    let shoes = match rest {
+        Some(rest) => shoes(rest, Some(body), appearance.shoes),
+        None => shoes(body, None, appearance.shoes),
+    };
+    let hidden = shoes.as_ref().map_or(&[][..], |(_, hidden)| hidden);
+    let mut out = vec![textured(&face, &normals, look, image, hidden)];
+    out.extend(shoes.map(|(part, _)| part));
     out.extend(eyes.into_iter().flatten());
     let Some(frame) = look.head_frame(&face) else {
         return out;
@@ -379,8 +409,36 @@ fn eyebrow_rgb(colour: HairColour) -> u32 {
     (scale(16) << 16) | (scale(8) << 8) | scale(0)
 }
 
-/// The body on the look's vertices, with their texture coordinates.
-fn textured(body: &[Vec3], normals: &[Vec3], look: &Look, image: Keyed) -> Part {
+/// The shoes on the body at `rest`, or gone from there to `posed`, and the
+/// body's vertices they hide.
+fn shoes(rest: &[Vec3], posed: Option<&[Vec3]>, shoes: Shoes) -> Option<(Part, &'static [u32])> {
+    let worn = crate::shoes::drawn(rest, posed, shoes.style)?;
+    let image = shoe_image(shoes)?;
+    Some((
+        Part {
+            kind: Kind::Shoe,
+            name: "Shoes",
+            normals: vertex_normals(&worn.points, &worn.shoe.triangles),
+            positions: worn.points,
+            uvs: worn.shoe.uvs.clone(),
+            triangles: worn.shoe.triangles.clone(),
+            image: Some(image),
+            follows: Follows::Body(worn.anchors),
+        },
+        &worn.shoe.hidden,
+    ))
+}
+
+/// The body on the look's vertices, with their texture coordinates, less
+/// the triangles whose three vertices are `hidden` (sorted) in shoes.
+fn textured(body: &[Vec3], normals: &[Vec3], look: &Look, image: Keyed, hidden: &[u32]) -> Part {
+    let seen = |t: &&[u32; 3]| {
+        !t.iter().all(|i| {
+            look.vertices
+                .get(*i as usize)
+                .is_some_and(|v| hidden.binary_search(v).is_ok())
+        })
+    };
     let at = |v: &u32, of: &[Vec3]| of.get(*v as usize).copied().unwrap_or_default();
     Part {
         kind: Kind::Skin,
@@ -388,7 +446,7 @@ fn textured(body: &[Vec3], normals: &[Vec3], look: &Look, image: Keyed) -> Part 
         positions: look.vertices.iter().map(|v| at(v, body)).collect(),
         normals: look.vertices.iter().map(|v| at(v, normals)).collect(),
         uvs: look.uvs.clone(),
-        triangles: look.triangles.clone(),
+        triangles: look.triangles.iter().filter(seen).copied().collect(),
         image: Some(image),
         follows: Follows::Body(look.vertices.clone()),
     }
@@ -468,6 +526,53 @@ pub fn hair_image(name: &str, rgb: u32) -> Option<Keyed> {
         .ok()?
         .insert((name.to_owned(), rgb), texture.clone());
     Some((key, texture))
+}
+
+/// The shoes' image in their colour, decoded and tinted once.
+pub fn shoe_image(shoes: Shoes) -> Option<Keyed> {
+    type Made = Mutex<HashMap<Shoes, Arc<Texture>>>;
+    static CACHE: OnceLock<Made> = OnceLock::new();
+    let name = shoes.style.asset()?;
+    let i = SHOE_IMAGES.iter().position(|(n, _)| *n == name)?;
+    let rgb = shoes.colour.rgb();
+    let key = 0x54ee_0000_0000_0000 ^ (u64::from(rgb) << 8) ^ i as u64;
+    let cache = CACHE.get_or_init(Default::default);
+    if let Some(t) = cache.lock().ok()?.get(&shoes) {
+        return Some((key, t.clone()));
+    }
+    let texture = Arc::new(dye(&decode_grey_alpha(SHOE_IMAGES.get(i)?.1)?, rgb));
+    cache.lock().ok()?.insert(shoes, texture.clone());
+    Some((key, texture))
+}
+
+/// Grey and alpha pixels as opaque RGBA, `rgb` where the alpha is full:
+/// mid-grey becomes it, and lighter and darker greys keep their contrast
+/// without going past white, in linear light (a white shoe's highlights
+/// would).
+fn dye((width, height, la): &(u32, u32, Vec<u8>), rgb: u32) -> Texture {
+    let target = [(rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8].map(to_linear);
+    let mid = to_linear(MID_GREY);
+    let rgba = la
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .flat_map(|[grey, dyed]| {
+            // The odds of the grey, over the median's: 1 there.
+            let v = to_linear(*grey).min(0.999);
+            let s = v / (1.0 - v) * (1.0 - mid) / mid;
+            let share = f32::from(*dyed) / 255.0;
+            let [r, g, b] = target.map(|t| {
+                let dyed = s * t / (1.0 + t * (s - 1.0));
+                to_srgb(v + (dyed - v) * share)
+            });
+            [r, g, b, 255]
+        })
+        .collect();
+    Texture {
+        width: *width,
+        height: *height,
+        rgba,
+    }
 }
 
 /// One of our own grey and alpha PNG files, as (width, height, pixels).
@@ -707,6 +812,26 @@ mod tests {
         assert_eq!(tinted.rgba, [0x6B, 0x4A, 0x33, 255]);
     }
 
+    /// Mid-grey takes the shoes' colour, white stays white and the soles
+    /// keep their grey.
+    #[test]
+    fn shoes_take_their_colour_but_their_soles() {
+        let dyed = dye(&(3, 1, vec![MID_GREY, 255, 255, 255, 90, 0]), 0x5E3A24);
+        let [colour, white, sole] = dyed.rgba.as_chunks::<4>().0 else {
+            panic!("three pixels");
+        };
+        assert_eq!(*colour, [0x5E, 0x3A, 0x24, 255]);
+        assert!(white[2] > 230, "{white:?}");
+        assert_eq!(*sole, [90, 90, 90, 255]);
+        for style in &r3d_core::ShoeStyle::ALL[1..] {
+            let shoes = Shoes {
+                style: *style,
+                ..Shoes::default()
+            };
+            assert!(shoe_image(shoes).is_some(), "{style:?}");
+        }
+    }
+
     /// The built-in body in a tone wears its eyes, eyebrows, eyelashes
     /// and the hair chosen, on its head; the dress form only itself.
     #[test]
@@ -715,7 +840,13 @@ mod tests {
         let shape = crate::model::BodyShape::default();
         let body = model.positions(&shape);
         let normals = vertex_normals(&body, model.triangles());
-        let mannequin = parts(&body, &normals, model.triangles(), Appearance::default());
+        let mannequin = parts(
+            None,
+            &body,
+            &normals,
+            model.triangles(),
+            Appearance::default(),
+        );
         assert_eq!(mannequin.len(), 1);
         let appearance = Appearance {
             skin: Skin::Medium,
@@ -726,7 +857,7 @@ mod tests {
             masculine: false,
             ..Appearance::default()
         };
-        let dressed = parts(&body, &normals, model.triangles(), appearance);
+        let dressed = parts(None, &body, &normals, model.triangles(), appearance);
         let names: Vec<&str> = dressed.iter().map(|p| p.name).collect();
         assert_eq!(
             names,

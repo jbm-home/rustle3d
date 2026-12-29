@@ -709,7 +709,7 @@ class LIt extends L {
 
   @override
   String get bodyAppearanceHint =>
-      'Scegli un tono di pelle per dare al corpo capelli e biancheria intima: il manichino grigio non ne ha.';
+      'Scegli un tono di pelle per dare al corpo capelli, biancheria intima e scarpe: il manichino grigio non ne ha.';
 
   @override
   String get bodySkin => 'Pelle';
@@ -843,6 +843,39 @@ class LIt extends L {
 
   @override
   String get underwearHide => 'Nascondi la biancheria intima';
+
+  @override
+  String get bodyShoes => 'Scarpe';
+
+  @override
+  String get shoesNone => 'A piedi nudi';
+
+  @override
+  String get shoesTown => 'Da città';
+
+  @override
+  String get shoesPlain => 'Semplici';
+
+  @override
+  String get shoesTrainers => 'Da ginnastica';
+
+  @override
+  String get shoesBlack => 'Nero';
+
+  @override
+  String get shoesBrown => 'Marrone';
+
+  @override
+  String get shoesTan => 'Cuoio';
+
+  @override
+  String get shoesWhite => 'Bianco';
+
+  @override
+  String get shoesNavy => 'Blu navy';
+
+  @override
+  String get shoesRed => 'Rosso';
 
   @override
   String get bodyCup => 'Coppa';
@@ -2453,6 +2486,7 @@ class LIt extends L {
       'avatar_set_skin': 'Cambia la pelle',
       'avatar_set_hair': 'Cambiare i capelli',
       'avatar_set_underwear': 'Cambiare la biancheria intima',
+      'avatar_set_shoes': 'Cambiare le scarpe',
       'avatar_remove': 'Rimuovi corpo',
       'panel_create_rect': 'Aggiungi rettangolo',
       'panel_create_polygon': 'Aggiungi poligono',

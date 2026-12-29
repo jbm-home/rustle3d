@@ -141,7 +141,7 @@ struct RangeUniform {
 struct SceneUniform {
     sdf_origin: [f32; 4],
     sdf_dims: [u32; 4],
-    /// x: 1 to collide with the ground.
+    /// x: 1 to collide with the ground, y: its height (m).
     ground: [f32; 4],
     /// Particles, hash table size, grabbed particles, probes.
     counts: [u32; 4],
@@ -1252,7 +1252,10 @@ impl GpuSolver {
         let scene = SceneUniform {
             sdf_origin,
             sdf_dims,
-            ground: [if model.ground { 1.0 } else { 0.0 }, 0.0, 0.0, 0.0],
+            ground: match model.ground {
+                Some(y) => [1.0, y, 0.0, 0.0],
+                None => [0.0; 4],
+            },
             counts: [n32, table, 0, probe_count],
             body: [values, parts, 2 * values, 0],
             layers: [

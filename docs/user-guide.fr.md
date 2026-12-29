@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: d5a7cbf7e60e4b6e
+source-sha256: f98c165a3de889c0
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -273,8 +273,8 @@ aucune coiffure et 42 coiffures en quatre groupes, **Courts**, **Carrés**,
 lui-même, dans la couleur choisie : cliquez-en une pour la lui mettre. Les
 sourcils prennent la couleur aussi. Un chapeau écrase les cheveux qu’il
 couvre ; avec une autre coiffure, ajoutez-le à nouveau pour qu’il soit
-coupé à elle. Sur le mannequin gris, les cheveux et
-les sous-vêtements attendent une teinte de peau. Les
+coupé à elle. Sur le mannequin gris, les cheveux,
+les sous-vêtements et les chaussures attendent une teinte de peau. Les
 cheveux ne sont pas simulés : une capuche les traverse. Avec une teinte de
 peau, le corps porte aussi des **Sous-vêtements** : par défaut un
 soutien-gorge et un slip pour une femme ou une fille à partir de 11 ans,
@@ -284,8 +284,14 @@ choisissent d’autres, six pastilles la couleur, et l’interrupteur les
 masque ou les affiche ; le bouton cintre en haut à droite de la vue 3D
 fait de même en un clic. Les sous-vêtements sont peints sur la peau : ils
 ne changent rien au drapé, et les photos, le dossier technique et les
-exports 3D les montrent comme la vue 3D. Un corps importé prend la teinte
-comme une couleur unie, sans visage, cheveux ni sous-vêtements.
+exports 3D les montrent comme la vue 3D. **Chaussures** chausse le corps :
+**Pieds nus**, **Ville**, **Simples** ou **Baskets**, chacune en image sur
+les pieds du corps lui-même, en six couleurs. Elles vont à tous les corps,
+enfants compris, et posent sur le sol : un pantalon long casse dessus, et un
+ourlet au ras du sol tombe plus bas, de l’épaisseur de la semelle. Les
+hauteurs sur le corps restent mesurées pieds nus. Changer de modèle relance
+le tombé, changer de couleur non. Un corps importé prend la teinte
+comme une couleur unie, sans visage, cheveux, sous-vêtements ni chaussures.
 Enregistrez vos propres modèles. Le vêtement
 se drape sur le nouveau corps : changer le corps (ou la taille affichée,
 voir Les tailles) pendant que le vêtement tombe relance le tombé autour de
@@ -1361,7 +1367,7 @@ rend le corps).
   son départ, en pause ; l’avis nomme la pièce qui a cédé. Vérifiez ses
   épingles, ses coutures et sa taille, puis recommencez.
 - Ce qui ne change que l’apparence (cheveux, peau, sous-vêtements,
-  couleurs, imprimés, noms, scène photo) laisse le drapé tel quel.
+  couleur des chaussures, couleurs, imprimés, noms, scène photo) laisse le drapé tel quel.
 - Regarder autour : glissez pour tourner, molette ou pincement pour zoomer ;
   touches **1–5** pour les vues de face, de côté, de dos, de trois-quarts et
   de dessus.

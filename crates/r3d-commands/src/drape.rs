@@ -27,6 +27,7 @@ use r3d_avatar::fit::{add_face, fitted_body, fitted_body_with_face, fitted_posit
 use r3d_avatar::look::Appearance;
 use r3d_avatar::motion::{EASE_IN_S, Motion, ease};
 use r3d_avatar::pack::Influences;
+use r3d_avatar::shoes::Shod;
 use r3d_avatar::skeleton::{Pose, Skeleton, skin};
 use r3d_core::binding::BINDING_STITCH_MM;
 use r3d_core::seam::{Span, Track};
@@ -307,6 +308,8 @@ pub struct Form {
     /// plane, below which the legs are apart.
     crotch: f32,
     collider: StaticMesh,
+    /// The body in its shoes as the cloth meets it, when it wears some.
+    shod: Option<Arc<Shod>>,
     /// What moves the body, if it can move.
     rig: Option<Rig>,
     /// Heights (m) of the chest, waist and hips, for an imported body
@@ -1124,10 +1127,25 @@ fn skin_of(w: &Influences) -> Skin {
     }
 }
 
-/// The distance field of a body, moved by its `rig`.
-fn collider(positions: &[Vec3], triangles: &[[u32; 3]], rig: Option<&Rig>) -> StaticMesh {
+/// The distance field of a body, moved by its `rig`, in its shoes.
+fn collider(
+    positions: &[Vec3],
+    triangles: &[[u32; 3]],
+    rig: Option<&Rig>,
+    shod: Option<&Shod>,
+) -> StaticMesh {
+    if let Some(shod) = shod {
+        // The body may be another one than the shoes were put on (a hat's).
+        let mut all = positions.to_vec();
+        all.extend_from_slice(shod.shoes());
+        return field(&all, &shod.triangles, &shod.weights);
+    }
+    field(positions, triangles, rig.map_or(&[], |r| &r.weights))
+}
+
+fn field(positions: &[Vec3], triangles: &[[u32; 3]], weights: &[Influences]) -> StaticMesh {
     let height = positions.iter().map(|p| p.y).fold(0.0, f32::max);
-    let skin: Vec<Skin> = rig.iter().flat_map(|r| &r.weights).map(skin_of).collect();
+    let skin: Vec<Skin> = weights.iter().map(skin_of).collect();
     let small = (height * 100.0 / FINE_BELOW_CM as f32).clamp(0.3, 1.0);
     StaticMesh::with_skin(
         positions.to_vec(),
@@ -1167,26 +1185,22 @@ impl Form {
         rig: Option<Rig>,
         parts: Option<&Parts>,
     ) -> Self {
-        let height = positions.iter().map(|p| p.y).fold(0.0, f32::max);
-        let arms = match parts {
-            Some(p) => p
-                .arms
-                .map(|joints| Arm::through(joints, &positions, height, ARM_RADIUS_M)),
-            None => [1.0, -1.0].map(|side| Arm::find(&positions, height, side)),
-        };
-        Self::assemble(positions, triangles, rig, parts, arms)
+        let arms = arms_of(&positions, parts);
+        Self::assemble(positions, triangles, rig, parts, arms, None)
     }
 
-    /// The form around its arms.
+    /// The form around its arms, in shoes if it wears some.
     fn assemble(
         positions: Vec<Vec3>,
         triangles: Vec<[u32; 3]>,
         rig: Option<Rig>,
         parts: Option<&Parts>,
         arms: [Arm; 2],
+        shod: Option<Shod>,
     ) -> Self {
         let height = positions.iter().map(|p| p.y).fold(0.0, f32::max);
-        let body = torso_and_legs(&positions, &arms, height);
+        let mut body = torso_and_legs(&positions, &arms, height);
+        body.extend_from_slice(shod.as_ref().map_or(&[], Shod::shoes));
         let radial = Profile::new(height, body.iter().map(|p| (p.y, Vec2::new(p.x, p.z))));
         let torso = Profile::new(
             height,
@@ -1205,7 +1219,7 @@ impl Form {
             None => [1.0, -1.0].map(|side| Leg::find(&body, height, side)),
         };
         let crotch = parts.map_or_else(|| crotch_of(&body, height), |p| p.crotch);
-        let collider = collider(&positions, &triangles, rig.as_ref());
+        let collider = collider(&positions, &triangles, rig.as_ref(), shod.as_ref());
         Self {
             positions,
             triangles,
@@ -1215,6 +1229,7 @@ impl Form {
             legs,
             crotch,
             collider,
+            shod: shod.map(Arc::new),
             rig,
             levels: None,
             hatted: Arc::default(),
@@ -1248,7 +1263,12 @@ impl Form {
             ..self.clone()
         };
         if positions != self.positions {
-            form.collider = collider(&positions, &form.triangles, form.rig.as_ref());
+            form.collider = collider(
+                &positions,
+                &form.triangles,
+                form.rig.as_ref(),
+                form.shod.as_deref(),
+            );
             form.positions = positions;
         }
         let form = Arc::new(form);
@@ -1265,6 +1285,12 @@ impl Form {
             Some(bound) => bound.transforms.get(k)?.apply(at),
             None => at,
         })
+    }
+
+    /// The height of the floor it stands on (m): 0 barefoot, lower in
+    /// shoes, the body staying where it is.
+    pub fn floor(&self) -> f32 {
+        self.rig.as_ref().map_or(0.0, |r| r.skeleton.floor())
     }
 
     /// The body's surface as it stands: its points and triangles.
@@ -1369,17 +1395,18 @@ impl Form {
         }
         project
             .shown_avatar()
-            .map(|a| Self::of_body(&a.body, &a.measures, a.face))
+            .map(|a| Self::of_body(&a.body, &a.measures, a.face, a.shod()))
             .transpose()
     }
 
     /// The built-in body fitted to `body` and the measurements typed
-    /// besides, with `face` (spec 62) and its skeleton (seconds the first
-    /// time).
+    /// besides, with `face` (spec 62), its skeleton and `shoes` (spec 81)
+    /// (seconds the first time).
     pub fn of_body(
         body: &r3d_core::Body,
         typed: &r3d_core::Measures,
         face: r3d_core::Face,
+        shoes: r3d_core::ShoeStyle,
     ) -> Result<Self, CommandError> {
         let model = body_model()?;
         let shaped = fitted_body_with_face(model, &fitted(body, typed)?, face);
@@ -1398,6 +1425,11 @@ impl Form {
                 let radius = ARM_RADIUS_M * height / DEFAULT_HEIGHT_M;
                 joints.map(|j| Arm::through(j, &shaped.positions, height, radius))
             });
+        let shod = Shod::new(model, &shaped.positions, shoes);
+        let skeleton = match &shod {
+            Some(s) => skeleton.shod(s.soles(), s.floor()),
+            None => skeleton,
+        };
         let rig = Rig {
             skeleton,
             weights: model.weights().to_vec(),
@@ -1405,10 +1437,15 @@ impl Form {
             bound: None,
         };
         let triangles = model.triangles().to_vec();
-        Ok(match child_arms {
-            Some(arms) => Self::assemble(shaped.positions, triangles, Some(rig), None, arms),
-            None => Self::with_rig(shaped.positions, triangles, Some(rig)),
-        })
+        let arms = child_arms.unwrap_or_else(|| arms_of(&shaped.positions, None));
+        Ok(Self::assemble(
+            shaped.positions,
+            triangles,
+            Some(rig),
+            None,
+            arms,
+            shod,
+        ))
     }
 }
 
@@ -1433,6 +1470,17 @@ pub fn faces_offered(project: &Project) -> Result<Vec<(Face, Vec<Vec3>)>, Comman
             (face, positions)
         })
         .collect())
+}
+
+/// The arms of a body, where `parts` says or found on it.
+fn arms_of(positions: &[Vec3], parts: Option<&Parts>) -> [Arm; 2] {
+    let height = positions.iter().map(|p| p.y).fold(0.0, f32::max);
+    match parts {
+        Some(p) => p
+            .arms
+            .map(|joints| Arm::through(joints, positions, height, ARM_RADIUS_M)),
+        None => [1.0, -1.0].map(|side| Arm::find(positions, height, side)),
+    }
 }
 
 /// Each arm's shoulder, elbow and wrist joints in `skeleton`, left
@@ -3647,7 +3695,7 @@ pub fn build(
     let object = project.object();
     let mut scene = SimScene {
         fabrics,
-        ground: object.is_none(),
+        ground: object.is_none().then(|| form.map_or(0.0, Form::floor)),
         weightless: object.is_some(),
         pressure: object.map_or(0.0, |o| (o.stuffing * FULL_STUFFING_PA) as f32),
         ..SimScene::default()
@@ -5679,6 +5727,13 @@ pub(crate) fn piece_positions(
         .collect()
 }
 
+/// Moves `positions` from above a floor at `floor` (m) to above one at 0.
+pub(crate) fn above(floor: f32, positions: &mut [[f32; 3]]) {
+    for p in positions {
+        p[1] -= floor;
+    }
+}
+
 /// A binding's meshes in exports (English default; i18n:
 /// docs/architecture.md §7.7).
 const BAND_NAME: &str = "Binding";
@@ -5697,12 +5752,14 @@ pub(crate) fn avatar_rgb(project: &Project) -> u32 {
 /// [`crate::prints::Prints`] and [`crate::reliefs::Reliefs`]); a piece
 /// with images on it has a material and a texture of its own, where they
 /// are painted; then one per bias binding and piece it runs along, in
-/// its cloth's material; the avatar too when `avatar` (its surface and triangles) is given.
+/// its cloth's material; the avatar (`form`) too when `avatar`, its surface
+/// as it stands, is given. The floor `form` stands on is at 0 in the scene.
 pub fn scene3d(
     project: &Project,
     drape: &Drape,
     positions: &[Vec3],
-    avatar: Option<(&[Vec3], &[[u32; 3]])>,
+    form: Option<&Form>,
+    avatar: Option<&[Vec3]>,
     looks: &crate::prints::Looks,
 ) -> r3d_io::scene3d::Scene3d {
     use r3d_io::scene3d::{Image3d, Material3d, Mesh3d, Relief3d, Scene3d};
@@ -5828,8 +5885,8 @@ pub fn scene3d(
         }
     }));
     let mut avatar_parts = Vec::new();
-    if let Some((surface, triangles)) = avatar {
-        let (parts, looks) = crate::avatar_look::export_look(project, surface, triangles);
+    if let Some((form, surface)) = form.zip(avatar) {
+        let (parts, looks) = crate::avatar_look::export_look(project, form, surface);
         let first = materials.len();
         materials.extend(looks.into_iter().map(|m| Material3d {
             name: m.name.into(),
@@ -5858,6 +5915,10 @@ pub fn scene3d(
                 material: first + material,
             })
             .collect();
+    }
+    let floor = form.map_or(0.0, Form::floor);
+    for mesh in pieces.iter_mut().chain(&mut avatar_parts) {
+        above(floor, &mut mesh.positions);
     }
     Scene3d {
         generator: format!("Rustle3D {}", env!("CARGO_PKG_VERSION")),

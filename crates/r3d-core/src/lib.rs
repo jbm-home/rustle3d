@@ -35,6 +35,7 @@ pub mod project_dir;
 pub mod relief;
 pub mod remap;
 pub mod seam;
+pub mod shoes;
 pub mod skin;
 mod stretch;
 pub mod trim;
@@ -74,6 +75,7 @@ pub use print::{BuiltinPrint, Print, PrintPlacement, PrintSource, Texture, UvFra
 pub use print_match::{Followed, PrintMatch};
 pub use relief::{Relief, ReliefImages, ReliefSource, Weave};
 pub use remap::Remap;
+pub use shoes::{ShoeColour, ShoeStyle, Shoes};
 pub use skin::Skin;
 pub use trim::{Button, Buttonhole, Zipper};
 pub use underwear::{Underwear, UnderwearBottom, UnderwearColour, UnderwearTop};

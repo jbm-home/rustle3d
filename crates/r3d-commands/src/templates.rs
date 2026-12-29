@@ -374,6 +374,7 @@ pub(crate) fn avatar_of(p: &Project) -> Avatar {
         hair: Default::default(),
         underwear: Default::default(),
         face: Default::default(),
+        shoes: Default::default(),
     })
 }
 
@@ -1630,6 +1631,7 @@ fn size_avatar(p: &Project, i: usize) -> Option<Avatar> {
         hair: avatar.hair,
         underwear: avatar.underwear,
         face: avatar.face,
+        shoes: avatar.shoes,
     })
 }
 

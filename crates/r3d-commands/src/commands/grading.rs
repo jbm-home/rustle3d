@@ -625,6 +625,7 @@ impl CommandSpec for GradingUseChart {
                 hair: Default::default(),
                 underwear: Default::default(),
                 face: Default::default(),
+                shoes: Default::default(),
             }));
         }
         let sizes: Vec<SizeSpec> = range

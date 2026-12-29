@@ -114,9 +114,9 @@ impl Studio {
     }
 }
 
-/// The backdrop: a floor (y = 0) of radius `radius - BEND`, curving up
+/// The backdrop: a floor (y = `ground`) of radius `radius - BEND`, curving up
 /// into a round wall `height` high. Triangles with inward normals.
-pub(crate) fn backdrop(radius: f32, height: f32) -> Vec<([Vec3; 3], [Vec3; 3])> {
+pub(crate) fn backdrop(radius: f32, height: f32, ground: f32) -> Vec<([Vec3; 3], [Vec3; 3])> {
     const AROUND: usize = 96;
     const BEND: f32 = 2.0;
     // Profile from the centre outwards: (distance from the axis, height,
@@ -142,7 +142,7 @@ pub(crate) fn backdrop(radius: f32, height: f32) -> Vec<([Vec3; 3], [Vec3; 3])> 
         let angle = std::f32::consts::TAU * a as f32 / AROUND as f32;
         let (s, c) = angle.sin_cos();
         (
-            Vec3::new(r * c, y, r * s),
+            Vec3::new(r * c, y + ground, r * s),
             Vec3::new(nr * c, ny, nr * s).normalize_or(Vec3::Y),
         )
     };
@@ -204,7 +204,7 @@ mod tests {
 
     #[test]
     fn the_backdrop_is_a_bowl_seen_from_inside() {
-        let tris = backdrop(6.0, 5.0);
+        let tris = backdrop(6.0, 5.0, 0.0);
         assert!(!tris.is_empty());
         for (p, n) in &tris {
             for (v, nv) in p.iter().zip(n) {

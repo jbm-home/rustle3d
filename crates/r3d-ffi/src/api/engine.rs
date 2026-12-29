@@ -61,6 +61,14 @@ pub struct HairPreview {
     pub png: Vec<u8>,
 }
 
+/// A kind of shoes (`avatar.set_shoes`'s `style`) and a PNG picture of the
+/// avatar's feet in it.
+#[derive(Debug)]
+pub struct ShoePreview {
+    pub style: String,
+    pub png: Vec<u8>,
+}
+
 /// A face (`avatar.set_face`'s `face`) and a PNG picture of the avatar's
 /// head with it.
 #[derive(Debug)]
@@ -2112,11 +2120,15 @@ impl Engine {
                         .as_deref()
                         .filter(|_| avatar)
                         .map(|f| f.posed(animation.as_ref(), time));
-                    let body = surface
-                        .as_deref()
-                        .zip(form.as_deref().map(|f| &f.triangles[..]));
                     let looks = self.looks_of(project, ws.dir())?;
-                    let scene = drape::scene3d(project, drape, &positions, body, &looks);
+                    let scene = drape::scene3d(
+                        project,
+                        drape,
+                        &positions,
+                        form.as_deref(),
+                        surface.as_deref(),
+                        &looks,
+                    );
                     // The files beside the main one: materials, images.
                     let target = Path::new(path);
                     let stem = target
@@ -2430,6 +2442,7 @@ impl Engine {
                 lines,
                 trims,
                 body,
+                rest: form.as_deref().map(|f| f.positions.clone()),
                 appearance,
             },
         ))
@@ -3090,7 +3103,7 @@ impl Engine {
         &self,
         project: &r3d_core::Project,
         time: f32,
-    ) -> Result<Option<Mesh>, ApiError> {
+    ) -> Result<Option<(Mesh, Arc<drape::Form>)>, ApiError> {
         let animation = self.animation.lock().map_err(|_| poisoned())?.clone();
         let Some(animation) = animation.and_then(|a| a.settled(time)) else {
             return Ok(None);
@@ -3110,7 +3123,7 @@ impl Engine {
             ..Default::default()
         };
         mesh.recompute_normals();
-        Ok(Some(mesh))
+        Ok(Some((mesh, form)))
     }
 
     /// The image file `path` of the project, as placed on a piece.
@@ -3227,6 +3240,28 @@ impl Engine {
         Ok(pictures
             .into_iter()
             .map(|(style, png)| HairPreview {
+                style: wire_name(serde_json::to_value(style)),
+                png,
+            })
+            .collect())
+    }
+
+    /// Pictures of the avatar's feet in every kind of shoes (spec 81), with
+    /// its body, skin and shoe colour, `size` pixels square (32 to 512),
+    /// for the Body panel; empty without an avatar.
+    pub fn shoe_previews(&self, size: u32) -> Result<Vec<ShoePreview>, ApiError> {
+        let size = size.clamp(32, 512);
+        let project = self.workspace()?.session().project().clone();
+        let Some(form) = self.form_now(FormKey::of(&project))? else {
+            return Ok(Vec::new());
+        };
+        let body = standing(&form);
+        let gpu = crate::surface::ui_gpu().map_err(|e| ApiError::new("gpu", e.to_string()))?;
+        let pictures = crate::portrait::shoes(&gpu, &body, Appearance::of(&project), size)
+            .map_err(|e| ApiError::new("gpu", e))?;
+        Ok(pictures
+            .into_iter()
+            .map(|(style, png)| ShoePreview {
                 style: wire_name(serde_json::to_value(style)),
                 png,
             })
@@ -3407,8 +3442,9 @@ impl Engine {
         let moving = self.moving_avatar(project, published.time)?;
         let avatar = moving
             .as_ref()
-            .or(g.avatar.as_ref().map(|(_, m)| m))
-            .map(|m| r3d_render::avatar::parts(m, Appearance::of(project)))
+            .map(|(m, form)| (Some(&form.positions[..]), m))
+            .or(g.avatar.as_ref().map(|(_, m)| (None, m)))
+            .map(|(rest, m)| r3d_render::avatar::parts(rest, m, Appearance::of(project)))
             .unwrap_or_default();
         let mut draws = Vec::with_capacity(pieces.len() + avatar.len());
         draws.extend(avatar.iter().map(|part| {
@@ -3462,6 +3498,7 @@ impl Engine {
             relief: None,
             overlays: &[],
         }));
+        g.garment.floor = r3d_render::avatar::floor(&avatar);
         g.garment.render(&g.gpu, target, &g.camera, &draws, &theme);
         Ok(())
     }
@@ -3709,9 +3746,9 @@ impl Engine {
                 (piece_meshes(d, &at, None, project, &looks, &marks), trims)
             })
             .unwrap_or_default();
-        let body = match self.moving_avatar(project, published.time)? {
-            Some(moving) => Some(moving),
-            None => g.avatar.as_ref().map(|(_, m)| m.clone()),
+        let (body, rest) = match self.moving_avatar(project, published.time)? {
+            Some((moving, form)) => (Some(moving), Some(form.positions.clone())),
+            None => (g.avatar.as_ref().map(|(_, m)| m.clone()), None),
         };
         Ok(Subject {
             trims: trims
@@ -3732,6 +3769,7 @@ impl Engine {
                 })
                 .collect(),
             body,
+            rest,
             appearance: Appearance::of(project),
             camera: g.camera,
             environment,
@@ -5722,7 +5760,7 @@ mod tests {
             .unwrap()
             .unwrap();
         let rest = engine.moving_avatar(&project, 1.0).unwrap();
-        assert!(rest.is_none() && !moving.positions.is_empty());
+        assert!(rest.is_none() && !moving.0.positions.is_empty());
         // Standing still again: nothing chosen, the body comes back to rest.
         let status = engine.set_motion(None).unwrap();
         assert_eq!(status.motion, None);
@@ -5920,6 +5958,13 @@ mod tests {
         }
         // The styles differ on the picture.
         assert_ne!(previews[0].png, previews[1].png);
+        // And its feet, barefoot then in each kind of shoes.
+        let shoes = engine.shoe_previews(160).unwrap();
+        let styles: Vec<&str> = shoes.iter().map(|p| p.style.as_str()).collect();
+        assert_eq!(styles, ["none", "town", "plain", "trainers"]);
+        for (a, b) in shoes.iter().zip(shoes.iter().skip(1)) {
+            assert_ne!(a.png, b.png, "{} and {}", a.style, b.style);
+        }
     }
 
     /// The body's own head, another picture once its hair changed; none

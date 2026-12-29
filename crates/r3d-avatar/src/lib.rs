@@ -21,6 +21,7 @@
 //!   project.
 //! - [`look`], [`underwear`]: how the body looks: skin, face, hair,
 //!   underwear.
+//! - [`shoes`]: shoes, drawn and as the cloth meets them.
 
 pub mod bvh;
 pub mod captured;
@@ -36,6 +37,7 @@ pub mod motion_library;
 pub mod pack;
 pub mod presets;
 pub mod rig;
+pub mod shoes;
 pub mod skeleton;
 pub mod tape;
 pub mod underwear;

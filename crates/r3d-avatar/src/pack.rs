@@ -3,7 +3,7 @@
 //!
 //! Layout (little endian):
 //! ```text
-//! "R3DBODY4"
+//! "R3DBODY5"
 //! u32 len, utf-8 provenance text
 //! u32 vertex count V, V × [f32; 3] positions (metres, Y up, feet at y = 0)
 //! u32 triangle count T, T × [u32; 3] indices
@@ -24,13 +24,17 @@
 //!   u32 proxy count, per proxy: u32 len, utf-8 name, u32 count P,
 //!     P × ([u32; 3] anchor, [f32; 3] weights, [f32; 3] offset,
 //!     [f32; 2] uv), u32 count, × [u32; 3]
+//!   u32 shoe count, per pair: u32 len, utf-8 name, u32 count P,
+//!     P × ([f32; 3] point, [f32; 2] uv), u32 count, × [u32; 3],
+//!     u32 count S, S × [f32; 3], u32 count, × [u32; 3]: the solid,
+//!     u32 count H, H × u32 hidden vertex
 //! ```
 //!
 //! Bones come parents first, at most [`MAX_BONES`] of them.
 
 use glam::Vec3;
 
-const MAGIC: &[u8; 8] = b"R3DBODY4";
+const MAGIC: &[u8; 8] = b"R3DBODY5";
 /// Most bones a pack may have: the cloth solver tells body parts apart
 /// with one bit per bone in a `u32`.
 pub const MAX_BONES: usize = 32;
@@ -97,6 +101,7 @@ pub struct Look {
     pub expression_vertices: Vec<u32>,
     pub expression_offsets: Vec<Vec3>,
     pub proxies: Vec<Proxy>,
+    pub shoes: Vec<Shoe>,
 }
 
 impl Look {
@@ -134,6 +139,28 @@ impl Look {
     pub fn proxy(&self, name: &str) -> Option<&Proxy> {
         self.proxies.iter().find(|p| p.name == name)
     }
+
+    pub fn shoe(&self, name: &str) -> Option<&Shoe> {
+        self.shoes.iter().find(|s| s.name == name)
+    }
+}
+
+/// A pair of shoes on the pack's own body (m): the left one on the points
+/// with a positive x, the right one on the others.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Shoe {
+    pub name: String,
+    /// What is drawn.
+    pub points: Vec<Vec3>,
+    /// Coordinates on its image, one per point.
+    pub uvs: Vec<[f32; 2]>,
+    pub triangles: Vec<[u32; 3]>,
+    /// What the cloth meets: both shoes closed at their opening, without
+    /// their laces.
+    pub solid: Vec<Vec3>,
+    pub solid_triangles: Vec<[u32; 3]>,
+    /// The body's vertices well inside, left out.
+    pub hidden: Vec<u32>,
 }
 
 /// A mesh worn on the head (a hairstyle, eyebrows, eyelashes): each of
@@ -337,6 +364,25 @@ impl BodyPack {
                 put_uv(&mut out, *uv);
             }
             put_triangles(&mut out, &proxy.triangles);
+        }
+        put_u32(&mut out, look.shoes.len());
+        for shoe in &look.shoes {
+            put_str(&mut out, &shoe.name);
+            put_u32(&mut out, shoe.points.len());
+            for (p, uv) in shoe.points.iter().zip(&shoe.uvs) {
+                put_vec3(&mut out, *p);
+                put_uv(&mut out, *uv);
+            }
+            put_triangles(&mut out, &shoe.triangles);
+            put_u32(&mut out, shoe.solid.len());
+            for p in &shoe.solid {
+                put_vec3(&mut out, *p);
+            }
+            put_triangles(&mut out, &shoe.solid_triangles);
+            put_u32(&mut out, shoe.hidden.len());
+            for i in &shoe.hidden {
+                out.extend_from_slice(&i.to_le_bytes());
+            }
         }
         out
     }
@@ -571,6 +617,34 @@ impl<'a> Reader<'a> {
         if proxies > 64 {
             return Err(PackError::Invalid("look: too many proxies".into()));
         }
+        let shoes = self.u32()? as usize;
+        if shoes > 64 {
+            return Err(PackError::Invalid("look: too many shoes".into()));
+        }
+        for _ in 0..shoes {
+            let mut shoe = Shoe {
+                name: self.string()?,
+                ..Shoe::default()
+            };
+            let p = self.u32()? as usize;
+            for _ in 0..p {
+                shoe.points.push(self.vec3()?);
+                shoe.uvs.push(self.uv()?);
+            }
+            shoe.triangles = self.triangles(p)?;
+            let s = self.u32()? as usize;
+            for _ in 0..s {
+                shoe.solid.push(self.vec3()?);
+            }
+            shoe.solid_triangles = self.triangles(s)?;
+            for _ in 0..self.u32()? {
+                shoe.hidden.push(self.u32()?);
+            }
+            if shoe.hidden.iter().any(|i| *i as usize >= n) {
+                return Err(invalid());
+            }
+            look.shoes.push(shoe);
+        }
         Ok(look)
     }
 
@@ -695,6 +769,15 @@ mod tests {
                     offsets: vec![Vec3::Z],
                     uvs: vec![[0.5, 0.5]],
                     triangles: vec![[0, 0, 0]],
+                }],
+                shoes: vec![Shoe {
+                    name: "shoes".into(),
+                    points: vec![Vec3::X],
+                    uvs: vec![[0.5, 0.5]],
+                    triangles: vec![[0, 0, 0]],
+                    solid: vec![Vec3::Y],
+                    solid_triangles: vec![[0, 0, 0]],
+                    hidden: vec![2],
                 }],
             },
         };

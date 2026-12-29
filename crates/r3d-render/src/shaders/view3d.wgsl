@@ -14,7 +14,7 @@ struct Globals {
     light_proj: mat4x4<f32>,
     // Direction to the key light.
     key: vec4<f32>,
-    // xy: radius of the shadows' soft edge on the map.
+    // xy: radius of the shadows' soft edge on the map; z: the ground's height.
     shadow: vec4<f32>,
 };
 @group(0) @binding(0) var<uniform> g: Globals;
@@ -102,7 +102,7 @@ fn vs_ground(@builtin(vertex_index) i: u32) -> GroundOut {
     );
     let c = corners[i] * 3.0;
     var o: GroundOut;
-    o.pos = g.view_proj * vec4<f32>(c.x, 0.0, c.y, 1.0);
+    o.pos = g.view_proj * vec4<f32>(c.x, g.shadow.z, c.y, 1.0);
     o.xz = c;
     return o;
 }

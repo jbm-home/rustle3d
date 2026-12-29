@@ -447,6 +447,9 @@ pub fn run(
     std::fs::create_dir_all(&hair_dir).map_err(|e| format!("{}: {e}", hair_dir.display()))?;
     let (proxies, proxy_files) = head::proxies(archives, body, head_frame, &hair_dir)?;
     files.extend(proxy_files);
+    let (shoes, shoe_files) =
+        crate::makehuman_shoes::shoes(archives, body, &root.join("assets/avatars/shoes"))?;
+    files.extend(shoe_files);
     Ok((
         Look {
             vertices,
@@ -457,6 +460,7 @@ pub fn run(
             expression_vertices,
             expression_offsets,
             proxies,
+            shoes,
         },
         files,
     ))

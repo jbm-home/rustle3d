@@ -6,13 +6,13 @@ use std::sync::Arc;
 
 use r3d_commands::CommandError;
 use r3d_commands::drape::{Form, SizeBody};
-use r3d_core::{AvatarMesh, Body, Face, Measures, Project};
+use r3d_core::{AvatarMesh, Body, Face, Measures, Project, ShoeStyle};
 
 /// What a dress form is made from: the built-in body fitted to
 /// measurements, or a body imported from a file (spec 27).
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum FormKey {
-    Fitted(Body, Measures, Face),
+    Fitted(Body, Measures, Face, ShoeStyle),
     Imported(Box<AvatarMesh>),
 }
 
@@ -21,9 +21,10 @@ impl FormKey {
     pub(crate) fn of(project: &Project) -> Option<Self> {
         match project.avatar().and_then(|a| a.mesh.clone()) {
             Some(mesh) => Some(Self::Imported(Box::new(mesh))),
-            None => project
-                .shown_avatar()
-                .map(|a| Self::Fitted(a.body, a.measures, a.face)),
+            None => project.shown_avatar().map(|a| {
+                let shoes = a.shod();
+                Self::Fitted(a.body, a.measures, a.face, shoes)
+            }),
         }
     }
 
@@ -31,7 +32,9 @@ impl FormKey {
     /// once built).
     pub(crate) fn build(&self) -> Result<Arc<Form>, CommandError> {
         match self {
-            Self::Fitted(body, typed, face) => Form::of_body(body, typed, *face).map(Arc::new),
+            Self::Fitted(body, typed, face, shoes) => {
+                Form::of_body(body, typed, *face, *shoes).map(Arc::new)
+            }
             Self::Imported(mesh) => r3d_commands::bodies::form(mesh),
         }
     }
@@ -41,7 +44,7 @@ impl FormKey {
     pub(crate) fn id(&self) -> u64 {
         use std::hash::{Hash, Hasher};
         let text = match self {
-            Self::Fitted(b, typed, face) => format!("{b:?}{typed:?}{face:?}"),
+            Self::Fitted(b, typed, face, shoes) => format!("{b:?}{typed:?}{face:?}{shoes:?}"),
             Self::Imported(m) => format!("{m:?}"),
         };
         let mut h = std::collections::hash_map::DefaultHasher::new();

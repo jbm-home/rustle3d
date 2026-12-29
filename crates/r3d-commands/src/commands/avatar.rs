@@ -1,8 +1,9 @@
 use std::collections::BTreeMap;
 
 use r3d_core::{
-    Avatar, AvatarMesh, Body, BodyPoint, Face, HairColour, Hairstyle, Measure, Skin, Transaction,
-    Underwear, UnderwearBottom, UnderwearColour, UnderwearTop, UpAxis,
+    Avatar, AvatarMesh, Body, BodyPoint, Face, HairColour, Hairstyle, Measure, ShoeColour,
+    ShoeStyle, Shoes, Skin, Transaction, Underwear, UnderwearBottom, UnderwearColour, UnderwearTop,
+    UpAxis,
 };
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -74,6 +75,7 @@ impl CommandSpec for AvatarSet {
         let hair = current.map(|a| a.hair).unwrap_or_default();
         let underwear = current.map(|a| a.underwear).unwrap_or_default();
         let face = current.map(|a| a.face).unwrap_or_default();
+        let shoes = current.map(|a| a.shoes).unwrap_or_default();
         tx.set_avatar(Some(Avatar {
             body: self.body,
             preset: self.preset.as_deref().map(str::trim).map(str::to_owned),
@@ -83,6 +85,7 @@ impl CommandSpec for AvatarSet {
             hair,
             underwear,
             face,
+            shoes,
         }));
         Ok(CommandOutput::default())
     }
@@ -283,6 +286,42 @@ impl CommandSpec for AvatarSetUnderwear {
     }
 }
 
+/// Set the avatar's shoes (spec 81).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AvatarSetShoes {
+    /// `none` (barefoot), `town`, `plain` or `trainers`.
+    pub style: ShoeStyle,
+    /// `black`, `brown`, `tan`, `white`, `navy` or `red`; left out, the
+    /// current colour stays.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<ShoeColour>,
+}
+
+impl Described for AvatarSetShoes {
+    const SUMMARY: &'static str = "Set the avatar's shoes: a `style` (`none`: barefoot; `town`: lace-up leather shoes, `plain`: derby shoes, `trainers`; all flat) and a `colour` (`black`, `brown`, `tan`, `white`, `navy`, `red`; left out, it stays). Worn by the built-in body in a skin tone (avatar.set_skin), children included, in the 3D view, photos, the tech pack and the 3D exports. The body stands on their soles, the garment going up with it: heights such as panel.place top_cm stay measured on the bare body, and a hem is then `sole_cm` (avatar.get) further from the floor. The cloth meets the shoes, so another style needs a new drape; another colour does not.";
+}
+
+impl CommandSpec for AvatarSetShoes {
+    fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
+        let avatar = tx
+            .project()
+            .avatar()
+            .cloned()
+            .ok_or_else(|| CommandError::invalid("shoes", Invalid::NoBody))?;
+        let shoes = Shoes {
+            style: self.style,
+            colour: self.colour.unwrap_or(avatar.shoes.colour),
+        };
+        tx.set_avatar(Some(Avatar { shoes, ..avatar }));
+        Ok(CommandOutput::default())
+    }
+
+    fn merge_key(&self) -> Option<String> {
+        Some("avatar.set_shoes".into())
+    }
+}
+
 /// Remove the avatar.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -333,6 +372,7 @@ fn use_mesh(tx: &mut Transaction<'_>, mut mesh: AvatarMesh) -> Result<(), Comman
     let hair = current.map(|a| a.hair).unwrap_or_default();
     let underwear = current.map(|a| a.underwear).unwrap_or_default();
     let face = current.map(|a| a.face).unwrap_or_default();
+    let shoes = current.map(|a| a.shoes).unwrap_or_default();
     tx.set_avatar(Some(Avatar {
         body,
         preset: None,
@@ -342,6 +382,7 @@ fn use_mesh(tx: &mut Transaction<'_>, mut mesh: AvatarMesh) -> Result<(), Comman
         hair,
         underwear,
         face,
+        shoes,
     }));
     Ok(())
 }

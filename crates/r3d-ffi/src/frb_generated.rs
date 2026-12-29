@@ -40,7 +40,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1721962678;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1598968820;
 
 // Section: executor
 
@@ -4574,6 +4574,57 @@ fn wire__crate__api__engine__Engine_sew_spot_near_impl(
         },
     )
 }
+fn wire__crate__api__engine__Engine_shoe_previews_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "Engine_shoe_previews",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_that = <RustOpaqueMoi<
+                flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Engine>,
+            >>::sse_decode(&mut deserializer);
+            let api_size = <u32>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::engine::ApiError>((move || {
+                    let mut api_that_guard = None;
+                    let decode_indices_ =
+                        flutter_rust_bridge::for_generated::lockable_compute_decode_order(vec![
+                            flutter_rust_bridge::for_generated::LockableOrderInfo::new(
+                                &api_that, 0, false,
+                            ),
+                        ]);
+                    for i in decode_indices_ {
+                        match i {
+                            0 => api_that_guard = Some(api_that.lockable_decode_sync_ref()),
+                            _ => unreachable!(),
+                        }
+                    }
+                    let api_that_guard = api_that_guard.unwrap();
+                    let output_ok =
+                        crate::api::engine::Engine::shoe_previews(&*api_that_guard, api_size)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__engine__Engine_show_picks_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -6952,6 +7003,18 @@ impl SseDecode for Vec<(String, String)> {
     }
 }
 
+impl SseDecode for Vec<crate::api::engine::ShoePreview> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::engine::ShoePreview>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for crate::api::engine::Movement {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7355,6 +7418,18 @@ impl SseDecode for crate::api::engine::SewSpot {
     }
 }
 
+impl SseDecode for crate::api::engine::ShoePreview {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_style = <String>::sse_decode(deserializer);
+        let mut var_png = <Vec<u8>>::sse_decode(deserializer);
+        return crate::api::engine::ShoePreview {
+            style: var_style,
+            png: var_png,
+        };
+    }
+}
+
 impl SseDecode for crate::api::engine::SimStatus {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7587,54 +7662,57 @@ fn pde_ffi_dispatcher_primary_impl(
         74 => wire__crate__api__engine__Engine_save_photo_impl(port, ptr, rust_vec_len, data_len),
         86 => wire__crate__api__engine__Engine_set_library_impl(port, ptr, rust_vec_len, data_len),
         87 => wire__crate__api__engine__Engine_set_motion_impl(port, ptr, rust_vec_len, data_len),
-        108 => wire__crate__api__engine__Engine_untangle_simulation_impl(
+        93 => {
+            wire__crate__api__engine__Engine_shoe_previews_impl(port, ptr, rust_vec_len, data_len)
+        }
+        109 => wire__crate__api__engine__Engine_untangle_simulation_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        109 => wire__crate__api__engine__Engine_use_library_motion_impl(
+        110 => wire__crate__api__engine__Engine_use_library_motion_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        118 => wire__crate__api__library__download_online_pattern_impl(
+        119 => wire__crate__api__library__download_online_pattern_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        119 => wire__crate__api__library__export_library_pattern_impl(
+        120 => wire__crate__api__library__export_library_pattern_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        120 => {
+        121 => {
             wire__crate__api__projects__export_project_zip_impl(port, ptr, rust_vec_len, data_len)
         }
-        123 => wire__crate__api__library__import_library_pattern_impl(
+        124 => wire__crate__api__library__import_library_pattern_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        124 => {
+        125 => {
             wire__crate__api__projects__import_project_zip_impl(port, ptr, rust_vec_len, data_len)
         }
-        128 => wire__crate__api__library__online_pattern_picture_impl(
+        129 => wire__crate__api__library__online_pattern_picture_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        129 => wire__crate__api__library__online_patterns_impl(port, ptr, rust_vec_len, data_len),
-        130 => {
+        130 => wire__crate__api__library__online_patterns_impl(port, ptr, rust_vec_len, data_len),
+        131 => {
             wire__crate__api__templates__project_thumbnail_impl(port, ptr, rust_vec_len, data_len)
         }
-        139 => wire__crate__api__templates__template_list_impl(port, ptr, rust_vec_len, data_len),
-        140 => {
+        140 => wire__crate__api__templates__template_list_impl(port, ptr, rust_vec_len, data_len),
+        141 => {
             wire__crate__api__templates__template_thumbnail_impl(port, ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -7720,44 +7798,44 @@ fn pde_ffi_dispatcher_sync_impl(
         90 => wire__crate__api__engine__Engine_sew_chain_impl(ptr, rust_vec_len, data_len),
         91 => wire__crate__api__engine__Engine_sew_side_points_impl(ptr, rust_vec_len, data_len),
         92 => wire__crate__api__engine__Engine_sew_spot_near_impl(ptr, rust_vec_len, data_len),
-        93 => wire__crate__api__engine__Engine_show_picks_impl(ptr, rust_vec_len, data_len),
-        94 => wire__crate__api__engine__Engine_show_sizes_impl(ptr, rust_vec_len, data_len),
-        95 => wire__crate__api__engine__Engine_simulation_status_impl(ptr, rust_vec_len, data_len),
-        96 => wire__crate__api__engine__Engine_snap_impl(ptr, rust_vec_len, data_len),
-        97 => wire__crate__api__engine__Engine_start_photo_impl(ptr, rust_vec_len, data_len),
-        98 => wire__crate__api__engine__Engine_step_preview_impl(ptr, rust_vec_len, data_len),
-        99 => {
+        94 => wire__crate__api__engine__Engine_show_picks_impl(ptr, rust_vec_len, data_len),
+        95 => wire__crate__api__engine__Engine_show_sizes_impl(ptr, rust_vec_len, data_len),
+        96 => wire__crate__api__engine__Engine_simulation_status_impl(ptr, rust_vec_len, data_len),
+        97 => wire__crate__api__engine__Engine_snap_impl(ptr, rust_vec_len, data_len),
+        98 => wire__crate__api__engine__Engine_start_photo_impl(ptr, rust_vec_len, data_len),
+        99 => wire__crate__api__engine__Engine_step_preview_impl(ptr, rust_vec_len, data_len),
+        100 => {
             wire__crate__api__engine__Engine_stop_agent_activity_impl(ptr, rust_vec_len, data_len)
         }
-        100 => wire__crate__api__engine__Engine_stop_photo_impl(ptr, rust_vec_len, data_len),
-        101 => wire__crate__api__engine__Engine_stroke_end_impl(ptr, rust_vec_len, data_len),
-        102 => wire__crate__api__engine__Engine_stroke_start_impl(ptr, rust_vec_len, data_len),
-        103 => wire__crate__api__engine__Engine_stroke_to_impl(ptr, rust_vec_len, data_len),
-        104 => wire__crate__api__engine__Engine_tape_at_impl(ptr, rust_vec_len, data_len),
-        105 => wire__crate__api__engine__Engine_to_pattern_impl(ptr, rust_vec_len, data_len),
-        106 => wire__crate__api__engine__Engine_to_view_impl(ptr, rust_vec_len, data_len),
-        107 => wire__crate__api__engine__Engine_unpin_impl(ptr, rust_vec_len, data_len),
-        110 => wire__crate__api__engine__Engine_zoom_impl(ptr, rust_vec_len, data_len),
-        111 => wire__crate__api__library__add_library_motion_impl(ptr, rust_vec_len, data_len),
-        112 => wire__crate__api__templates__app_version_impl(ptr, rust_vec_len, data_len),
-        113 => wire__crate__api__library__body_presets_impl(ptr, rust_vec_len, data_len),
-        114 => wire__crate__api__library__delete_body_preset_impl(ptr, rust_vec_len, data_len),
-        115 => wire__crate__api__library__delete_library_motion_impl(ptr, rust_vec_len, data_len),
-        116 => wire__crate__api__library__delete_library_pattern_impl(ptr, rust_vec_len, data_len),
-        117 => wire__crate__api__projects__delete_project_impl(ptr, rust_vec_len, data_len),
-        121 => wire__crate__api__projects__free_project_path_impl(ptr, rust_vec_len, data_len),
-        122 => wire__crate__api__engine__has_blender_impl(ptr, rust_vec_len, data_len),
-        125 => wire__crate__api__library__library_motions_impl(ptr, rust_vec_len, data_len),
-        126 => wire__crate__api__library__library_patterns_impl(ptr, rust_vec_len, data_len),
-        127 => wire__crate__api__templates__nearest_size_impl(ptr, rust_vec_len, data_len),
-        131 => wire__crate__api__library__rename_library_motion_impl(ptr, rust_vec_len, data_len),
-        132 => wire__crate__api__library__rename_library_pattern_impl(ptr, rust_vec_len, data_len),
-        133 => wire__crate__api__projects__rename_project_impl(ptr, rust_vec_len, data_len),
-        134 => wire__crate__api__engine__save_agent_extension_impl(ptr, rust_vec_len, data_len),
-        135 => wire__crate__api__library__save_body_preset_impl(ptr, rust_vec_len, data_len),
-        136 => wire__crate__api__engine__set_ui_adapter_impl(ptr, rust_vec_len, data_len),
-        137 => wire__crate__api__templates__size_body_impl(ptr, rust_vec_len, data_len),
-        138 => wire__crate__api__templates__size_charts_impl(ptr, rust_vec_len, data_len),
+        101 => wire__crate__api__engine__Engine_stop_photo_impl(ptr, rust_vec_len, data_len),
+        102 => wire__crate__api__engine__Engine_stroke_end_impl(ptr, rust_vec_len, data_len),
+        103 => wire__crate__api__engine__Engine_stroke_start_impl(ptr, rust_vec_len, data_len),
+        104 => wire__crate__api__engine__Engine_stroke_to_impl(ptr, rust_vec_len, data_len),
+        105 => wire__crate__api__engine__Engine_tape_at_impl(ptr, rust_vec_len, data_len),
+        106 => wire__crate__api__engine__Engine_to_pattern_impl(ptr, rust_vec_len, data_len),
+        107 => wire__crate__api__engine__Engine_to_view_impl(ptr, rust_vec_len, data_len),
+        108 => wire__crate__api__engine__Engine_unpin_impl(ptr, rust_vec_len, data_len),
+        111 => wire__crate__api__engine__Engine_zoom_impl(ptr, rust_vec_len, data_len),
+        112 => wire__crate__api__library__add_library_motion_impl(ptr, rust_vec_len, data_len),
+        113 => wire__crate__api__templates__app_version_impl(ptr, rust_vec_len, data_len),
+        114 => wire__crate__api__library__body_presets_impl(ptr, rust_vec_len, data_len),
+        115 => wire__crate__api__library__delete_body_preset_impl(ptr, rust_vec_len, data_len),
+        116 => wire__crate__api__library__delete_library_motion_impl(ptr, rust_vec_len, data_len),
+        117 => wire__crate__api__library__delete_library_pattern_impl(ptr, rust_vec_len, data_len),
+        118 => wire__crate__api__projects__delete_project_impl(ptr, rust_vec_len, data_len),
+        122 => wire__crate__api__projects__free_project_path_impl(ptr, rust_vec_len, data_len),
+        123 => wire__crate__api__engine__has_blender_impl(ptr, rust_vec_len, data_len),
+        126 => wire__crate__api__library__library_motions_impl(ptr, rust_vec_len, data_len),
+        127 => wire__crate__api__library__library_patterns_impl(ptr, rust_vec_len, data_len),
+        128 => wire__crate__api__templates__nearest_size_impl(ptr, rust_vec_len, data_len),
+        132 => wire__crate__api__library__rename_library_motion_impl(ptr, rust_vec_len, data_len),
+        133 => wire__crate__api__library__rename_library_pattern_impl(ptr, rust_vec_len, data_len),
+        134 => wire__crate__api__projects__rename_project_impl(ptr, rust_vec_len, data_len),
+        135 => wire__crate__api__engine__save_agent_extension_impl(ptr, rust_vec_len, data_len),
+        136 => wire__crate__api__library__save_body_preset_impl(ptr, rust_vec_len, data_len),
+        137 => wire__crate__api__engine__set_ui_adapter_impl(ptr, rust_vec_len, data_len),
+        138 => wire__crate__api__templates__size_body_impl(ptr, rust_vec_len, data_len),
+        139 => wire__crate__api__templates__size_charts_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -8362,6 +8440,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::engine::SewSpot>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::engine::ShoePreview {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.style.into_into_dart().into_dart(),
+            self.png.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::engine::ShoePreview
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::engine::ShoePreview>
+    for crate::api::engine::ShoePreview
+{
+    fn into_into_dart(self) -> crate::api::engine::ShoePreview {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::engine::SimStatus {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -8897,6 +8996,16 @@ impl SseEncode for Vec<(String, String)> {
     }
 }
 
+impl SseEncode for Vec<crate::api::engine::ShoePreview> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::engine::ShoePreview>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::engine::Movement {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9211,6 +9320,14 @@ impl SseEncode for crate::api::engine::SewSpot {
         <f64>::sse_encode(self.length_mm, serializer);
         <f64>::sse_encode(self.x_mm, serializer);
         <f64>::sse_encode(self.y_mm, serializer);
+    }
+}
+
+impl SseEncode for crate::api::engine::ShoePreview {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.style, serializer);
+        <Vec<u8>>::sse_encode(self.png, serializer);
     }
 }
 

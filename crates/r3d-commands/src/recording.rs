@@ -142,8 +142,8 @@ impl Recording {
     ) -> (r3d_io::scene3d::Scene3d, Motion3d) {
         let start: &[Vec3] = self.frames.first().map_or(&[], Vec::as_slice);
         let body = avatar.then(|| self.body(form, 0));
-        let surface = body.as_deref().map(|b| (b, &form.triangles[..]));
-        let scene = crate::drape::scene3d(project, drape, start, surface, looks);
+        let scene =
+            crate::drape::scene3d(project, drape, start, Some(form), body.as_deref(), looks);
         let bands = crate::drape::band::Bands::new(drape, project);
         let frames = self
             .frames
@@ -153,11 +153,10 @@ impl Recording {
                 let mut meshes = crate::drape::piece_positions(drape, &bands, cloth);
                 if avatar {
                     let body = self.body(form, i);
-                    meshes.extend(crate::avatar_look::part_positions(
-                        project,
-                        &body,
-                        &form.triangles,
-                    ));
+                    meshes.extend(crate::avatar_look::part_positions(project, form, &body));
+                }
+                for mesh in &mut meshes {
+                    crate::drape::above(form.floor(), mesh);
                 }
                 meshes
             })

@@ -64,7 +64,7 @@ fn cushion(stuffing: f64) -> (f32, f32, f32, f32) {
     .unwrap();
     let out = r3d_commands::drape::simulate(s.project(), 180, None, &Progress::default()).unwrap();
     let scene = &out.drape.scene;
-    assert!(scene.weightless && !scene.ground);
+    assert!(scene.weightless && scene.ground.is_none());
     let x = &out.positions;
     assert!(x.iter().all(|p| p.is_finite()));
     let start: Vec3 = scene.particles.iter().map(|p| p.position).sum::<Vec3>() / x.len() as f32;

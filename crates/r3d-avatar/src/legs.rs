@@ -34,6 +34,7 @@ pub(crate) struct Leg {
     pub(crate) heel: Vec3,
     pub(crate) toe: Vec3,
     sole: Vec<Vec3>,
+    floor: f32,
 }
 
 impl Leg {
@@ -65,6 +66,7 @@ impl Leg {
             heel,
             toe,
             sole,
+            floor: skeleton.floor(),
         })
     }
 
@@ -101,13 +103,14 @@ impl Leg {
         ankle.y - hip.y + (self.reach * self.reach - across * across).max(0.0).sqrt()
     }
 
-    /// The height of the lowest point of the sole of a foot moved by
-    /// `foot`.
+    /// How high above the floor the lowest point of the sole of a foot
+    /// moved by `foot` is.
     pub(crate) fn lowest(&self, foot: &Rigid) -> f32 {
         self.sole
             .iter()
             .map(|p| foot.apply(*p).y)
             .fold(f32::INFINITY, f32::min)
+            - self.floor
     }
 
     /// Turns the thigh, the shin and the foot of `pose` so that the foot

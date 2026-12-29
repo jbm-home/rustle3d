@@ -395,14 +395,13 @@ impl ActionSpec for AvatarImport {
 fn draped(ws: &Workspace, avatar: bool) -> Result<(Scene3d, &'static str), WorkspaceError> {
     let project = ws.session().project();
     let latest = drape::Latest::load(ws.dir(), project)?;
-    let body = latest.body.as_deref().filter(|_| avatar);
-    let avatar = body.zip(latest.form.as_ref().map(|f| &f.triangles[..]));
     Ok((
         drape::scene3d(
             project,
             &latest.drape,
             &latest.positions,
-            avatar,
+            latest.form.as_ref(),
+            latest.body.as_deref().filter(|_| avatar),
             &crate::prints::Looks::read(project, Some(ws.dir())),
         ),
         latest.state(),

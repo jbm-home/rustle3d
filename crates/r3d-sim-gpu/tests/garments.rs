@@ -9,6 +9,8 @@ mod common;
 #[path = "../../r3d-commands/tests/common/faced.rs"]
 mod faced;
 mod gpu;
+#[path = "../../r3d-commands/tests/common/shod.rs"]
+mod shod;
 #[path = "../../r3d-commands/tests/common/worn.rs"]
 mod worn;
 
@@ -65,6 +67,26 @@ fn a_skirt_loose_at_the_waist_stays_on_the_hips_on_the_gpu() {
     let (_, high) = drape(&mut solver, &scene, 180);
     eprintln!("loose skirt on the GPU: top at {high:.3}, hips at {hips:.3}");
     assert!(high > hips + 0.08, "slid: top at {high}, hips at {hips}");
+}
+
+/// Trousers and dresses down to the floor walk over shoes, nothing in them
+/// (spec 81), as on the CPU (`r3d-commands` `tests/shoes.rs`).
+#[test]
+fn long_garments_walk_over_shoes_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    let walk = Animation::starting(AvatarMotion::Walk.into(), 0.0);
+    for (template, length, shoes) in shod::LONG {
+        let s = shod::dressed(template, length, shoes);
+        let drape = shod::drape(&s, &walk);
+        let mut solver = GpuSolver::new(gpu, drape.scene.clone()).unwrap();
+        for _ in 0..220 {
+            solver.step(1.0 / 60.0).unwrap();
+        }
+        let what = format!("{template} over {shoes} on the GPU");
+        shod::clear(&what, &drape, solver.positions(), 220.0 / 60.0);
+    }
 }
 
 /// Bands around the neck and hats on the hair stay there without a pin
@@ -339,7 +361,13 @@ fn a_t_shirt_drapes_on_an_imported_body_on_the_gpu() {
     let body: r3d_core::Body = serde_json::from_value(json!({"masculinity": 0,
         "height_cm": 168, "bust_cm": 90, "waist_cm": 73, "hips_cm": 98}))
     .unwrap();
-    let form = Form::of_body(&body, &Default::default(), Default::default()).unwrap();
+    let form = Form::of_body(
+        &body,
+        &Default::default(),
+        Default::default(),
+        Default::default(),
+    )
+    .unwrap();
     let mut obj = String::new();
     for p in &form.positions {
         obj += &format!(
@@ -433,7 +461,13 @@ fn a_dress_walks_on_an_imported_body_on_the_gpu() {
     let body: r3d_core::Body = serde_json::from_value(json!({"masculinity": 0,
         "height_cm": 168, "bust_cm": 90, "waist_cm": 73, "hips_cm": 98}))
     .unwrap();
-    let form = Form::of_body(&body, &Default::default(), Default::default()).unwrap();
+    let form = Form::of_body(
+        &body,
+        &Default::default(),
+        Default::default(),
+        Default::default(),
+    )
+    .unwrap();
     let mut obj = String::new();
     for p in &form.positions {
         obj += &format!(

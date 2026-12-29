@@ -710,7 +710,7 @@ class LEs extends L {
 
   @override
   String get bodyAppearanceHint =>
-      'Elige un tono de piel para dar al cuerpo pelo y ropa interior: el maniquí gris no tiene.';
+      'Elige un tono de piel para dar al cuerpo pelo, ropa interior y zapatos: el maniquí gris no tiene.';
 
   @override
   String get bodySkin => 'Piel';
@@ -844,6 +844,39 @@ class LEs extends L {
 
   @override
   String get underwearHide => 'Ocultar la ropa interior';
+
+  @override
+  String get bodyShoes => 'Zapatos';
+
+  @override
+  String get shoesNone => 'Descalzo';
+
+  @override
+  String get shoesTown => 'De vestir';
+
+  @override
+  String get shoesPlain => 'Sencillos';
+
+  @override
+  String get shoesTrainers => 'Zapatillas';
+
+  @override
+  String get shoesBlack => 'Negro';
+
+  @override
+  String get shoesBrown => 'Marrón';
+
+  @override
+  String get shoesTan => 'Cuero';
+
+  @override
+  String get shoesWhite => 'Blanco';
+
+  @override
+  String get shoesNavy => 'Marino';
+
+  @override
+  String get shoesRed => 'Rojo';
 
   @override
   String get bodyCup => 'Copa';
@@ -2456,6 +2489,7 @@ class LEs extends L {
       'avatar_set_skin': 'Cambiar la piel',
       'avatar_set_hair': 'Cambiar el pelo',
       'avatar_set_underwear': 'Cambiar la ropa interior',
+      'avatar_set_shoes': 'Cambiar los zapatos',
       'avatar_remove': 'Quitar cuerpo',
       'panel_create_rect': 'Añadir rectángulo',
       'panel_create_polygon': 'Añadir polígono',

@@ -116,8 +116,8 @@ pub struct SimScene {
     pub motion: Option<BodyMotion>,
     /// Pinned particles the moving body carries.
     pub followers: Vec<Follower>,
-    /// Collide with the ground plane y = 0.
-    pub ground: bool,
+    /// Collide with the ground, the plane at this height (m).
+    pub ground: Option<f32>,
     /// No gravity: an object shown in the shape its seams give it rather
     /// than hanging (docs/physics.md, "Objects").
     pub weightless: bool,

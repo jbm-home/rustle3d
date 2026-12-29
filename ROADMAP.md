@@ -27,7 +27,7 @@ Order chosen by the maintainer on 2026-12-29.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| ⬜ | M101 | Shoes on the avatar | Several kinds to choose from, for nicer renders and motions | [81](docs/specs/81-shoes.md), proposed |
+| 🔨 | M101 | Shoes on the avatar | Flat shoes coded 2026-12-29 (**Body › Appearance › Shoes**), app try pending; next the source of the other kinds, then heels | [81](docs/specs/81-shoes.md) |
 | ⬜ | M85 | Bustier template, with boning | A strapless sweetheart bustier stays up without straps or pins | [82](docs/specs/82-bustier.md), proposed |
 | ⬜ | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a panel is slashed and spread into a flare | [83](docs/specs/83-freeze-slash-spread.md), proposed |
 | ⬜ | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos | [84](docs/specs/84-lace.md), proposed |
