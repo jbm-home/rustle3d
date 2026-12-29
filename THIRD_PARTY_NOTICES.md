@@ -59,6 +59,9 @@ Creative Commons Attribution (CC-BY):
   hair 18;
 - grinsegold: wig bun blonde braids.
 
+The ballet flats and the ankle boots are by Margaret Toigo, from the
+community's shoe pack 1, under CC0 1.0 Universal.
+
 Changed: fitted to our head, images to grey and alpha, tinted in the
 app (details in `assets/avatars/README.md`).
 

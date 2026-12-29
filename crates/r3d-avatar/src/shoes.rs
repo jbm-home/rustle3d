@@ -9,10 +9,12 @@
 //! ACM National Conference 1968), so that its heel and its
 //! collar follow the foot's, but up and down less and less towards the
 //! sole, which stays flat. In a pose it goes on with its foot,
-//! which is one bone. The body stands on the soles: the floor is lowered by
+//! which is one bone; a boot's leg goes with the lower leg, and bends at
+//! the ankle as the skin does (linear blending). The body stands on the soles: the floor is lowered by
 //! their height, and everything measured from the bare feet stays.
 
 use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
 
 use glam::{DMat3, DVec3, Vec3};
 use r3d_core::ShoeStyle;
@@ -22,11 +24,13 @@ use crate::model::BodyModel;
 use crate::pack::{Influences, Shoe};
 use crate::skeleton::SOLE_HEIGHT_M;
 
-/// A vertex this much on the foot's bone moves as the foot does.
-const ON_FOOT: f32 = 0.999;
+/// A vertex this much on a bone moves as the bone does.
+const ALONE: f32 = 0.999;
 
-/// How high the shoes reach on the pack's own body (m).
+/// How high low shoes reach on the pack's own body (m), and how far over a
+/// boot's top the skin it follows goes.
 const COLLAR_M: f32 = 0.12;
+const OVER_M: f32 = 0.02;
 
 /// How high the foot alone reaches there, below its ankle (m).
 const FOOT_M: f64 = 0.07;
@@ -77,59 +81,47 @@ impl Moved {
     }
 }
 
-/// A foot of a body: its bone, how it lies at rest from the pack's own
-/// body, and how it went from there.
+/// The body's vertices `of`, each with its weight, at `a` and at `b`.
+fn pairs(of: &[(u32, f64)], a: &[Vec3], b: &[Vec3]) -> Option<Vec<(DVec3, DVec3, f64)>> {
+    of.iter()
+        .map(|(i, w)| {
+            let at = |p: &[Vec3]| p.get(*i as usize).map(|p| p.as_dvec3());
+            Some((at(a)?, at(b)?, *w))
+        })
+        .collect()
+}
+
+/// A foot of a body: its bones, and how it lies at rest from the pack's own
+/// body.
 struct Foot {
     bone: u8,
+    /// The lower leg's bone.
+    leg: u8,
     /// Where the skin's cells are on the pack's own body, how much each
     /// counts, and how far `at_rest` leaves them from their place.
     left_over: Vec<(DVec3, f64, DVec3)>,
-    /// A vertex the bone alone moves.
-    anchor: u32,
     at_rest: Moved,
-    posed: Option<Moved>,
 }
 
 impl Foot {
     /// The foot with the skin `skin`.
-    fn find(
-        model: &BodyModel,
-        skin: &[(u32, f64)],
-        rest: &[Vec3],
-        posed: Option<&[Vec3]>,
-        side: &str,
-    ) -> Option<Self> {
+    fn find(model: &BodyModel, skin: &[(u32, f64)], rest: &[Vec3], side: &str) -> Option<Self> {
         let name = format!("foot_{side}");
         let bone = model.bones().iter().position(|b| b.name == name)?;
+        let leg = u8::try_from(model.bones().get(bone)?.parent?).ok()?;
         let bone = u8::try_from(bone).ok()?;
-        let own: Vec<(u32, f64)> = (0u32..)
-            .zip(model.weights())
-            .filter(|(_, w)| w.bones[0] == bone && w.weights[0] > ON_FOOT)
-            .map(|(i, _)| (i, 1.0))
-            .collect();
-        let pairs = |of: &[(u32, f64)], a: &[Vec3], b: &[Vec3]| {
-            of.iter()
-                .map(|(i, w)| {
-                    let at = |p: &[Vec3]| p.get(*i as usize).map(|p| p.as_dvec3());
-                    Some((at(a)?, at(b)?, *w))
-                })
-                .collect::<Option<Vec<_>>>()
-        };
         let around = pairs(skin, model.base(), rest)?;
         let foot: Vec<_> = around.iter().filter(|p| p.0.y < FOOT_M).copied().collect();
         let at_rest = Moved::nearest(&foot, true)?;
         Some(Self {
             bone,
-            anchor: own.first()?.0,
+            leg,
             left_over: left_over(&around, &at_rest),
             at_rest,
-            posed: match posed {
-                Some(posed) => Some(Moved::nearest(&pairs(&own, rest, posed)?, false)?),
-                None => None,
-            },
         })
     }
 
+    /// Where a point of the pack goes at rest.
     fn place(&self, p: Vec3) -> Vec3 {
         let from = p.as_dvec3();
         let (mut sum, mut total) = (DVec3::ZERO, 0.0);
@@ -140,8 +132,20 @@ impl Foot {
         }
         let mut by = sum / total;
         by.y *= (from.y / FOOT_M).clamp(0.0, 1.0);
-        let p = self.at_rest.place(p) + by.as_vec3();
-        self.posed.as_ref().map_or(p, |m| m.place(p))
+        self.at_rest.place(p) + by.as_vec3()
+    }
+
+    /// How the foot and the lower leg went from `rest` to `posed`.
+    fn went(&self, model: &BodyModel, rest: &[Vec3], posed: &[Vec3]) -> Option<[Moved; 2]> {
+        let went = |bone: u8| {
+            let own: Vec<(u32, f64)> = (0u32..)
+                .zip(model.weights())
+                .filter(|(_, w)| w.bones[0] == bone && w.weights[0] > ALONE)
+                .map(|(i, _)| (i, 1.0))
+                .collect();
+            Moved::nearest(&pairs(&own, rest, posed)?, false)
+        };
+        Some([went(self.bone)?, went(self.leg)?])
     }
 }
 
@@ -162,16 +166,16 @@ fn left_over(skin: &[(DVec3, DVec3, f64)], map: &Moved) -> Vec<(DVec3, f64, DVec
         .collect()
 }
 
-/// The skin of the feet up to the shoes' collars, left then right, each
+/// The skin of the feet up to `collar` (m), left then right, each
 /// vertex with the area around it (m²): the toes, finely meshed, count no
 /// more than the heel.
-fn skin(model: &BodyModel) -> [Vec<(u32, f64)>; 2] {
+fn skin(model: &BodyModel, collar: f32) -> [Vec<(u32, f64)>; 2] {
     let base = model.base();
     let mut area = vec![0.0; base.len()];
     for t in model.triangles() {
         let at = |i: u32| base.get(i as usize).copied().unwrap_or_default();
         let [a, b, c] = t.map(at);
-        if a.y.min(b.y).min(c.y) > COLLAR_M {
+        if a.y.min(b.y).min(c.y) > collar {
             continue;
         }
         let third = f64::from((b - a).cross(c - a).length()) / 6.0;
@@ -183,7 +187,7 @@ fn skin(model: &BodyModel) -> [Vec<(u32, f64)>; 2] {
     }
     let (left, right) = (0u32..)
         .zip(area)
-        .filter(|(v, _)| base.get(*v as usize).is_some_and(|p| p.y < COLLAR_M))
+        .filter(|(v, _)| base.get(*v as usize).is_some_and(|p| p.y < collar))
         .partition(|(v, _)| base.get(*v as usize).is_some_and(|p| p.x > 0.0));
     [left, right]
 }
@@ -192,15 +196,21 @@ fn skin(model: &BodyModel) -> [Vec<(u32, f64)>; 2] {
 struct Feet([Foot; 2]);
 
 impl Feet {
-    /// Of a body with its vertices at `rest`, or gone from there to `posed`.
-    fn find(model: &BodyModel, rest: &[Vec3], posed: Option<&[Vec3]>) -> Option<Self> {
+    /// Of a body with its vertices at `rest`, to put `shoe` on.
+    fn find(model: &BodyModel, shoe: &Shoe, rest: &[Vec3]) -> Option<Self> {
         if rest.len() != model.weights().len() {
             return None;
         }
-        let [left, right] = skin(model);
+        let top = shoe.solid.iter().map(|p| p.y).fold(0.0, f32::max);
+        let collar = if top > COLLAR_M {
+            top + OVER_M
+        } else {
+            COLLAR_M
+        };
+        let [left, right] = skin(model, collar);
         Some(Self([
-            Foot::find(model, &left, rest, posed, "l")?,
-            Foot::find(model, &right, rest, posed, "r")?,
+            Foot::find(model, &left, rest, "l")?,
+            Foot::find(model, &right, rest, "r")?,
         ]))
     }
 
@@ -208,6 +218,11 @@ impl Feet {
     fn of(&self, p: Vec3) -> &Foot {
         let [left, right] = &self.0;
         if p.x > 0.0 { left } else { right }
+    }
+
+    /// The points of the pack `points` at rest.
+    fn place(&self, points: &[Vec3]) -> Vec<Vec3> {
+        points.iter().map(|p| self.of(*p).place(*p)).collect()
     }
 }
 
@@ -220,8 +235,36 @@ fn asset(model: &BodyModel, style: ShoeStyle) -> Option<&Shoe> {
 pub struct Drawn<'a> {
     pub shoe: &'a Shoe,
     pub points: Vec<Vec3>,
-    /// Per point, a body vertex moved by the foot's bone alone.
-    pub anchors: Vec<u32>,
+}
+
+/// A pair on a body at rest: the feet, and where its drawn points go.
+struct Worn {
+    style: ShoeStyle,
+    rest: Vec<Vec3>,
+    feet: Feet,
+    points: Vec<Vec3>,
+}
+
+/// The pair `style` on the body at `rest`, kept until another is asked for:
+/// a motion draws the same one in every picture, and putting it on takes up
+/// to 12 ms.
+fn worn(model: &BodyModel, shoe: &Shoe, style: ShoeStyle, rest: &[Vec3]) -> Option<Arc<Worn>> {
+    static LAST: Mutex<Option<Arc<Worn>>> = Mutex::new(None);
+    let last = LAST.lock().ok().and_then(|l| l.clone());
+    if let Some(last) = last.filter(|l| l.style == style && l.rest == rest) {
+        return Some(last);
+    }
+    let feet = Feet::find(model, shoe, rest)?;
+    let made = Arc::new(Worn {
+        style,
+        rest: rest.to_vec(),
+        points: feet.place(&shoe.points),
+        feet,
+    });
+    if let Ok(mut last) = LAST.lock() {
+        *last = Some(made.clone());
+    }
+    Some(made)
 }
 
 /// The pair `style` on the built-in body, its vertices at `rest`, or moved
@@ -229,12 +272,29 @@ pub struct Drawn<'a> {
 pub fn drawn(rest: &[Vec3], posed: Option<&[Vec3]>, style: ShoeStyle) -> Option<Drawn<'static>> {
     let model = BodyModel::shared().ok()?;
     let shoe = asset(model, style)?;
-    let feet = Feet::find(model, rest, posed)?;
-    Some(Drawn {
-        shoe,
-        points: shoe.points.iter().map(|p| feet.of(*p).place(*p)).collect(),
-        anchors: shoe.points.iter().map(|p| feet.of(*p).anchor).collect(),
-    })
+    let worn = worn(model, shoe, style, rest)?;
+    let points = match posed {
+        None => worn.points.clone(),
+        Some(posed) => {
+            let [left, right] = &worn.feet.0;
+            let left = left.went(model, rest, posed)?;
+            let right = right.went(model, rest, posed)?;
+            let went = shoe.points.iter().zip(&shoe.on_foot);
+            worn.points
+                .iter()
+                .zip(went)
+                .map(|(p, (own, on_foot))| {
+                    let [foot, leg] = if own.x > 0.0 { &left } else { &right };
+                    if *on_foot >= 1.0 {
+                        foot.place(*p)
+                    } else {
+                        leg.place(*p).lerp(foot.place(*p), *on_foot)
+                    }
+                })
+                .collect()
+        }
+    };
+    Some(Drawn { shoe, points })
 }
 
 /// A body in shoes as the cloth meets it: its skin without what the shoes
@@ -253,8 +313,8 @@ impl Shod {
     /// barefoot.
     pub fn new(model: &BodyModel, body: &[Vec3], style: ShoeStyle) -> Option<Self> {
         let shoe = asset(model, style)?;
-        let feet = Feet::find(model, body, None)?;
-        let solid: Vec<Vec3> = shoe.solid.iter().map(|p| feet.of(*p).place(*p)).collect();
+        let feet = Feet::find(model, shoe, body)?;
+        let solid = feet.place(&shoe.solid);
         let inside = Winding::new(&solid, &shoe.solid_triangles);
         let (lo, hi) = solid.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| {
             (lo.min(*p), hi.max(*p))
@@ -273,9 +333,12 @@ impl Shod {
         let first = body.len() as u32;
         triangles.extend(shoe.solid_triangles.iter().map(|t| t.map(|i| i + first)));
         let mut weights = model.weights().to_vec();
-        weights.extend(shoe.solid.iter().map(|p| Influences {
-            bones: [feet.of(*p).bone, 0, 0, 0],
-            weights: [1.0, 0.0, 0.0, 0.0],
+        weights.extend(shoe.solid.iter().zip(&shoe.solid_on_foot).map(|(p, on)| {
+            let foot = feet.of(*p);
+            Influences {
+                bones: [foot.bone, if *on < 1.0 { foot.leg } else { 0 }, 0, 0],
+                weights: [*on, 1.0 - on, 0.0, 0.0],
+            }
         }));
         let mut positions = body.to_vec();
         positions.extend(solid);
@@ -315,13 +378,9 @@ impl Shod {
 pub fn sole_height(model: &BodyModel, body: &[Vec3], style: ShoeStyle) -> f32 {
     let lowest = || {
         let shoe = asset(model, style)?;
-        let feet = Feet::find(model, body, None)?;
-        Some(
-            shoe.solid
-                .iter()
-                .map(|p| feet.of(*p).place(*p).y)
-                .fold(0.0, f32::min),
-        )
+        let feet = Feet::find(model, shoe, body)?;
+        let solid = feet.place(&shoe.solid);
+        Some(solid.iter().map(|p| p.y).fold(0.0, f32::min))
     };
     lowest().map_or(0.0, |y| -y)
 }
@@ -428,6 +487,31 @@ mod tests {
                             kept[*v as usize] = true;
                         }
                     }
+                }
+                // Skin still drawn well below the opening is in the shoe.
+                let top = shod.shoes().iter().map(|p| p.y).fold(0.0, f32::max);
+                if top > COLLAR_M {
+                    let mut out = 0.0f32;
+                    for t in model.triangles() {
+                        if t.iter().all(|v| hidden.contains(v)) {
+                            continue;
+                        }
+                        let [a, b, c] = t.map(|v| body[v as usize]);
+                        for p in [
+                            (a + b) / 2.0,
+                            (b + c) / 2.0,
+                            (c + a) / 2.0,
+                            (a + b + c) / 3.0,
+                        ] {
+                            if p.y < top - 0.02 && !solid.inside(p) {
+                                out = out.max(top - p.y);
+                            }
+                        }
+                    }
+                    assert!(
+                        out == 0.0,
+                        "{name} {style:?}: skin out {out} m below the top"
+                    );
                 }
                 // The skin at the cut has the shoe around it: a wall
                 // outwards from the middle of the opening.

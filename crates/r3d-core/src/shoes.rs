@@ -4,7 +4,8 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// A kind of shoes: MakeHuman's, from its system assets (CC0); the names
+/// A kind of shoes: MakeHuman's, from its system assets and its
+/// community's shoe pack (CC0); the names
 /// are our own.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -17,15 +18,26 @@ pub enum ShoeStyle {
     /// Plain derby shoes with a stitched welt.
     Plain,
     Trainers,
+    BalletFlats,
+    /// Ballet flats with a bow.
+    BowFlats,
+    /// Ankle boots with a round toe and a low heel.
+    AnkleBoots,
+    /// Ankle boots with a long toe.
+    LongToeBoots,
 }
 
 impl ShoeStyle {
     /// Barefoot, then every kind.
-    pub const ALL: [ShoeStyle; 4] = [
+    pub const ALL: [ShoeStyle; 8] = [
         ShoeStyle::None,
         ShoeStyle::Town,
         ShoeStyle::Plain,
         ShoeStyle::Trainers,
+        ShoeStyle::BalletFlats,
+        ShoeStyle::BowFlats,
+        ShoeStyle::AnkleBoots,
+        ShoeStyle::LongToeBoots,
     ];
 
     /// Its name in the body pack, none barefoot.
@@ -35,6 +47,10 @@ impl ShoeStyle {
             ShoeStyle::Town => Some("shoes-town"),
             ShoeStyle::Plain => Some("shoes-plain"),
             ShoeStyle::Trainers => Some("shoes-trainers"),
+            ShoeStyle::BalletFlats => Some("shoes-flats"),
+            ShoeStyle::BowFlats => Some("shoes-bow-flats"),
+            ShoeStyle::AnkleBoots => Some("shoes-ankle-boots"),
+            ShoeStyle::LongToeBoots => Some("shoes-long-toe-boots"),
         }
     }
 }

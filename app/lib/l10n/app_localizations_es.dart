@@ -904,6 +904,18 @@ class LEs extends L {
   String get shoesTrainers => 'Zapatillas';
 
   @override
+  String get shoesBalletFlats => 'Bailarinas';
+
+  @override
+  String get shoesBowFlats => 'Bailarinas con lazo';
+
+  @override
+  String get shoesAnkleBoots => 'Botines';
+
+  @override
+  String get shoesLongToeBoots => 'Botines de punta larga';
+
+  @override
   String get shoesBlack => 'Negro';
 
   @override

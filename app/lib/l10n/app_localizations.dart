@@ -1681,6 +1681,30 @@ abstract class L {
   /// **'Trainers'**
   String get shoesTrainers;
 
+  /// No description provided for @shoesBalletFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'Ballet flats'**
+  String get shoesBalletFlats;
+
+  /// No description provided for @shoesBowFlats.
+  ///
+  /// In en, this message translates to:
+  /// **'Flats with a bow'**
+  String get shoesBowFlats;
+
+  /// No description provided for @shoesAnkleBoots.
+  ///
+  /// In en, this message translates to:
+  /// **'Ankle boots'**
+  String get shoesAnkleBoots;
+
+  /// No description provided for @shoesLongToeBoots.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-toe boots'**
+  String get shoesLongToeBoots;
+
   /// No description provided for @shoesBlack.
   ///
   /// In en, this message translates to:

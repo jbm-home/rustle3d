@@ -3,7 +3,7 @@
 //!
 //! Layout (little endian):
 //! ```text
-//! "R3DBODY5"
+//! "R3DBODY6"
 //! u32 len, utf-8 provenance text
 //! u32 vertex count V, V × [f32; 3] positions (metres, Y up, feet at y = 0)
 //! u32 triangle count T, T × [u32; 3] indices
@@ -25,8 +25,10 @@
 //!     P × ([u32; 3] anchor, [f32; 3] weights, [f32; 3] offset,
 //!     [f32; 2] uv), u32 count, × [u32; 3]
 //!   u32 shoe count, per pair: u32 len, utf-8 name, u32 count P,
-//!     P × ([f32; 3] point, [f32; 2] uv), u32 count, × [u32; 3],
-//!     u32 count S, S × [f32; 3], u32 count, × [u32; 3]: the solid,
+//!     P × ([f32; 3] point, [f32; 2] uv, f32 on the foot, u32 anchor),
+//!     u32 count, × [u32; 3],
+//!     u32 count S, S × ([f32; 3], f32 on the foot), u32 count,
+//!     × [u32; 3]: the solid,
 //!     u32 count H, H × u32 hidden vertex
 //! ```
 //!
@@ -34,7 +36,7 @@
 
 use glam::Vec3;
 
-const MAGIC: &[u8; 8] = b"R3DBODY5";
+const MAGIC: &[u8; 8] = b"R3DBODY6";
 /// Most bones a pack may have: the cloth solver tells body parts apart
 /// with one bit per bone in a `u32`.
 pub const MAX_BONES: usize = 32;
@@ -154,10 +156,17 @@ pub struct Shoe {
     pub points: Vec<Vec3>,
     /// Coordinates on its image, one per point.
     pub uvs: Vec<[f32; 2]>,
+    /// How much each point goes with the foot, the rest with the lower leg:
+    /// 1 all over a shoe below the ankle.
+    pub on_foot: Vec<f32>,
+    /// Per point, a body vertex that moves about as it does.
+    pub anchors: Vec<u32>,
     pub triangles: Vec<[u32; 3]>,
     /// What the cloth meets: both shoes closed at their opening, without
     /// their laces.
     pub solid: Vec<Vec3>,
+    /// As `on_foot`, for the solid.
+    pub solid_on_foot: Vec<f32>,
     pub solid_triangles: Vec<[u32; 3]>,
     /// The body's vertices well inside, left out.
     pub hidden: Vec<u32>,
@@ -369,14 +378,18 @@ impl BodyPack {
         for shoe in &look.shoes {
             put_str(&mut out, &shoe.name);
             put_u32(&mut out, shoe.points.len());
-            for (p, uv) in shoe.points.iter().zip(&shoe.uvs) {
+            let moves = shoe.on_foot.iter().zip(&shoe.anchors);
+            for ((p, uv), (foot, anchor)) in shoe.points.iter().zip(&shoe.uvs).zip(moves) {
                 put_vec3(&mut out, *p);
                 put_uv(&mut out, *uv);
+                out.extend_from_slice(&foot.to_le_bytes());
+                out.extend_from_slice(&anchor.to_le_bytes());
             }
             put_triangles(&mut out, &shoe.triangles);
             put_u32(&mut out, shoe.solid.len());
-            for p in &shoe.solid {
+            for (p, foot) in shoe.solid.iter().zip(&shoe.solid_on_foot) {
                 put_vec3(&mut out, *p);
+                out.extend_from_slice(&foot.to_le_bytes());
             }
             put_triangles(&mut out, &shoe.solid_triangles);
             put_u32(&mut out, shoe.hidden.len());
@@ -630,17 +643,21 @@ impl<'a> Reader<'a> {
             for _ in 0..p {
                 shoe.points.push(self.vec3()?);
                 shoe.uvs.push(self.uv()?);
+                shoe.on_foot.push(self.f32()?);
+                shoe.anchors.push(self.u32()?);
             }
             shoe.triangles = self.triangles(p)?;
             let s = self.u32()? as usize;
             for _ in 0..s {
                 shoe.solid.push(self.vec3()?);
+                shoe.solid_on_foot.push(self.f32()?);
             }
             shoe.solid_triangles = self.triangles(s)?;
             for _ in 0..self.u32()? {
                 shoe.hidden.push(self.u32()?);
             }
-            if shoe.hidden.iter().any(|i| *i as usize >= n) {
+            let mut vertices = shoe.hidden.iter().chain(&shoe.anchors);
+            if vertices.any(|i| *i as usize >= n) {
                 return Err(invalid());
             }
             look.shoes.push(shoe);
@@ -774,8 +791,11 @@ mod tests {
                     name: "shoes".into(),
                     points: vec![Vec3::X],
                     uvs: vec![[0.5, 0.5]],
+                    on_foot: vec![0.25],
+                    anchors: vec![1],
                     triangles: vec![[0, 0, 0]],
                     solid: vec![Vec3::Y],
+                    solid_on_foot: vec![0.75],
                     solid_triangles: vec![[0, 0, 0]],
                     hidden: vec![2],
                 }],

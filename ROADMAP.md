@@ -27,7 +27,7 @@ Order chosen by the maintainer on 2026-12-29.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| 🔨 | M101 | Shoes on the avatar | Flat shoes done, tried 2026-12-29; next ballerinas, ankle boots and sandals, drawn by us, then heels | [81](docs/specs/81-shoes.md) |
+| 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack to be tried (👀); next tall boots and sandals from its packs, then heels | [81](docs/specs/81-shoes.md) |
 | ⬜ | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a panel is slashed and spread into a flare | [83](docs/specs/83-freeze-slash-spread.md), proposed |
 | ⬜ | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos | [84](docs/specs/84-lace.md), proposed |
 | ⬜ | M102 | Buttoned fronts with both facings | A jacket buttoned up, both fronts faced, drapes without a tangle, its lapels folded | [85](docs/specs/85-buttoned-faced-fronts.md), proposed |

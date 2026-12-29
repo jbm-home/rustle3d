@@ -299,7 +299,7 @@ pub struct AvatarSetShoes {
 }
 
 impl Described for AvatarSetShoes {
-    const SUMMARY: &'static str = "Set the avatar's shoes: a `style` (`none`: barefoot; `town`: lace-up leather shoes, `plain`: derby shoes, `trainers`; all flat) and a `colour` (`black`, `brown`, `tan`, `white`, `navy`, `red`; left out, it stays). Worn by the built-in body in a skin tone (avatar.set_skin), children included, in the 3D view, photos, the tech pack and the 3D exports. The body stands on their soles, the garment going up with it: heights such as panel.place top_cm stay measured on the bare body, and a hem is then `sole_cm` (avatar.get) further from the floor. The cloth meets the shoes, so another style needs a new drape; another colour does not.";
+    const SUMMARY: &'static str = "Set the avatar's shoes: a `style` (`none`: barefoot; `town`: lace-up leather shoes, `plain`: derby shoes, `trainers`, `ballet_flats`, `bow_flats`: the same with a bow, `ankle_boots`, `long_toe_boots`: ankle boots with a long toe; all flat or on a low heel) and a `colour` (`black`, `brown`, `tan`, `white`, `navy`, `red`; left out, it stays). Worn by the built-in body in a skin tone (avatar.set_skin), children included, in the 3D view, photos, the tech pack and the 3D exports. The body stands on their soles, the garment going up with it: heights such as panel.place top_cm stay measured on the bare body, and a hem is then `sole_cm` (avatar.get) further from the floor. The cloth meets the shoes, so another style needs a new drape; another colour does not.";
 }
 
 impl CommandSpec for AvatarSetShoes {

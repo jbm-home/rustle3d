@@ -862,6 +862,18 @@ class LZh extends L {
   String get shoesTrainers => '运动鞋';
 
   @override
+  String get shoesBalletFlats => '芭蕾平底鞋';
+
+  @override
+  String get shoesBowFlats => '蝴蝶结平底鞋';
+
+  @override
+  String get shoesAnkleBoots => '短靴';
+
+  @override
+  String get shoesLongToeBoots => '长头短靴';
+
+  @override
   String get shoesBlack => '黑色';
 
   @override

@@ -521,6 +521,10 @@ pub fn run(root: &Path) -> Result<(), String> {
     };
     files.push("poseunits/face-poseunits.bvh".into());
     files.push("poseunits/face-poseunits.json".into());
+    let foot = |name: &str| -> Result<u8, String> {
+        let bone = rig.bones.iter().position(|b| b.name == name);
+        Ok(bone.ok_or(format!("no bone {name}"))? as u8)
+    };
     let mut body = crate::makehuman_head::Body {
         all: &base.all,
         floor: base.floor,
@@ -529,6 +533,7 @@ pub fn run(root: &Path) -> Result<(), String> {
         triangles: &base.triangles,
         weights: &weights,
         head_bone,
+        feet: [foot("foot_l")?, foot("foot_r")?],
         eyes: [Vec3::ZERO; 2],
     };
     let (look, look_files) = crate::makehuman_look::run(
@@ -545,7 +550,7 @@ pub fn run(root: &Path) -> Result<(), String> {
              commit {COMMIT}). Body only, metres, feet at y = 0; gender targets are the average of \
              the african/asian/caucasian targets of each age (young, child, baby); the default skeleton reduced to {} bones \
              (fingers, toes, face and twist bones merged into the bone they hang from), four skin \
-             weights per vertex. Files: {}. The faces (face-NN targets) are our own mixes of the head, nose, mouth, eyes, eyebrows, chin and cheek targets and of the young population heads minus their average, cut to the head. The face's expression from poseunits/face-poseunits (weights our own). The look (texture coordinates, eyes, hair, eyebrows, eyelashes, shoes) and the images in assets/avatars/skins, assets/avatars/hair and assets/avatars/shoes from MakeHuman's CC0 system assets, and hairstyles from the MakeHuman community's hair packs (hair01 CC0, hair02 and hair03 CC-BY, authors in assets/avatars/README.md): {}",
+             weights per vertex. Files: {}. The faces (face-NN targets) are our own mixes of the head, nose, mouth, eyes, eyebrows, chin and cheek targets and of the young population heads minus their average, cut to the head. The face's expression from poseunits/face-poseunits (weights our own). The look (texture coordinates, eyes, hair, eyebrows, eyelashes, shoes) and the images in assets/avatars/skins, assets/avatars/hair and assets/avatars/shoes from MakeHuman's CC0 system assets, and hairstyles and shoes from the MakeHuman community's packs (hair01 and shoes01 CC0, hair02 and hair03 CC-BY, authors in assets/avatars/README.md): {}",
             rig.bones.len(),
             files.join(", "),
             look_files.join(", ")

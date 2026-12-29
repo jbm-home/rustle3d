@@ -3,13 +3,15 @@
 Provenance: maintainer's functional brief (ROADMAP M101, 2026-12-28:
 several kinds to choose from, for nicer renders and motions); the CC0
 MakeHuman system assets already used for the skins and the hair
-(`assets/avatars/README.md`), whose shoes were looked at on 2026-12-29; our
+(`assets/avatars/README.md`), whose shoes were looked at on 2026-12-29, and
+its community's shoe packs, looked at the same day; our
 own specs 22, 52, 58 and 61; general knowledge of footwear.
 
 ## Status
 
-Step 1 (flat shoes) done, tried in the app on 2026-12-29. Steps 2 and 3 are
-not started.
+Step 1 (flat shoes) done, tried in the app on 2026-12-29. Step 2: ballet
+flats and ankle boots done the same day, to be tried in the app; tall boots
+and sandals are left. Step 3 is not started.
 
 ## User story
 
@@ -51,8 +53,23 @@ as they will when worn.
 
 ### Step 2: more kinds
 
-Ballerinas, ankle boots, sandals: none in the archive. Drawn by us, from a
-sole's outline and the foot's own surface.
+None in the system archive; the community's three packs have 59 pairs
+(shoes01 under CC0, shoes02 and shoes03 under CC-BY).
+
+- **Ballet flats**, **Flats with a bow**, **Ankle boots** and **Long-toe
+  boots**, all four CC0 and by one author, tinted and fitted as step 1's.
+- An ankle boot bends at the ankle: each of its points goes with the foot
+  and the lower leg as the skin near it does. The others stay in one piece
+  with the foot.
+- The body's skin is in large triangles there and came through at the
+  opening: when the pack is made, the shoe is moved 2.5 mm out of the skin
+  that shows, a boot 5 mm.
+- Left: tall boots (riding boots, CC-BY) and sandals (crossed flip-flops,
+  CC-BY). A sandal is open between its straps, and has to be made a solid
+  for the cloth.
+- Not used: about ten pairs whose file says AGPL3 where the pack says CC0
+  or CC-BY (the strappy sandals among them); trainers that recall a brand;
+  pairs of 15 000 to 150 000 faces; cloth shoes with a strap, too coarse.
 
 ### Step 3: heels
 
@@ -87,7 +104,8 @@ Shoe design, laces simulated, tights and socks as garments.
 ## Choices (maintainer, 2026-12-29)
 
 - Socks hidden; showing them is an option, not a must (left out, see step 1).
-- The flat shoes first; the other kinds are drawn by us (after step 1).
+- The flat shoes first; the other kinds from the community's packs rather
+  than drawn by us (changed after step 1).
 
 ## Acceptance criteria
 

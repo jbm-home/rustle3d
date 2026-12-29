@@ -132,6 +132,8 @@ pub struct Body<'a> {
     pub weights: &'a [Influences],
     /// The head's bone in `weights`.
     pub head_bone: u8,
+    /// The left and the right foot's bones.
+    pub feet: [u8; 2],
     /// The eyes' centres (m, pack coordinates).
     pub eyes: [Vec3; 2],
 }
@@ -288,7 +290,7 @@ pub fn parse_obj(obj: &str) -> Result<(Vec<[f32; 2]>, Vec<Vec<(u32, u32)>>), Str
 
 /// The closest point to `p` on triangle `abc`, as barycentric weights
 /// (Ericson 2005, "Real-Time Collision Detection" §5.1.5).
-fn closest_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> [f32; 3] {
+pub fn closest_on_triangle(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> [f32; 3] {
     let (ab, ac, ap) = (b - a, c - a, p - a);
     let (d1, d2) = (ab.dot(ap), ac.dot(ap));
     if d1 <= 0.0 && d2 <= 0.0 {

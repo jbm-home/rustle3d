@@ -67,7 +67,8 @@ const MIRROR: &str = "https://github.com/jbm-home/rustle3d-resources/releases/do
 
 /// A MakeHuman asset archive: the body's files from MakeHuman's
 /// repository (our copy only, read when the repository fails), the
-/// system assets, or a community pack of hairstyles (spec 61).
+/// system assets, or a community pack of hairstyles (spec 61) or shoes
+/// (spec 81).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pack {
     Body,
@@ -75,6 +76,7 @@ pub enum Pack {
     Hair01,
     Hair02,
     Hair03,
+    Shoes01,
 }
 
 impl Pack {
@@ -108,6 +110,11 @@ impl Pack {
                 "hair03_ccby.zip",
                 Some("https://files.makehumancommunity.org/asset_packs/hair03/hair03_ccby.zip"),
                 "776c277cb6bcebc32907e05fa94d119e48742cdc1c34183996fc3e65e17a2740",
+            ),
+            Pack::Shoes01 => (
+                "shoes01_cc0.zip",
+                Some("https://files.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip"),
+                "ded3f70428505eabbf1f6d7b5f61196a7366ef20757103d276ad0ed336c35ada",
             ),
         }
     }
@@ -262,6 +269,21 @@ impl Image {
         Ok(Self {
             side,
             rgba: square.into_raw(),
+        })
+    }
+
+    /// The image, made smaller if it is over `side` pixels a side.
+    pub fn at_most(self, side: u32) -> Result<Self, String> {
+        if self.side <= side {
+            return Ok(self);
+        }
+        let large =
+            image::RgbaImage::from_raw(self.side, self.side, self.rgba).ok_or("short pixels")?;
+        let small =
+            image::imageops::resize(&large, side, side, image::imageops::FilterType::Triangle);
+        Ok(Self {
+            side,
+            rgba: small.into_raw(),
         })
     }
 

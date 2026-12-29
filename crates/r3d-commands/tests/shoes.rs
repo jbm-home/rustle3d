@@ -66,7 +66,9 @@ fn the_shoes_stay_with_new_measurements_and_keep_their_colour() {
 /// Standing and over a walk, the soles are on the floor, never under it.
 #[test]
 fn the_soles_stay_on_the_floor_over_a_walk() {
-    for style in ["town", "plain", "trainers"] {
+    for style in &ShoeStyle::ALL[1..] {
+        let style = serde_json::to_value(style).unwrap();
+        let style = style.as_str().unwrap();
         let s = shod::dressed("trousers", 100.0, style);
         let form = Form::of_project(s.project()).unwrap().unwrap();
         let appearance = Appearance::of(s.project());

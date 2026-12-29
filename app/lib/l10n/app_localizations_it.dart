@@ -903,6 +903,18 @@ class LIt extends L {
   String get shoesTrainers => 'Da ginnastica';
 
   @override
+  String get shoesBalletFlats => 'Ballerine';
+
+  @override
+  String get shoesBowFlats => 'Ballerine con fiocco';
+
+  @override
+  String get shoesAnkleBoots => 'Stivaletti';
+
+  @override
+  String get shoesLongToeBoots => 'Stivaletti a punta lunga';
+
+  @override
   String get shoesBlack => 'Nero';
 
   @override

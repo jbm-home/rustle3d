@@ -8,11 +8,14 @@ use r3d_sim::motion::{Posed, touch};
 use serde_json::json;
 
 /// Garments down to the floor: template, length (cm), shoes.
-pub const LONG: [(&str, f64, &str); 4] = [
+pub const LONG: [(&str, f64, &str); 7] = [
     ("trousers", 112.0, "town"),
     ("trousers", 112.0, "trainers"),
     ("dress", 153.0, "plain"),
     ("dress", 153.0, "trainers"),
+    ("dress", 153.0, "ballet_flats"),
+    ("trousers", 112.0, "ankle_boots"),
+    ("trousers", 112.0, "long_toe_boots"),
 ];
 
 /// A women's M in `shoes`, wearing `template`, `length` cm long.

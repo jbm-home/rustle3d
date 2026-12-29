@@ -213,7 +213,7 @@ const HAIR_IMAGES: [(&str, &[u8]); 45] = [
 
 /// The shoes' images: their brightness, and where they take the shoes'
 /// colour (the soles keep their grey).
-const SHOE_IMAGES: [(&str, &[u8]); 3] = [
+const SHOE_IMAGES: [(&str, &[u8]); 7] = [
     (
         "shoes-town",
         include_bytes!("../../../assets/avatars/shoes/shoes-town.png"),
@@ -225,6 +225,22 @@ const SHOE_IMAGES: [(&str, &[u8]); 3] = [
     (
         "shoes-trainers",
         include_bytes!("../../../assets/avatars/shoes/shoes-trainers.png"),
+    ),
+    (
+        "shoes-flats",
+        include_bytes!("../../../assets/avatars/shoes/shoes-flats.png"),
+    ),
+    (
+        "shoes-bow-flats",
+        include_bytes!("../../../assets/avatars/shoes/shoes-bow-flats.png"),
+    ),
+    (
+        "shoes-ankle-boots",
+        include_bytes!("../../../assets/avatars/shoes/shoes-ankle-boots.png"),
+    ),
+    (
+        "shoes-long-toe-boots",
+        include_bytes!("../../../assets/avatars/shoes/shoes-long-toe-boots.png"),
     ),
 ];
 
@@ -423,7 +439,7 @@ fn shoes(rest: &[Vec3], posed: Option<&[Vec3]>, shoes: Shoes) -> Option<(Part, &
             uvs: worn.shoe.uvs.clone(),
             triangles: worn.shoe.triangles.clone(),
             image: Some(image),
-            follows: Follows::Body(worn.anchors),
+            follows: Follows::Body(worn.shoe.anchors.clone()),
         },
         &worn.shoe.hidden,
     ))

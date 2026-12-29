@@ -207,12 +207,25 @@ String _underwearColourName(L l, String colour) => switch (colour) {
 };
 
 /// The shoes, as `avatar.set_shoes` names them.
-const _shoeStyles = ['none', 'town', 'plain', 'trainers'];
+const _shoeStyles = [
+  'none',
+  'town',
+  'plain',
+  'trainers',
+  'ballet_flats',
+  'bow_flats',
+  'ankle_boots',
+  'long_toe_boots',
+];
 
 String _shoeName(L l, String style) => switch (style) {
   'town' => l.shoesTown,
   'plain' => l.shoesPlain,
   'trainers' => l.shoesTrainers,
+  'ballet_flats' => l.shoesBalletFlats,
+  'bow_flats' => l.shoesBowFlats,
+  'ankle_boots' => l.shoesAnkleBoots,
+  'long_toe_boots' => l.shoesLongToeBoots,
   _ => l.shoesNone,
 };
 

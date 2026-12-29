@@ -900,6 +900,18 @@ class LEn extends L {
   String get shoesTrainers => 'Trainers';
 
   @override
+  String get shoesBalletFlats => 'Ballet flats';
+
+  @override
+  String get shoesBowFlats => 'Flats with a bow';
+
+  @override
+  String get shoesAnkleBoots => 'Ankle boots';
+
+  @override
+  String get shoesLongToeBoots => 'Long-toe boots';
+
+  @override
   String get shoesBlack => 'Black';
 
   @override

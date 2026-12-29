@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 58cd515c7d4dabf1
+source-sha256: e35636f10cbaa2a1
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -294,7 +294,8 @@ masque ou les affiche ; le bouton cintre en haut à droite de la vue 3D
 fait de même en un clic. Les sous-vêtements sont peints sur la peau : ils
 ne changent rien au drapé, et les photos, le dossier technique et les
 exports 3D les montrent comme la vue 3D. **Chaussures** chausse le corps :
-**Pieds nus**, **Ville**, **Simples** ou **Baskets**, chacune en image sur
+**Pieds nus**, **Ville**, **Simples**, **Baskets**, **Ballerines**,
+**Ballerines à nœud**, **Bottines** ou **Bottines à bout long**, chacune en image sur
 les pieds du corps lui-même, en six couleurs. Elles vont à tous les corps,
 enfants compris, et posent sur le sol : un pantalon long casse dessus, et un
 ourlet au ras du sol tombe plus bas, de l’épaisseur de la semelle. Les

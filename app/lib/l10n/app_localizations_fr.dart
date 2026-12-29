@@ -905,6 +905,18 @@ class LFr extends L {
   String get shoesTrainers => 'Baskets';
 
   @override
+  String get shoesBalletFlats => 'Ballerines';
+
+  @override
+  String get shoesBowFlats => 'Ballerines à nœud';
+
+  @override
+  String get shoesAnkleBoots => 'Bottines';
+
+  @override
+  String get shoesLongToeBoots => 'Bottines à bout long';
+
+  @override
   String get shoesBlack => 'Noir';
 
   @override

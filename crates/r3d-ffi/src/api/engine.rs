@@ -5961,7 +5961,9 @@ mod tests {
         // And its feet, barefoot then in each kind of shoes.
         let shoes = engine.shoe_previews(160).unwrap();
         let styles: Vec<&str> = shoes.iter().map(|p| p.style.as_str()).collect();
-        assert_eq!(styles, ["none", "town", "plain", "trainers"]);
+        assert_eq!(styles.len(), r3d_core::ShoeStyle::ALL.len());
+        assert_eq!(styles.first(), Some(&"none"));
+        assert!(styles.contains(&"ankle_boots"));
         for (a, b) in shoes.iter().zip(shoes.iter().skip(1)) {
             assert_ne!(a.png, b.png, "{} and {}", a.style, b.style);
         }
