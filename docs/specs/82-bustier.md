@@ -10,7 +10,7 @@ from sliding down in folds; a waist stay carries the weight); our own specs
 
 ## Status
 
-Done 2026-12-29 (schemas v53 and v54), to be tried in the app.
+Done 2026-12-29 (schemas v53 and v54), tried in the app the same day.
 
 ## User story
 

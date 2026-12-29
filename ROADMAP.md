@@ -27,7 +27,7 @@ Order chosen by the maintainer on 2026-12-29.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack to be tried (👀); next tall boots and sandals from its packs, then heels | [81](docs/specs/81-shoes.md) |
+| 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; next make the shoes look better (later), then tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
 | ⬜ | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a panel is slashed and spread into a flare | [83](docs/specs/83-freeze-slash-spread.md), proposed |
 | ⬜ | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos | [84](docs/specs/84-lace.md), proposed |
 | ⬜ | M102 | Buttoned fronts with both facings | A jacket buttoned up, both fronts faced, drapes without a tangle, its lapels folded | [85](docs/specs/85-buttoned-faced-fronts.md), proposed |
@@ -54,7 +54,6 @@ Order chosen by the maintainer on 2026-12-29.
 | 👀 | M98 | A zipper across several pieces | A zipper over the waist seam of a dress; join two zippers | 2026-12-28 | [76](docs/specs/76-zipper-across-pieces.md) |
 | 👀 | M100 | Facings and lapels in one piece | Pick a front’s edge, **Facing**, reshape the front; then **Lapel** on a jacket worn open, and walk | 2026-12-28 | [78](docs/specs/78-facings-and-lapels.md) |
 | 👀 | M97 | Prints matched across seams | A checked shirt: **Match the print** in its Look tab; pick a side seam, drag the mark | 2026-12-28 | [79](docs/specs/79-matched-prints.md) |
-| 👀 | M85 | Bustier template, with boning | A **Bustier** from the start window: princess seams, then bust darts, then **Off the shoulder**; walk. **Bone** on an edge, a seam and a line | 2026-12-29 | [82](docs/specs/82-bustier.md) |
 
 Smaller things never seen on screen:
 
@@ -166,6 +165,7 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M81 | An image placed on a piece | 2026-12-21 | [66](docs/specs/66-image-on-a-piece.md) |
 | ✅ | M82 | Small drafting tools | 2026-12-21 | [64](docs/specs/64-small-drafting-tools.md) |
 | ✅ | M84 | The right panel, redesigned | 2026-12-21 | [63](docs/specs/63-right-panel.md) |
+| ✅ | M85 | Bustier template, with boning | 2026-12-29 | [82](docs/specs/82-bustier.md) |
 | ✅ | M87 | Flounces, straps, bias bindings | 2026-12-22 | [69](docs/specs/69-flounces-straps-bindings.md) |
 | ✅ | M88 | Necklines in the templates | 2026-12-21 | [67](docs/specs/67-necklines.md) |
 | ✅ | M92 | Grading garments drawn by hand | 2026-12-29 | [72](docs/specs/72-grade-drawn-garments.md) |

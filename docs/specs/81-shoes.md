@@ -10,8 +10,11 @@ own specs 22, 52, 58 and 61; general knowledge of footwear.
 ## Status
 
 Step 1 (flat shoes) done, tried in the app on 2026-12-29. Step 2: ballet
-flats and ankle boots done the same day, to be tried in the app; tall boots
+flats and ankle boots done and tried in the app the same day; tall boots
 and sandals are left. Step 3 is not started.
+
+The maintainer finds that the shoes work but do not look good: to be taken
+up again later, before other kinds.
 
 ## User story
 
