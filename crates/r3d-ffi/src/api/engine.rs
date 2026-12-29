@@ -2686,9 +2686,10 @@ impl Engine {
     }
 
     /// One repeat of a print as PNG, for the inspector: the built-in
-    /// `builtin` (`stripes`, `gingham`, `dots`, `twill`) in the colour of
+    /// `builtin` (`stripes`, `gingham`, `dots`, `twill`, or the lace
+    /// `floral`, transparent where it is open) in the colour of
     /// `garment`'s contrast cloth `cloth` (without it, its main cloth), or
-    /// without `builtin` that cloth's own print. Empty when it has none or its image cannot be read.
+    /// without `builtin` that cloth's own print or lace. Empty when it has none or its image cannot be read.
     #[frb(sync)]
     pub fn print_preview(
         &self,
@@ -2701,13 +2702,19 @@ impl Engine {
         let project = ws.session().project();
         let texture = match builtin {
             Some(name) => {
-                let kind: r3d_core::BuiltinPrint = serde_json::from_value(serde_json::json!(name))
-                    .map_err(|_| ApiError::new("malformed", format!("no built-in print {name}")))?;
                 let rgb = project
                     .cloth(at)
                     .ok_or_else(|| ApiError::new("not_found", format!("no cloth of {garment}")))?
                     .rgb();
-                r3d_core::print::builtin(kind, rgb)
+                let name = serde_json::json!(name);
+                if let Ok(motif) = serde_json::from_value(name.clone()) {
+                    r3d_core::lace::builtin(motif, rgb)
+                } else {
+                    let kind = serde_json::from_value(name.clone()).map_err(|_| {
+                        ApiError::new("malformed", format!("no built-in print {name}"))
+                    })?;
+                    r3d_core::print::builtin(kind, rgb)
+                }
             }
             None => match self.looks_of(project, ws.dir())?.prints.get(&at) {
                 Some(print) => (*print.texture).clone(),
@@ -3447,17 +3454,16 @@ impl Engine {
             .map(|(rest, m)| r3d_render::avatar::parts(rest, m, Appearance::of(project)))
             .unwrap_or_default();
         let mut draws = Vec::with_capacity(pieces.len() + avatar.len());
-        draws.extend(avatar.iter().map(|part| {
-            Draw {
-                mesh: &part.mesh,
-                material: part.material(&theme),
-                print: part
-                    .image
-                    .as_ref()
-                    .map(|(key, texture)| Printed { key: *key, texture }),
-                relief: None,
-                overlays: &[],
-            }
+        draws.extend(avatar.iter().map(|part| Draw {
+            mesh: &part.mesh,
+            material: part.material(&theme),
+            print: part.image.as_ref().map(|(key, texture)| Printed {
+                key: *key,
+                texture,
+                openwork: false,
+            }),
+            relief: None,
+            overlays: &[],
         }));
         let paler = theme.pointed();
         draws.extend(pieces.iter().map(|piece| {

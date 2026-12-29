@@ -53,7 +53,11 @@ pub(crate) fn views(
             print: part
                 .image
                 .as_ref()
-                .map(|(key, texture)| r3d_render::print::Printed { key: *key, texture }),
+                .map(|(key, texture)| r3d_render::print::Printed {
+                    key: *key,
+                    texture,
+                    openwork: false,
+                }),
             relief: None,
             overlays: &[],
         })

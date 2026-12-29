@@ -507,6 +507,7 @@ impl DressedPiece {
         self.print.as_ref().map(|p| Printed {
             key: p.key,
             texture: &p.texture,
+            openwork: p.openwork,
         })
     }
 
@@ -766,17 +767,16 @@ fn garment_png(
     let theme = Theme::LIGHT;
     let avatar = dressed.avatar_parts();
     let mut draws: Vec<Draw<'_>> = Vec::with_capacity(dressed.pieces.len() + avatar.len());
-    draws.extend(avatar.iter().map(|part| {
-        Draw {
-            mesh: &part.mesh,
-            material: part.material(&theme),
-            print: part
-                .image
-                .as_ref()
-                .map(|(key, texture)| Printed { key: *key, texture }),
-            relief: None,
-            overlays: &[],
-        }
+    draws.extend(avatar.iter().map(|part| Draw {
+        mesh: &part.mesh,
+        material: part.material(&theme),
+        print: part.image.as_ref().map(|(key, texture)| Printed {
+            key: *key,
+            texture,
+            openwork: false,
+        }),
+        relief: None,
+        overlays: &[],
     }));
     draws.extend(dressed.pieces.iter().map(|p| {
         match p.mesh.colors.is_empty() {
@@ -973,6 +973,7 @@ pub fn render(
                     key: p.key,
                     texture: p.texture.clone(),
                     aspect: p.aspect,
+                    openwork: p.openwork,
                 })
                 .collect();
             let scene = BoardScene::from_project(project, &[])

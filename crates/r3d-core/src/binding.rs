@@ -328,8 +328,8 @@ impl Project {
     /// print's texture coordinates, in repeats: the grain at 45° to it.
     /// `aspect` is the print image's height over its width.
     pub fn strip_print_frame(&self, at: ClothRef, aspect: f64) -> Option<UvFrame> {
-        let (repeat, angle) = match &self.cloth(at)?.print {
-            Some(print) => (print.repeat_mm(aspect), print.angle_deg),
+        let (repeat, angle) = match self.cloth(at)?.motif() {
+            Some(motif) => (motif.repeat_mm(aspect), motif.angle_deg()),
             None => (DVec2::splat(crate::print::PLAIN_REPEAT_MM), 0.0),
         };
         Some(UvFrame::new(BIAS_DEG + angle, DVec2::ZERO, repeat))

@@ -489,13 +489,7 @@ extension _Bar on _ShellState {
       l.barTopstitchHint,
       _addTopstitch,
     ),
-    _tool(
-      'bone',
-      Icons.view_week_outlined,
-      l.barBone,
-      l.barBoneHint,
-      _addBone,
-    ),
+    _tool('bone', Icons.view_week_outlined, l.barBone, l.barBoneHint, _addBone),
     _tool(
       'offset_line',
       Icons.drag_handle_rounded,

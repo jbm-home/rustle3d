@@ -1160,6 +1160,7 @@ measurement-based calibration on the roadmap.
 | Crepe | 160 | 0.40 | 4500 / 3500 | 14 | – | 5 | 0.35 |
 | Corduroy | 300 | 0.90 | 14000 / 10000 | 100 | – | 46 | 0.50 |
 | Velvet | 260 | 0.90 | 8000 / 6000 | 35 | – | 13 | 0.45 |
+| Lace (on a net) | 90 | 0.45 | 2500 / 2000 | 15 | – | 8 | 0.35 |
 
 Shear k_s is an order of magnitude below tension, as measured on wovens
 (Kawabata shear rigidity ≈ 0.5–2 gf/cm/° ≈ 30–110 N/m for shirtings and

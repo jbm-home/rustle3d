@@ -162,10 +162,11 @@ pub enum FabricPreset {
     Crepe,
     Corduroy,
     Velvet,
+    Lace,
 }
 
 impl FabricPreset {
-    pub const ALL: [FabricPreset; 19] = [
+    pub const ALL: [FabricPreset; 20] = [
         FabricPreset::Cotton,
         FabricPreset::Denim,
         FabricPreset::Jersey,
@@ -185,6 +186,7 @@ impl FabricPreset {
         FabricPreset::Crepe,
         FabricPreset::Corduroy,
         FabricPreset::Velvet,
+        FabricPreset::Lace,
     ];
 
     /// Initial estimates from general textile knowledge (fabric weights,
@@ -232,6 +234,9 @@ impl FabricPreset {
             FabricPreset::Corduroy => (300.0, 0.90, 14000.0, 10000.0, 100.0, 46.0, 0.50),
             // A pile on a soft ground (about 1.7 cm).
             FabricPreset::Velvet => (260.0, 0.90, 8000.0, 6000.0, 35.0, 13.0, 0.45),
+            // Motifs on a net: it gives as the net does, and falls softly
+            // under their weight (about 2 cm).
+            FabricPreset::Lace => (90.0, 0.45, 2500.0, 2000.0, 15.0, 8.0, 0.35),
         };
         FabricParams {
             density: gsm / 1000.0,

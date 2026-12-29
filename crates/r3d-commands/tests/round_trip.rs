@@ -157,6 +157,10 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "panel.set_print_placement", "panel": panel,
         "offset_mm": [12.5, -4], "angle_deg": 90}));
     h.round_trip(json!({"type": "garment.remove_print"}));
+    h.round_trip(json!({"type": "garment.set_fabric", "fabric": "lace"}));
+    h.round_trip(json!({"type": "garment.set_lace",
+        "motif": {"image": "textures/lace.png"}, "width_mm": 60, "height_mm": 80}));
+    h.round_trip(json!({"type": "garment.set_lace", "motif": {"builtin": "floral"}}));
     h.round_trip(
         json!({"type": "garment.set_relief", "relief": {"weave": "twill"},
         "width_mm": 2.5, "strength": 1.4}),

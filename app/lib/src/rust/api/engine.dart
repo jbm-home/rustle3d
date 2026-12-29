@@ -402,9 +402,10 @@ abstract class Engine implements RustOpaqueInterface {
   });
 
   /// One repeat of a print as PNG, for the inspector: the built-in
-  /// `builtin` (`stripes`, `gingham`, `dots`, `twill`) in the colour of
+  /// `builtin` (`stripes`, `gingham`, `dots`, `twill`, or the lace
+  /// `floral`, transparent where it is open) in the colour of
   /// `garment`'s contrast cloth `cloth` (without it, its main cloth), or
-  /// without `builtin` that cloth's own print. Empty when it has none or its image cannot be read.
+  /// without `builtin` that cloth's own print or lace. Empty when it has none or its image cannot be read.
   Uint8List printPreview({
     required String garment,
     String? cloth,

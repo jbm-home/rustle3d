@@ -4,7 +4,7 @@
 use glam::DVec2;
 use r3d_core::print::{MAX_REPEAT_MM, MIN_REPEAT_MM, PrintPlacement, image_path_ok};
 use r3d_core::relief::{self, Relief, ReliefSource};
-use r3d_core::{Cloth, ClothId, GarmentId, PanelId, Print, PrintSource, Transaction};
+use r3d_core::{Cloth, ClothId, Fabric, GarmentId, PanelId, Print, PrintSource, Transaction};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -50,10 +50,10 @@ pub struct GarmentSetPrint {
 }
 
 /// Repeat of an image when none is given (mm).
-const IMAGE_REPEAT_MM: f64 = 100.0;
+pub(super) const IMAGE_REPEAT_MM: f64 = 100.0;
 
 impl Described for GarmentSetPrint {
-    const SUMMARY: &'static str = "Put a print on the garment's fabric: a built-in one (stripes, gingham, dots, twill, drawn in the garment's colour) or a PNG/JPEG image in the project folder (`r3d texture` copies one in). The print lies along each piece's grainline at its real size (`width_mm` × `height_mm` per repeat), turned by `angle_deg`; it shows in the 3D view, photos, the board and the glTF/OBJ exports. Replaces the previous print.";
+    const SUMMARY: &'static str = "Put a print on the garment's fabric: a built-in one (stripes, gingham, dots, twill, drawn in the garment's colour) or a PNG/JPEG image in the project folder (`r3d texture` copies one in). The print lies along each piece's grainline at its real size (`width_mm` × `height_mm` per repeat), turned by `angle_deg`; it shows in the 3D view, photos, the board and the glTF/OBJ exports. Replaces the previous print. Refused on a lace (`invalid.is_lace`), which shows its motif instead: garment.set_lace.";
 }
 
 impl CommandSpec for GarmentSetPrint {
@@ -81,6 +81,9 @@ impl CommandSpec for GarmentSetPrint {
             return Err(CommandError::invalid("print", Invalid::Format));
         }
         change_cloth(tx, self.garment, self.cloth, |c| {
+            if c.fabric == Fabric::Lace {
+                return Err(CommandError::invalid("cloth", Invalid::IsLace));
+            }
             Ok(Cloth {
                 print: Some(Print {
                     source: self.print.clone(),
@@ -230,7 +233,7 @@ pub struct GarmentRemoveRelief {
 }
 
 impl Described for GarmentRemoveRelief {
-    const SUMMARY: &'static str = "Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon and crepe plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth). Image files stay in the project folder.";
+    const SUMMARY: &'static str = "Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon, crepe and lace plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth). Image files stay in the project folder.";
 }
 
 impl CommandSpec for GarmentRemoveRelief {

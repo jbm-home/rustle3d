@@ -271,6 +271,7 @@ impl ClothPiece {
         self.print.as_ref().map(|p| r3d_render::Printed {
             key: p.key,
             texture: &p.texture,
+            openwork: p.openwork,
         })
     }
 
@@ -390,6 +391,7 @@ pub(crate) fn board_prints(
             key: p.key,
             texture: p.texture.clone(),
             aspect: p.aspect,
+            openwork: p.openwork,
         })
         .collect()
 }

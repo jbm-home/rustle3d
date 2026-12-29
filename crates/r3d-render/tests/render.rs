@@ -141,6 +141,7 @@ fn view3d_renders_the_avatar_and_the_cloth() {
                 print: Some(r3d_render::Printed {
                     key: 7,
                     texture: &gingham,
+                    openwork: false,
                 }),
                 relief: None,
                 overlays: &[],
@@ -553,6 +554,7 @@ fn view3d_cuts_hair_out_and_keeps_the_picture_opaque() {
         print: Some(r3d_render::Printed {
             key: 7,
             texture: &strands,
+            openwork: false,
         }),
         relief: None,
         overlays: &[],
@@ -701,4 +703,105 @@ fn the_board_shows_an_image_on_its_piece_only() {
     assert!(!is_red(at(175.0, 75.0)));
     assert!(!is_red(at(225.0, 125.0)));
     assert!(!is_red(at(125.0, 125.0)));
+}
+
+/// A sheet of lace a metre wide over its motif's real size, facing +z.
+fn lace_sheet() -> Mesh {
+    let n = 1.0 / 0.048;
+    let mut sheet = Mesh {
+        positions: vec![
+            glam::Vec3::new(-0.5, 0.3, 0.0),
+            glam::Vec3::new(0.5, 0.3, 0.0),
+            glam::Vec3::new(0.5, 1.3, 0.0),
+            glam::Vec3::new(-0.5, 1.3, 0.0),
+        ],
+        indices: vec![0, 1, 2, 0, 2, 3],
+        uvs: vec![[0.0, n], [n, n], [n, 0.0], [0.0, 0.0]],
+        ..Default::default()
+    };
+    sheet.recompute_normals();
+    sheet
+}
+
+#[test]
+fn view3d_lace_shows_as_much_as_its_motif_is_open_and_does_not_flicker() {
+    let Some(gpu) = gpu() else { return };
+    let theme = Theme::LIGHT;
+    let size = 256;
+    let mut renderer = ViewRenderer3d::new(&gpu, PNG_FORMAT);
+    let motif = r3d_core::lace::builtin(r3d_core::LaceMotif::Floral, 0x000000);
+    let open = r3d_core::lace::mean_openness(&motif);
+    let front = lace_sheet();
+    let mut wall = front.clone();
+    for p in &mut wall.positions {
+        *p = glam::Vec3::new(p.x * 3.0, (p.y - 0.8) * 3.0 + 0.8, -0.05);
+    }
+    // The mean light in the middle of the picture, `cover` over the wall.
+    let mut shoot = |cover: Option<bool>, distance: f32, yaw: f32, name: &str| {
+        let camera = OrbitCamera {
+            target: glam::Vec3::new(0.0, 0.8, 0.0),
+            distance,
+            ..OrbitCamera::facing(yaw)
+        };
+        let plain = |mesh, color| Draw {
+            mesh,
+            material: Material::matte(color, [0.0; 4], 0.0),
+            print: None,
+            relief: None,
+            overlays: &[],
+        };
+        let mut draws = vec![plain(&wall, [0.6, 0.6, 0.6, 1.0])];
+        match cover {
+            Some(true) => draws.push(Draw {
+                material: Material {
+                    sheen_amount: 0.0,
+                    specular: 0.0,
+                    ..Material::fabric(Fabric::Lace, None).printed(0)
+                },
+                print: Some(r3d_render::Printed {
+                    key: 1,
+                    texture: &motif,
+                    openwork: true,
+                }),
+                ..plain(&front, [0.0; 4])
+            }),
+            Some(false) => draws.push(plain(&front, [0.0, 0.0, 0.0, 1.0])),
+            None => {}
+        }
+        let png = render_png(&gpu, size, size, |view| {
+            let target = Target {
+                view,
+                width: size,
+                height: size,
+            };
+            renderer.render(&gpu, target, &camera, &draws, &theme);
+        })
+        .unwrap();
+        keep(name, &png);
+        let px = rgba(&png).1;
+        let mut sum = 0.0;
+        for y in size / 4..3 * size / 4 {
+            for x in size / 4..3 * size / 4 {
+                sum += f64::from(px[((y * size + x) * 4) as usize]);
+            }
+        }
+        sum / f64::from(size * size / 4)
+    };
+    for distance in [0.4, 1.2] {
+        let bare = shoot(None, distance, 0.0, "lace-bare.png");
+        let hidden = shoot(Some(false), distance, 0.0, "lace-hidden.png");
+        let lace = shoot(Some(true), distance, 0.0, &format!("lace-{distance}.png"));
+        let seen = (lace - hidden) / (bare - hidden);
+        assert!((seen - open).abs() < 0.05, "{distance}: {seen} vs {open}");
+    }
+    // A slow turn: a sixth of a degree a frame.
+    let turn: Vec<f64> = (0..12)
+        .map(|k| {
+            let yaw = 0.3 + k as f32 * 0.003;
+            shoot(Some(true), 1.2, yaw, "lace-turn.png") / shoot(None, 1.2, yaw, "lace-wall.png")
+        })
+        .collect();
+    for w in turn.windows(2) {
+        assert!((w[1] / w[0] - 1.0).abs() < 0.03, "{turn:?}");
+    }
 }

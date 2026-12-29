@@ -149,7 +149,11 @@ class _ColourPickerState extends State<_ColourPicker> {
     final p = Tokens.of(context);
     final l = context.l;
     final own = widget.garment['color'] as String?;
-    final source = (widget.garment['print'] as Map?)?['source'] as Map?;
+    // A lace takes the colour, whatever its motif.
+    final print = widget.garment['lace'] == null
+        ? widget.garment['print']
+        : null;
+    final source = (print as Map?)?['source'] as Map?;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

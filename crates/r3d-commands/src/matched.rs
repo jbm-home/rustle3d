@@ -8,8 +8,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use r3d_core::seam::polyline_length;
 use r3d_core::{
-    Around, BuiltinPrint, ButtonId, ClothRef, GarmentId, PanelId, Print, PrintMatch, PrintSource,
-    Project, Seam,
+    Around, ButtonId, Cloth, ClothRef, GarmentId, Motif, PanelId, PrintMatch, Project, Seam,
 };
 use r3d_geom::DVec2;
 use schemars::JsonSchema;
@@ -145,7 +144,7 @@ pub(crate) fn joints(p: &Project, garment: Option<GarmentId>) -> Vec<Joint> {
         a != b
             && of.is_some_and(|c| {
                 garment.is_none_or(|g| g == c.garment)
-                    && p.cloth(c).is_some_and(|c| c.print.is_some())
+                    && p.cloth(c).is_some_and(|c| c.motif().is_some())
             })
     };
     let mut out: Vec<Joint> = Vec::new();
@@ -259,12 +258,9 @@ fn upright(p: &Project, seam: &Seam) -> bool {
 }
 
 /// Whether one would see a print that does not run on.
-fn seen(print: &Print) -> bool {
-    let height = match print.source {
-        PrintSource::Builtin(BuiltinPrint::Stripes) => None,
-        _ => print.height_mm,
-    };
-    print.width_mm.max(height.unwrap_or(0.0)) >= SEEN_MM
+fn seen(motif: &Motif<'_>) -> bool {
+    let height = motif.height_mm().filter(|_| !motif.is_striped());
+    motif.repeat_mm(1.0).x.max(height.unwrap_or(0.0)) >= SEEN_MM
 }
 
 /// A piece, and where its print should go on from another's.
@@ -281,8 +277,8 @@ pub(crate) fn usual(p: &Project, garment: GarmentId) -> Vec<Follow> {
         .filter(|j| {
             let [a, _] = j.panels;
             p.cloth_of(a)
-                .and_then(|c| c.print.as_ref())
-                .is_some_and(seen)
+                .and_then(Cloth::motif)
+                .is_some_and(|m| seen(&m))
         })
         .collect();
     let mut left: BTreeSet<PanelId> = joints.iter().flat_map(|j| j.panels).collect();
@@ -362,8 +358,8 @@ pub(crate) fn between(p: &Project, a: PanelId, b: PanelId) -> Option<PrintMatch>
 /// The proportions of a cloth's print, when its repeat does not depend on an
 /// image to be read.
 pub(crate) fn known_aspect(p: &Project, cloth: ClothRef) -> Option<f64> {
-    let print = p.cloth(cloth)?.print.as_ref()?;
-    (print.height_mm.is_some() || matches!(print.source, PrintSource::Builtin(_))).then_some(1.0)
+    let motif = p.cloth(cloth)?.motif()?;
+    (motif.height_mm().is_some() || motif.image().is_none()).then_some(1.0)
 }
 
 /// What came of matching `garment`'s print: who follows whom, and the places

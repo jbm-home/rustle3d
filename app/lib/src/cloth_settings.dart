@@ -156,7 +156,7 @@ class _ClothLookState extends State<_ClothLook> {
           run: run,
           still: _dragging,
         ),
-        if (cloth['print'] != null) ...[
+        if (_hasMotif(cloth)) ...[
           const SizedBox(height: Space.s),
           _PrintMatching(
             engine: engine,

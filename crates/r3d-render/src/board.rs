@@ -66,6 +66,8 @@ pub struct BoardPrint {
     pub key: u64,
     pub texture: std::sync::Arc<r3d_core::Texture>,
     pub aspect: f64,
+    /// Lace: the piece's plain fill shows where it is transparent.
+    pub openwork: bool,
 }
 
 /// What is under the pointer while a tool's dialog picks (spec 71).
@@ -653,6 +655,8 @@ struct PrintVertex {
     pos: [f32; 2],
     tint: [f32; 4],
     uv: [f32; 2],
+    /// 1 for a lace, whose transparent parts show what is under.
+    openwork: f32,
 }
 
 /// Triangles accumulated for one frame.
@@ -857,7 +861,7 @@ impl BoardRenderer {
             array_stride: std::mem::size_of::<PrintVertex>() as u64,
             step_mode: wgpu::VertexStepMode::Vertex,
             attributes: &wgpu::vertex_attr_array![
-                0 => Float32x2, 1 => Float32x4, 2 => Float32x2
+                0 => Float32x2, 1 => Float32x4, 2 => Float32x2, 3 => Float32
             ],
         };
         let printed = make(
@@ -957,7 +961,7 @@ impl BoardRenderer {
             } else {
                 [0.0; 4]
             };
-            let mut textured = |uvs: &[[f32; 2]]| {
+            let mut textured = |uvs: &[[f32; 2]], openwork: bool| {
                 let first = printed.len() as u32;
                 for i in panel.triangles.iter().flatten() {
                     if let (Some(p), Some(uv)) = (panel.fill.get(*i as usize), uvs.get(*i as usize))
@@ -966,6 +970,7 @@ impl BoardRenderer {
                             pos: [p.x as f32, p.y as f32],
                             tint,
                             uv: *uv,
+                            openwork: f32::from(u8::from(openwork)),
                         });
                     }
                 }
@@ -984,23 +989,21 @@ impl BoardRenderer {
                 .as_ref()
                 .and_then(|(at, uvs)| Some((scene.prints.get(*at)?, uvs)))
                 .filter(|(_, uvs)| uvs.len() == panel.fill.len());
-            match print {
-                Some((print, uvs)) => {
-                    self.prints.prepare(gpu, print.key, &print.texture);
-                    let (first, count) = textured(uvs);
-                    runs.push((print.key, first, count));
-                }
-                None => {
-                    for t in &panel.triangles {
-                        if let [Some(a), Some(b), Some(c)] = t.map(|i| panel.fill.get(i as usize)) {
-                            batch.tri(*a, *b, *c, fill);
-                        }
+            if let Some((print, uvs)) = print {
+                self.prints.prepare(gpu, print.key, &print.texture);
+                let (first, count) = textured(uvs, print.openwork);
+                runs.push((print.key, first, count));
+            }
+            if print.is_none_or(|(p, _)| p.openwork) {
+                for t in &panel.triangles {
+                    if let [Some(a), Some(b), Some(c)] = t.map(|i| panel.fill.get(i as usize)) {
+                        batch.tri(*a, *b, *c, fill);
                     }
                 }
             }
             for image in &panel.images {
                 self.images.prepare(gpu, image.key, &image.texture);
-                let (first, count) = textured(&image.uvs);
+                let (first, count) = textured(&image.uvs, false);
                 laid.push((image.key, first, count));
             }
         }

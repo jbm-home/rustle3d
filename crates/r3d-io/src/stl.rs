@@ -4,12 +4,17 @@
 //! (hair, eyelashes) are left out, as they would come out as solid
 //! strips.
 
-use crate::scene3d::Scene3d;
+use crate::scene3d::{Scene3d, TextureAlpha};
 
 /// The scene as a binary STL file. Triangles with a missing corner are
 /// skipped.
 pub fn to_stl(scene: &Scene3d) -> Vec<u8> {
-    let cut_out = |material: usize| scene.materials.get(material).is_some_and(|m| m.alpha_mask);
+    let cut_out = |material: usize| {
+        scene
+            .materials
+            .get(material)
+            .is_some_and(|m| m.alpha == TextureAlpha::CutOut)
+    };
     let mut count = 0u32;
     let mut facets = Vec::new();
     for mesh in scene.pieces.iter().chain(&scene.avatar) {
@@ -72,7 +77,7 @@ mod tests {
     #[test]
     fn parts_cut_out_by_their_image_are_left_out() {
         let mut scene = sample();
-        scene.materials[1].alpha_mask = true;
+        scene.materials[1].alpha = TextureAlpha::CutOut;
         let m = read(&to_stl(&scene), ModelFormat::Stl).unwrap();
         assert_eq!(m.triangles.len(), 4);
     }

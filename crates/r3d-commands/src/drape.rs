@@ -3083,6 +3083,7 @@ pub fn fabric_preset(f: Fabric) -> FabricPreset {
         Fabric::Crepe => FabricPreset::Crepe,
         Fabric::Corduroy => FabricPreset::Corduroy,
         Fabric::Velvet => FabricPreset::Velvet,
+        Fabric::Lace => FabricPreset::Lace,
     }
 }
 
@@ -5846,7 +5847,7 @@ pub fn scene3d(
     avatar: Option<&[Vec3]>,
     looks: &crate::prints::Looks,
 ) -> r3d_io::scene3d::Scene3d {
-    use r3d_io::scene3d::{Image3d, Material3d, Mesh3d, Relief3d, Scene3d};
+    use r3d_io::scene3d::{Image3d, Material3d, Mesh3d, Relief3d, Scene3d, TextureAlpha};
     let image = |f: &crate::reliefs::ImageFile| Image3d {
         bytes: f.bytes.clone(),
         mime: f.mime,
@@ -5873,12 +5874,12 @@ pub fn scene3d(
                 sheen_lift: look.sheen_lift,
                 roughness: relief.map_or(look.roughness, |r| r.roughness_factor),
                 double_sided: true,
-                alpha_mask: false,
+                alpha: match print {
+                    Some(p) if p.openwork => TextureAlpha::Opacity,
+                    _ => TextureAlpha::Unused,
+                },
                 opacity: 1.0 - look.openness,
-                texture: print.map(|p| Image3d {
-                    bytes: p.file.clone(),
-                    mime: p.mime,
-                }),
+                texture: print.map(|p| p.file()),
                 relief: relief.map(|r| Relief3d {
                     normal: r.image.normal.as_ref().map(image),
                     roughness: r.image.roughness.as_ref().map(image),
@@ -5980,7 +5981,7 @@ pub fn scene3d(
             sheen_lift: 0.0,
             roughness: m.roughness,
             double_sided: m.double_sided,
-            alpha_mask: m.alpha_mask,
+            alpha: m.alpha,
             opacity: 1.0,
             texture: m.png.map(|bytes| Image3d {
                 bytes,

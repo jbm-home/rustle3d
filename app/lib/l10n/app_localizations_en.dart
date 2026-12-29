@@ -1785,6 +1785,12 @@ class LEn extends L {
   String get fabricVelvetBlurb => 'Deep, catches light at the folds';
 
   @override
+  String get fabricLace => 'Lace';
+
+  @override
+  String get fabricLaceBlurb => 'Flowers over a net, seen through';
+
+  @override
   String get fabricFamilyEveryday => 'Everyday';
 
   @override
@@ -3791,6 +3797,16 @@ class LEn extends L {
 
   @override
   String get printAngle => 'Angle to the grain';
+
+  @override
+  String get laceTitle => 'Lace motif';
+
+  @override
+  String get laceHint =>
+      'Open where the motif is: the skin or the lining shows there. Your image is open where it is transparent, or else where it is black.';
+
+  @override
+  String get laceFloral => 'Flowers';
 
   @override
   String get reliefTitle => 'Relief';
@@ -5903,6 +5919,12 @@ class LEn extends L {
 
   @override
   String get errNoPrint => 'This cloth has no print.';
+
+  @override
+  String get errNotLace => 'This fabric is not lace.';
+
+  @override
+  String get errIsLace => 'Lace shows its motif, not a print.';
 
   @override
   String get errOtherCloth => 'The two pieces are not cut in the same cloth.';

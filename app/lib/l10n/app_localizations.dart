@@ -3265,6 +3265,18 @@ abstract class L {
   /// **'Deep, catches light at the folds'**
   String get fabricVelvetBlurb;
 
+  /// No description provided for @fabricLace.
+  ///
+  /// In en, this message translates to:
+  /// **'Lace'**
+  String get fabricLace;
+
+  /// No description provided for @fabricLaceBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Flowers over a net, seen through'**
+  String get fabricLaceBlurb;
+
   /// No description provided for @fabricFamilyEveryday.
   ///
   /// In en, this message translates to:
@@ -6402,6 +6414,24 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Angle to the grain'**
   String get printAngle;
+
+  /// No description provided for @laceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lace motif'**
+  String get laceTitle;
+
+  /// No description provided for @laceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open where the motif is: the skin or the lining shows there. Your image is open where it is transparent, or else where it is black.'**
+  String get laceHint;
+
+  /// No description provided for @laceFloral.
+  ///
+  /// In en, this message translates to:
+  /// **'Flowers'**
+  String get laceFloral;
 
   /// No description provided for @reliefTitle.
   ///
@@ -9954,6 +9984,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'This cloth has no print.'**
   String get errNoPrint;
+
+  /// No description provided for @errNotLace.
+  ///
+  /// In en, this message translates to:
+  /// **'This fabric is not lace.'**
+  String get errNotLace;
+
+  /// No description provided for @errIsLace.
+  ///
+  /// In en, this message translates to:
+  /// **'Lace shows its motif, not a print.'**
+  String get errIsLace;
 
   /// No description provided for @errOtherCloth.
   ///

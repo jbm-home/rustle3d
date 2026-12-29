@@ -1719,6 +1719,12 @@ class LZh extends L {
   String get fabricVelvetBlurb => '深邃，褶皱处泛光';
 
   @override
+  String get fabricLace => '蕾丝';
+
+  @override
+  String get fabricLaceBlurb => '网底花朵，可透视';
+
+  @override
   String get fabricFamilyEveryday => '日常面料';
 
   @override
@@ -3589,6 +3595,15 @@ class LZh extends L {
 
   @override
   String get printAngle => '与布纹夹角';
+
+  @override
+  String get laceTitle => '蕾丝花纹';
+
+  @override
+  String get laceHint => '花纹决定蕾丝镂空的位置：该处露出皮肤或里布。你的图片在透明处镂空；没有透明部分时，在黑色处镂空。';
+
+  @override
+  String get laceFloral => '花朵';
 
   @override
   String get reliefTitle => '纹理凹凸';
@@ -5602,6 +5617,12 @@ class LZh extends L {
 
   @override
   String get errNoPrint => '该面料没有印花。';
+
+  @override
+  String get errNotLace => '该面料不是蕾丝。';
+
+  @override
+  String get errIsLace => '蕾丝显示自己的花纹，不显示印花。';
 
   @override
   String get errOtherCloth => '这两个衣片不是用同一面料裁剪的。';

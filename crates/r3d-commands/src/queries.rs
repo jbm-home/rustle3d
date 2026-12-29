@@ -126,7 +126,7 @@ fn summarize(p: &Project, id: PanelId) -> Result<PanelSummary, CommandError> {
 pub struct ProjectSummary {}
 
 impl Described for ProjectSummary {
-    const SUMMARY: &'static str = "Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown, and `ungraded`: the garments that stay the same in every size; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear` and `shoes`, as avatar.set_underwear and avatar.set_shoes set them; null without one; avatar.get tells more), entity counts and a summary of every panel.";
+    const SUMMARY: &'static str = "Project name, display unit, the garments (fabric, colour, notes, print, `lace`: its motif when it is made of lace, which then shows in place of a print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown, and `ungraded`: the garments that stay the same in every size; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear` and `shoes`, as avatar.set_underwear and avatar.set_shoes set them; null without one; avatar.get tells more), entity counts and a summary of every panel.";
 }
 
 #[derive(Serialize)]
@@ -151,10 +151,15 @@ struct SummaryOut {
 
 /// A cloth as project.summary lists it.
 fn cloth_out(c: &r3d_core::Cloth) -> serde_json::Map<String, Value> {
+    let lace = match c.motif() {
+        Some(r3d_core::Motif::Lace(lace)) => Some(lace),
+        _ => None,
+    };
     [
         ("fabric", serde_json::json!(c.fabric)),
         ("color", serde_json::json!(c.color)),
         ("print", serde_json::json!(c.print)),
+        ("lace", serde_json::json!(lace)),
         ("relief", serde_json::json!(c.shown_relief())),
         ("own_relief", serde_json::json!(c.relief.is_some())),
         ("measured", serde_json::json!(c.measured)),

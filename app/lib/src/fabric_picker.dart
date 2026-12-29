@@ -31,6 +31,7 @@ import 'rust/api/engine.dart';
   'crepe' => (l.fabricCrepe, l.fabricCrepeBlurb),
   'corduroy' => (l.fabricCorduroy, l.fabricCorduroyBlurb),
   'velvet' => (l.fabricVelvet, l.fabricVelvetBlurb),
+  'lace' => (l.fabricLace, l.fabricLaceBlurb),
   _ => (id, ''),
 };
 

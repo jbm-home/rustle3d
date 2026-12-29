@@ -25,7 +25,7 @@ use openusd::vt::Value;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
-use crate::scene3d::{Image3d, Material3d, Mesh3d, Motion3d, Scene3d, linear_rgb};
+use crate::scene3d::{Image3d, Material3d, Mesh3d, Motion3d, Scene3d, TextureAlpha, linear_rgb};
 
 /// The files of a USD export, to write side by side.
 #[derive(Clone, Debug, PartialEq)]
@@ -343,9 +343,11 @@ impl Layer {
             let [r, g, b] = linear_rgb(material.rgb);
             self.line(4, &format!("color3f inputs:diffuseColor = ({r}, {g}, {b})"));
         }
-        if material.alpha_mask && material.texture.is_some() {
+        if material.alpha != TextureAlpha::Unused && material.texture.is_some() {
             self.line(4, &format!("float inputs:opacity{}", source("Colour", "a")));
-            self.line(4, "float inputs:opacityThreshold = 0.5");
+            if material.alpha == TextureAlpha::CutOut {
+                self.line(4, "float inputs:opacityThreshold = 0.5");
+            }
         } else if material.opacity < 1.0 {
             self.line(4, &format!("float inputs:opacity = {}", material.opacity));
         }
@@ -380,7 +382,7 @@ impl Layer {
                     image,
                     space: "sRGB",
                     remap: None,
-                    outputs: if material.alpha_mask {
+                    outputs: if material.alpha != TextureAlpha::Unused {
                         &["float3 outputs:rgb", "float outputs:a"]
                     } else {
                         &["float3 outputs:rgb"]

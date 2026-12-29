@@ -208,6 +208,10 @@ pub enum Invalid {
     NoLapel,
     #[error("has no print")]
     NoPrint,
+    #[error("is not made of lace")]
+    NotLace,
+    #[error("is made of lace: it shows its motif, not a print")]
+    IsLace,
     #[error("is cut in another cloth")]
     OtherCloth,
     #[error("does not join the two pieces: they are neither sewn nor buttoned together there")]
@@ -312,6 +316,8 @@ impl Invalid {
             Invalid::LapelButtoned => "invalid.lapel_buttoned",
             Invalid::NoLapel => "invalid.no_lapel",
             Invalid::NoPrint => "invalid.no_print",
+            Invalid::NotLace => "invalid.not_lace",
+            Invalid::IsLace => "invalid.is_lace",
             Invalid::OtherCloth => "invalid.other_cloth",
             Invalid::NotBeside => "invalid.not_beside",
             Invalid::PrintLoop => "invalid.print_loop",

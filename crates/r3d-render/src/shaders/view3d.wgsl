@@ -28,7 +28,8 @@ struct Material {
     // Colour; how spread a pile's sheen is.
     sheen: vec4<f32>,
     // x: sheen amount; y: 1 to use the vertex colours (a fit map); z: 1
-    // to draw the print (its colours times the base); w: how it answers
+    // to draw the print (its colours times the base), 2 when it is a
+    // lace, open where the print is transparent; w: how it answers
     // light (HAIR, SKIN, EYE, PILE; 0: cloth)
     params: vec4<f32>,
     // x: roughness (times the relief map's alpha); y: specular strength;
@@ -335,7 +336,9 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
     // A sheer cloth lets through, between its threads, the share
     // `openness` face on; at a slant the light crosses 1/cos times as
     // much of it (Beer-Lambert), so folds and edges look denser.
-    let openness = 1.0 - m.base.a;
+    // A lace's is its motif's there; from afar, where the mip-maps
+    // average it, the whole cloth's, so that it does not flicker.
+    let openness = 1.0 - select(m.base.a, print.a, m.params.z > 1.5);
     let through = pow(openness, 1.0 / max(abs(dot(n, v)), 0.05));
     // GGX alpha (roughness²) of the specular lobe.
     var alpha = max(m.surface.x * m.surface.x, 0.02);

@@ -159,6 +159,7 @@ pub const LABELS: &[(&str, &str)] = &[
     ("sweatshirting", "Sweatshirt fleece"),
     ("stretch_knit", "Stretch knit"),
     ("chiffon", "Chiffon"),
+    ("lace", "Lace"),
     ("crepe", "Crepe"),
     ("corduroy", "Corduroy"),
     ("velvet", "Velvet"),

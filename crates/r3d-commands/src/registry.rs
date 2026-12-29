@@ -241,6 +241,7 @@ command_registry! {
     "garment.set_notes" => GarmentSetNotes,
     "garment.set_print" => GarmentSetPrint,
     "garment.remove_print" => GarmentRemovePrint,
+    "garment.set_lace" => GarmentSetLace,
     "garment.set_relief" => GarmentSetRelief,
     "garment.remove_relief" => GarmentRemoveRelief,
     "panel.set_print_placement" => PanelSetPrintPlacement,

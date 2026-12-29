@@ -26,7 +26,7 @@ use r3d_geom::Rigid;
 use r3d_geom::bake::{Sheet, bake_colour, bake_normals, tangents};
 use r3d_geom::decimate::decimate;
 use r3d_io::game::{Clip, GameImage, GameMaterial, GameMesh, GameScene, Joint, Track};
-use r3d_io::scene3d::Image3d;
+use r3d_io::scene3d::{Image3d, TextureAlpha};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -940,7 +940,11 @@ fn add_garment(
             sheen_lift: look.sheen_lift,
             roughness: look.roughness,
             double_sided: shell.is_none(),
-            alpha_mask: false,
+            alpha: if crate::ink::is_openwork(d.looks, g.cloth) {
+                TextureAlpha::Opacity
+            } else {
+                TextureAlpha::Unused
+            },
             opacity: 1.0 - look.openness,
             base_colour,
             normal_map,
@@ -990,7 +994,7 @@ fn add_avatar(
             sheen_lift: 0.0,
             roughness: m.roughness,
             double_sided: m.double_sided,
-            alpha_mask: m.alpha_mask,
+            alpha: m.alpha,
             opacity: 1.0,
             base_colour,
             normal_map: None,

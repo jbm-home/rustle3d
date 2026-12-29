@@ -720,6 +720,8 @@ pub enum Fabric {
     Corduroy,
     /// A short, dense pile: dark face on, light at the edges of folds.
     Velvet,
+    /// Flowers over a net: open by its motif ([`crate::Lace`]).
+    Lace,
 }
 
 /// The kinds the fabrics are shown in.
@@ -764,7 +766,8 @@ pub struct FabricLook {
     pub translucency: f32,
     /// Share of the light that goes straight through, between the
     /// threads, seen face on (0: opaque): a sheer cloth shows what is
-    /// behind it, less so at a slant and through its folds.
+    /// behind it, less so at a slant and through its folds. A lace's is
+    /// its motif's, point by point; this is the average.
     pub openness: f32,
     /// Short fibres standing on the cloth (velvet): dark seen face on,
     /// light at a slant.
@@ -773,7 +776,7 @@ pub struct FabricLook {
 
 impl Fabric {
     /// Every fabric, family by family, in the order front-ends list them.
-    pub const ALL: [Fabric; 19] = [
+    pub const ALL: [Fabric; 20] = [
         Fabric::Cotton,
         Fabric::Linen,
         Fabric::Denim,
@@ -793,6 +796,7 @@ impl Fabric {
         Fabric::Tulle,
         Fabric::Organza,
         Fabric::Chiffon,
+        Fabric::Lace,
     ];
 
     /// The family front-ends show the fabric in.
@@ -809,7 +813,7 @@ impl Fabric {
             Fabric::Satin | Fabric::Taffeta | Fabric::Brocade | Fabric::Velvet => {
                 FabricFamily::Dressy
             }
-            Fabric::Tulle | Fabric::Organza | Fabric::Chiffon => FabricFamily::Sheer,
+            Fabric::Tulle | Fabric::Organza | Fabric::Chiffon | Fabric::Lace => FabricFamily::Sheer,
         }
     }
 
@@ -836,6 +840,7 @@ impl Fabric {
             Fabric::Crepe => 160.0,
             Fabric::Corduroy => 300.0,
             Fabric::Velvet => 260.0,
+            Fabric::Lace => 90.0,
         }
     }
 
@@ -861,11 +866,14 @@ impl Fabric {
             Fabric::Crepe => (0x40324A, 0.4, 0.6, 0.9, 0.1, 0.1),
             Fabric::Corduroy => (0x6B4A2F, 1.0, 0.6, 0.95, 0.1, 0.02),
             Fabric::Velvet => (0x4A1F3D, 1.6, 0.6, 0.95, 0.05, 0.02),
+            Fabric::Lace => (0xF0E6D8, 0.4, 0.5, 0.75, 0.2, 0.2),
         };
         let openness = match self {
             Fabric::Tulle => 0.7,
             Fabric::Organza => 0.45,
             Fabric::Chiffon => 0.4,
+            // Its built-in motif's average.
+            Fabric::Lace => 0.52,
             _ => 0.0,
         };
         let pile = matches!(self, Fabric::Corduroy | Fabric::Velvet);
@@ -1630,9 +1638,9 @@ impl Project {
     /// print, whatever it follows.
     pub(crate) fn own_print_frame(&self, panel: PanelId, aspect: f64) -> Option<UvFrame> {
         let p = self.panel(panel)?;
-        let print = self.cloth_of(panel).and_then(|c| c.print.as_ref());
-        let (repeat, angle) = match print {
-            Some(print) => (print.repeat_mm(aspect), print.angle_deg),
+        let motif = self.cloth_of(panel).and_then(Cloth::motif);
+        let (repeat, angle) = match motif {
+            Some(motif) => (motif.repeat_mm(aspect), motif.angle_deg()),
             None => (DVec2::splat(crate::print::PLAIN_REPEAT_MM), 0.0),
         };
         Some(UvFrame::new(

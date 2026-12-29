@@ -6,7 +6,7 @@
 
 use std::fmt::Write;
 
-use crate::scene3d::{Scene3d, linear_rgb};
+use crate::scene3d::{Scene3d, TextureAlpha, linear_rgb};
 
 /// The files of an OBJ export, to write side by side.
 #[derive(Clone, Debug, PartialEq)]
@@ -83,14 +83,15 @@ pub fn to_obj(scene: &Scene3d, stem: &str) -> ObjFiles {
     for (m, name) in scene.materials.iter().zip(&names) {
         let [r, g, b] = linear_rgb(m.rgb);
         let _ = writeln!(mtl, "\nnewmtl {name}\nKd {r} {g} {b}\nKs 0 0 0\nillum 1");
-        if m.opacity < 1.0 {
-            let _ = writeln!(mtl, "d {}", m.opacity);
+        let opacity = m.alpha.beside(m.opacity);
+        if opacity < 1.0 {
+            let _ = writeln!(mtl, "d {opacity}");
         }
         if let Some(image) = &m.texture {
             let file = format!("{stem}_{}.{}", textures.len() + 1, image.extension());
             let _ = writeln!(mtl, "map_Kd {file}");
-            // Hair: the image's alpha cuts its strands out.
-            if m.alpha_mask {
+            // The image's alpha cuts out hair's strands, opens lace.
+            if m.alpha != TextureAlpha::Unused {
                 let _ = writeln!(mtl, "map_d {file}");
             }
             textures.push((file, image.bytes.clone()));

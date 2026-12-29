@@ -194,7 +194,8 @@ pub struct Surface {
     /// follow the print's `v`; `roughness` does not count.
     pub cutout: bool,
     /// Share of the rays that pass straight between a sheer cloth's
-    /// threads, face on (0: opaque).
+    /// threads, face on (0: opaque); a lace's print says it point by
+    /// point instead.
     pub openness: f32,
 }
 
@@ -339,6 +340,8 @@ pub struct PhotoScene {
     /// The print of each surface that has one (by surface index), and
     /// the pixels of the prints and reliefs.
     print_of: Vec<(u32, usize)>,
+    /// The surfaces whose print is a lace's motif.
+    openwork: Vec<u32>,
     relief_of: Vec<SurfaceRelief>,
     /// Surface by surface.
     overlays: Vec<SurfaceOverlay>,
@@ -372,6 +375,7 @@ impl PhotoScene {
             // Slot 0 is the backdrop, set per lighting.
             surfaces: vec![Surface::backdrop(Vec3::ONE)],
             print_of: Vec::new(),
+            openwork: Vec::new(),
             relief_of: Vec::new(),
             overlays: Vec::new(),
             images: Vec::new(),
@@ -405,6 +409,9 @@ impl PhotoScene {
             if let Some(p) = printed {
                 let at = scene.image(p.key, p.texture);
                 scene.print_of.push((scene.surfaces.len() as u32, at));
+                if p.openwork {
+                    scene.openwork.push(scene.surfaces.len() as u32);
+                }
             }
             let relief = c
                 .relief
@@ -527,7 +534,8 @@ struct GpuSurface {
     /// Sheen colour and sheen roughness.
     sheen: [f32; 4],
     /// Specular roughness, specular strength, print (index + 1; 0: none),
-    /// 1 to cut out the print's transparent texels.
+    /// 1 to cut out the print's transparent texels, 2 when it says how
+    /// open a lace is.
     spec: [f32; 4],
     /// Relief (image index + 1; 0: none), its strength, what multiplies
     /// its map's roughness; openness.
@@ -933,6 +941,11 @@ impl PhotoRenderer {
         for (surface, print) in &scene.print_of {
             if let Some(s) = gpu_surfaces.get_mut(*surface as usize) {
                 s.spec[2] = (*print + 1) as f32;
+            }
+        }
+        for surface in &scene.openwork {
+            if let Some(s) = gpu_surfaces.get_mut(*surface as usize) {
+                s.spec[3] = 2.0;
             }
         }
         for r in &scene.relief_of {

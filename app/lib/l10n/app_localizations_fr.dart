@@ -1798,6 +1798,12 @@ class LFr extends L {
   String get fabricVelvetBlurb => 'Profond, accroche la lumière aux plis';
 
   @override
+  String get fabricLace => 'Dentelle';
+
+  @override
+  String get fabricLaceBlurb => 'Des fleurs sur un filet, on voit au travers';
+
+  @override
   String get fabricFamilyEveryday => 'Courants';
 
   @override
@@ -3820,6 +3826,16 @@ class LFr extends L {
 
   @override
   String get printAngle => 'Angle au droit-fil';
+
+  @override
+  String get laceTitle => 'Motif de la dentelle';
+
+  @override
+  String get laceHint =>
+      'Le motif dit où la dentelle est ouverte : la peau ou la doublure s’y voit. Votre image est ouverte là où elle est transparente, ou à défaut là où elle est noire.';
+
+  @override
+  String get laceFloral => 'Fleurs';
 
   @override
   String get reliefTitle => 'Relief';
@@ -5955,6 +5971,12 @@ class LFr extends L {
 
   @override
   String get errNoPrint => 'Ce tissu n’a pas d’imprimé.';
+
+  @override
+  String get errNotLace => 'Ce tissu n’est pas une dentelle.';
+
+  @override
+  String get errIsLace => 'Une dentelle montre son motif, pas un imprimé.';
 
   @override
   String get errOtherCloth =>

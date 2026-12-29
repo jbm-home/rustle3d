@@ -129,6 +129,7 @@ impl Subject {
                 print: c.print.as_ref().map(|p| r3d_render::Printed {
                     key: p.key,
                     texture: &p.texture,
+                    openwork: p.openwork,
                 }),
                 relief: crate::cloth::relief_map(c.relief.as_ref()),
                 overlays: &c.overlays,

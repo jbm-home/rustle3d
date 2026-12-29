@@ -233,7 +233,7 @@ extension _PrintMatches on _ShellState {
         .where((g) => g['id'] == a['garment'])
         .firstOrNull;
     return garment != null &&
-        _clothOf(garment, a['cloth'] as String?)['print'] != null;
+        _hasMotif(_clothOf(garment, a['cloth'] as String?));
   }
 
   /// The first piece's print follows the second's; the other way round when

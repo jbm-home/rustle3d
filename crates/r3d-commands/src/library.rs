@@ -499,6 +499,7 @@ impl ActionSpec for LibraryAdd {
             for cloth in garments.values_mut().flat_map(cloths_mut) {
                 for at in [
                     "/print/source/image",
+                    "/lace/source/image",
                     "/relief/source/images/normal",
                     "/relief/source/images/roughness",
                 ] {

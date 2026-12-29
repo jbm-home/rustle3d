@@ -8,6 +8,10 @@ const FAR: f32 = 1e30;
 const NONE: u32 = 0xffffffffu;
 // Offset of new rays off a surface (m).
 const EPS: f32 = 2e-4;
+// What a surface's print does with its alpha (spec.w): cuts strands out,
+// or says how much of the light a lace stops.
+const HAIR: f32 = 1.0;
+const LACE: f32 = 2.0;
 
 struct Node {
     lo: vec3<f32>,
@@ -31,7 +35,7 @@ struct Triangle {
 struct Surface {
     base: vec4<f32>,   // linear albedo, translucency
     sheen: vec4<f32>,  // sheen colour, sheen roughness
-    spec: vec4<f32>,   // roughness, specular strength, print (image index + 1; 0: none), 1: cut out
+    spec: vec4<f32>,   // roughness, specular strength, print (image index + 1; 0: none), HAIR or LACE
     relief: vec4<f32>, // relief (image index + 1; 0: none), strength, roughness factor, openness
     overlays: vec4<u32>, // the first of the images over it, how many
 };
@@ -136,7 +140,7 @@ fn box_entry(lo: vec3<f32>, hi: vec3<f32>, o: vec3<f32>, inv_d: vec3<f32>, t_max
 // surface's print (hair cards): rays pass there.
 fn cut_out(tri: Triangle, u: f32, v: f32) -> bool {
     let s = surfaces[u32(tri.p0.w)];
-    if s.spec.w < 0.5 || s.spec.z < 0.5 {
+    if s.spec.w != HAIR || s.spec.z < 0.5 {
         return false;
     }
     let uv = tri.uv0.xy * (1.0 - u - v) + tri.uv1.xy * u + tri.uv2.xy * v;
@@ -159,9 +163,12 @@ fn passes_between(tri: Triangle, k: u32, d: vec3<f32>, u: f32, v: f32) -> bool {
         return false;
     }
     var openness = s.relief.w;
+    let uv = tri.uv0.xy * (1.0 - u - v) + tri.uv1.xy * u + tri.uv2.xy * v;
+    if s.spec.w == LACE {
+        openness = 1.0 - print_alpha(u32(s.spec.z), uv);
+    }
     if s.overlays.y > 0u {
         // An image over the threads fills the gaps.
-        let uv = tri.uv0.xy * (1.0 - u - v) + tri.uv1.xy * u + tri.uv2.xy * v;
         openness *= 1.0 - overlaid(s, uv).a;
     }
     let n = normalize(cross(tri.p1.xyz - tri.p0.xyz, tri.p2.xyz - tri.p0.xyz));
@@ -606,7 +613,7 @@ fn strand_gloss(a: vec2<f32>, lean: f32, wo_n: vec3<f32>, wi_n: vec3<f32>) -> ve
 }
 
 fn lobes(s: Surface, nv: f32) -> Lobes {
-    if s.spec.w > 0.5 {
+    if s.spec.w == HAIR {
         return hair_lobes(s);
     }
     var l: Lobes;
@@ -1053,7 +1060,7 @@ fn trace(@builtin(global_invocation_id) id: vec3<u32>) {
             s.spec.x = s.relief.z * m.w;
         }
         var frame = basis(shading);
-        if s.spec.w > 0.5 {
+        if s.spec.w == HAIR {
             frame = strand_frame(tri, shading);
         }
         let to_local = transpose(frame);

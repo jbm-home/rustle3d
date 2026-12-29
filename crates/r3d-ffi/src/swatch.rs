@@ -6,7 +6,7 @@ use glam::Vec3;
 use r3d_core::{Fabric, ReliefSource};
 use r3d_render::offscreen::{PNG_FORMAT, render_png};
 use r3d_render::{
-    Draw, Gpu, Material, Mesh, OrbitCamera, ReliefMap, Target, Theme, ViewRenderer3d,
+    Draw, Gpu, Material, Mesh, OrbitCamera, Printed, ReliefMap, Target, Theme, ViewRenderer3d,
 };
 
 /// Width of cloth a picture shows (m): little enough for the ribs of a
@@ -44,10 +44,20 @@ pub(crate) fn fabrics(gpu: &Gpu, size: u32) -> Result<Vec<(Fabric, Vec<u8>)>, St
                 ReliefSource::Weave(weave) => Some(r3d_core::relief::weave(weave)),
                 ReliefSource::Images(_) => None,
             };
+            let motif = (fabric == Fabric::Lace)
+                .then(|| r3d_core::lace::builtin(r3d_core::LaceMotif::Floral, fabric.look().rgb));
+            let material = Material::fabric(fabric, None);
             let mut draws = vec![Draw {
                 mesh: &cloth,
-                material: Material::fabric(fabric, None),
-                print: None,
+                material: match &motif {
+                    Some(t) => material.printed(t.mean_rgb()),
+                    None => material,
+                },
+                print: motif.as_ref().map(|texture| Printed {
+                    key: i as u64,
+                    texture,
+                    openwork: true,
+                }),
                 relief: map.as_ref().map(|texture| ReliefMap {
                     key: i as u64,
                     texture,
@@ -92,6 +102,7 @@ fn fold_width(fabric: Fabric) -> f32 {
 fn cloth(fabric: Fabric) -> Mesh {
     let fold = fold_width(fabric);
     let repeat = fabric.relief().repeat_mm(1.0).as_vec2() / 1000.0;
+    let motif = r3d_core::LaceMotif::Floral.default_repeat_mm() as f32 / 1000.0;
     let half = SHOWN * MARGIN * 0.5;
     let step = 2.0 * half / GRID as f32;
     // The cloth's depth at (x, y), metres from the picture's centre.
@@ -116,6 +127,7 @@ fn cloth(fabric: Fabric) -> Mesh {
             mesh.positions
                 .push(Vec3::new(x, y, z) * SCALE + Vec3::new(0.0, CENTRE, 0.0));
             mesh.relief_uvs.push([along / repeat.x, -y / repeat.y]);
+            mesh.uvs.push([along / motif, -y / motif]);
         }
     }
     let row = GRID as u32 + 1;

@@ -1,12 +1,16 @@
 //! What a garment is cut in (spec 65): its main cloth, and contrast cloths
 //! that several of its pieces may share (a collar and its cuffs).
 
+use glam::DVec2;
 use serde::{Deserialize, Serialize};
 
 use crate::id::{ClothId, GarmentId, PanelId};
+use crate::lace::{Lace, LaceSource};
 use crate::measured::MeasuredFabric;
 use crate::model::{Fabric, FabricDetails, Project};
-use crate::print::{MAX_REPEAT_MM, MIN_REPEAT_MM, Print, PrintSource, image_path_ok};
+use crate::print::{
+    BuiltinPrint, MAX_REPEAT_MM, MIN_REPEAT_MM, Print, PrintSource, image_path_ok, proportions,
+};
 use crate::relief::{Relief, ReliefSource};
 
 /// A fabric with its colour, as bought, measured, printed and woven.
@@ -19,15 +23,76 @@ pub struct Cloth {
     /// The fabric as bought: weight, width, price (production, M30).
     #[serde(default, skip_serializing_if = "FabricDetails::is_empty")]
     pub fabric_details: FabricDetails,
-    /// The print on the fabric (M21); none: the plain colour.
+    /// The print on the fabric (M21); none: the plain colour. A lace shows
+    /// its motif instead ([`Cloth::motif`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub print: Option<Print>,
+    /// A lace's motif (spec 84, schema v55); none: the built-in one. Kept,
+    /// not shown, while the fabric is another.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lace: Option<Lace>,
     /// The fabric's relief (M43); none: the fabric's own weave.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub relief: Option<Relief>,
     /// The fabric as measured on a sample (spec 49); none: its preset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub measured: Option<MeasuredFabric>,
+}
+
+/// What is repeated over a cloth, along its grain.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Motif<'a> {
+    /// Colours.
+    Print(&'a Print),
+    /// Openings, in the cloth's colour.
+    Lace(Lace),
+}
+
+impl Motif<'_> {
+    /// One repeat's width and height (mm); `aspect` is its image's height
+    /// over its width, used when no height is given.
+    pub fn repeat_mm(&self, aspect: f64) -> DVec2 {
+        match self {
+            Motif::Print(p) => p.repeat_mm(aspect),
+            Motif::Lace(l) => proportions(l.width_mm, l.height_mm, aspect),
+        }
+    }
+
+    /// How it is turned from the grainline (degrees, counter-clockwise).
+    pub fn angle_deg(&self) -> f64 {
+        match self {
+            Motif::Print(p) => p.angle_deg,
+            Motif::Lace(_) => 0.0,
+        }
+    }
+
+    /// The height of one repeat (mm), when it was given.
+    pub fn height_mm(&self) -> Option<f64> {
+        match self {
+            Motif::Print(p) => p.height_mm,
+            Motif::Lace(l) => l.height_mm,
+        }
+    }
+
+    /// The image file it is read from, relative to the project folder.
+    pub fn image(&self) -> Option<&str> {
+        match self {
+            Motif::Print(Print {
+                source: PrintSource::Image(file),
+                ..
+            })
+            | Motif::Lace(Lace {
+                source: LaceSource::Image(file),
+                ..
+            }) => Some(file),
+            _ => None,
+        }
+    }
+
+    /// Whether it is the same all along the grain (stripes).
+    pub fn is_striped(&self) -> bool {
+        matches!(self, Motif::Print(p) if p.source == PrintSource::Builtin(BuiltinPrint::Stripes))
+    }
 }
 
 /// A garment's cloth other than its main one, that pieces may be cut in.
@@ -98,18 +163,31 @@ impl Cloth {
             .unwrap_or(self.fabric.weight_gsm())
     }
 
-    /// The image files the cloth uses (its print's, its relief's),
+    /// What is repeated over the cloth: a lace's motif, else its print.
+    pub fn motif(&self) -> Option<Motif<'_>> {
+        if self.fabric == Fabric::Lace {
+            Some(Motif::Lace(self.lace.clone().unwrap_or_default()))
+        } else {
+            self.print.as_ref().map(Motif::Print)
+        }
+    }
+
+    /// The image files the cloth uses (its print's, its lace's, its relief's),
     /// relative to the project folder.
     pub fn image_files(&self) -> Vec<&String> {
         let print = match self.print.as_ref().map(|p| &p.source) {
             Some(PrintSource::Image(file)) => Some(file),
             _ => None,
         };
+        let lace = match self.lace.as_ref().map(|l| &l.source) {
+            Some(LaceSource::Image(file)) => Some(file),
+            _ => None,
+        };
         let relief = self.relief.iter().flat_map(|r| match &r.source {
             ReliefSource::Images(images) => images.paths().collect(),
             ReliefSource::Weave(_) => Vec::new(),
         });
-        print.into_iter().chain(relief).collect()
+        print.into_iter().chain(lace).chain(relief).collect()
     }
 
     /// The relief the cloth shows: its own, or its fabric's.
@@ -145,6 +223,7 @@ impl Cloth {
         });
         hex_ok
             && print_ok
+            && self.lace.as_ref().is_none_or(Lace::is_valid)
             && self.relief.as_ref().is_none_or(Relief::is_valid)
             && self.measured.as_ref().is_none_or(MeasuredFabric::is_valid)
     }

@@ -236,6 +236,8 @@ extension Messages on BuildContext {
       'invalid.lapel_buttoned' => l.errLapelButtoned,
       'invalid.no_lapel' => l.errNoLapel,
       'invalid.no_print' => l.errNoPrint,
+      'invalid.not_lace' => l.errNotLace,
+      'invalid.is_lace' => l.errIsLace,
       'invalid.other_cloth' => l.errOtherCloth,
       'invalid.not_beside' => l.errNotBeside,
       'invalid.same_edge' => l.errSameEdge,

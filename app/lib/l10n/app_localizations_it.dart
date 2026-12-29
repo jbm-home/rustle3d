@@ -1793,6 +1793,12 @@ class LIt extends L {
   String get fabricVelvetBlurb => 'Profondo, coglie la luce nelle pieghe';
 
   @override
+  String get fabricLace => 'Pizzo';
+
+  @override
+  String get fabricLaceBlurb => 'Fiori su una rete, si vede attraverso';
+
+  @override
   String get fabricFamilyEveryday => 'Di tutti i giorni';
 
   @override
@@ -3801,6 +3807,16 @@ class LIt extends L {
 
   @override
   String get printAngle => 'Angolo sul drittofilo';
+
+  @override
+  String get laceTitle => 'Motivo del pizzo';
+
+  @override
+  String get laceHint =>
+      'Il motivo dice dove il pizzo è aperto: lì si vede la pelle o la fodera. La tua immagine è aperta dove è trasparente o, altrimenti, dove è nera.';
+
+  @override
+  String get laceFloral => 'Fiori';
 
   @override
   String get reliefTitle => 'Rilievo';
@@ -5937,6 +5953,12 @@ class LIt extends L {
 
   @override
   String get errNoPrint => 'Questo tessuto non ha fantasia.';
+
+  @override
+  String get errNotLace => 'Questo tessuto non è un pizzo.';
+
+  @override
+  String get errIsLace => 'Un pizzo mostra il suo motivo, non una fantasia.';
 
   @override
   String get errOtherCloth =>

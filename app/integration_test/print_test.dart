@@ -109,5 +109,30 @@ void main() {
     await tester.tap(none);
     await frames();
     expect(garment()['print'], isNull);
+
+    // A lace shows its motif there instead, of a size to set.
+    await tester.tap(find.byKey(const ValueKey('tab_fabric')));
+    await frames();
+    await tester.tap(find.byKey(const Key('fabric')));
+    await frames();
+    final tile = find.byKey(const Key('fabric_lace'));
+    await tester.ensureVisible(tile);
+    await frames();
+    await tester.tap(tile);
+    await frames();
+    await tester.tap(find.byKey(const ValueKey('tab_look')));
+    await frames();
+    expect(none, findsNothing);
+    expect(stripes, findsNothing);
+    expect(find.byKey(const ValueKey('print-floral')), findsOneWidget);
+    expect(engine.printPreview(garment: id), isNotEmpty);
+    await tester.ensureVisible(width);
+    await frames();
+    await tester.enterText(width, '6');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await frames();
+    final lace = garment()['lace'] as Map<String, dynamic>;
+    expect(lace['source'], {'builtin': 'floral'});
+    expect(lace['width_mm'], 60.0);
   });
 }

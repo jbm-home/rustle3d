@@ -215,6 +215,7 @@ toward the viewer; orthonormal basis of Duff et al. 2017):
 | Crepe | 0.4 | 0.6 | 0.9 | 0.1 | 0.1 |
 | Corduroy | 1.0 | 0.6 | 0.95 | 0.1 | 0.02 |
 | Velvet | 1.6 | 0.6 | 0.95 | 0.05 | 0.02 |
+| Lace | 0.4 | 0.5 | 0.75 | 0.2 | 0.2 |
 
 Sheen strength is on the 3D view's scale (1.6 = full); the photo and the
 glTF export use `sheen / 1.6` times the fibres' lighter tint as the sheen
@@ -234,6 +235,14 @@ light passing straight between the threads, face on: 0.7, 0.45 and
   Triangles that cross are sorted by their centres only.
 - Exports: an opacity of `1 − openness` (glTF and GLB `BLEND`, USD
   `inputs:opacity`, OBJ `d`), the same at every angle.
+
+**Lace** (M89, spec 84) goes the same way, its openness read point by point:
+its motif is a print (`Printed::openwork`) in the cloth's colour, whose alpha
+is the share of light stopped. The photo reads the texel where a ray crosses
+the cloth; the 3D view reads the mip-mapped print, whose averages from afar
+are the whole cloth's openness. The motif `floral` (`r3d_core::lace`) is drawn
+as shapes over a hexagonal net of 2 mm meshes, 52 % open; the exports carry it
+as an image with alpha (glTF `BLEND`, USD `inputs:opacity`, OBJ `map_d`).
 
 The avatar: a dress form in satin (albedo #CFCBC5, roughness 0.45,
 specular 0.5), or skin (spec 51) with a soft gloss (roughness 0.55,

@@ -16,6 +16,9 @@ use crate::gpu::Gpu;
 pub struct Printed<'a> {
     pub key: u64,
     pub texture: &'a Texture,
+    /// Lace (spec 84): its alpha is how much of the light the cloth stops
+    /// at each point, in place of the fabric's openness.
+    pub openwork: bool,
 }
 
 /// A relief to draw: its map (normal in RGB, roughness in alpha), a key

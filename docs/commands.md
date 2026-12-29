@@ -1835,6 +1835,11 @@ Make a facing along one or more edges in a row of a piece (a front edge and its 
           "const": "velvet",
           "description": "A short, dense pile: dark face on, light at the edges of folds.",
           "type": "string"
+        },
+        {
+          "const": "lace",
+          "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
+          "type": "string"
         }
       ]
     },
@@ -2066,6 +2071,11 @@ Change a linked facing's width, cloth or interfacing, and those of the facing ma
         {
           "const": "velvet",
           "description": "A short, dense pile: dark face on, light at the edges of folds.",
+          "type": "string"
+        },
+        {
+          "const": "lace",
+          "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
           "type": "string"
         }
       ]
@@ -5468,6 +5478,11 @@ Bind free edges with a bias strip folded over them, a finish and not a piece: `s
           "const": "velvet",
           "description": "A short, dense pile: dark face on, light at the edges of folds.",
           "type": "string"
+        },
+        {
+          "const": "lace",
+          "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
+          "type": "string"
         }
       ]
     },
@@ -5771,6 +5786,11 @@ Change a bias binding: its `cloth` (`main`, a contrast cloth, or a new one as bi
         {
           "const": "velvet",
           "description": "A short, dense pile: dark face on, light at the edges of folds.",
+          "type": "string"
+        },
+        {
+          "const": "lace",
+          "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
           "type": "string"
         }
       ]
@@ -7443,7 +7463,7 @@ Take an image off its piece. Its file stays in the project folder.
 
 ### `garment.set_fabric`
 
-Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer tulle and organza, satin (shiny, fluid), taffeta (crisp, stands in folds), brocade (thick, stiff), linen (dry, crisp), viscose (flowing), gabardine (dense twill: chinos, jackets), sweatshirting (thick knit: hoodies, joggers), stretch_knit (elastane: leggings, sportswear), chiffon (sheer, flowing), crepe (matte, flowing, heavier than viscose), corduroy or velvet. Sets how it drapes and how it looks.
+Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer tulle and organza, satin (shiny, fluid), taffeta (crisp, stands in folds), brocade (thick, stiff), linen (dry, crisp), viscose (flowing), gabardine (dense twill: chinos, jackets), sweatshirting (thick knit: hoodies, joggers), stretch_knit (elastane: leggings, sportswear), chiffon (sheer, flowing), crepe (matte, flowing, heavier than viscose), corduroy, velvet or lace (flowers over a net, seen through; garment.set_lace chooses its motif, shown in place of a print). Sets how it drapes and how it looks.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -7537,6 +7557,11 @@ Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer
           "const": "velvet",
           "description": "A short, dense pile: dark face on, light at the edges of folds.",
           "type": "string"
+        },
+        {
+          "const": "lace",
+          "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
+          "type": "string"
         }
       ]
     },
@@ -7563,7 +7588,7 @@ Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer
     },
     "fabric": {
       "$ref": "#/$defs/Fabric",
-      "description": "`cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`,\n`organza` (both seen through), `satin`, `taffeta`,\n`brocade`, `linen`, `viscose`, `gabardine`, `sweatshirting`,\n`stretch_knit`, `chiffon` (seen through), `crepe`, `corduroy` or\n`velvet`."
+      "description": "`cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`,\n`organza` (both seen through), `satin`, `taffeta`,\n`brocade`, `linen`, `viscose`, `gabardine`, `sweatshirting`,\n`stretch_knit`, `chiffon` (seen through), `crepe`, `corduroy`,\n`velvet` or `lace` (open by its motif, garment.set_lace)."
     },
     "garment": {
       "anyOf": [
@@ -7932,7 +7957,7 @@ Write the garment's notes: free text for whoever sews or produces it (finishing,
 
 ### `garment.set_print`
 
-Put a print on the garment's fabric: a built-in one (stripes, gingham, dots, twill, drawn in the garment's colour) or a PNG/JPEG image in the project folder (`r3d texture` copies one in). The print lies along each piece's grainline at its real size (`width_mm` × `height_mm` per repeat), turned by `angle_deg`; it shows in the 3D view, photos, the board and the glTF/OBJ exports. Replaces the previous print.
+Put a print on the garment's fabric: a built-in one (stripes, gingham, dots, twill, drawn in the garment's colour) or a PNG/JPEG image in the project folder (`r3d texture` copies one in). The print lies along each piece's grainline at its real size (`width_mm` × `height_mm` per repeat), turned by `angle_deg`; it shows in the 3D view, photos, the board and the glTF/OBJ exports. Replaces the previous print. Refused on a lace (`invalid.is_lace`), which shows its motif instead: garment.set_lace.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -8123,6 +8148,124 @@ Take the print off the garment: back to its plain colour. The image file, if any
 
 </details>
 
+### `garment.set_lace`
+
+Choose the motif of a cloth made of lace (garment.set_fabric `lace` first; else `invalid.not_lace`): the built-in flowers over a net, which it shows until told otherwise, or a PNG/JPEG image in the project folder (`r3d texture` copies one in). The motif says where the lace is open: the skin or the lining shows there, in the 3D view, photos and exports. It takes the cloth's colour (garment.set_color), lies along each piece's grainline at its real size, and runs on across seams as a print does (panel.match_print, garment.match_prints, panel.set_print_placement).
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "ClothId": {
+      "description": "Identifier of a cloth, e.g. `cloth:1`.",
+      "pattern": "^cloth:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "LaceMotif": {
+      "description": "The motifs the app ships.",
+      "oneOf": [
+        {
+          "const": "floral",
+          "description": "Flowers and leaves on vines, over a net.",
+          "type": "string"
+        }
+      ]
+    },
+    "LaceSource": {
+      "description": "Where a lace's motif comes from.",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "description": "A motif drawn by our code.",
+          "properties": {
+            "builtin": {
+              "$ref": "#/$defs/LaceMotif"
+            }
+          },
+          "required": [
+            "builtin"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "A PNG or JPEG file, relative to the project folder: open where it\nis transparent, or where it is dark when it has no transparency.",
+          "properties": {
+            "image": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "image"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Choose the motif of a cloth made of lace.",
+  "properties": {
+    "cloth": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ClothId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "One of its contrast cloths (garment.add_cloth); omitted: its main\ncloth."
+    },
+    "garment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/GarmentId"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Defaults to the project's garment."
+    },
+    "height_mm": {
+      "description": "Height of one repeat along the grain (mm, 1–5000); omitted: the\nimage's proportions (square for the built-in one).",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "motif": {
+      "$ref": "#/$defs/LaceSource",
+      "description": "`{\"builtin\": \"floral\"}`, or `{\"image\": \"textures/name.png\"}`: a PNG\nor JPEG file in the project folder (relative, forward slashes), open\nwhere it is transparent; without any transparency, the threads are\nits white and the openings its black."
+    },
+    "width_mm": {
+      "description": "Width of one repeat across the grain (mm, 1–5000); omitted: 48 mm\nfor the built-in one, 100 mm for an image.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "motif"
+  ],
+  "title": "GarmentSetLace",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `garment.set_relief`
 
 Give the garment's fabric a relief of its own: a built-in weave (plain, twill, satin, knit, drawn at a real thread count) or the user's normal and/or roughness maps (PNG/JPEG in the project folder; `r3d texture` copies one in). The relief lies along each piece's grainline (`width_mm` × `height_mm` per repeat) and bends the light in the 3D view, photos and the glTF export; `strength` 0 makes the fabric smooth. Without one, a garment shows its fabric's own weave (garment.remove_relief goes back to it).
@@ -8290,7 +8433,7 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
 
 ### `garment.remove_relief`
 
-Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon and crepe plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth). Image files stay in the project folder.
+Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon, crepe and lace plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth). Image files stay in the project folder.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -8916,6 +9059,11 @@ Add a garment to the project, in its own fabric and colour, worn over the others
           "const": "velvet",
           "description": "A short, dense pile: dark face on, light at the edges of folds.",
           "type": "string"
+        },
+        {
+          "const": "lace",
+          "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
+          "type": "string"
         }
       ]
     }
@@ -9040,6 +9188,11 @@ Add a contrast cloth to a garment, and cut `panels` in it (a white collar and cu
         {
           "const": "velvet",
           "description": "A short, dense pile: dark face on, light at the edges of folds.",
+          "type": "string"
+        },
+        {
+          "const": "lace",
+          "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
           "type": "string"
         }
       ]
@@ -12119,7 +12272,7 @@ Read-only. Lengths in mm, areas in mm², rounded to 0.001.
 
 ### `project.summary`
 
-Project name, display unit, the garments (fabric, colour, notes, print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown, and `ungraded`: the garments that stay the same in every size; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear` and `shoes`, as avatar.set_underwear and avatar.set_shoes set them; null without one; avatar.get tells more), entity counts and a summary of every panel.
+Project name, display unit, the garments (fabric, colour, notes, print, `lace`: its motif when it is made of lace, which then shows in place of a print, relief: its own when `own_relief`, else its fabric's), the size range (names, base, shown, and `ungraded`: the garments that stay the same in every size; null without one), `object` (its stuffing when the project makes an object, null for a garment worn; spec 36), `avatar` (its `body`, `skin`, whether it is `imported` and its `underwear` and `shoes`, as avatar.set_underwear and avatar.set_shoes set them; null without one; avatar.get tells more), entity counts and a summary of every panel.
 
 <details><summary>Parameters (JSON schema)</summary>
 

@@ -1793,6 +1793,12 @@ class LEs extends L {
   String get fabricVelvetBlurb => 'Profundo, capta la luz en los pliegues';
 
   @override
+  String get fabricLace => 'Encaje';
+
+  @override
+  String get fabricLaceBlurb => 'Flores sobre una red, se ve a través';
+
+  @override
   String get fabricFamilyEveryday => 'De diario';
 
   @override
@@ -3809,6 +3815,16 @@ class LEs extends L {
 
   @override
   String get printAngle => 'Ángulo respecto al hilo';
+
+  @override
+  String get laceTitle => 'Motivo del encaje';
+
+  @override
+  String get laceHint =>
+      'El motivo indica dónde está abierto el encaje: ahí se ve la piel o el forro. Tu imagen está abierta donde es transparente o, si no, donde es negra.';
+
+  @override
+  String get laceFloral => 'Flores';
 
   @override
   String get reliefTitle => 'Relieve';
@@ -5942,6 +5958,12 @@ class LEs extends L {
 
   @override
   String get errNoPrint => 'Esta tela no tiene estampado.';
+
+  @override
+  String get errNotLace => 'Esta tela no es un encaje.';
+
+  @override
+  String get errIsLace => 'Un encaje muestra su motivo, no un estampado.';
 
   @override
   String get errOtherCloth =>

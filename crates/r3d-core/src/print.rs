@@ -100,16 +100,19 @@ impl Print {
     /// One repeat's width and height (mm); `aspect` is the image's
     /// height over its width, used when no height is given.
     pub fn repeat_mm(&self, aspect: f64) -> DVec2 {
-        let aspect = if aspect.is_finite() && aspect > 0.0 {
-            aspect
-        } else {
-            1.0
-        };
-        DVec2::new(
-            self.width_mm,
-            self.height_mm.unwrap_or(self.width_mm * aspect),
-        )
+        proportions(self.width_mm, self.height_mm, aspect)
     }
+}
+
+/// A repeat's width and height (mm): the height given, or the one `aspect`
+/// (height over width; 1 when it is not a proportion) makes.
+pub(crate) fn proportions(width_mm: f64, height_mm: Option<f64>, aspect: f64) -> DVec2 {
+    let aspect = if aspect.is_finite() && aspect > 0.0 {
+        aspect
+    } else {
+        1.0
+    };
+    DVec2::new(width_mm, height_mm.unwrap_or(width_mm * aspect))
 }
 
 /// How a piece shifts and turns its garment's print on itself.
@@ -186,7 +189,8 @@ impl UvFrame {
 pub struct Texture {
     pub width: u32,
     pub height: u32,
-    /// `width × height × 4` bytes (a print's alpha is not used).
+    /// `width × height × 4` bytes (a print's alpha is not used; a
+    /// lace's says how much of the light it stops).
     pub rgba: Vec<u8>,
 }
 

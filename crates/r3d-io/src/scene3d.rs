@@ -38,17 +38,40 @@ pub struct Material3d {
     pub roughness: f32,
     /// Cloth is a single layer seen from both sides.
     pub double_sided: bool,
-    /// Hair: the texture's transparent texels are cut out (glTF's
-    /// `MASK` alpha mode).
-    pub alpha_mask: bool,
+    /// What the texture's alpha does.
+    pub alpha: TextureAlpha,
     /// How opaque a sheer cloth is, 0–1 (1: not seen through; glTF's
-    /// `BLEND` alpha mode below).
+    /// `BLEND` alpha mode below), unless its texture says it point by
+    /// point.
     pub opacity: f32,
     /// The print, drawn over the whole surface (the colour above is then
     /// its average, for the sheen's tint).
     pub texture: Option<Image3d>,
     /// The fabric's relief, at the meshes' relief coordinates.
     pub relief: Option<Relief3d>,
+}
+
+/// What a material's texture does with its alpha.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TextureAlpha {
+    /// Nothing.
+    #[default]
+    Unused,
+    /// Hair: its transparent texels are cut out (glTF's `MASK`).
+    CutOut,
+    /// Lace: it is how opaque the surface is there (glTF's `BLEND`).
+    Opacity,
+}
+
+impl TextureAlpha {
+    /// How opaque a surface it is on is besides, given its `opacity`.
+    pub(crate) fn beside(self, opacity: f32) -> f32 {
+        if self == TextureAlpha::Opacity {
+            1.0
+        } else {
+            opacity
+        }
+    }
 }
 
 /// A fabric's relief: a normal map and a roughness map.

@@ -131,7 +131,11 @@ fn skirt_scene_in(
         .map(|mesh| Cloth {
             mesh,
             surface,
-            print: print.map(|texture| Printed { key: 1, texture }),
+            print: print.map(|texture| Printed {
+                key: 1,
+                texture,
+                openwork: false,
+            }),
             relief: relief.map(|texture| ReliefMap {
                 key: 2,
                 texture,
@@ -483,6 +487,7 @@ fn hair_adds_no_light() {
         print: Some(Printed {
             key: 1,
             texture: &white,
+            openwork: false,
         }),
         relief: None,
         overlays: &[],
@@ -660,4 +665,76 @@ fn a_photo_shows_an_image_on_the_outside_only() {
     assert!(above < 1.4, "{above}");
     let [above, _] = shoot(Fabric::Tulle, 0.0, "photo-overlay-sheer.png");
     assert!(above > 2.0, "{above}");
+}
+
+#[test]
+fn a_photo_sees_through_a_lace_as_much_as_its_motif_is_open() {
+    let Some(gpu) = gpu() else { return };
+    let motif = r3d_core::lace::builtin(r3d_core::LaceMotif::Floral, 0x000000);
+    let open = r3d_core::lace::mean_openness(&motif);
+    let n = 1.0 / 0.048;
+    let sheet = |half: f32, z: f32| {
+        let mut m = Mesh {
+            positions: vec![
+                [-half, 0.8 - half, z].into(),
+                [half, 0.8 - half, z].into(),
+                [half, 0.8 + half, z].into(),
+                [-half, 0.8 + half, z].into(),
+            ],
+            indices: vec![0, 1, 2, 0, 2, 3],
+            uvs: vec![[0.0, n], [n, n], [n, 0.0], [0.0, 0.0]],
+            ..Default::default()
+        };
+        m.recompute_normals();
+        m
+    };
+    // A wall behind; near enough to tell every thread.
+    let (front, wall) = (sheet(0.5, 0.0), sheet(3.0, -2.0));
+    let camera = OrbitCamera {
+        target: [0.0, 0.8, 0.0].into(),
+        distance: 0.2,
+        ..OrbitCamera::facing(0.0)
+    };
+    let settings = Settings {
+        samples: 32,
+        denoise: false,
+        ..Settings::new(Quality::Quick, Lighting::Soft)
+    };
+    let black = Surface {
+        sheen: [0.0; 3],
+        specular: 0.0,
+        ..Surface::fabric(Fabric::Lace, Some("#000000"))
+    };
+    let printed = Printed {
+        key: 1,
+        texture: &motif,
+        openwork: true,
+    };
+    let sheets = [
+        Cloth {
+            mesh: &wall,
+            surface: Surface::plain([0.5, 0.5, 0.5, 1.0]),
+            print: None,
+            relief: None,
+            overlays: &[],
+        },
+        Cloth {
+            mesh: &front,
+            surface: black,
+            print: Some(printed),
+            relief: None,
+            overlays: &[],
+        },
+    ];
+    let scene = PhotoScene::new(&sheets, &[], &[]);
+    let png = photo::render_png(&gpu, &scene, &camera, settings, 400, 400).unwrap();
+    keep("photo-lace.png", &png);
+    // The share of the picture where the wall shows: brighter than halfway
+    // up to it (the threads are black; the wall's own light and the tone
+    // curve do not count).
+    let mut greens: Vec<u8> = pixels(&png).2.chunks(4).map(|p| p[1]).collect();
+    greens.sort_unstable();
+    let half = greens[greens.len() * 9 / 10] / 2;
+    let seen = greens.iter().filter(|g| **g > half).count() as f64 / greens.len() as f64;
+    assert!((seen - open).abs() < 0.05, "{seen} vs {open}");
 }

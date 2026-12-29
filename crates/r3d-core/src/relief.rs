@@ -194,6 +194,8 @@ impl Fabric {
             Fabric::Corduroy => (Weave::Corduroy, 2.5),
             // The pile hides the ground: hardly a grain.
             Fabric::Velvet => (Weave::Plain, 0.5),
+            // The stitches that fill its motif.
+            Fabric::Lace => (Weave::Plain, 0.8),
         };
         Relief {
             source: ReliefSource::Weave(weave),

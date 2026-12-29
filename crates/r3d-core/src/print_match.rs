@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::id::{ButtonId, PanelId, SeamId};
 use crate::model::Project;
-use crate::print::{BuiltinPrint, PrintSource, UvFrame};
+use crate::print::UvFrame;
 use crate::seam::{point_along, polyline_length};
 
 /// Where a piece's print meets the print of the piece on the other side,
@@ -127,7 +127,7 @@ impl Project {
         // From the piece up to the one that follows none.
         let mut chain = Vec::new();
         let mut at = panel;
-        if self.cloth_of(panel).is_some_and(|c| c.print.is_some()) {
+        if self.cloth_of(panel).is_some_and(|c| c.motif().is_some()) {
             // A project never holds a circle; were there one, stop.
             while let Some(f) = self
                 .print_followed(at)
@@ -154,22 +154,19 @@ impl Project {
         let cloth = self
             .cloth_ref(a.0)
             .filter(|c| self.cloth_ref(b.0) == Some(*c))?;
-        let print = self.cloth(cloth)?.print.as_ref()?;
+        let motif = self.cloth(cloth)?.motif()?;
         let uv = |(panel, p): (PanelId, DVec2)| Some(self.print_frame(panel, aspect)?.uv(p));
         let off = uv(a)? - uv(b)?;
-        let off = (off - off.round()) * print.repeat_mm(aspect);
+        let off = (off - off.round()) * motif.repeat_mm(aspect);
         // In the print's axes, right then up; then in the grain's.
-        let up = match print.source {
-            PrintSource::Builtin(BuiltinPrint::Stripes) => 0.0,
-            _ => -off.y,
-        };
-        Some(DVec2::from_angle(print.angle_deg.to_radians()).rotate(DVec2::new(off.x, up)))
+        let up = if motif.is_striped() { 0.0 } else { -off.y };
+        Some(DVec2::from_angle(motif.angle_deg().to_radians()).rotate(DVec2::new(off.x, up)))
     }
 
     /// The points of `panel` where a print is matched, on it or on the piece
     /// that follows it (mm): marked on the patterns.
     pub fn print_marks(&self, panel: PanelId) -> Vec<DVec2> {
-        if self.cloth_of(panel).is_none_or(|c| c.print.is_none()) {
+        if self.cloth_of(panel).is_none_or(|c| c.motif().is_none()) {
             return Vec::new();
         }
         self.panels()

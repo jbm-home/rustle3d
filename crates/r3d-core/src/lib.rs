@@ -23,6 +23,7 @@ pub mod hair;
 pub mod id;
 pub mod imported;
 pub mod integrity;
+pub mod lace;
 pub mod measure;
 pub mod measured;
 pub mod message;
@@ -45,7 +46,7 @@ pub mod underwear;
 pub use binding::{Binding, BindingFold};
 pub use body::{Measure, MeasureGroup, MeasureValue, Measures};
 pub use bone::{Bone, BoneMaterial};
-pub use cloth::{Cloth, ClothRef, Contrast};
+pub use cloth::{Cloth, ClothRef, Contrast, Motif};
 pub use detail::{
     Detail, Elastic, Interfacing, InterfacingArea, InterfacingFabric, InterfacingWeight,
     QuiltPattern, Quilting, Thread, Topstitch,
@@ -59,6 +60,7 @@ pub use id::{
     PanelId, PinId, PointId, SeamId, ZipperId,
 };
 pub use imported::{AvatarMesh, BodyPoint, UpAxis};
+pub use lace::{Lace, LaceMotif, LaceSource};
 pub use measured::{
     Cantilever, FabricFit, FabricMeasurements, Load, MeasuredFabric, StripTest, Weighed,
 };

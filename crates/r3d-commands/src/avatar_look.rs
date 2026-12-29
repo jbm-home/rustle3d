@@ -5,6 +5,7 @@
 use glam::Vec3;
 use r3d_avatar::look::{Appearance, Kind, Part, parts};
 use r3d_core::Project;
+use r3d_io::scene3d::TextureAlpha;
 
 use crate::drape::Form;
 
@@ -15,7 +16,7 @@ pub(crate) struct LookMaterial {
     pub rgb: u32,
     pub roughness: f32,
     pub double_sided: bool,
-    pub alpha_mask: bool,
+    pub alpha: TextureAlpha,
     /// The image, PNG.
     pub png: Option<Vec<u8>>,
 }
@@ -76,18 +77,18 @@ fn material(project: &Project, part: &Part) -> LookMaterial {
         .image
         .as_ref()
         .map(|(_, t)| r3d_io::texture::encode_png(t));
-    let (roughness, double_sided, alpha_mask) = match part.kind {
-        Kind::Plain(_) | Kind::Skin => (0.7, false, false),
-        Kind::Eye => (0.15, false, false),
-        Kind::Hair => (0.45, true, true),
-        Kind::Shoe => (0.45, true, false),
+    let (roughness, double_sided, alpha) = match part.kind {
+        Kind::Plain(_) | Kind::Skin => (0.7, false, TextureAlpha::Unused),
+        Kind::Eye => (0.15, false, TextureAlpha::Unused),
+        Kind::Hair => (0.45, true, TextureAlpha::CutOut),
+        Kind::Shoe => (0.45, true, TextureAlpha::Unused),
     };
     LookMaterial {
         name: part.name,
         rgb: crate::drape::avatar_rgb(project),
         roughness,
         double_sided,
-        alpha_mask,
+        alpha,
         png,
     }
 }

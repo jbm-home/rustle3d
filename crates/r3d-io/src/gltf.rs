@@ -14,7 +14,7 @@
 
 use serde_json::{Value, json};
 
-use crate::scene3d::{Image3d, Mesh3d, Scene3d, linear_rgb};
+use crate::scene3d::{Image3d, Mesh3d, Scene3d, TextureAlpha, linear_rgb};
 
 const ARRAY_BUFFER: u32 = 34962;
 const ELEMENT_ARRAY_BUFFER: u32 = 34963;
@@ -177,10 +177,10 @@ pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
                 },
                 "doubleSided": m.double_sided,
             });
-            if m.alpha_mask {
+            if m.alpha == TextureAlpha::CutOut {
                 material["alphaMode"] = json!("MASK");
                 material["alphaCutoff"] = json!(0.5);
-            } else if m.opacity < 1.0 {
+            } else if m.alpha == TextureAlpha::Opacity || m.opacity < 1.0 {
                 material["alphaMode"] = json!("BLEND");
             }
             // One texture per image, all through the one sampler.
@@ -192,7 +192,7 @@ pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
             if let Some(image) = &m.texture {
                 let index = embed(image);
                 let pbr = &mut material["pbrMetallicRoughness"];
-                pbr["baseColorFactor"] = json!([1.0, 1.0, 1.0, m.opacity]);
+                pbr["baseColorFactor"] = json!([1.0, 1.0, 1.0, m.alpha.beside(m.opacity)]);
                 pbr["baseColorTexture"] = json!({ "index": index });
             }
             if let Some(relief) = &m.relief {
@@ -337,7 +337,7 @@ pub(crate) mod tests {
                     sheen_lift: 0.6,
                     roughness: 0.85,
                     double_sided: true,
-                    alpha_mask: false,
+                    alpha: TextureAlpha::Unused,
                     opacity: 1.0,
                     texture: Some(Image3d {
                         bytes: crate::texture::encode_png(&r3d_core::print::builtin(
@@ -365,7 +365,7 @@ pub(crate) mod tests {
                     sheen_lift: 0.0,
                     roughness: 0.7,
                     double_sided: false,
-                    alpha_mask: false,
+                    alpha: TextureAlpha::Unused,
                     opacity: 1.0,
                     texture: None,
                     relief: None,

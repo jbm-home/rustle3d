@@ -360,15 +360,15 @@ pub struct MatchedPrint {
 
 impl MatchedPrint {
     fn of(project: &Project, cloth: ClothRef, pieces: &[MarkedPiece]) -> Option<Self> {
-        let print = project.cloth(cloth)?.print.as_ref()?;
+        let motif = project.cloth(cloth)?.motif()?;
         let follows = |m: &&MarkedPiece| match m.what {
             Marked::Panel(id) => project.print_followed(id).is_some(),
             Marked::Binding(_) => false,
         };
         let pieces = pieces.iter().filter(follows).count();
         let extra_m = known_aspect(project, cloth).map(|aspect| {
-            let turned = DVec2::from_angle(print.angle_deg.to_radians()).abs();
-            let repeat = print.repeat_mm(aspect);
+            let turned = DVec2::from_angle(motif.angle_deg().to_radians()).abs();
+            let repeat = motif.repeat_mm(aspect);
             let along = repeat.x * turned.y + repeat.y * turned.x;
             metres_to_buy(along * pieces as f64)
         });

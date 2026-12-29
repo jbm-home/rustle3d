@@ -213,10 +213,11 @@ fn pictures(
                 .map(|part| Draw {
                     mesh: &part.mesh,
                     material: part.material(&theme),
-                    print: part
-                        .image
-                        .as_ref()
-                        .map(|(key, texture)| Printed { key: *key, texture }),
+                    print: part.image.as_ref().map(|(key, texture)| Printed {
+                        key: *key,
+                        texture,
+                        openwork: false,
+                    }),
                     relief: None,
                     overlays: &[],
                 })

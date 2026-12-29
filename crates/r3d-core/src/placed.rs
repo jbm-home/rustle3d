@@ -115,7 +115,7 @@ impl Project {
 
     /// The project as a drape sees it: without what only changes how it
     /// looks or is called (placed images, the avatar's skin, hair and
-    /// underwear, colours, prints and reliefs, the photo scene, names and
+    /// underwear, colours, prints, laces' motifs and reliefs, the photo scene, names and
     /// notes), whichever IDs come next. The face stays: it shapes the head
     /// the cloth rests on; so do the shoes worn. For comparing two states:
     /// without its skin, this one would be draped barefoot.
@@ -146,6 +146,7 @@ impl Project {
             for cloth in std::iter::once(&mut g.cloth).chain(contrasts) {
                 cloth.color = None;
                 cloth.print = None;
+                cloth.lace = None;
                 cloth.relief = None;
             }
         }

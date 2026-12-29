@@ -23,15 +23,15 @@ docs. The order can change as we learn (see "Firm vs. flexible" in
 
 ## Next, in order
 
-Order chosen by the maintainer on 2026-12-29.
+Order chosen by the maintainer on 2026-12-29 (leather brought forward the
+same day).
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
 | 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; next make the shoes look better (later), then tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
-| ⬜ | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos | [84](docs/specs/84-lace.md), proposed |
+| ⬜ | M103 | Leather and imitation leather | Leathers and coated fabrics among the fabrics: how they hang, and their grain and sheen in 3D and in photos | [87](docs/specs/87-leather.md), proposed |
 | ⬜ | M102 | Buttoned fronts with both facings | A jacket buttoned up, both fronts faced, drapes without a tangle, its lapels folded | [85](docs/specs/85-buttoned-faced-fronts.md), proposed |
 | ⬜ | M80 | Grade rule tables (`.rul`) | A graded shirt goes out as a DXF and its `.rul`, and comes back with the same sizes | [86](docs/specs/86-grade-rule-tables.md), proposed |
-| ⬜ | M103 | Leather and imitation leather | Leathers and coated fabrics (skai) among the fabrics: how they hang, and their grain and sheen in 3D and in photos | [87](docs/specs/87-leather.md), proposed |
 
 ## Started, a part left
 
@@ -49,6 +49,8 @@ with.
 - [ ] M83, slash and spread ([83](docs/specs/83-freeze-slash-spread.md)): flare
   a skirt panel with **Spread**, then give one fullness; drape both. Freezing a
   piece was dropped: hardly faster (measured in the spec).
+- [ ] M89, lace ([84](docs/specs/84-lace.md)): a sleeve or a bodice in **Lace**,
+  in the 3D view, then in a photo; its colour, then a motif of your own.
 
 ## To do, not scheduled
 

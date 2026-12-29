@@ -43,6 +43,8 @@ fn fineness(texture: &Texture, frame: &UvFrame) -> f64 {
 pub(crate) struct Ink {
     plain: [u8; 4],
     print: Option<Laid>,
+    /// The print is a lace's motif, open where it is transparent.
+    openwork: bool,
     images: Vec<Laid>,
 }
 
@@ -62,6 +64,9 @@ impl Ink {
         Self {
             plain: [r, g, b, 255],
             print,
+            openwork: project
+                .cloth_ref(panel)
+                .is_some_and(|at| is_openwork(looks, at)),
             images,
         }
     }
@@ -78,6 +83,7 @@ impl Ink {
         Self {
             plain: [r, g, b, 255],
             print,
+            openwork: is_openwork(looks, cloth),
             images: Vec::new(),
         }
     }
@@ -85,8 +91,8 @@ impl Ink {
     /// The colour at the pattern point `mm`.
     pub(crate) fn at(&self, mm: DVec2) -> [u8; 4] {
         let ground = self.print.as_ref().map_or(self.plain, |p| {
-            let [r, g, b, _] = p.texture.sampled(p.frame.uv(mm), true);
-            [r, g, b, 255]
+            let [r, g, b, a] = p.texture.sampled(p.frame.uv(mm), true);
+            [r, g, b, if self.openwork { a } else { 255 }]
         });
         self.images.iter().fold(ground, |under, i| {
             let uv = i.frame.uv(mm);
@@ -94,14 +100,23 @@ impl Ink {
                 return under;
             }
             let over = i.texture.sampled(uv, false);
+            // Over a lace, the image fills the openings (Porter and Duff
+            // 1984).
             let a = f64::from(over[3]) / 255.0;
+            let covered = a + (1.0 - a) * f64::from(under[3]) / 255.0;
+            let share = if covered > 0.0 { a / covered } else { 0.0 };
             let mix = |k: usize| {
                 let (u, o) = (f64::from(under[k]), f64::from(over[k]));
-                (u + (o - u) * a).round() as u8
+                (u + (o - u) * share).round() as u8
             };
-            [mix(0), mix(1), mix(2), 255]
+            [mix(0), mix(1), mix(2), (covered * 255.0).round() as u8]
         })
     }
+}
+
+/// Whether `cloth` shows a lace's motif.
+pub(crate) fn is_openwork(looks: &Looks, cloth: ClothRef) -> bool {
+    looks.prints.get(&cloth).is_some_and(|p| p.openwork)
 }
 
 /// The images on `panel` that can be read, from the bottom one to the

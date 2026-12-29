@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: d4356eea9bb65063
+source-sha256: 5679fb4a84cff203
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1097,16 +1097,17 @@ tissus se déplient dessous, rangés par famille (courants, mailles,
 fluides, habillés, transparents), chacun en image avec son tissage et ses
 plis. Survolez-en un pour lire à quoi il ressemble, cliquez pour en habiller
 le vêtement ; la liste reste ouverte pour en essayer d’autres, et un nouveau
-clic sur le bouton la replie. Il y en a dix-neuf (coton, denim, jersey, soie, laine,
+clic sur le bouton la replie. Il y en a vingt (coton, denim, jersey, soie, laine,
 tulle, organza, satin, taffetas, brocart, lin, viscose, gabardine,
-molleton, maille stretch, mousseline, crêpe, velours côtelé, velours ras).
+molleton, maille stretch, mousseline, crêpe, velours côtelé, velours ras, dentelle).
 Le **satin** est brillant et
 fluide, le **taffetas** craquant, il tient ses plis, le **brocart** épais et
 raide (donnez-lui son motif avec un imprimé), la **viscose** et le **crêpe**
 sont fluides, le **lin** reste sec et net. Le tulle, l’organza et la
 mousseline sont transparents : le corps et les
 vêtements du dessous se voient au travers, moins là où le tissu se
-superpose.
+superpose. La **dentelle** a des fleurs sur un filet : la peau ou la doublure
+se voit entre ses fils.
 Le tissu change la façon dont un vêtement tombe et son aspect ; le tombé
 suit.
 
@@ -1197,6 +1198,13 @@ reste raccordée quand vous changez le patron, la taille ou l’imprimé. Autour
 d’un corps, une couture ne peut pas raccorder : la ligne sous le bouton nomme
 les endroits où l’imprimé ne se poursuit pas, et de combien. Appuyez de
 nouveau après avoir ajouté une pièce.
+
+**Motif de la dentelle** prend la place d’**Imprimé** quand le tissu est
+**Dentelle** : les fleurs, ou **votre image**. Un PNG est ouvert là où il est
+transparent ; une image sans transparence est ouverte là où elle est noire, ses
+fils étant blancs. La dentelle prend la **Couleur** du vêtement, et la **Largeur
+du motif** règle sa taille réelle. Elle se poursuit d’une couture à l’autre avec
+**Raccorder l’imprimé**, comme un imprimé.
 
 Pour choisir vous-même un raccord, cliquez sur une couture entre deux
 pièces : **Raccorder l’imprimé**, dans la barre, les raccorde là. Un anneau

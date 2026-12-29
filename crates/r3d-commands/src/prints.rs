@@ -1,7 +1,8 @@
 //! Garments' prints as pixels and texture coordinates (spec 25): the
 //! built-ins drawn in the cloth's colour, images read from the project
 //! folder, and where each cloth vertex falls on the print. Shared by the
-//! app, the headless renders and the 3D exports. The images placed on a
+//! app, the headless renders and the 3D exports. A lace's motif (spec 84)
+//! goes the same way, in place of a print. The images placed on a
 //! piece (spec 66) too, and where they fall on its vertices.
 
 use std::collections::HashMap;
@@ -11,7 +12,12 @@ use std::sync::Arc;
 use glam::DVec2;
 use r3d_core::print::{BuiltinPrint, builtin};
 use r3d_core::project_dir::inside;
-use r3d_core::{ClothRef, DetailId, PanelId, PrintSource, Project, Texture, UvFrame};
+use r3d_core::{
+    ClothRef, DetailId, LaceMotif, LaceSource, Motif, PanelId, PrintSource, Project, Texture,
+    UvFrame, lace,
+};
+
+use r3d_io::scene3d::Image3d;
 
 use crate::drape::{Drape, Piece};
 
@@ -19,7 +25,7 @@ use crate::drape::{Drape, Piece};
 /// until they fit. The exports carry the original file.
 pub const MAX_DRAWN_SIDE: u32 = 2048;
 
-/// A cloth's print, or an image placed on a piece, ready to draw.
+/// A cloth's print, its lace's motif, or an image placed on a piece, ready to draw.
 #[derive(Debug)]
 pub struct PrintImage {
     /// Changes whenever the pixels do (another print, colour or file).
@@ -28,22 +34,44 @@ pub struct PrintImage {
     pub texture: Arc<Texture>,
     /// Their average colour (sRGB `0xRRGGBB`): the sheen's tint.
     pub mean_rgb: u32,
-    /// The image file as the user gave it (PNG or JPEG), or the built-in
-    /// as PNG: what the exports embed.
-    pub file: Vec<u8>,
-    /// `image/png` or `image/jpeg`.
-    pub mime: &'static str,
+    /// Whether it is a lace's motif: its alpha is then how much of the
+    /// light the cloth stops at each point.
+    pub openwork: bool,
+    /// The image file as the user gave it and its type, when it shows as
+    /// it is.
+    original: Option<(Vec<u8>, &'static str)>,
     /// The original image's height over its width.
     pub aspect: f64,
+}
+
+impl PrintImage {
+    /// What the exports embed: the user's file, or the pixels as PNG.
+    pub fn file(&self) -> Image3d {
+        let (bytes, mime) = match &self.original {
+            Some((bytes, mime)) => (bytes.clone(), *mime),
+            None => (r3d_io::texture::encode_png(&self.texture), "image/png"),
+        };
+        Image3d { bytes, mime }
+    }
+
+    /// `texture`, which `key` stands for, drawn by our code.
+    fn drawn(key: &Key, texture: Texture) -> Self {
+        Self {
+            key: hash(key),
+            mean_rgb: texture.mean_rgb(),
+            openwork: matches!(key, Key::Lace(..) | Key::LaceImage(..)),
+            original: None,
+            aspect: texture.aspect(),
+            texture: Arc::new(texture),
+        }
+    }
 }
 
 /// The proportions of the image of `cloth`'s print (height over width), read
 /// from its header in the project folder `dir`.
 pub(crate) fn image_aspect(project: &Project, dir: &Path, cloth: ClothRef) -> Option<f64> {
-    let PrintSource::Image(path) = &project.cloth(cloth)?.print.as_ref()?.source else {
-        return None;
-    };
-    let path = inside(dir, path).ok()?;
+    let motif = project.cloth(cloth)?.motif()?;
+    let path = inside(dir, motif.image()?).ok()?;
     r3d_io::texture::aspect(&std::fs::read(path).ok()?)
 }
 
@@ -56,6 +84,10 @@ enum Key {
     /// The same for an image placed on a piece: its transparent parts
     /// count.
     Placed(File),
+    /// A lace's built-in motif, in a colour.
+    Lace(LaceMotif, u32),
+    /// An image as a lace's motif, in a colour.
+    LaceImage(File, u32),
 }
 
 /// An image file as it was read: its path in the project, its length and
@@ -108,10 +140,15 @@ impl Prints {
         cloth: ClothRef,
     ) -> Option<Arc<PrintImage>> {
         let g = project.cloth(cloth)?;
-        let print = g.print.as_ref()?;
-        let key = match &print.source {
-            PrintSource::Builtin(b) => Key::Builtin(*b, g.rgb()),
-            PrintSource::Image(path) => Key::Image(File::of(dir, path)?),
+        let key = match g.motif()? {
+            Motif::Print(print) => match &print.source {
+                PrintSource::Builtin(b) => Key::Builtin(*b, g.rgb()),
+                PrintSource::Image(path) => Key::Image(File::of(dir, path)?),
+            },
+            Motif::Lace(lace) => match lace.source {
+                LaceSource::Builtin(m) => Key::Lace(m, g.rgb()),
+                LaceSource::Image(path) => Key::LaceImage(File::of(dir, &path)?, g.rgb()),
+            },
         };
         self.made(key, dir)
     }
@@ -122,17 +159,14 @@ impl Prints {
             return found.clone();
         }
         let made = match &key {
-            Key::Builtin(b, rgb) => {
-                let texture = builtin(*b, *rgb);
-                Some(PrintImage {
-                    key: hash(&key),
-                    file: r3d_io::texture::encode_png(&texture),
-                    mime: "image/png",
-                    aspect: 1.0,
-                    mean_rgb: texture.mean_rgb(),
-                    texture: Arc::new(texture),
-                })
-            }
+            Key::Builtin(b, rgb) => Some(PrintImage::drawn(&key, builtin(*b, *rgb))),
+            Key::Lace(m, rgb) => Some(PrintImage::drawn(&key, lace::builtin(*m, *rgb))),
+            Key::LaceImage(file, rgb) => dir.and_then(|d| {
+                let bytes = std::fs::read(inside(d, &file.path).ok()?).ok()?;
+                let image = r3d_io::texture::decode(&bytes).ok()?;
+                let texture = lace::from_image(&image, *rgb).fitted(MAX_DRAWN_SIDE);
+                Some(PrintImage::drawn(&key, texture))
+            }),
             Key::Image(file) | Key::Placed(file) => dir.and_then(|d| {
                 let bytes = std::fs::read(inside(d, &file.path).ok()?).ok()?;
                 let texture = r3d_io::texture::decode(&bytes).ok()?;
@@ -143,11 +177,11 @@ impl Prints {
                 };
                 Some(PrintImage {
                     key: hash(&key),
-                    mime: r3d_io::texture::mime(&bytes)?,
+                    openwork: false,
                     aspect,
                     mean_rgb: texture.mean_rgb(),
                     texture: Arc::new(texture),
-                    file: bytes,
+                    original: Some((bytes.clone(), r3d_io::texture::mime(&bytes)?)),
                 })
             }),
         }
@@ -157,6 +191,7 @@ impl Prints {
             (Key::Image(old), Key::Image(new)) | (Key::Placed(old), Key::Placed(new)) => {
                 old.path != new.path
             }
+            (Key::LaceImage(old, _), Key::LaceImage(new, _)) => old.path != new.path || old == new,
             _ => true,
         });
         self.cache.insert(key, made.clone());
@@ -169,11 +204,19 @@ impl Prints {
         project: &Project,
         dir: Option<&Path>,
     ) -> HashMap<ClothRef, Arc<PrintImage>> {
-        project
+        let all: HashMap<_, _> = project
             .cloths()
             .into_iter()
             .filter_map(|at| Some((at, self.of(project, dir, at)?)))
-            .collect()
+            .collect();
+        // Large: a lace in a colour no longer worn is dropped.
+        self.cache.retain(|key, made| match (key, made) {
+            (Key::Lace(..) | Key::LaceImage(..), Some(made)) => {
+                all.values().any(|p| p.key == made.key)
+            }
+            _ => true,
+        });
+        all
     }
 
     /// The image file `path` of the project as it is placed on a piece.

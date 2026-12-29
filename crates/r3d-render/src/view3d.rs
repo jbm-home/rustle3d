@@ -790,7 +790,11 @@ impl ViewRenderer3d {
                 params: [
                     d.material.sheen_amount,
                     if painted { 1.0 } else { 0.0 },
-                    if print.is_some() { 1.0 } else { 0.0 },
+                    match print {
+                        Some(p) if p.openwork => 2.0,
+                        Some(_) => 1.0,
+                        None => 0.0,
+                    },
                     shading.code(),
                 ],
                 surface: [

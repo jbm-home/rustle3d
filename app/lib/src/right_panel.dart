@@ -1102,7 +1102,7 @@ class _PieceSettings extends StatelessWidget {
                 run: run,
                 runLive: runLive,
               ),
-              if (_clothOf(g, panel['cloth'] as String?)['print'] != null) ...[
+              if (_hasMotif(_clothOf(g, panel['cloth'] as String?))) ...[
                 const SizedBox(height: Space.l),
                 _PiecePrint(panel: panel, panels: panels, run: run),
               ],
@@ -2033,9 +2033,14 @@ final _printPreviews = <String, Uint8List?>{};
 /// The last one shown for each cloth and print.
 final _lastPreviews = <String, Uint8List?>{};
 
+/// Whether something is repeated over `cloth`: a print, or a lace's motif.
+bool _hasMotif(Map<String, dynamic> cloth) =>
+    (cloth['lace'] ?? cloth['print']) != null;
+
 /// A cloth's print (spec 25): none, a built-in drawn in its colour,
 /// or an image the user adds; one repeat's size and the angle to the
-/// grainline.
+/// grainline. On a lace, its motif instead (spec 84): the flowers or an
+/// image, and one repeat's size.
 class _PrintPicker extends StatelessWidget {
   const _PrintPicker({
     required this.engine,
@@ -2061,11 +2066,14 @@ class _PrintPicker extends StatelessWidget {
     'gingham' => l.printGingham,
     'dots' => l.printDots,
     'twill' => l.printTwill,
+    'floral' => l.laceFloral,
     _ => id,
   };
 
   String get _id => (garment['cloth'] ?? garment['id']) as String;
-  Map<String, dynamic>? get _print => garment['print'] as Map<String, dynamic>?;
+  bool get _isLace => garment['lace'] != null;
+  Map<String, dynamic>? get _print =>
+      (garment['lace'] ?? garment['print']) as Map<String, dynamic>?;
 
   /// One repeat of `builtin` in the cloth's colour, or of its own
   /// print; null when there is none or it cannot be read.
@@ -2103,16 +2111,17 @@ class _PrintPicker extends StatelessWidget {
   }) {
     final now = _print;
     run({
-      'type': 'garment.set_print',
+      'type': _isLace ? 'garment.set_lace' : 'garment.set_print',
       ..._on(garment),
-      'print': source ?? now?['source'],
+      _isLace ? 'motif' : 'print': source ?? now?['source'],
       if (width != null)
         'width_mm': width
       else if (keepSize && now?['width_mm'] != null)
         'width_mm': now!['width_mm'],
       if (keepSize && now?['height_mm'] != null && width == null)
         'height_mm': now!['height_mm'],
-      'angle_deg': angle ?? (now?['angle_deg'] as num?)?.toDouble() ?? 0,
+      if (!_isLace)
+        'angle_deg': angle ?? (now?['angle_deg'] as num?)?.toDouble() ?? 0,
     });
   }
 
@@ -2147,6 +2156,8 @@ class _PrintPicker extends StatelessWidget {
     final p = Tokens.of(context);
     final l = context.l;
     final print = _print;
+    // Seen through a lace: tells a white one and a black one apart.
+    final behind = _isLace ? const Color(0xFF8A8A8A) : Colors.transparent;
     final source = print?['source'] as Map<String, dynamic>?;
     final current = source?['builtin'] as String?;
     final image = source?['image'] as String?;
@@ -2174,7 +2185,9 @@ class _PrintPicker extends StatelessWidget {
               width: on ? 2 : 1,
             ),
           ),
-          child: ClipOval(child: child),
+          child: ClipOval(
+            child: ColoredBox(color: behind, child: child),
+          ),
         ),
       ),
     );
@@ -2184,21 +2197,25 @@ class _PrintPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _GroupTitle(l.printTitle, tip: l.printHint),
+        _GroupTitle(
+          _isLace ? l.laceTitle : l.printTitle,
+          tip: _isLace ? l.laceHint : l.printHint,
+        ),
         const SizedBox(height: Space.s),
         Wrap(
           spacing: Space.s,
           runSpacing: Space.s,
           children: [
-            swatch(
-              key: const ValueKey('print-none'),
-              tip: l.printNone,
-              on: print == null,
-              onTap: () =>
-                  run({'type': 'garment.remove_print', ..._on(garment)}),
-              child: Icon(Icons.block_rounded, size: 18, color: p.textMuted),
-            ),
-            for (final b in builtins)
+            if (!_isLace)
+              swatch(
+                key: const ValueKey('print-none'),
+                tip: l.printNone,
+                on: print == null,
+                onTap: () =>
+                    run({'type': 'garment.remove_print', ..._on(garment)}),
+                child: Icon(Icons.block_rounded, size: 18, color: p.textMuted),
+              ),
+            for (final b in _isLace ? const ['floral'] : builtins)
               swatch(
                 key: ValueKey('print-$b'),
                 tip: _name(l, b),
@@ -2221,7 +2238,7 @@ class _PrintPicker extends StatelessWidget {
               child: Icon(
                 Icons.add_photo_alternate_outlined,
                 size: 18,
-                color: p.textMuted,
+                color: _isLace ? Colors.white : p.textMuted,
               ),
             ),
           ],
@@ -2234,6 +2251,7 @@ class _PrintPicker extends StatelessWidget {
                 width: 56,
                 height: 56,
                 decoration: BoxDecoration(
+                  color: behind,
                   border: Border.all(color: p.border),
                   borderRadius: BorderRadius.circular(4),
                 ),
@@ -2273,17 +2291,18 @@ class _PrintPicker extends StatelessWidget {
             enabled: true,
             onChanged: (v) => _set(width: v * 10),
           ),
-          _SliderRow(
-            label: l.printAngle,
-            value: angle.clamp(-90, 90),
-            min: -90,
-            max: 90,
-            typedMin: -180,
-            typedMax: 180,
-            unit: Quantity.degrees,
-            enabled: true,
-            onChanged: (v) => _set(angle: v.roundToDouble()),
-          ),
+          if (!_isLace)
+            _SliderRow(
+              label: l.printAngle,
+              value: angle.clamp(-90, 90),
+              min: -90,
+              max: 90,
+              typedMin: -180,
+              typedMax: 180,
+              unit: Quantity.degrees,
+              enabled: true,
+              onChanged: (v) => _set(angle: v.roundToDouble()),
+            ),
         ],
       ],
     );

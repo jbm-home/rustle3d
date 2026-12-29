@@ -10,7 +10,7 @@
 use serde_json::{Value, json};
 
 use crate::gltf::{Builder, LINEAR, LINEAR_MIPMAP_LINEAR, glb};
-use crate::scene3d::{Image3d, linear_rgb};
+use crate::scene3d::{Image3d, TextureAlpha, linear_rgb};
 
 const CLAMP_TO_EDGE: u32 = 33071;
 
@@ -50,8 +50,8 @@ pub struct GameMaterial {
     pub sheen_lift: f32,
     pub roughness: f32,
     pub double_sided: bool,
-    /// Hair: the base colour's transparent texels are cut out.
-    pub alpha_mask: bool,
+    /// What the base colour's alpha does.
+    pub alpha: TextureAlpha,
     /// How opaque a sheer cloth is, 0–1 (1: not seen through; glTF's
     /// `BLEND` alpha mode below).
     pub opacity: f32,
@@ -128,15 +128,15 @@ fn material_json(m: &GameMaterial) -> Value {
         },
         "doubleSided": m.double_sided,
     });
-    if m.alpha_mask {
+    if m.alpha == TextureAlpha::CutOut {
         out["alphaMode"] = json!("MASK");
         out["alphaCutoff"] = json!(0.5);
-    } else if m.opacity < 1.0 {
+    } else if m.alpha == TextureAlpha::Opacity || m.opacity < 1.0 {
         out["alphaMode"] = json!("BLEND");
     }
     if let Some(i) = m.base_colour {
         let pbr = &mut out["pbrMetallicRoughness"];
-        pbr["baseColorFactor"] = json!([1.0, 1.0, 1.0, m.opacity]);
+        pbr["baseColorFactor"] = json!([1.0, 1.0, 1.0, m.alpha.beside(m.opacity)]);
         pbr["baseColorTexture"] = json!({ "index": i });
     }
     if let Some(i) = m.normal_map {
@@ -346,7 +346,7 @@ mod tests {
                 sheen_lift: 0.6,
                 roughness: 0.8,
                 double_sided: true,
-                alpha_mask: false,
+                alpha: TextureAlpha::Unused,
                 opacity: 1.0,
                 base_colour: None,
                 normal_map: Some(0),

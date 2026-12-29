@@ -70,7 +70,7 @@ impl CommandSpec for PanelMatchPrint {
         if cloth != p.cloth_ref(self.to) {
             return Err(CommandError::invalid("to", Invalid::OtherCloth));
         }
-        if p.cloth_of(self.panel).is_none_or(|c| c.print.is_none()) {
+        if p.cloth_of(self.panel).is_none_or(|c| c.motif().is_none()) {
             return Err(CommandError::invalid("panel", Invalid::NoPrint));
         }
         let (field, at) = match (self.seam, self.button) {
@@ -155,7 +155,7 @@ impl Described for GarmentMatchPrints {
 impl CommandSpec for GarmentMatchPrints {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
         let (id, g) = garment(tx, self.garment)?;
-        if g.cloths().all(|(_, c)| c.print.is_none()) {
+        if g.cloths().all(|(_, c)| c.motif().is_none()) {
             return Err(CommandError::invalid("garment", Invalid::NoPrint));
         }
         let made = usual(tx.project(), id);

@@ -150,6 +150,7 @@ fn sample() -> Project {
                     height_mm: None,
                     angle_deg: 45.0,
                 }),
+                lace: None,
                 // The user's maps (v31).
                 relief: Some(Relief {
                     source: ReliefSource::Images(ReliefImages {
@@ -248,8 +249,14 @@ fn sample() -> Project {
                 Contrast {
                     name: "Collar and cuffs".into(),
                     cloth: Cloth {
-                        fabric: Fabric::Velvet,
+                        // A lace with its own motif (v55).
+                        fabric: Fabric::Lace,
                         color: Some("#101820".into()),
+                        lace: Some(r3d_core::Lace {
+                            source: r3d_core::LaceSource::Image("textures/lace.png".into()),
+                            width_mm: 64.0,
+                            height_mm: Some(90.0),
+                        }),
                         ..Cloth::default()
                     },
                 },
