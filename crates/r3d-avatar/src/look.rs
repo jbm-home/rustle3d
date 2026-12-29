@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use glam::Vec3;
 use r3d_core::{Hair, HairColour, Skin, Texture};
 
+use crate::hat::Covered;
 use crate::model::{BodyModel, vertex_normals};
 use crate::pack::{Look, Proxy};
 use crate::underwear::Worn;
@@ -225,6 +226,8 @@ pub struct Appearance {
     pub hair: Hair,
     pub masculine: bool,
     pub underwear: Worn,
+    /// A piece goes around the head: it presses the hair (spec 80).
+    pub hatted: bool,
 }
 
 impl Appearance {
@@ -234,6 +237,10 @@ impl Appearance {
             hair: a.hair,
             masculine: a.body.age_years.is_none() && a.body.masculinity >= 0.5,
             underwear: Worn::of(a),
+            hatted: project.panels().values().any(|p| {
+                p.placement
+                    .is_some_and(|at| at.around == r3d_core::Around::Head)
+            }),
         })
     }
 }
@@ -335,11 +342,33 @@ pub fn parts(
         let (Some(proxy), Some(image)) = (look.proxy(&name), hair_image(&name, rgb)) else {
             continue;
         };
-        if let Some(part) = worn_part(proxy, &face, frame, label, image) {
+        let hat = appearance.hatted && label == "Hair";
+        if let Some(part) = worn_part(proxy, &face, frame, label, image, hat.then_some(look)) {
             out.push(part);
         }
     }
     out
+}
+
+/// `body`, the built-in one, as a hat meets it: swollen to its hair,
+/// pressed; as it is on a bare head, on another body or without a skin
+/// tone, where no hair is drawn.
+pub fn under_hat(body: &[Vec3], appearance: Appearance) -> Vec<Vec3> {
+    let covered = || {
+        let model = BodyModel::shared().ok()?;
+        if body.len() != model.weights().len() {
+            return None;
+        }
+        let look = model.look();
+        dressed_skin_image(appearance.skin, appearance.masculine, appearance.underwear)?;
+        let proxy = look.proxy(&format!("hair-{}", appearance.hair.style.asset()?))?;
+        let hair = proxy.place(body, look.head_frame(body)?)?;
+        Covered::new(body, look, &hair)
+    };
+    match covered() {
+        Some(covered) => body.iter().map(|p| covered.swell(*p)).collect(),
+        None => body.to_vec(),
+    }
 }
 
 /// The eyebrows' colour for a hair colour: a little darker than the hair
@@ -396,8 +425,14 @@ fn worn_part(
     frame: (f32, [Vec3; 3]),
     name: &'static str,
     image: Keyed,
+    hat: Option<&Look>,
 ) -> Option<Part> {
-    let positions = proxy.place(face, frame)?;
+    let mut positions = proxy.place(face, frame)?;
+    if let Some(covered) = hat.and_then(|look| Covered::new(face, look, &positions)) {
+        for p in &mut positions {
+            *p = covered.press(*p);
+        }
+    }
     let normals = vertex_normals(&positions, &proxy.triangles);
     Some(Part {
         kind: Kind::Hair,
@@ -689,7 +724,7 @@ mod tests {
                 colour: HairColour::Blonde,
             },
             masculine: false,
-            underwear: Worn::default(),
+            ..Appearance::default()
         };
         let dressed = parts(&body, &normals, model.triangles(), appearance);
         let names: Vec<&str> = dressed.iter().map(|p| p.name).collect();

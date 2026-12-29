@@ -138,7 +138,7 @@ fn limb(around: Around) -> Limb {
         Around::Body => Limb::Body,
         Around::LeftArm | Around::RightArm => Limb::Arm,
         Around::LeftLeg | Around::RightLeg => Limb::Leg,
-        Around::Flat => Limb::None,
+        Around::Neck | Around::Head | Around::Flat => Limb::None,
     }
 }
 

@@ -362,6 +362,12 @@ class LZh extends L {
   String get sizeEaseHint => '在人体尺寸上增加的余量；小于 0 时裁得比人体小，穿着时拉伸贴身';
 
   @override
+  String get sizeGirth => '围度';
+
+  @override
+  String get sizeGirthHint => '佩戴处的颈围，或连同头发的头围';
+
+  @override
   String get libraryAddPattern => '添加到项目';
 
   @override
@@ -1454,6 +1460,12 @@ class LZh extends L {
 
   @override
   String get aroundRightLeg => '右腿';
+
+  @override
+  String get aroundNeck => '颈部';
+
+  @override
+  String get aroundHead => '头部';
 
   @override
   String get aroundFlat => '平铺';
@@ -4783,6 +4795,24 @@ class LZh extends L {
 
   @override
   String get templateCushionBlurb => '两块方布四周缝合，填充。';
+
+  @override
+  String get templateChoker => '颈圈';
+
+  @override
+  String get templateChokerBlurb => '绕颈的丝绒带，在后面闭合。';
+
+  @override
+  String get templateBeret => '贝雷帽';
+
+  @override
+  String get templateBeretBlurb => '八片帽片缝在帽圈上，戴在头发上。';
+
+  @override
+  String get templateBucketHat => '渔夫帽';
+
+  @override
+  String get templateBucketHatBlurb => '八片加衬的帽片，连着帽檐。';
 
   @override
   String sizeYears(String age) {

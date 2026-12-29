@@ -89,6 +89,7 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 77 | [Add ease](77-add-ease.md) | M99 |
 | 78 | [Facings and lapels in one piece](78-facings-and-lapels.md) | M100 |
 | 79 | [Prints matched across seams](79-matched-prints.md) | M97 |
+| 80 | [Hats and neckwear](80-hats-and-neckwear.md) | M94 |
 | 81 | [Shoes on the avatar](81-shoes.md) | M101 |
 | 82 | [Bustier template and boning](82-bustier.md) | M85 |
 | 83 | [Freeze a piece, slash and spread](83-freeze-slash-spread.md) | M83 |

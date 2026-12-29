@@ -382,6 +382,13 @@ class LFr extends L {
       'Ampleur ajoutée au corps ; en dessous de 0, coupé plus petit que le corps pour s’étirer dessus';
 
   @override
+  String get sizeGirth => 'Tour';
+
+  @override
+  String get sizeGirthHint =>
+      'Autour du cou, ou de la tête avec ses cheveux, là où il se porte';
+
+  @override
   String get libraryAddPattern => 'Ajouter au projet';
 
   @override
@@ -1530,6 +1537,12 @@ class LFr extends L {
 
   @override
   String get aroundRightLeg => 'Jambe droite';
+
+  @override
+  String get aroundNeck => 'Cou';
+
+  @override
+  String get aroundHead => 'Tête';
 
   @override
   String get aroundFlat => 'À plat';
@@ -5086,6 +5099,27 @@ class LFr extends L {
   @override
   String get templateCushionBlurb =>
       'Deux carrés cousus tout autour, rembourré.';
+
+  @override
+  String get templateChoker => 'Ras-de-cou';
+
+  @override
+  String get templateChokerBlurb =>
+      'Une bande de velours autour du cou, fermée derrière.';
+
+  @override
+  String get templateBeret => 'Béret';
+
+  @override
+  String get templateBeretBlurb =>
+      'Huit quartiers sur un bandeau, posé sur les cheveux.';
+
+  @override
+  String get templateBucketHat => 'Bob';
+
+  @override
+  String get templateBucketHatBlurb =>
+      'Huit quartiers rigidifiés avec leur bord.';
 
   @override
   String sizeYears(String age) {

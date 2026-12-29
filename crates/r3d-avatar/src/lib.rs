@@ -26,6 +26,7 @@ pub mod bvh;
 pub mod captured;
 pub mod fit;
 mod gait;
+mod hat;
 mod legs;
 pub mod look;
 pub mod measure;

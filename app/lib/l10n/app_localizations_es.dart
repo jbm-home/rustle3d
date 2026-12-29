@@ -380,6 +380,13 @@ class LEs extends L {
       'Espacio añadido al cuerpo; por debajo de 0, cortado más pequeño que el cuerpo para estirarse sobre él';
 
   @override
+  String get sizeGirth => 'Contorno';
+
+  @override
+  String get sizeGirthHint =>
+      'Alrededor del cuello, o de la cabeza con su pelo, donde se lleva';
+
+  @override
   String get libraryAddPattern => 'Añadir al proyecto';
 
   @override
@@ -1525,6 +1532,12 @@ class LEs extends L {
 
   @override
   String get aroundRightLeg => 'Pierna derecha';
+
+  @override
+  String get aroundNeck => 'Cuello';
+
+  @override
+  String get aroundHead => 'Cabeza';
 
   @override
   String get aroundFlat => 'Plana';
@@ -5076,6 +5089,26 @@ class LEs extends L {
   @override
   String get templateCushionBlurb =>
       'Dos cuadrados cosidos alrededor, rellenos.';
+
+  @override
+  String get templateChoker => 'Gargantilla';
+
+  @override
+  String get templateChokerBlurb =>
+      'Una cinta de terciopelo alrededor del cuello, cerrada por detrás.';
+
+  @override
+  String get templateBeret => 'Boina';
+
+  @override
+  String get templateBeretBlurb =>
+      'Ocho gajos sobre una cinta, apoyada en el pelo.';
+
+  @override
+  String get templateBucketHat => 'Sombrero de pescador';
+
+  @override
+  String get templateBucketHatBlurb => 'Ocho gajos reforzados con su ala.';
 
   @override
   String sizeYears(String age) {

@@ -1805,6 +1805,26 @@ T-shirt's neckline (women's M, 4 s, CPU, 2026-12-22): 1.045 of its contour
 bound at 100 %, 0.974 at 95 %. It already lay on the body unbound, so its
 distance to the body (4 to 5 mm) does not change.
 
+### Around the neck and the head (M94)
+
+Each has its own axis (`drape/ring.rs`, docs/specs/80): the neck's from its
+joint to the head's; the head's through the middle of the skull, leaning
+back 0.16 rad. At each level, 5 mm apart, the tape around the part, square
+to the axis, is widened evenly until it is as long as the pieces there
+together, at least 2 mm off the skin; where the ring narrows (gores), the
+level rises less, so that lengths along the cloth are kept. A ring too
+short for the base of the neck starts up to 6 cm higher. Around the body's
+axis the reach took in the shoulders: a band's ends started 18 to 29 cm
+apart and its seam closed across the neck, not around it. The length is
+read 1 mm away from the pieces' ends: where a band meets its gores a float
+counted both, and the ring started twice too wide.
+
+Under a hat the collider is the head swollen to its hair, pressed
+(`r3d-avatar`, `hat.rs`): a lock `t` thick over the skull is drawn at
+`m (1 - exp(-t / m))`, `m` being 0.095 of the head's width (16 mm on an
+adult), fading out below the hat's line; the surface the cloth meets is
+2 mm over that. Pieces there are meshed at half the spacing.
+
 ### Pieces under and over others (M79)
 
 A facing or a lining is a layer of its garment (`Panel::tier`,

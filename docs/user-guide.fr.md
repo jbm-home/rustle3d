@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: c7cb5fbed10e64f6
+source-sha256: d5a7cbf7e60e4b6e
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -80,8 +80,9 @@ que le fichier est arrivé intact.
   à passants), short (arrêté une main au-dessus du genou), robe, jupe
   droite, jupe trapèze, jupe cercle (deux demi-cercles sur une ceinture),
   sac cabas (le plus simple pour commencer) ou
-  coussin, ou un projet vierge. Les modèles sont tracés aux mesures du
-  corps. Pour une chemise, la longueur de manche comprend le poignet ; un
+  coussin, ras-de-cou (une bande de velours), béret et bob (coupés à la
+  tête avec la coiffure qu’elle porte), ou un projet vierge. Les modèles
+  sont tracés aux mesures du corps. Pour une chemise, la longueur de manche comprend le poignet ; un
   pantalon, un jogging, un legging, un jean et un short se mesurent de la taille à
   l’ourlet.
 - **Un nouveau projet** ouvre une fenêtre : son nom ; pour un projet vierge
@@ -270,7 +271,9 @@ teinte de peau, **Cheveux** propose six couleurs, du noir au gris, puis
 aucune coiffure et 42 coiffures en quatre groupes, **Courts**, **Carrés**,
 **Longs** et **Attachés**, chacune en image sur la tête du corps
 lui-même, dans la couleur choisie : cliquez-en une pour la lui mettre. Les
-sourcils prennent la couleur aussi. Sur le mannequin gris, les cheveux et
+sourcils prennent la couleur aussi. Un chapeau écrase les cheveux qu’il
+couvre ; avec une autre coiffure, ajoutez-le à nouveau pour qu’il soit
+coupé à elle. Sur le mannequin gris, les cheveux et
 les sous-vêtements attendent une teinte de peau. Les
 cheveux ne sont pas simulés : une capuche les traverse. Avec une teinte de
 peau, le corps porte aussi des **Sous-vêtements** : par défaut un
@@ -1377,8 +1380,10 @@ rend le corps).
 - **⇧-glisser** un ourlet sur le vêtement pour l’allonger ou le
   raccourcir ; **⇧-glisser** une couture pour la reprendre ou la relâcher.
   Le patron suit.
-- **⌘-glisser** une pièce pour la déplacer autour du corps, ou réglez sa place sous **Placement** dans le panneau (autour du corps, d’un bras, d’une jambe, ou à
-  plat ; angle et hauteur). Une manche placée sur un bras commence le long
+- **⌘-glisser** une pièce pour la déplacer autour du corps, ou réglez sa place sous **Placement** dans le panneau (autour du corps, d’un bras, d’une jambe, du cou, de la tête, ou à
+  plat ; angle et hauteur). Autour du cou (un ras-de-cou) ou de la tête (un
+  chapeau), les pièces commencent en anneau fermé, et un chapeau repose sur
+  les cheveux. Une manche placée sur un bras commence le long
   du haut du bras et, après le coude, le long de l’avant-bras, si bien que
   les manches longues tombent aussi. Une manche coupée en plusieurs pièces
   (un devant et un dos) commence comme un seul tube autour du bras, et un
@@ -1955,6 +1960,9 @@ Blender ; le placement en SVG ou PDF et le dossier technique en PDF.
   rafraîchissement). Il en va de même sur un ordinateur à plusieurs cartes
   graphiques quand l’application ne tourne pas sur celle qui affiche la
   fenêtre.
+- Quelques mèches qui dépassent sur les côtés (l’un des carrés) traversent
+  le bord d’un bob. Un chapeau masqué dans la vue 3D écrase toujours les
+  cheveux.
 - Sur les corps prédéfinis masculins, une jupe lourde (denim) peut glisser
   des hanches pendant le tombé.
 - Sur un bébé de moins de 2 ans, dont les bras reposent contre la

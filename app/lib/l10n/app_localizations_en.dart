@@ -379,6 +379,13 @@ class LEn extends L {
       'Room added to the body; below 0, cut smaller than the body to stretch over it';
 
   @override
+  String get sizeGirth => 'Girth';
+
+  @override
+  String get sizeGirthHint =>
+      'Around the neck, or the head with its hair, where it is worn';
+
+  @override
   String get libraryAddPattern => 'Add to the project';
 
   @override
@@ -1518,6 +1525,12 @@ class LEn extends L {
 
   @override
   String get aroundRightLeg => 'Right leg';
+
+  @override
+  String get aroundNeck => 'Neck';
+
+  @override
+  String get aroundHead => 'Head';
 
   @override
   String get aroundFlat => 'Flat';
@@ -5041,6 +5054,26 @@ class LEn extends L {
 
   @override
   String get templateCushionBlurb => 'Two squares sewn all around, stuffed.';
+
+  @override
+  String get templateChoker => 'Choker';
+
+  @override
+  String get templateChokerBlurb =>
+      'A velvet band around the neck, closed behind.';
+
+  @override
+  String get templateBeret => 'Beret';
+
+  @override
+  String get templateBeretBlurb =>
+      'Eight gores on a band, sitting on the hair.';
+
+  @override
+  String get templateBucketHat => 'Bucket hat';
+
+  @override
+  String get templateBucketHatBlurb => 'Eight stiffened gores with their brim.';
 
   @override
   String sizeYears(String age) {

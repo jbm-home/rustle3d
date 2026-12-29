@@ -751,6 +751,18 @@ abstract class L {
   /// **'Room added to the body; below 0, cut smaller than the body to stretch over it'**
   String get sizeEaseHint;
 
+  /// No description provided for @sizeGirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Girth'**
+  String get sizeGirth;
+
+  /// No description provided for @sizeGirthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Around the neck, or the head with its hair, where it is worn'**
+  String get sizeGirthHint;
+
   /// No description provided for @libraryAddPattern.
   ///
   /// In en, this message translates to:
@@ -2742,6 +2754,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Right leg'**
   String get aroundRightLeg;
+
+  /// No description provided for @aroundNeck.
+  ///
+  /// In en, this message translates to:
+  /// **'Neck'**
+  String get aroundNeck;
+
+  /// No description provided for @aroundHead.
+  ///
+  /// In en, this message translates to:
+  /// **'Head'**
+  String get aroundHead;
 
   /// No description provided for @aroundFlat.
   ///
@@ -8556,6 +8580,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Two squares sewn all around, stuffed.'**
   String get templateCushionBlurb;
+
+  /// No description provided for @templateChoker.
+  ///
+  /// In en, this message translates to:
+  /// **'Choker'**
+  String get templateChoker;
+
+  /// No description provided for @templateChokerBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A velvet band around the neck, closed behind.'**
+  String get templateChokerBlurb;
+
+  /// No description provided for @templateBeret.
+  ///
+  /// In en, this message translates to:
+  /// **'Beret'**
+  String get templateBeret;
+
+  /// No description provided for @templateBeretBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Eight gores on a band, sitting on the hair.'**
+  String get templateBeretBlurb;
+
+  /// No description provided for @templateBucketHat.
+  ///
+  /// In en, this message translates to:
+  /// **'Bucket hat'**
+  String get templateBucketHat;
+
+  /// No description provided for @templateBucketHatBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Eight stiffened gores with their brim.'**
+  String get templateBucketHatBlurb;
 
   /// No description provided for @sizeYears.
   ///

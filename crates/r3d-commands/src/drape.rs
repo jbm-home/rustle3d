@@ -18,12 +18,13 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::ops::Range;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use glam::{Mat3, Vec2, Vec3};
 use r3d_avatar::captured::CapturedMotion;
 use r3d_avatar::fit::{add_face, fitted_body, fitted_body_with_face, fitted_positions};
+use r3d_avatar::look::Appearance;
 use r3d_avatar::motion::{EASE_IN_S, Motion, ease};
 use r3d_avatar::pack::Influences;
 use r3d_avatar::skeleton::{Pose, Skeleton, skin};
@@ -48,12 +49,14 @@ pub mod band;
 mod clearance;
 mod fold;
 mod pins;
+mod ring;
 mod seat;
 pub(crate) mod strap;
 
 pub use fold::Fold;
 pub(crate) use fold::{NoFold, folded, roll_line};
 pub use pins::{BadPin, PinFault, Pinned, follows_body, pins_on_body_of};
+use ring::{Axis, Ring, Upright};
 pub use seat::Seat;
 pub(crate) use seat::seats;
 use strap::Strap;
@@ -309,7 +312,12 @@ pub struct Form {
     /// Heights (m) of the chest, waist and hips, for an imported body
     /// (its arrangement points); the built-in body's are found on it.
     pub levels: Option<[f32; 3]>,
+    /// The body a hat was last draped on ([`Form::under_hat`]).
+    hatted: Hatted,
 }
+
+/// The last body under a hat, and the looks it was made for.
+type Hatted = Arc<Mutex<Option<(Appearance, Arc<Form>)>>>;
 
 /// Where a body's limbs are (m): each arm's shoulder, elbow and wrist,
 /// each leg's thigh and shin middles, left (+x) first, and the height of
@@ -1116,6 +1124,19 @@ fn skin_of(w: &Influences) -> Skin {
     }
 }
 
+/// The distance field of a body, moved by its `rig`.
+fn collider(positions: &[Vec3], triangles: &[[u32; 3]], rig: Option<&Rig>) -> StaticMesh {
+    let height = positions.iter().map(|p| p.y).fold(0.0, f32::max);
+    let skin: Vec<Skin> = rig.iter().flat_map(|r| &r.weights).map(skin_of).collect();
+    let small = (height * 100.0 / FINE_BELOW_CM as f32).clamp(0.3, 1.0);
+    StaticMesh::with_skin(
+        positions.to_vec(),
+        triangles.to_vec(),
+        BODY_VOXEL * small,
+        skin,
+    )
+}
+
 impl Form {
     /// A dress form that stands still.
     pub fn new(positions: Vec<Vec3>, triangles: Vec<[u32; 3]>) -> Self {
@@ -1184,14 +1205,7 @@ impl Form {
             None => [1.0, -1.0].map(|side| Leg::find(&body, height, side)),
         };
         let crotch = parts.map_or_else(|| crotch_of(&body, height), |p| p.crotch);
-        let skin: Vec<Skin> = rig.iter().flat_map(|r| &r.weights).map(skin_of).collect();
-        let small = (height * 100.0 / FINE_BELOW_CM as f32).clamp(0.3, 1.0);
-        let collider = StaticMesh::with_skin(
-            positions.clone(),
-            triangles.clone(),
-            BODY_VOXEL * small,
-            skin,
-        );
+        let collider = collider(&positions, &triangles, rig.as_ref());
         Self {
             positions,
             triangles,
@@ -1203,7 +1217,54 @@ impl Form {
             collider,
             rig,
             levels: None,
+            hatted: Arc::default(),
         }
+    }
+
+    /// The body as its neck and its head are found on it; `None` without a
+    /// skeleton.
+    fn upright(&self) -> Option<Upright<'_>> {
+        Some(Upright {
+            positions: &self.positions,
+            triangles: &self.triangles,
+            neck: self.joint("neck")?,
+            head: self.joint("head")?,
+        })
+    }
+
+    /// The body as a hat meets it: swollen to its hair, as `appearance`
+    /// says. Kept until that changes: its distance field takes a second.
+    fn under_hat(&self, appearance: Appearance) -> Arc<Self> {
+        let mut kept = self
+            .hatted
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some((_, form)) = kept.as_ref().filter(|(a, _)| *a == appearance) {
+            return form.clone();
+        }
+        let positions = r3d_avatar::look::under_hat(&self.positions, appearance);
+        let mut form = Self {
+            hatted: Arc::default(),
+            ..self.clone()
+        };
+        if positions != self.positions {
+            form.collider = collider(&positions, &form.triangles, form.rig.as_ref());
+            form.positions = positions;
+        }
+        let form = Arc::new(form);
+        *kept = Some((appearance, form.clone()));
+        form
+    }
+
+    /// Where the joint at the root of `bone` is as the body stands (m).
+    fn joint(&self, bone: &str) -> Option<Vec3> {
+        let rig = self.rig.as_ref()?;
+        let k = rig.skeleton.find(bone)?;
+        let at = rig.skeleton.bones.get(k)?.head;
+        Some(match &rig.bound {
+            Some(bound) => bound.transforms.get(k)?.apply(at),
+            None => at,
+        })
     }
 
     /// The body's surface as it stands: its points and triangles.
@@ -1425,6 +1486,75 @@ pub(crate) fn arm_drop(project: &Project) -> Result<f64, CommandError> {
     };
     Ok(f64::from(-arm.down.y))
 }
+
+/// Half the height a choker or a hat's band is measured over (m).
+const WORN_HALF_M: f32 = 0.01;
+
+/// Where a choker or a hat is worn: the height on the part's axis (cm) and
+/// the girth there (cm).
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct WornAt {
+    pub height_cm: f64,
+    pub girth_cm: f64,
+}
+
+/// Where something worn around the neck or the head goes on `project`'s
+/// avatar, the head measured over its hair (spec 80).
+pub(crate) fn worn_at(project: &Project, part: Around) -> Result<WornAt, CommandError> {
+    let at = |body: Option<&Upright>| {
+        let (axis, height) = match part {
+            Around::Head => {
+                let axis = Axis::head(body);
+                let height = axis.at.y;
+                (axis, height)
+            }
+            _ => {
+                let axis = Axis::neck(body);
+                let height = body.map_or(axis.at.y, |b| b.neck.lerp(b.head, NECK_MIDDLE).y);
+                (axis, height)
+            }
+        };
+        // The widest across what is worn: a neck spreads under the jaw.
+        let girth = [-WORN_HALF_M, 0.0, WORN_HALF_M]
+            .map(|up| axis.girth(height + up))
+            .into_iter()
+            .fold(0.0, f32::max);
+        WornAt {
+            height_cm: f64::from(height) * 100.0,
+            girth_cm: f64::from(girth) * 100.0,
+        }
+    };
+    let Some(avatar) = project.avatar() else {
+        return Ok(at(None));
+    };
+    if let Some(mesh) = &avatar.mesh {
+        return Ok(at(crate::bodies::form(mesh)?.upright().as_ref()));
+    }
+    let model = body_model()?;
+    let shaped = fitted_body(model, &fitted(&avatar.body, &avatar.measures)?);
+    let skeleton = Skeleton::new(model, &shaped);
+    let joint = |bone: &str| Some(skeleton.bones.get(skeleton.find(bone)?)?.head);
+    let (Some(neck), Some(head)) = (joint("neck"), joint("head")) else {
+        return Ok(at(None));
+    };
+    let body = Upright {
+        positions: &shaped.positions,
+        triangles: model.triangles(),
+        neck,
+        head,
+    };
+    if part != Around::Head {
+        return Ok(at(Some(&body)));
+    }
+    let positions = r3d_avatar::look::under_hat(&shaped.positions, Appearance::of(project));
+    Ok(at(Some(&Upright {
+        positions: &positions,
+        ..body
+    })))
+}
+
+/// Where a choker sits, from the neck's root to the head's.
+const NECK_MIDDLE: f32 = 0.4;
 
 /// What a garment's pieces start around: the body, how many garments
 /// are worn under it, and whether others are draped with it.
@@ -2775,6 +2905,39 @@ fn edge_top(l: &Laid, plus: bool) -> f64 {
     l.top
 }
 
+/// Start positions of a panel around the neck or the head: on the ring its
+/// pieces, `sharing` it, make about the `axis`, `around` being how long
+/// they are together at a height (spec 80).
+fn wrap_ring(l: &Laid, axis: &Axis, sharing: &[&Laid], around: &dyn Fn(f32) -> f32) -> Vec<Vec3> {
+    let height = |o: &Laid, y: f64| (o.place.top_cm / 100.0 - (o.top - y) / 1000.0) as f32;
+    let low = |o: &Laid| height(o, o.boundary.iter().fold(o.top, |m, v| m.min(v.y)));
+    let ends = sharing.iter().fold((f32::MAX, f32::MIN), |(lo, hi), o| {
+        (lo.min(low(o)), hi.max(height(o, o.top)))
+    });
+    // Read inside the pieces: at their very ends, and where one ends on
+    // another (a hat's band under its gores), a float decides whether a
+    // piece counts.
+    let ends_of: Vec<f32> = sharing
+        .iter()
+        .flat_map(|o| [low(o), height(o, o.top)])
+        .collect();
+    let length = |y: f32| {
+        let end = ends_of.iter().find(|e| (y - **e).abs() < RING_READ_M);
+        around(match end {
+            Some(e) if *e < ends.0 + RING_READ_M => e + RING_READ_M,
+            Some(e) => e - RING_READ_M,
+            None => y,
+        })
+    };
+    let ring = Ring::new(axis, ends, &length, (l.place.offset_mm / 1000.0) as f32);
+    let (centre, angle) = (centre_x(l), (l.place.angle_deg as f32).to_radians());
+    l.mesh
+        .vertices
+        .iter()
+        .map(|v| ring.place(height(l, v.y), angle, ((v.x - centre) / 1000.0) as f32))
+        .collect()
+}
+
 /// How far from an elastic (a waist, an ankle) the cloth of a leg starts
 /// gathered to it (mm), widening to the cut's own width.
 const ELASTIC_BAND_MM: f64 = 40.0;
@@ -3143,6 +3306,19 @@ fn spans(project: &Project, side: &SeamSide) -> Option<Vec<Span>> {
     (!spans.is_empty()).then_some(spans)
 }
 
+/// Around the neck and the head the cloth's vertices come this much closer:
+/// at 25 mm a beret's rim was a polygon and a choker one row of cells.
+const NECK_AND_HEAD_FINER: f64 = 0.5;
+
+/// What the distance between the vertices of a piece placed there is
+/// multiplied by.
+fn finer(placement: Option<r3d_core::Placement>) -> f64 {
+    match placement.map(|p| p.around) {
+        Some(Around::Neck | Around::Head) => NECK_AND_HEAD_FINER,
+        _ => 1.0,
+    }
+}
+
 /// Where each track of the placed panels is sampled for the mesh: arc
 /// lengths from its start, both ends included. The two sides of a seam get
 /// the same number of segments (the larger of what each needs), shared
@@ -3154,8 +3330,11 @@ fn sample_tracks(
     spacing: f64,
     straps: &BTreeMap<PanelId, Strap>,
 ) -> BTreeMap<Track, Vec<f64>> {
-    let count = |len: f64| ((len / spacing).ceil() as usize).max(1);
-    let fine = spacing.min(ELASTIC_SPACING_MM);
+    let cell = |track: Track| {
+        let panel = project.track_panel(track).and_then(|p| project.panel(p));
+        spacing * finer(panel.and_then(|p| p.placement))
+    };
+    let count = |len: f64, cell: f64| ((len / cell).ceil() as usize).max(1);
     // The stretches elastics cover, sampled finer.
     let mut elastic: BTreeMap<Track, Vec<(f64, f64)>> = BTreeMap::new();
     for (_, e) in project.elastics() {
@@ -3181,7 +3360,8 @@ fn sample_tracks(
                 .sum()
         });
         let rest = (span.length() - covered).max(0.0);
-        ((covered / fine + rest / spacing).ceil() as usize).max(1)
+        let cell = cell(span.track);
+        ((covered / cell.min(ELASTIC_SPACING_MM) + rest / cell).ceil() as usize).max(1)
     };
     let placed = |panel: Option<PanelId>| {
         panel
@@ -3260,6 +3440,7 @@ fn sample_tracks(
     }
     // Elastics where seams have not set the samples already.
     for (track, list) in &elastic {
+        let fine = cell(*track).min(ELASTIC_SPACING_MM);
         let taken: Vec<(f64, f64)> = fixed
             .get(track)
             .map(|l| l.iter().map(|(a, b, _)| (*a, *b)).collect())
@@ -3298,12 +3479,22 @@ fn sample_tracks(
                 continue;
             }
             if from - cursor > 1e-9 {
-                walk(from, count(from - cursor), &mut positions, &mut cursor);
+                walk(
+                    from,
+                    count(from - cursor, cell(track)),
+                    &mut positions,
+                    &mut cursor,
+                );
             }
             walk(to, k, &mut positions, &mut cursor);
         }
         if len - cursor > 1e-9 {
-            walk(len, count(len - cursor), &mut positions, &mut cursor);
+            walk(
+                len,
+                count(len - cursor, cell(track)),
+                &mut positions,
+                &mut cursor,
+            );
         }
         out.insert(track, positions);
     }
@@ -3380,6 +3571,12 @@ pub fn build(
         .avatar()
         .map_or(1.0, |a| (a.body.height_cm / FINE_BELOW_CM).clamp(0.3, 1.0));
     let spacing = (spacing_mm * small).max(2.0);
+    // A hat sits on the hair.
+    let appearance = Appearance::of(project);
+    let under_hat = form
+        .filter(|_| appearance.hatted)
+        .map(|f| f.under_hat(appearance));
+    let form = under_hat.as_deref().or(form);
     // The pieces that start on others, not around the body, and those
     // that start over it from one piece to another.
     let seats = seats(project);
@@ -3490,6 +3687,7 @@ pub fn build(
             }
             Ok((pts, starts))
         };
+        let spacing = spacing * finer(Some(place));
         let (boundary, starts) = sampled_loop(&panel.contour)?;
         let holes: Vec<(Vec<DVec2>, Vec<usize>)> = panel
             .holes
@@ -3830,6 +4028,9 @@ pub fn build(
             .is_some_and(|c| c.is_some_and(|s| s > FLARE_MAX_SIN))
     };
     let mut flutes: Vec<Flutes> = Vec::new();
+    // Found when a piece goes around them.
+    let upright = form.and_then(Form::upright);
+    let (mut neck, mut head): (Option<Axis>, Option<Axis>) = (None, None);
     for layer in 0..worn.len() {
         // Where the garments under this one start, around the body.
         let reach_under = |fluted: bool| {
@@ -3966,6 +4167,18 @@ pub fn build(
                     &|y| around(layer, Around::RightLeg, y),
                     &around_hips,
                 ),
+                Around::Neck => wrap_ring(
+                    l,
+                    neck.get_or_insert_with(|| Axis::neck(upright.as_ref())),
+                    &arm(Around::Neck),
+                    &|y| around(layer, Around::Neck, y),
+                ),
+                Around::Head => wrap_ring(
+                    l,
+                    head.get_or_insert_with(|| Axis::head(upright.as_ref())),
+                    &arm(Around::Head),
+                    &|y| around(layer, Around::Head, y),
+                ),
                 Around::Flat => lay_flat(l),
             };
             if let Some(slot) = starts.get_mut(k) {
@@ -4059,6 +4272,7 @@ pub fn build(
         let corners_of =
             |t: &[u32; 3]| t.map(|i| mesh.vertices.get(i as usize).copied().unwrap_or_default());
         let triangles: Vec<[DVec2; 3]> = mesh.triangles.iter().map(corners_of).collect();
+        let spacing = spacing * finer(Some(l.place));
         let covers = PieceCovers::of(project, l.panel, &triangles, spacing);
         // The contacts between layers need every triangle facing out of
         // the garment, whichever side of the cloth is the right one.

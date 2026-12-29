@@ -2259,7 +2259,7 @@ Take a front's lapel away, and its linked mirror copy's: the front lies flat aga
 
 ### `panel.place`
 
-Place a panel around the body (or around an arm, for sleeves) for the 3D simulation: angle (0 front, 90 left side, 180 back, 270 right side; around an arm 0 is its outside), height of its top in cm, distance from the body in mm. Unplaced panels are not simulated.
+Place a panel around the body (or around an arm, for sleeves, a leg, the neck or the head, for a hat) for the 3D simulation: angle (0 front, 90 left side, 180 back, 270 right side; around an arm 0 is its outside), height of its top in cm, distance from the body in mm. Unplaced panels are not simulated.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -2295,6 +2295,16 @@ Place a panel around the body (or around an arm, for sleeves) for the 3D simulat
           "type": "string"
         },
         {
+          "const": "neck",
+          "description": "The neck, about its own axis, which leans forward: a choker, a\nnecklace's pendant.",
+          "type": "string"
+        },
+        {
+          "const": "head",
+          "description": "The head, about an axis leaning back as a hat is worn: higher on\nthe forehead than behind.",
+          "type": "string"
+        },
+        {
           "const": "flat",
           "description": "Not wrapped: a flat sheet facing outward at the placement angle,\n`offset_mm` from the body's vertical axis (a bag hanging in front\nof the body).",
           "type": "string"
@@ -2312,14 +2322,14 @@ Place a panel around the body (or around an arm, for sleeves) for the 3D simulat
   "description": "Place a panel around the body for the simulation.",
   "properties": {
     "angle_deg": {
-      "description": "Angle around the body (degrees): 0 front, 90 the body's left side,\n180 back, 270 right side. Around an arm: 0 the outside of the arm,\n180 the side facing the body. Around a leg, as around the body,\ncentred on the leg.",
+      "description": "Angle around the body (degrees): 0 front, 90 the body's left side,\n180 back, 270 right side. Around an arm: 0 the outside of the arm,\n180 the side facing the body. Around a leg, as around the body,\ncentred on the leg. Around the neck or the head, along the ring its\npieces make at that height: 0 front, 180 back.",
       "format": "double",
       "type": "number"
     },
     "around": {
       "$ref": "#/$defs/Around",
       "default": "body",
-      "description": "What the panel is wrapped around: `body` (default), `left_arm` or\n`right_arm` (sleeves), `left_leg` or `right_leg` (trouser legs:\naround the leg, and above the crotch around that half of the body),\nor `flat` (not wrapped: a flat sheet facing outward, `offset_mm`\nfrom the body's axis)."
+      "description": "What the panel is wrapped around: `body` (default), `left_arm` or\n`right_arm` (sleeves), `left_leg` or `right_leg` (trouser legs:\naround the leg, and above the crotch around that half of the body),\n`neck` (a choker), `head` (a hat, which then sits on the hair),\nor `flat` (not wrapped: a flat sheet facing outward, `offset_mm`\nfrom the body's axis)."
     },
     "centre_x_mm": {
       "description": "The pattern abscissa (mm) that goes to the angle. Defaults to the\npanel's horizontal centre; the pieces of a cut panel keep the\nwhole's.",
@@ -9388,6 +9398,14 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
             "null"
           ]
         },
+        "girth_cm": {
+          "description": "Around the neck, or the head with its hair, where it is worn\n(chokers and hats); the avatar's by default.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "hips_cm": {
           "description": "Body hips (skirts).",
           "format": "double",
@@ -9533,6 +9551,21 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
           "const": "jogging_suit",
           "description": "A jogging suit: joggers, and a sweatshirt worn over them (a set:\ntwo garments).",
           "type": "string"
+        },
+        {
+          "const": "choker",
+          "description": "A choker: a band around the neck, closed behind.",
+          "type": "string"
+        },
+        {
+          "const": "beret",
+          "description": "A beret: eight gores on a band around the head and its hair.",
+          "type": "string"
+        },
+        {
+          "const": "bucket_hat",
+          "description": "A bucket hat: eight stiffened gores with their brim.",
+          "type": "string"
         }
       ]
     }
@@ -9624,6 +9657,16 @@ Add pattern pieces in one step: for each, its sewing line (as in panel.create_pa
         {
           "const": "right_leg",
           "description": "The right leg (−x).",
+          "type": "string"
+        },
+        {
+          "const": "neck",
+          "description": "The neck, about its own axis, which leans forward: a choker, a\nnecklace's pendant.",
+          "type": "string"
+        },
+        {
+          "const": "head",
+          "description": "The head, about an axis leaning back as a hat is worn: higher on\nthe forehead than behind.",
           "type": "string"
         },
         {
@@ -9792,7 +9835,7 @@ Add pattern pieces in one step: for each, its sewing line (as in panel.create_pa
       "description": "Where a panel sits around the body for the simulation: wrapped on a\ncylinder around the body's axis or around an arm.",
       "properties": {
         "angle_deg": {
-          "description": "Angle around the body (degrees): 0 = front, 90 = the body's left\nside, 180 = back, 270 = right side. Around an arm: 0 = the outside\nof the arm, 180 = the side facing the body. Around a leg, as around\nthe body, with the leg's axis as the centre. The panel's centre goes\nthere.",
+          "description": "Angle around the body (degrees): 0 = front, 90 = the body's left\nside, 180 = back, 270 = right side. Around an arm: 0 = the outside\nof the arm, 180 = the side facing the body. Around a leg, as around\nthe body, with the leg's axis as the centre. Around the neck or the\nhead, along the ring its pieces make: 0 = front, 180 = back. The\npanel's centre goes there.",
           "format": "double",
           "type": "number"
         },

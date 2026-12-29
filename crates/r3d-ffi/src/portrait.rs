@@ -146,7 +146,12 @@ fn heads(
     shots
         .iter()
         .map(|(body, look)| {
-            let parts = r3d_render::avatar::parts(body, *look);
+            // The head as it is, not under a hat of the project's.
+            let bare = Appearance {
+                hatted: false,
+                ..*look
+            };
+            let parts = r3d_render::avatar::parts(body, bare);
             let draws: Vec<Draw<'_>> = parts
                 .iter()
                 .map(|part| Draw {

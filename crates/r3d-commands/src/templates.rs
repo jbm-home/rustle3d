@@ -29,11 +29,13 @@ use crate::commands::{
     PanelPlace, PanelSetGarment, PanelSetSeamAllowance, PanelUnlink, PinAdd, RunSpec, SeamAdd,
     SeamSideSpec, SegmentSpec, TopstitchAdd, ZipperAdd, arcs, mirrored_source, waist_height_cm,
 };
-use crate::drape::arm_drop;
+use crate::drape::{WornAt, arm_drop, worn_at};
 use crate::error::{CommandError, Invalid, positive};
 use crate::library::PatternKind;
 use crate::progress::{Progress, Status};
 use crate::spec::CommandSpec;
+
+mod headwear;
 
 /// The starter garments.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -92,10 +94,16 @@ pub enum Template {
     /// A jogging suit: joggers, and a sweatshirt worn over them (a set:
     /// two garments).
     JoggingSuit,
+    /// A choker: a band around the neck, closed behind.
+    Choker,
+    /// A beret: eight gores on a band around the head and its hair.
+    Beret,
+    /// A bucket hat: eight stiffened gores with their brim.
+    BucketHat,
 }
 
 impl Template {
-    pub const ALL: [Template; 20] = [
+    pub const ALL: [Template; 23] = [
         Template::TShirt,
         Template::Shirt,
         Template::Trousers,
@@ -116,6 +124,9 @@ impl Template {
         Template::PyjamaTop,
         Template::PyjamaBottoms,
         Template::JoggingSuit,
+        Template::Choker,
+        Template::Beret,
+        Template::BucketHat,
     ];
 
     /// The templates drafted to add it, each as a garment, in the order
@@ -151,6 +162,9 @@ impl Template {
             Template::PyjamaTop => "pyjama_top",
             Template::PyjamaBottoms => "pyjama_bottoms",
             Template::JoggingSuit => "jogging_suit",
+            Template::Choker => "choker",
+            Template::Beret => "beret",
+            Template::BucketHat => "bucket_hat",
         }
     }
 
@@ -169,7 +183,11 @@ impl Template {
             | Template::StraightSkirt
             | Template::ALineSkirt
             | Template::CircleSkirt => PatternKind::DressesAndSkirts,
-            Template::ToteBag | Template::Cushion => PatternKind::Accessories,
+            Template::ToteBag
+            | Template::Cushion
+            | Template::Choker
+            | Template::Beret
+            | Template::BucketHat => PatternKind::Accessories,
             Template::Bodysuit
             | Template::Pyjama
             | Template::PyjamaTop
@@ -201,6 +219,9 @@ impl Template {
             Template::PyjamaTop => "Pyjama top",
             Template::PyjamaBottoms => "Pyjama bottoms",
             Template::JoggingSuit => "Jogging suit",
+            Template::Choker => "Choker",
+            Template::Beret => "Beret",
+            Template::BucketHat => "Bucket hat",
         }
     }
 
@@ -212,6 +233,16 @@ impl Template {
     /// Whether it can be cut in tiers (spec 69).
     pub fn has_tiers(self) -> bool {
         matches!(self, Template::StraightSkirt | Template::ALineSkirt)
+    }
+
+    /// The part of the body it goes around, when it is measured on it as
+    /// it is worn (spec 80).
+    fn worn_around(self) -> Option<Around> {
+        match self {
+            Template::Choker => Some(Around::Neck),
+            Template::Beret | Template::BucketHat => Some(Around::Head),
+            _ => None,
+        }
     }
 
     /// The sizes this template reads.
@@ -233,6 +264,7 @@ impl Template {
             | Template::PyjamaTop => &["chest_cm", "length_cm", "sleeve_cm", "ease_cm"],
             Template::Dress => &["chest_cm", "waist_cm", "hips_cm", "length_cm", "ease_cm"],
             Template::ToteBag | Template::Cushion => &["width_cm", "length_cm"],
+            Template::Choker | Template::Beret | Template::BucketHat => &["girth_cm"],
             Template::Bodysuit => &["chest_cm", "hips_cm", "length_cm", "sleeve_cm", "ease_cm"],
             Template::Pyjama | Template::JoggingSuit => &[
                 "chest_cm",
@@ -276,6 +308,10 @@ pub struct Sizes {
     /// stretches over the body (leggings).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ease_cm: Option<f64>,
+    /// Around the neck, or the head with its hair, where it is worn
+    /// (chokers and hats); the avatar's by default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub girth_cm: Option<f64>,
 }
 
 /// The most tiers a skirt is cut in.
@@ -543,7 +579,11 @@ impl Sizes {
             Template::TShirt => (0.39 * h, 10.0),
             Template::Shirt => (0.43 * h, 12.0),
             Template::Dress => (0.55 * h, 8.0),
-            Template::ToteBag | Template::Cushion => (40.0, 0.0),
+            Template::ToteBag
+            | Template::Cushion
+            | Template::Choker
+            | Template::Beret
+            | Template::BucketHat => (40.0, 0.0),
             // From the neck (where the top starts, lifted) down under the
             // crotch.
             Template::Bodysuit => (torso + TOP_LIFT_CM + 2.0, 6.0),
@@ -571,6 +611,7 @@ impl Sizes {
             })),
             sleeve_cm: Some(self.sleeve_cm.unwrap_or(round1(sleeve))),
             ease_cm: Some(self.ease_cm.unwrap_or(ease)),
+            girth_cm: self.girth_cm,
         };
         let keep = |name: &str, v: Option<f64>| v.filter(|_| template.uses().contains(&name));
         Sizes {
@@ -581,9 +622,34 @@ impl Sizes {
             width_cm: keep("width_cm", all.width_cm),
             sleeve_cm: keep("sleeve_cm", all.sleeve_cm),
             ease_cm: keep("ease_cm", all.ease_cm),
+            girth_cm: keep("girth_cm", all.girth_cm),
         }
     }
 }
+
+impl Sizes {
+    /// Its girth filled in where `template` is worn on `p`'s avatar, and
+    /// where that is.
+    fn around(self, template: Template, p: &Project) -> Result<(Sizes, WornAt), CommandError> {
+        let Some(part) = template.worn_around() else {
+            return Ok((self, WornAt::default()));
+        };
+        let worn = worn_at(p, part)?;
+        let girth = self
+            .girth_cm
+            .unwrap_or(round1(worn.girth_cm + GIRTH_EASE_CM));
+        Ok((
+            Sizes {
+                girth_cm: Some(girth),
+                ..self
+            },
+            worn,
+        ))
+    }
+}
+
+/// Room between a choker or a hat and the neck or the head (cm).
+const GIRTH_EASE_CM: f64 = 1.0;
 
 fn round1(x: f64) -> f64 {
     (x * 10.0).round() / 10.0
@@ -615,20 +681,23 @@ pub fn list(project: &Project) -> Result<Vec<TemplateInfo>, CommandError> {
         shape,
         depth_cm: Some(round1(upper.usual_depth(shape) / 10.0)),
     });
-    Ok(Template::ALL
+    Template::ALL
         .into_iter()
-        .map(|t| TemplateInfo {
-            template: t,
-            title: t.title(),
-            kind: t.kind(),
-            sizes: Sizes::default().resolve(t, &avatar, waist),
-            necklines: match t.has_neckline() {
-                true => necklines.to_vec(),
-                false => Vec::new(),
-            },
-            tiers: t.has_tiers(),
+        .map(|t| {
+            let sizes = Sizes::default().resolve(t, &avatar, waist);
+            Ok(TemplateInfo {
+                template: t,
+                title: t.title(),
+                kind: t.kind(),
+                sizes: sizes.around(t, project)?.0,
+                necklines: match t.has_neckline() {
+                    true => necklines.to_vec(),
+                    false => Vec::new(),
+                },
+                tiers: t.has_tiers(),
+            })
         })
-        .collect())
+        .collect()
 }
 
 /// A size the template reads (always resolved), in mm, checked positive.
@@ -1677,6 +1746,7 @@ fn draft_in(
     }
     let avatar = avatar_of(tx.project());
     let sizes = sizes.resolve(template, &avatar, waist_height_cm(tx.project())?);
+    let (sizes, worn) = sizes.around(template, tx.project())?;
     let fresh = tx.project().panels().is_empty();
     let x = tx
         .project()
@@ -1726,6 +1796,9 @@ fn draft_in(
         Template::Dress => dress(&mut d, &sizes, &avatar.body, neckline)?,
         Template::ToteBag => tote_bag(&mut d, &sizes)?,
         Template::Cushion => cushion(&mut d, &sizes)?,
+        Template::Choker => headwear::choker(&mut d, &sizes, &worn)?,
+        Template::Beret => headwear::beret(&mut d, &sizes, &worn)?,
+        Template::BucketHat => headwear::bucket_hat(&mut d, &sizes, &worn)?,
     }
     let fabric = match template {
         Template::TShirt
@@ -1736,7 +1809,11 @@ fn draft_in(
         | Template::Bodysuit
         | Template::PyjamaTop
         | Template::PyjamaBottoms => Fabric::Jersey,
-        Template::ToteBag | Template::Trousers | Template::Jeans => Fabric::Denim,
+        Template::ToteBag | Template::Trousers | Template::Jeans | Template::BucketHat => {
+            Fabric::Denim
+        }
+        Template::Choker => Fabric::Velvet,
+        Template::Beret => Fabric::Wool,
         _ => Fabric::Cotton,
     };
     let title = template.title().to_owned();

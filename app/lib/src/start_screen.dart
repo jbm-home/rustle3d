@@ -43,6 +43,9 @@ const _templates = [
   ('circle_skirt', Icons.circle_outlined),
   ('tote_bag', Icons.shopping_bag_outlined),
   ('cushion', Icons.weekend_outlined),
+  ('choker', Icons.radio_button_unchecked),
+  ('beret', Icons.face_outlined),
+  ('bucket_hat', Icons.face_3_outlined),
   ('bodysuit', Icons.child_care_rounded),
   ('pyjama', Icons.bedtime_outlined),
   ('jogging_suit', Icons.directions_run_outlined),
@@ -73,6 +76,9 @@ const _startPreset = {
   'circle_skirt' => (l.templateCircleSkirt, l.templateCircleSkirtBlurb),
   'tote_bag' => (l.templateToteBag, l.templateToteBagBlurb),
   'cushion' => (l.templateCushion, l.templateCushionBlurb),
+  'choker' => (l.templateChoker, l.templateChokerBlurb),
+  'beret' => (l.templateBeret, l.templateBeretBlurb),
+  'bucket_hat' => (l.templateBucketHat, l.templateBucketHatBlurb),
   'sweatshirt' => (l.templateSweatshirt, l.templateSweatshirtBlurb),
   'bodysuit' => (l.templateBodysuit, l.templateBodysuitBlurb),
   'pyjama' => (l.templatePyjama, l.templatePyjamaBlurb),
@@ -91,6 +97,7 @@ const _startPreset = {
   'sleeve_cm' => (l.sizeSleeve, l.sizeSleeveHint),
   'width_cm' => (l.sizeWidth, l.sizeWidthHint),
   'ease_cm' => (l.sizeEase, l.sizeEaseHint),
+  'girth_cm' => (l.sizeGirth, l.sizeGirthHint),
   _ => (key, ''),
 };
 

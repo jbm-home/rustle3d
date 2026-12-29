@@ -706,6 +706,14 @@ fn sample() -> Project {
                 .map(|(part, of, from)| FacingEdge { part, of, from })
                 .into(),
             }),
+            // Around the neck (v51).
+            placement: Some(Placement {
+                around: Around::Neck,
+                angle_deg: 180.0,
+                top_cm: 146.0,
+                offset_mm: 5.0,
+                centre_x_mm: None,
+            }),
             ..front.clone()
         },
     );

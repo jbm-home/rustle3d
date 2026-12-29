@@ -698,6 +698,7 @@ pub struct PanelPlace {
     /// What the panel is wrapped around: `body` (default), `left_arm` or
     /// `right_arm` (sleeves), `left_leg` or `right_leg` (trouser legs:
     /// around the leg, and above the crotch around that half of the body),
+    /// `neck` (a choker), `head` (a hat, which then sits on the hair),
     /// or `flat` (not wrapped: a flat sheet facing outward, `offset_mm`
     /// from the body's axis).
     #[serde(default)]
@@ -705,7 +706,8 @@ pub struct PanelPlace {
     /// Angle around the body (degrees): 0 front, 90 the body's left side,
     /// 180 back, 270 right side. Around an arm: 0 the outside of the arm,
     /// 180 the side facing the body. Around a leg, as around the body,
-    /// centred on the leg.
+    /// centred on the leg. Around the neck or the head, along the ring its
+    /// pieces make at that height: 0 front, 180 back.
     pub angle_deg: f64,
     /// Height of the panel's top above the floor (cm). Around an arm, the
     /// top goes to the arm at that height and the panel runs down the arm.
@@ -727,7 +729,7 @@ fn default_offset() -> f64 {
 }
 
 impl Described for PanelPlace {
-    const SUMMARY: &'static str = "Place a panel around the body (or around an arm, for sleeves) for the 3D simulation: angle (0 front, 90 left side, 180 back, 270 right side; around an arm 0 is its outside), height of its top in cm, distance from the body in mm. Unplaced panels are not simulated.";
+    const SUMMARY: &'static str = "Place a panel around the body (or around an arm, for sleeves, a leg, the neck or the head, for a hat) for the 3D simulation: angle (0 front, 90 left side, 180 back, 270 right side; around an arm 0 is its outside), height of its top in cm, distance from the body in mm. Unplaced panels are not simulated.";
 }
 
 impl CommandSpec for PanelPlace {

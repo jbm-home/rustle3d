@@ -27,7 +27,6 @@ Order chosen by the maintainer on 2026-12-29.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| ⬜ | M94 | Hats and neckwear | A beret, a hat and a choker, placed around the head and the neck, held up by the hair | in progress |
 | ⬜ | M101 | Shoes on the avatar | Several kinds to choose from, for nicer renders and motions | [81](docs/specs/81-shoes.md), proposed |
 | ⬜ | M85 | Bustier template, with boning | A strapless sweetheart bustier stays up without straps or pins | [82](docs/specs/82-bustier.md), proposed |
 | ⬜ | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a panel is slashed and spread into a flare | [83](docs/specs/83-freeze-slash-spread.md), proposed |
@@ -56,6 +55,7 @@ Order chosen by the maintainer on 2026-12-29.
 | 👀 | M98 | A zipper across several pieces | A zipper over the waist seam of a dress; join two zippers | 2026-12-28 | [76](docs/specs/76-zipper-across-pieces.md) |
 | 👀 | M100 | Facings and lapels in one piece | Pick a front’s edge, **Facing**, reshape the front; then **Lapel** on a jacket worn open, and walk | 2026-12-28 | [78](docs/specs/78-facings-and-lapels.md) |
 | 👀 | M97 | Prints matched across seams | A checked shirt: **Match the print** in its Look tab; pick a side seam, drag the mark | 2026-12-28 | [79](docs/specs/79-matched-prints.md) |
+| 👀 | M94 | Hats and neckwear | Add a **Beret**, a **Bucket hat** and a **Choker** to an outfit, change the hairstyle, walk | 2026-12-29 | [80](docs/specs/80-hats-and-neckwear.md) |
 
 Smaller things never seen on screen:
 

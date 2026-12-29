@@ -476,6 +476,25 @@ fn an_imported_body_walks_in_its_dress() {
 }
 
 #[test]
+fn an_imported_body_walks_in_its_beret() {
+    let (positions, triangles) = builtin();
+    let (_tmp, mut ws) = workspace();
+    let file = write(
+        &ws,
+        "body.obj",
+        obj(&positions, &triangles, |p| p).as_bytes(),
+    );
+    run(&mut ws, json!({"type": "avatar.import", "path": file}));
+    let out = drapes_moving(&mut ws, "beret", Motion::Walk, 220, 0.01);
+    let top = positions.iter().map(|p| p.y).fold(f32::MIN, f32::max);
+    let low = out.positions.iter().map(|p| p.y).fold(f32::MAX, f32::min);
+    assert!(
+        low > top - 0.2,
+        "the beret fell to {low}, the head's top at {top}"
+    );
+}
+
+#[test]
 fn an_imported_body_raises_its_arms_in_a_t_shirt() {
     let (positions, triangles) = builtin();
     let (_tmp, mut ws) = workspace();

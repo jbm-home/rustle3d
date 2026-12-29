@@ -1172,6 +1172,8 @@ class _PlacementCard extends StatelessWidget {
     ('right_arm', l.aroundRightArm),
     ('left_leg', l.aroundLeftLeg),
     ('right_leg', l.aroundRightLeg),
+    ('neck', l.aroundNeck),
+    ('head', l.aroundHead),
     ('flat', l.aroundFlat),
   ];
 

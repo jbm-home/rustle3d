@@ -894,6 +894,12 @@ pub enum Around {
     LeftLeg,
     /// The right leg (−x).
     RightLeg,
+    /// The neck, about its own axis, which leans forward: a choker, a
+    /// necklace's pendant.
+    Neck,
+    /// The head, about an axis leaning back as a hat is worn: higher on
+    /// the forehead than behind.
+    Head,
     /// Not wrapped: a flat sheet facing outward at the placement angle,
     /// `offset_mm` from the body's vertical axis (a bag hanging in front
     /// of the body).
@@ -909,8 +915,9 @@ pub struct Placement {
     /// Angle around the body (degrees): 0 = front, 90 = the body's left
     /// side, 180 = back, 270 = right side. Around an arm: 0 = the outside
     /// of the arm, 180 = the side facing the body. Around a leg, as around
-    /// the body, with the leg's axis as the centre. The panel's centre goes
-    /// there.
+    /// the body, with the leg's axis as the centre. Around the neck or the
+    /// head, along the ring its pieces make: 0 = front, 180 = back. The
+    /// panel's centre goes there.
     pub angle_deg: f64,
     /// Height of the panel's top above the floor (cm). Around an arm, the
     /// top goes to the arm's axis at that height and the panel runs down

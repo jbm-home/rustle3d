@@ -20,7 +20,7 @@ use crate::model::Project;
 /// Identifies a Rustle3D project file.
 pub const FORMAT: &str = "rustle3d.project";
 /// Version written by this build.
-pub const SCHEMA_VERSION: u32 = 50;
+pub const SCHEMA_VERSION: u32 = 51;
 
 type Migration = fn(Value) -> Result<Value, FileError>;
 
@@ -75,6 +75,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v47_to_v48,
     migrate_v48_to_v49,
     migrate_v49_to_v50,
+    migrate_v50_to_v51,
 ];
 
 fn object<'a>(
@@ -84,6 +85,12 @@ fn object<'a>(
     value.as_object_mut().ok_or_else(|| FileError::Json {
         detail: format!("{what} is not an object"),
     })
+}
+
+/// v51 lets a piece go around the neck or the head (`placement.around`:
+/// `neck`, `head`).
+fn migrate_v50_to_v51(project: Value) -> Result<Value, FileError> {
+    Ok(project)
 }
 
 /// v50 lets a piece's print follow another's (`print.follows`, absent: it

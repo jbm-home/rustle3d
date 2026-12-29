@@ -9,6 +9,8 @@ mod common;
 #[path = "../../r3d-commands/tests/common/faced.rs"]
 mod faced;
 mod gpu;
+#[path = "../../r3d-commands/tests/common/worn.rs"]
+mod worn;
 
 use glam::Vec3;
 use r3d_commands::actions::AvatarMotion;
@@ -63,6 +65,29 @@ fn a_skirt_loose_at_the_waist_stays_on_the_hips_on_the_gpu() {
     let (_, high) = drape(&mut solver, &scene, 180);
     eprintln!("loose skirt on the GPU: top at {high:.3}, hips at {hips:.3}");
     assert!(high > hips + 0.08, "slid: top at {high}, hips at {hips}");
+}
+
+/// Bands around the neck and hats on the hair stay there without a pin
+/// (spec 80), as on the CPU (`r3d-commands` `tests/hats.rs`).
+#[test]
+fn hats_and_neck_bands_stay_on_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    let bands = worn::BANDS.map(|(width, height, angle, top)| {
+        let s = worn::band(width, height, angle, top);
+        (format!("{width} x {height} at {angle}, {top}"), s)
+    });
+    let hats = [("beret", "none"), ("beret", "long"), ("bucket_hat", "bob1")];
+    let hats = hats.map(|(t, hair)| (format!("{t} on {hair}"), worn::worn(t, hair)));
+    for (what, s) in bands.into_iter().chain(hats) {
+        let drape = worn::drape(&s, None);
+        let mut solver = GpuSolver::new(gpu, drape.scene.clone()).unwrap();
+        for _ in 0..300 {
+            solver.step(1.0 / 60.0).unwrap();
+        }
+        worn::stays(&what, &s, &drape, solver.positions(), None);
+    }
 }
 
 /// Lapels folded back on a jacket worn open stay so over a walk, nothing

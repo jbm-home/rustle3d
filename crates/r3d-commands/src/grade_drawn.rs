@@ -38,6 +38,8 @@ pub(crate) const SHOULDER_UP: f64 = 0.85;
 /// The knee's and the ankle's heights over the stature.
 pub(crate) const KNEE_UP: f64 = 0.28;
 const ANKLE_UP: f64 = 0.05;
+/// Around an adult's head (cm): only its changes from size to size count.
+const HEAD_CM: f64 = 56.0;
 /// How far down the arm its girth is the upper arm's, over its length.
 pub(crate) const UPPER_ARM: f64 = 0.35;
 /// How much lower a place on the avatar's arm is, per cm along it.
@@ -185,6 +187,9 @@ impl Bodies {
                 (hips, a.body.hips_cm / 2.0),
                 (waist, a.body.waist_cm / 2.0),
             ],
+            Around::Neck => vec![(0.0, of(Measure::Neck))],
+            // A head hardly changes from one size to the next.
+            Around::Head => vec![(0.0, HEAD_CM)],
             Around::Body | Around::Flat => vec![
                 (hips, a.body.hips_cm),
                 (waist, a.body.waist_cm),

@@ -380,6 +380,13 @@ class LIt extends L {
       'Spazio aggiunto al corpo; sotto 0, tagliato più piccolo del corpo per tendersi su di esso';
 
   @override
+  String get sizeGirth => 'Circonferenza';
+
+  @override
+  String get sizeGirthHint =>
+      'Intorno al collo, o alla testa con i capelli, dove si porta';
+
+  @override
   String get libraryAddPattern => 'Aggiungi al progetto';
 
   @override
@@ -1525,6 +1532,12 @@ class LIt extends L {
 
   @override
   String get aroundRightLeg => 'Gamba destra';
+
+  @override
+  String get aroundNeck => 'Collo';
+
+  @override
+  String get aroundHead => 'Testa';
 
   @override
   String get aroundFlat => 'In piano';
@@ -5068,6 +5081,27 @@ class LIt extends L {
   @override
   String get templateCushionBlurb =>
       'Due quadrati cuciti tutto intorno e imbottiti.';
+
+  @override
+  String get templateChoker => 'Girocollo';
+
+  @override
+  String get templateChokerBlurb =>
+      'Una fascia di velluto intorno al collo, chiusa dietro.';
+
+  @override
+  String get templateBeret => 'Basco';
+
+  @override
+  String get templateBeretBlurb =>
+      'Otto spicchi su una fascia, appoggiato sui capelli.';
+
+  @override
+  String get templateBucketHat => 'Cappello da pescatore';
+
+  @override
+  String get templateBucketHatBlurb =>
+      'Otto spicchi rinforzati con la loro tesa.';
 
   @override
   String sizeYears(String age) {
