@@ -125,9 +125,128 @@ fn both_necklines_are_drafted_closed_and_boned() {
     assert_eq!(refused(&mut s, step), "invalid.no_neckline");
 }
 
+#[test]
+fn darts_and_bands_are_drafted_and_graded() {
+    let apply = |bodice: Value, shape: &str| {
+        json!({"type": "template.apply", "template": "bustier", "bodice": bodice,
+            "neckline": {"shape": shape}})
+    };
+    for (darts, banded, shape) in [
+        (true, false, "sweetheart"),
+        (true, true, "straight"),
+        (true, true, "sweetheart"),
+        (false, true, "sweetheart"),
+    ] {
+        let mut s = Session::new(Project::new("t"));
+        let shaping = if darts { "darts" } else { "princess" };
+        let bodice = json!({"shaping": shaping, "off_shoulder": banded});
+        run(&mut s, apply(bodice, shape));
+        run(
+            &mut s,
+            json!({"type": "grading.use_chart", "chart": "women",
+                "from": "34", "to": "46", "base": "38"}),
+        );
+        let what = format!("{shaping} {banded} {shape}");
+        let sizes = s.project().grading().unwrap().sizes.len();
+        assert_eq!(sizes, 7);
+        for size in 0..sizes {
+            let p = s.project().at_size(size);
+            let pieces = if darts { 5 } else { 7 } + if banded { 2 } else { 0 };
+            assert_eq!(p.panels().len(), pieces, "{what}");
+            // Two darts and the middle's bone for the two princess seams'.
+            assert_eq!(p.bones().count(), if darts { 9 } else { 8 }, "{what}");
+            for seam in p.seams().values() {
+                let [a, b] = [&seam.a, &seam.b].map(|side| p.side_length(side).unwrap());
+                assert!((a / b - 1.0).abs() < 0.03, "{what} {size}: {a} mm on {b}");
+            }
+            let bands: Vec<_> = p
+                .panels()
+                .keys()
+                .filter_map(|id| {
+                    let step = json!({"type": "strap.get", "panel": id});
+                    let strap = run(&mut Session::new(p.clone()), step);
+                    (!strap.is_null()).then_some(strap)
+                })
+                .collect();
+            assert_eq!(bands.len(), if banded { 2 } else { 0 }, "{what}");
+            for band in &bands {
+                assert!((band["width_mm"].as_f64().unwrap() - 70.0).abs() < 0.5);
+            }
+            // The two bands are a pair, set as any straps.
+            if let Some(band) = bands.first() {
+                assert_eq!(band["panels"].as_array().unwrap().len(), 2, "{what}");
+                let set = json!({"type": "strap.set", "panels": band["panels"],
+                    "width_mm": 50, "back_width_mm": 50, "length_mm": 400});
+                run(&mut Session::new(p.clone()), set);
+            }
+        }
+        let drape = build(s.project(), None, DEFAULT_SPACING_MM).unwrap();
+        assert_eq!(drape.scene.bones.len(), s.project().bones().count());
+    }
+    let mut s = Session::new(Project::new("t"));
+    let step = json!({"type": "template.apply", "template": "dress",
+        "bodice": {"shaping": "darts"}});
+    assert_eq!(refused(&mut s, step), "invalid.no_bodice");
+}
+
+/// A bone holds its line wherever it is sewn: on an internal line nothing
+/// else is on, and on a part of an edge.
+#[test]
+fn a_bone_on_a_line_or_a_part_of_an_edge_is_draped() {
+    let mut s = Session::new(Project::new("t"));
+    let made = run(
+        &mut s,
+        json!({"type": "panel.create_rect", "origin": [0, 0], "width": 200, "height": 300}),
+    )["created"]
+        .clone();
+    run(
+        &mut s,
+        json!({"type": "panel.place", "panel": made[0], "around": "flat", "angle_deg": 0,
+            "top_cm": 100, "offset_mm": 200}),
+    );
+    let line = run(
+        &mut s,
+        json!({"type": "internal_line.add", "panel": made[0], "start": [100, 50],
+            "segments": [{"kind": "line", "to": [100, 250]}]}),
+    )["created"][0]
+        .clone();
+    for side in [
+        json!({"line": line}),
+        json!({"edge": made[6], "from_mm": 70, "to_mm": 230}),
+    ] {
+        run(
+            &mut s,
+            json!({"type": "bone.add", "side": side, "end_mm": 0}),
+        );
+    }
+    let drape = build(s.project(), None, DEFAULT_SPACING_MM).unwrap();
+    let ends: Vec<_> = drape
+        .scene
+        .bones
+        .iter()
+        .map(|b| {
+            let at = |i: Option<&u32>| drape.scene.particles[*i.unwrap() as usize].rest;
+            at(b.particles.first()).distance(at(b.particles.last()))
+        })
+        .collect();
+    assert_eq!(ends.len(), 2);
+    assert!((ends[0] - 0.2).abs() < 1e-4, "{ends:?}");
+    assert!((ends[1] - 0.16).abs() < 0.026, "{ends:?}");
+}
+
 /// The whole measure (four bodies, eight starts, 10 s) is in the spec.
 #[test]
 fn a_bustier_stays_up_walking() {
-    let (slip, _, _) = walk(&bustier(BODIES[1]), 1, 3.0, CpuSolver::new);
+    let (slip, _, _) = walk(&bustier(BODIES[1], json!({})), 1, 3.0, CpuSolver::new);
     assert!(slip.after < 0.01 && slip.walking < 0.01, "{slip:?}");
+}
+
+#[test]
+fn darts_hold_and_bands_stay_on_the_arms() {
+    let bodice = json!({"shaping": "darts", "off_shoulder": true});
+    let (slip, _, _) = walk(&bustier(BODIES[1], bodice), 1, 3.0, CpuSolver::new);
+    // The arms pull on the cups through the bands.
+    assert!(slip.after < 0.02 && slip.walking < 0.02, "{slip:?}");
+    // Out over the arms (the torso is 17 cm to its side), and still there.
+    assert!(slip.band_out > 0.24 && slip.band < 0.06, "{slip:?}");
 }

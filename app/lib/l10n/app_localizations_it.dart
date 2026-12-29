@@ -116,7 +116,7 @@ class LIt extends L {
 
   @override
   String get templateBustierBlurb =>
-      'Senza spalline, cuciture a principessa steccate, cerniera dietro.';
+      'Senza spalline, steccato, cuciture a principessa o pinces, cerniera dietro.';
 
   @override
   String get templateStraightSkirt => 'Gonna dritta';
@@ -430,6 +430,22 @@ class LIt extends L {
   String get errNoNeckline => 'Questo modello non ha quella scollatura.';
 
   @override
+  String get shapingPrincess => 'Cuciture a principessa';
+
+  @override
+  String get shapingDarts => 'Pinces sul seno';
+
+  @override
+  String get offShoulder => 'Spalle scoperte';
+
+  @override
+  String get offShoulderHint =>
+      'Aggiunge una fascia intorno alla parte alta di ogni braccio';
+
+  @override
+  String get errNoBodice => 'Solo un bustier si può tagliare così.';
+
+  @override
   String get tiers => 'Balze';
 
   @override
@@ -520,6 +536,24 @@ class LIt extends L {
 
   @override
   String get pieceBackRight => 'Dietro destro';
+
+  @override
+  String get pieceSideFrontLeft => 'Fianco davanti sinistro';
+
+  @override
+  String get pieceSideFrontRight => 'Fianco davanti destro';
+
+  @override
+  String get pieceSideBackLeft => 'Fianco dietro sinistro';
+
+  @override
+  String get pieceSideBackRight => 'Fianco dietro destro';
+
+  @override
+  String get pieceBandLeft => 'Fascia sinistra';
+
+  @override
+  String get pieceBandRight => 'Fascia destra';
 
   @override
   String get pieceSleeveLeft => 'Manica sinistra';

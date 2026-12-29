@@ -20,7 +20,7 @@ use crate::model::Project;
 /// Identifies a Rustle3D project file.
 pub const FORMAT: &str = "rustle3d.project";
 /// Version written by this build.
-pub const SCHEMA_VERSION: u32 = 53;
+pub const SCHEMA_VERSION: u32 = 54;
 
 type Migration = fn(Value) -> Result<Value, FileError>;
 
@@ -78,6 +78,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v50_to_v51,
     migrate_v51_to_v52,
     migrate_v52_to_v53,
+    migrate_v53_to_v54,
 ];
 
 fn object<'a>(
@@ -87,6 +88,12 @@ fn object<'a>(
     value.as_object_mut().ok_or_else(|| FileError::Json {
         detail: format!("{what} is not an object"),
     })
+}
+
+/// v54 lets a garment remember how its bustier was cut
+/// (`template.bodice`, absent: with princess seams).
+fn migrate_v53_to_v54(project: Value) -> Result<Value, FileError> {
+    Ok(project)
 }
 
 /// v53 adds bones to the construction details. Nothing to convert.

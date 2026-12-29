@@ -104,6 +104,8 @@ pub enum Invalid {
     Apart,
     #[error("cannot be chosen so on this template (template.list gives each one's necklines)")]
     NoNeckline,
+    #[error("can only be given to a bustier")]
+    NoBodice,
     #[error("can only be given to a straight_skirt or an a_line_skirt")]
     NoTiers,
     #[error(
@@ -260,6 +262,7 @@ impl Invalid {
             Invalid::Overlaps => "invalid.overlaps",
             Invalid::Apart => "invalid.apart",
             Invalid::NoNeckline => "invalid.no_neckline",
+            Invalid::NoBodice => "invalid.no_bodice",
             Invalid::NoTiers => "invalid.no_tiers",
             Invalid::TiersTooShort => "invalid.tiers_too_short",
             Invalid::NotAStrap => "invalid.not_a_strap",

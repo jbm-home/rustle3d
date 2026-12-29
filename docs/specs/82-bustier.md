@@ -10,8 +10,7 @@ from sliding down in folds; a waist stay carries the weight); our own specs
 
 ## Status
 
-Steps 1 to 3 done 2026-12-29 (schema v53), to be tried in the app. Step 4
-(darts, off the shoulder) is left.
+Done 2026-12-29 (schemas v53 and v54), to be tried in the app.
 
 ## User story
 
@@ -48,17 +47,24 @@ up on the avatar, at rest and walking, as the finished garment would.
   hem right on it would ride up.
 - Sizes: bust, waist, length below the waist, ease (-2 cm: it grips).
   Its pieces are unfolded from the avatar's torso, so they follow its bust,
-  underbust and waist; the sides stay 6 cm under the armpits, or a walking
+  underbust and waist; the sides stay 7.5 cm under the armpits, or a walking
   arm presses their edge down.
-- Later in the same spec: a version with **bust darts** instead of princess
-  seams, and **Off the shoulder**, with a band around the upper arms.
+- **Bust darts** instead of princess seams: the front is one piece, its
+  sides turned about the breasts' points until they meet its middle above
+  them; what opens below, down to the hem, is the dart. A bone in each dart
+  and one up the middle, the piece interfaced, its cups' top 4 mm tighter.
+  The back keeps its seams.
+- **Off the shoulder**: a band 7 cm wide around the top of each arm, sewn
+  to the front beside its peak and to the back beside its seam, 4.5 cm
+  longer than a tape over the arm. It is an ordinary strap (`strap.set`).
 
 ## Commands
 
 - `bone.add { side, material?, end_mm? }` (the side is a seam's, so it takes
   `from_mm` and `to_mm`), `bone.set`, `bone.remove`.
 - `template.apply` with `bustier`, `neckline` `sweetheart` or `straight`
-  (no depth: there is no shoulder to measure it from).
+  (no depth: there is no shoulder to measure it from), and `bodice`
+  `{ shaping, off_shoulder }`, `shaping` `princess` or `darts`.
 - Schema: a detail, as topstitching and bindings are.
 
 ## Simulation

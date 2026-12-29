@@ -181,7 +181,7 @@ class _PatternLibraryState extends State<_PatternLibrary>
     return () async {
       final chosen = tiers
           ? await askTiers(context, title: title)
-          : await askNeckline(context, title: title, necklines: necklines);
+          : await askNeckline(context, title: title, entry: t);
       if (chosen == null || !mounted) return;
       _adder({...step, ...chosen})?.call();
     };

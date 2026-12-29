@@ -117,7 +117,7 @@ class LFr extends L {
 
   @override
   String get templateBustierBlurb =>
-      'Sans bretelles, découpes princesse baleinées, zippé derrière.';
+      'Sans bretelles, baleiné, à découpes princesse ou à pinces, zippé derrière.';
 
   @override
   String get templateStraightSkirt => 'Jupe droite';
@@ -432,6 +432,22 @@ class LFr extends L {
   String get errNoNeckline => 'Ce modèle n’a pas cette encolure.';
 
   @override
+  String get shapingPrincess => 'Découpes princesse';
+
+  @override
+  String get shapingDarts => 'Pinces de poitrine';
+
+  @override
+  String get offShoulder => 'Épaules dénudées';
+
+  @override
+  String get offShoulderHint =>
+      'Ajoute une bande autour du haut de chaque bras';
+
+  @override
+  String get errNoBodice => 'Seul un bustier peut être coupé ainsi.';
+
+  @override
   String get tiers => 'Étages';
 
   @override
@@ -524,6 +540,24 @@ class LFr extends L {
 
   @override
   String get pieceBackRight => 'Dos droit';
+
+  @override
+  String get pieceSideFrontLeft => 'Côté devant gauche';
+
+  @override
+  String get pieceSideFrontRight => 'Côté devant droit';
+
+  @override
+  String get pieceSideBackLeft => 'Côté dos gauche';
+
+  @override
+  String get pieceSideBackRight => 'Côté dos droit';
+
+  @override
+  String get pieceBandLeft => 'Bande gauche';
+
+  @override
+  String get pieceBandRight => 'Bande droite';
 
   @override
   String get pieceSleeveLeft => 'Manche gauche';

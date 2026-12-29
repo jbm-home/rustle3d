@@ -1,14 +1,15 @@
 //! Straps (spec 69): a four-sided piece sewn by its two short ends to two
 //! other pieces, and nowhere else, starts along a taut tape over the body
-//! between its two seams, whoever drew it.
+//! between its two seams, whoever drew it; one placed around an arm, over
+//! that arm below the shoulder (spec 82).
 
 use std::collections::BTreeMap;
 
 use glam::{DVec2, Vec3};
-use r3d_core::{EdgeCurve, PanelId, Project, SeamId, SeamSide};
+use r3d_core::{Around, EdgeCurve, PanelId, Project, SeamId, SeamSide};
 
 use super::Form;
-use crate::fit::{Over, path_length, tape_over};
+use crate::fit::{Over, path_length, tape_out, tape_over};
 
 /// How far off the body a strap starts (m).
 const OFF_BODY_M: f32 = 0.003;
@@ -16,6 +17,9 @@ const OFF_BODY_M: f32 = 0.003;
 /// which reach 0.86 beside an adult's neck and less on a child, not across
 /// the neck, where the plane goes up to the top of the head.
 const CEILING: f32 = 0.875;
+/// How far above the level the way out over an arm rises (degrees): square
+/// to an arm hanging a little away from the body.
+const OVER_ARM_DEG: f32 = 30.0;
 /// Cells across a strap at least, however narrow.
 pub(super) const CELLS_ACROSS: usize = 2;
 
@@ -30,6 +34,8 @@ pub(crate) struct Strap {
     pub middles: [DVec2; 2],
     /// How wide its two ends are (mm).
     pub widths: [f64; 2],
+    /// What it is placed around.
+    pub around: Around,
 }
 
 impl Strap {
@@ -83,6 +89,7 @@ impl Strap {
             ends: [a, b],
             middles,
             widths,
+            around: panel.placement.map(|p| p.around).unwrap_or_default(),
         })
     }
 
@@ -110,7 +117,7 @@ impl Strap {
     /// being sewn at `at` (m): along the tape, its right side out, off
     /// the body.
     pub(super) fn starts(&self, form: Option<&Form>, at: [Vec3; 2], rest: &[DVec2]) -> Vec<Vec3> {
-        let over = tape(form, at);
+        let over = tape(form, at, self.around);
         let axis = self.axis();
         let long = axis.length();
         let (along, right) = (axis / long, -(axis / long).perp());
@@ -128,13 +135,30 @@ impl Strap {
     }
 }
 
-/// A taut tape over the body between two points of the start pose (m).
-pub(crate) fn tape(form: Option<&Form>, [p, q]: [Vec3; 2]) -> Over {
+/// A taut tape over the body between two points of the start pose (m):
+/// over the shoulder, or `around` an arm over that arm.
+pub(crate) fn tape(form: Option<&Form>, ends: [Vec3; 2], around: Around) -> Over {
+    let body = form.map(|f| (f.positions.as_slice(), f.triangles.as_slice()));
+    if let Some(up) = out_of_arm(around) {
+        return tape_out(body, ends, up);
+    }
+    let [p, q] = ends;
     let ceiling = form.map_or(f32::INFINITY, |f| {
         CEILING * f.positions.iter().map(|p| p.y).fold(0.0, f32::max)
     });
-    let body = form.map(|f| (f.positions.as_slice(), f.triangles.as_slice()));
     tape_over(body, p, q, ceiling)
+}
+
+/// The way a band goes out over an arm held as a drape starts, away from
+/// the body; none for what is not an arm.
+pub(crate) fn out_of_arm(around: Around) -> Option<Vec3> {
+    let side = match around {
+        Around::LeftArm => 1.0,
+        Around::RightArm => -1.0,
+        _ => return None,
+    };
+    let (sin, cos) = OVER_ARM_DEG.to_radians().sin_cos();
+    Some(Vec3::new(side * cos, sin, 0.0))
 }
 
 /// `p`, moved out of the body when nearer than a strap starts.

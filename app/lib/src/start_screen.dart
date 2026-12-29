@@ -1344,7 +1344,7 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
         ..addAll({
           for (final e in sizes.entries) e.key: (e.value as num).toDouble(),
         });
-      _neck.offer(entry['necklines'], region);
+      _neck.offer(entry, region);
     });
   }
 
@@ -1393,7 +1393,7 @@ class _NewProjectDialogState extends State<_NewProjectDialog> {
         stuffing: _object ? _stuffing : null,
         template: widget.template,
         sizes: sizes,
-        neckline: _neck.step(context.region),
+        cut: _neck.step(context.region),
         pieceNames: pieceNames(context.l),
         busy: (engine, job) => runBusy(
           context,

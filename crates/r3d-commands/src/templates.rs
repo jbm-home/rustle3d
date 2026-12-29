@@ -15,9 +15,9 @@ use rayon::prelude::*;
 
 use r3d_core::detail::ELASTIC_RATIO;
 use r3d_core::{
-    AnyId, Around, Avatar, Body, Edge, EdgeCurve, EdgeId, Fabric, Garment, GarmentId,
-    InternalLineId, Measure, NeckShape, Neckline, Panel, PanelId, Point, Project, TemplateRef,
-    Transaction,
+    AnyId, Around, Avatar, Bodice, Body, Edge, EdgeCurve, EdgeId, Fabric, Garment, GarmentId,
+    InternalLineId, Measure, NeckShape, Neckline, Panel, PanelId, Point, Project, Shaping,
+    TemplateRef, Transaction,
 };
 use r3d_geom::{CubicBez, DVec2};
 use schemars::JsonSchema;
@@ -73,8 +73,9 @@ pub enum Template {
     /// A sleeveless dress: front and back from the neck to the knee,
     /// shaped at the waist, flared at the hem.
     Dress,
-    /// A strapless bustier with princess seams, a bone in each,
-    /// and a sweetheart neckline, zipped behind.
+    /// A strapless bustier with a sweetheart neckline, zipped behind:
+    /// princess seams or bust darts, a bone in each; off the shoulder if
+    /// asked, with a band around each arm.
     Bustier,
     /// A tote bag: two rectangles with handles, hanging from two pins.
     ToteBag,
@@ -244,6 +245,15 @@ impl Template {
         }
     }
 
+    /// How its front can be shaped, its own first; none: it cannot be
+    /// chosen.
+    fn shapings(self) -> &'static [Shaping] {
+        match self {
+            Template::Bustier => &[Shaping::Princess, Shaping::Darts],
+            _ => &[],
+        }
+    }
+
     /// Whether its neckline's depth, from the shoulders, can be chosen.
     fn has_neck_depth(self) -> bool {
         matches!(self, Template::TShirt | Template::Dress)
@@ -371,6 +381,8 @@ pub struct Recipe {
     pub sizes: Sizes,
     /// None: the template's own.
     pub neckline: Option<Neckline>,
+    /// None: the template's own.
+    pub bodice: Option<Bodice>,
 }
 
 /// Measurements used without an avatar: a standard women's M.
@@ -696,6 +708,10 @@ pub struct TemplateInfo {
     /// strapless top); the first is its own. Empty: its neckline cannot be chosen.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub necklines: Vec<Neckline>,
+    /// How its front can be shaped (template.apply's `bodice`), its own
+    /// first. Empty: it cannot be chosen.
+    #[serde(skip_serializing_if = "<[_]>::is_empty")]
+    pub shapings: &'static [Shaping],
     /// Whether it can be cut in tiers (template.apply's `tiers`).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub tiers: bool,
@@ -726,6 +742,7 @@ pub fn list(project: &Project) -> Result<Vec<TemplateInfo>, CommandError> {
                             .then(|| round1(upper.usual_depth(shape) / 10.0)),
                     })
                     .collect(),
+                shapings: t.shapings(),
                 tiers: t.has_tiers(),
             })
         })
@@ -1381,6 +1398,7 @@ fn template_ref(recipe: Recipe) -> TemplateRef {
         name: recipe.template.id().to_owned(),
         sizes,
         neckline: recipe.neckline,
+        bodice: recipe.bodice,
     }
 }
 
@@ -1433,6 +1451,7 @@ fn parse_ref(reference: &TemplateRef) -> Option<Recipe> {
         template: template.ok()?,
         sizes: sizes.ok()?,
         neckline: reference.neckline,
+        bodice: reference.bodice,
     })
 }
 
@@ -1773,7 +1792,11 @@ fn draft_in(
         template,
         sizes,
         neckline,
+        bodice,
     } = recipe;
+    if bodice.is_some() && template.shapings().is_empty() {
+        return Err(CommandError::invalid("bodice", Invalid::NoBodice));
+    }
     if let Some(n) = neckline {
         if !template.necklines().contains(&n.shape) {
             return Err(CommandError::invalid("neckline", Invalid::NoNeckline));
@@ -1832,7 +1855,13 @@ fn draft_in(
         Template::Jeans => trousers(&mut d, &sizes, &avatar, Legs::Jeans)?,
         Template::Shorts => trousers(&mut d, &sizes, &avatar, Legs::Shorts)?,
         Template::Dress => dress(&mut d, &sizes, &avatar.body, neckline)?,
-        Template::Bustier => bustier::bustier(&mut d, &sizes, &avatar.body, neckline)?,
+        Template::Bustier => bustier::bustier(
+            &mut d,
+            &sizes,
+            &avatar.body,
+            neckline,
+            bodice.unwrap_or_default(),
+        )?,
         Template::ToteBag => tote_bag(&mut d, &sizes)?,
         Template::Cushion => cushion(&mut d, &sizes)?,
         Template::Choker => headwear::choker(&mut d, &sizes, &worn)?,

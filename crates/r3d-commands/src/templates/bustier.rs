@@ -1,15 +1,19 @@
-//! A bustier (spec 82): seven pieces with princess seams, each unfolded
-//! from the strip of the avatar's torso it covers, so that the two sides
-//! of a seam have the length of the line they share on the body.
+//! A bustier (spec 82): seven pieces with princess seams, or five with a
+//! dart under each breast, each unfolded from the strips of the avatar's
+//! torso it covers, so that the two sides of a seam have the length of the
+//! line they share on the body; and a band around each arm if asked.
 
 use glam::DVec3;
+use r3d_avatar::fit::Fit as BodyFit;
 use r3d_avatar::torso::{Line, Torso};
-use r3d_core::{Around, Body, NeckShape, Neckline};
+use r3d_core::{Around, Bodice, Body, EdgeId, NeckShape, Neckline, Shaping};
 use r3d_geom::DVec2;
 
 use super::{Draft, Piece, Sizes, avatar_of, mm, p};
 use crate::commands::{BoneAdd, SeamSideSpec};
+use crate::drape::strap::out_of_arm;
 use crate::error::CommandError;
+use crate::fit::tape_out;
 use crate::spec::CommandSpec;
 
 /// How high the cups reach over the bust's apex, how high the middle of
@@ -17,9 +21,13 @@ use crate::spec::CommandSpec;
 /// higher, a walking arm presses their top edge down.
 const CUP_UP: f64 = 0.065;
 const DIP_UP: f64 = 0.025;
-const UNDER_ARM: f64 = 0.06;
+const UNDER_ARM: f64 = 0.075;
 /// How much lower than the sides the back's middle is (m).
 const BACK_DOWN: f64 = 0.02;
+/// How wide the bands around the arms are, and how much longer than a tape
+/// over the arm (mm).
+const BAND_MM: f64 = 70.0;
+const BAND_EASE_MM: f64 = 45.0;
 /// Rows a strip is unfolded in, between two of its knots.
 const ROWS: usize = 6;
 /// Samples across a strip's width.
@@ -31,6 +39,13 @@ struct Seam([(f64, Line); KNOTS]);
 
 /// The hem, the waist, under the breasts, the apex and the top.
 const KNOTS: usize = 5;
+/// The apex's knot: a dart's point.
+const APEX: usize = 3;
+/// How much a front with darts is taken in at its cups' top (mm): cut as
+/// the body is, with no seam up to it, it came away from it in a walk.
+const GRIP_MM: f64 = 4.0;
+/// How far inside the outline a line across a piece ends (mm).
+const LINE_IN_MM: f64 = 1.0;
 
 impl Seam {
     /// Height and share of the half section `row` rows up.
@@ -193,20 +208,74 @@ fn outline(strip: &Strip, top: &[Vertex]) -> Vec<Vertex> {
     }
     out.append(&mut right);
     out.extend(top.iter().skip(1));
-    // Down the left side: each knot's curve is the one that came up to it.
-    for pair in left.windows(2).rev() {
-        if let [(_, curve), (above, _)] = pair {
-            out.push((*above, curve.map(|[a, b]| [b, a])));
-        }
-    }
+    out.extend(down(&left));
     out
 }
+
+/// The way down a side from its last knot, the first one left out: each
+/// knot's curve is the one that came up to it.
+fn down(side: &[Vertex]) -> impl Iterator<Item = Vertex> {
+    side.windows(2).rev().filter_map(|pair| match pair {
+        [(_, curve), (above, _)] => Some((*above, curve.map(|[a, b]| [b, a]))),
+        _ => None,
+    })
+}
+
+/// The outline of a front in one piece, counter-clockwise from the right
+/// end of its middle's hem: up the right dart to the apex and down again,
+/// up the side, along the top (`top` from the right peak to the left one)
+/// and the same mirrored. `flank` is turned about the apex until the two
+/// strips meet at the peak too, and a little more so that the top edge
+/// grips: what then opens under the apex is the dart. `banded`: with a point where a band's stretch ends.
+fn darted(centre: &Strip, flank: &Strip, top: &[Vertex], banded: bool) -> Option<Vec<Vertex>> {
+    let apex = APEX * ROWS;
+    let (pivot, from) = (*centre.right.get(apex)?, *flank.left.get(apex)?);
+    let to_peak = *centre.right.last()? - pivot;
+    let tighter = (GRIP_MM / to_peak.length().max(1e-9)).atan();
+    let turn = DVec2::from_angle((*flank.left.last()? - from).angle_to(to_peak) + tighter);
+    let turned = |side: &[DVec2]| -> Vec<DVec2> {
+        let way = |q: &DVec2| pivot + turn.rotate(*q - from);
+        side.iter().map(way).collect()
+    };
+    let (inner, outer) = (side(&centre.right), side(&turned(&flank.left)));
+    let mut half: Vec<Vertex> = inner.get(..APEX)?.to_vec();
+    half.extend(down(outer.get(..=APEX)?));
+    half.push((outer.first()?.0, None));
+    let mut flank = side(&turned(&flank.right));
+    flank.last_mut()?.1 = None;
+    half.append(&mut flank);
+    let peak = top.first()?.0;
+    if banded {
+        half.push((band_end(peak, half.last()?.0), None));
+    }
+    // The left half: the right one walked back, the curve of each vertex
+    // the one that came to it.
+    let mut whole = half.clone();
+    half.push((peak, None));
+    whole.extend_from_slice(top);
+    let flip = |q: DVec2| p(-q.x, q.y);
+    whole.extend(down(&half).map(|(q, curve)| (flip(q), curve.map(|c| c.map(flip)))));
+    whole.push((flip(half.first()?.0), None));
+    Some(whole)
+}
+
+/// Where the stretch of the top edge a band is sewn to ends, from `seam`
+/// towards `far`: `BAND_MM` along, or most of a shorter edge.
+fn band_end(seam: DVec2, far: DVec2) -> DVec2 {
+    let long = seam.distance(far).max(1e-9);
+    seam.lerp(far, (BAND_MM / long).min(0.9))
+}
+
+/// The front's two sides, the left one first (drawn on the right): the
+/// piece, its side seam's edges and the edge a band is sewn to.
+type FrontSide<'a> = (&'a Piece, Vec<usize>, usize);
 
 pub(super) fn bustier(
     d: &mut Draft,
     s: &Sizes,
     body: &Body,
     neckline: Option<Neckline>,
+    bodice: Bodice,
 ) -> Result<(), CommandError> {
     let chest = mm("chest_cm", s.chest_cm)? / 1000.0;
     let waist = mm("waist_cm", s.waist_cm)? / 1000.0;
@@ -247,15 +316,15 @@ pub(super) fn bustier(
         bust(cup_top),
     );
     let flank = seam([Line::Side; KNOTS], plain(side_top));
-    let back = seam(
+    let back_seam = seam(
         [0.75, 0.55, 0.65, 0.75, 0.8].map(|k| Line::Back(k * x)),
         plain(side_top - BACK_DOWN / 2.0),
     );
     let spine = seam([Line::CentreBack; KNOTS], plain(side_top - BACK_DOWN));
 
     let half = rows(t, &fit, &middle, &front).ok_or_else(missing)?;
-    let centre = Strip::whole(&half);
-    let peak = centre.right.last().copied().unwrap_or_default();
+    let centre_strip = Strip::whole(&half);
+    let peak = centre_strip.right.last().copied().unwrap_or_default();
     let dip = p(0.0, peak.y - (CUP_UP - DIP_UP) * 1000.0);
     // Each cup's top leaves its peak almost level, then falls to the
     // middle.
@@ -266,45 +335,114 @@ pub(super) fn bustier(
         NeckShape::Straight => vec![(peak, None)],
         _ => vec![(peak, Some(arch)), (dip, Some([flip(c2), flip(c1)]))],
     };
-    let centre = d.panel("Front", &outline(&centre, &top))?;
+    // A piece's edges: 0 hem, then up the right side, the top and down the
+    // left side. A seam and its bone go the whole way from the hem to the
+    // top.
+    let up: Vec<usize> = (1..KNOTS).collect();
+    let down = |tops: usize| -> Vec<usize> { (KNOTS + tops..2 * KNOTS + tops - 1).collect() };
+    let darts = bodice.shaping == Shaping::Darts;
+    let banded = bodice.off_shoulder;
+    let front_piece = if darts {
+        let flank = Strip::unfold(&rows(t, &fit, &front, &flank).ok_or_else(missing)?);
+        darted(&centre_strip, &flank, &top, banded).ok_or_else(missing)?
+    } else {
+        outline(&centre_strip, &top)
+    };
+    let centre = d.panel("Front", &front_piece)?;
     d.place(&centre, Around::Body, 0.0, cup_top * 100.0)?;
 
     // The left half's other pieces from the front to the back, each with a
-    // mirror copy on the right.
-    let mut pair = |name: &str, a: &Seam, b: &Seam| -> Result<[Piece; 2], CommandError> {
-        let rows = rows(t, &fit, a, b).ok_or_else(missing)?;
-        let strip = Strip::unfold(&rows);
-        // The piece's angle: its waist's.
-        let angle = rows.get(ROWS).map_or(0.0, |r| {
-            let q = (r.ends[0] + r.ends[1]) / 2.0;
-            q.x.atan2(q.z).to_degrees()
-        });
-        let top_cm = rows
-            .last()
-            .map_or(0.0, |r| r.ends[0].y.max(r.ends[1].y) * 100.0);
-        let left = d.panel(&format!("{name} left"), &outline(&strip, &[]))?;
-        let right = d.mirror(&left, &format!("{name} right"))?;
-        d.place(&left, Around::Body, angle, top_cm)?;
-        d.place(&right, Around::Body, 360.0 - angle, top_cm)?;
-        Ok([left, right])
+    // mirror copy on the right. `banded`: the top's left end takes a band.
+    let mut pair =
+        |name: &str, a: &Seam, b: &Seam, banded: bool| -> Result<[Piece; 2], CommandError> {
+            let rows = rows(t, &fit, a, b).ok_or_else(missing)?;
+            let strip = Strip::unfold(&rows);
+            // The piece's angle: its waist's.
+            let angle = rows.get(ROWS).map_or(0.0, |r| {
+                let q = (r.ends[0] + r.ends[1]) / 2.0;
+                q.x.atan2(q.z).to_degrees()
+            });
+            let top_cm = rows
+                .last()
+                .map_or(0.0, |r| r.ends[0].y.max(r.ends[1].y) * 100.0);
+            let top = match (strip.left.last(), strip.right.last()) {
+                (Some(l), Some(r)) if banded => vec![(*r, None), (band_end(*l, *r), None)],
+                _ => Vec::new(),
+            };
+            let left = d.panel(&format!("{name} left"), &outline(&strip, &top))?;
+            let right = d.mirror(&left, &format!("{name} right"))?;
+            d.place(&left, Around::Body, angle, top_cm)?;
+            d.place(&right, Around::Body, 360.0 - angle, top_cm)?;
+            Ok([left, right])
+        };
+    let side_front = if darts {
+        None
+    } else {
+        Some(pair("Side front", &front, &flank, banded)?)
     };
-    let pairs = [
-        pair("Side front", &front, &flank)?,
-        pair("Side back", &flank, &back)?,
-        pair("Back", &back, &spine)?,
-    ];
-    // Edges: 0 hem, then up the right side, the top (two edges on a
-    // sweetheart front), and down the left side. A seam and its bone go the whole way
-    // from the hem to the top.
-    let up: Vec<usize> = (1..KNOTS).collect();
-    let down = |tops: usize| -> Vec<usize> { (KNOTS + tops..2 * KNOTS + tops - 1).collect() };
-    let [front, side_back, back] = &pairs;
-    for (i, on_centre) in [up.clone(), down(top.len())].iter().enumerate() {
-        d.seam_with_bone((&centre, on_centre), (&front[i], &down(1)))?;
-        d.seam_with_bone((&front[i], &up), (&side_back[i], &down(1)))?;
-        d.seam_with_bone((&side_back[i], &up), (&back[i], &down(1)))?;
-        let edge = d.run(&back[i], &up)?;
+    let side_back = &pair("Side back", &flank, &back_seam, false)?;
+    let back = &pair("Back", &back_seam, &spine, banded)?;
+    // The top edges of a piece that takes a band, and the band's.
+    let tops = 1 + usize::from(banded);
+    let band_edge = KNOTS + tops - 1;
+    let front_sides: [FrontSide; 2] = if let Some([left, right]) = &side_front {
+        for (side, on_centre) in [(left, up.clone()), (right, down(top.len()))] {
+            d.seam_with_bone((&centre, &on_centre), (side, &down(tops)))?;
+        }
+        [left, right].map(|piece| (piece, up.clone(), band_edge))
+    } else {
+        // No seam crosses the bust: a bone up the middle keeps the cloth
+        // from folding under it, an interfacing the cups' top from falling
+        // forward.
+        d.interface(centre.id)?;
+        let low = centre_strip.right.first().map_or(0.0, |q| q.y);
+        let high = top.last().map_or(0.0, |(q, _)| q.y);
+        let line = d.line(
+            &centre,
+            p(0.0, low + LINE_IN_MM),
+            &[(p(0.0, high - LINE_IN_MM), None)],
+        )?;
+        d.bone(SeamSideSpec {
+            line: Some(line),
+            ..SeamSideSpec::default()
+        })?;
+        // Up a dart, down it, the hem, up the side, along the top to the
+        // peak; past the neckline, the same back.
+        let run = |from: usize, n: usize| -> Vec<usize> { (from..from + n).collect() };
+        let side = 2 * APEX + 1;
+        let peak = side + KNOTS - 1 + tops;
+        let left = peak + top.len();
+        let hem = left + tops + KNOTS - 1;
+        for dart in [0, hem + 1] {
+            d.seam_with_bone(
+                (&centre, &run(dart, APEX)),
+                (&centre, &run(dart + APEX, APEX)),
+            )?;
+        }
+        [
+            (&centre, run(side, KNOTS - 1), peak - 1),
+            (&centre, run(left + tops, KNOTS - 1), left),
+        ]
+    };
+    for ((front, side, _), (side_back, back)) in front_sides.iter().zip(side_back.iter().zip(back))
+    {
+        d.seam_with_bone((front, side), (side_back, &down(1)))?;
+        d.seam_with_bone((side_back, &up), (back, &down(tops)))?;
+        let edge = d.run(back, &up)?;
         d.bone(edge)?;
+    }
+    if banded {
+        let long = band_length(t, &fitted, &front, &back_seam).ok_or_else(missing)?;
+        let arms = [
+            ("Band left", Around::LeftArm),
+            ("Band right", Around::RightArm),
+        ];
+        for ((name, around), ((front, _, edge), back)) in
+            arms.into_iter().zip(front_sides.iter().zip(back))
+        {
+            let ends = [front.edge(*edge)?, back.edge(band_edge)?];
+            d.arm_band(name, around, ends, long, t.armpit_y * 100.0)?;
+        }
     }
     let [left, right] = back;
     let (a, b) = (d.run(left, &up)?, d.run(right, &up)?);
@@ -317,7 +455,51 @@ pub(super) fn bustier(
     )
 }
 
+/// The length (mm) of the band over the left arm, from the middle of what
+/// it is sewn to on the front to the back's.
+fn band_length(t: &Torso, fit: &BodyFit, front: &Seam, back: &Seam) -> Option<f64> {
+    let top = KNOTS - 1;
+    let end = |seam: &Seam, way: f64| {
+        let (y, share) = seam.at(t, top * ROWS)?;
+        let around = way * BAND_MM / 2000.0 / (t.girth(y)? / 2.0);
+        Some(t.at(y, share + around)?.as_vec3())
+    };
+    let ends = [end(front, 1.0)?, end(back, 1.0)?];
+    let model = crate::queries::body_model().ok()?;
+    let body = r3d_avatar::fit::fitted_body(model, fit);
+    let up = out_of_arm(Around::LeftArm)?;
+    let tape = tape_out(Some((&body.positions, model.triangles())), ends, up);
+    Some(f64::from(tape.on_body) * 1000.0 + BAND_EASE_MM)
+}
+
 impl Draft<'_, '_> {
+    /// A band around an arm, sewn by its ends to a front's and a back's
+    /// edge, as wide as they are.
+    fn arm_band(
+        &mut self,
+        name: &str,
+        around: Around,
+        ends: [EdgeId; 2],
+        long: f64,
+        top_cm: f64,
+    ) -> Result<(), CommandError> {
+        let project = self.tx.project();
+        let [f, b] = ends.map(|e| project.edge_length(e).unwrap_or_default() / 2.0);
+        let band = self.panel(
+            name,
+            &[
+                (p(-f, 0.0), None),
+                (p(f, 0.0), None),
+                (p(b, long), None),
+                (p(-b, long), None),
+            ],
+        )?;
+        self.place(&band, around, 0.0, top_cm)?;
+        let [front, back] = ends;
+        self.sew(front, band.edge(0)?)?;
+        self.sew(back, band.edge(2)?)
+    }
+
     /// Two runs of edges sewn together, both seen from outside side by
     /// side, with a bone along the seam.
     fn seam_with_bone(

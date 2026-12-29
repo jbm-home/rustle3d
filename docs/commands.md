@@ -9640,13 +9640,28 @@ Set how a contour point moves from size to size (its grade rule): either `step`,
 
 ### `template.apply`
 
-Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given; a straight or A-line skirt may be cut in `tiers`, gathered flounces under a shorter top (see flounce.add), each `tier_ratio` times as long as the one above: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.
+Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given; a bustier's `bodice` chooses its `shaping`, princess seams or a front in one piece with bust darts, and `off_shoulder`, a band around the top of each arm; a straight or A-line skirt may be cut in `tiers`, gathered flounces under a shorter top (see flounce.add), each `tier_ratio` times as long as the one above: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.
 
 <details><summary>Parameters (JSON schema)</summary>
 
 ```json
 {
   "$defs": {
+    "Bodice": {
+      "additionalProperties": false,
+      "description": "How a bustier is cut (docs/specs/82).",
+      "properties": {
+        "off_shoulder": {
+          "description": "Whether a band goes around the top of each arm.",
+          "type": "boolean"
+        },
+        "shaping": {
+          "$ref": "#/$defs/Shaping",
+          "default": "princess"
+        }
+      },
+      "type": "object"
+    },
     "NeckShape": {
       "description": "The shapes of a front neckline.",
       "oneOf": [
@@ -9690,6 +9705,21 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
         "shape"
       ],
       "type": "object"
+    },
+    "Shaping": {
+      "description": "What shapes a bodice's front over the bust.",
+      "oneOf": [
+        {
+          "const": "princess",
+          "description": "Seams from the hem over the bust to the top: a middle piece and\ntwo sides.",
+          "type": "string"
+        },
+        {
+          "const": "darts",
+          "description": "One piece, with a dart from the hem up to the point of each breast.",
+          "type": "string"
+        }
+      ]
     },
     "Sizes": {
       "additionalProperties": false,
@@ -9827,7 +9857,7 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
         },
         {
           "const": "bustier",
-          "description": "A strapless bustier with princess seams, a bone in each,\nand a sweetheart neckline, zipped behind.",
+          "description": "A strapless bustier with a sweetheart neckline, zipped behind:\nprincess seams or bust darts, a bone in each; off the shoulder if\nasked, with a band around each arm.",
           "type": "string"
         },
         {
@@ -9892,6 +9922,17 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
   "additionalProperties": false,
   "description": "Draft a starter garment from body measurements.",
   "properties": {
+    "bodice": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Bodice"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "How a `bustier` is cut. Omitted: with princess seams."
+    },
     "neckline": {
       "anyOf": [
         {

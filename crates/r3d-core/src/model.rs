@@ -627,6 +627,32 @@ pub struct TemplateRef {
     /// The neckline it was asked for; none: the template's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub neckline: Option<Neckline>,
+    /// How a bustier was asked for; none: the template's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bodice: Option<Bodice>,
+}
+
+/// How a bustier is cut (docs/specs/82).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Bodice {
+    #[serde(default)]
+    pub shaping: Shaping,
+    /// Whether a band goes around the top of each arm.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub off_shoulder: bool,
+}
+
+/// What shapes a bodice's front over the bust.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Shaping {
+    /// Seams from the hem over the bust to the top: a middle piece and
+    /// two sides.
+    #[default]
+    Princess,
+    /// One piece, with a dart from the hem up to the point of each breast.
+    Darts,
 }
 
 /// A front neckline: its shape, and how deep it goes.

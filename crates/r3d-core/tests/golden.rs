@@ -199,6 +199,11 @@ fn sample() -> Project {
                     shape: r3d_core::NeckShape::Sweetheart,
                     depth_cm: Some(14.5),
                 }),
+                // v54.
+                bodice: Some(r3d_core::Bodice {
+                    shaping: r3d_core::Shaping::Darts,
+                    off_shoulder: true,
+                }),
             }),
             notes: "Topstitch the collar 6 mm from the edge.\nPress seams open.".into(),
             source: None,

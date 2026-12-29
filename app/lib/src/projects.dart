@@ -177,8 +177,8 @@ class ProjectStore {
 
   /// Make a project called [name] for [body] (a preset entry: `{name,
   /// body}`), or an object stuffed by [stuffing] when [body] is null
-  /// (docs/specs/36-objects.md), drafted from [template] with [sizes] if
-  /// given, its pieces renamed by [pieceNames], and return its folder.
+  /// (docs/specs/36-objects.md), drafted from [template] with [sizes] and
+  /// [cut] (its neckline, a bustier's bodice) if given, its pieces renamed by [pieceNames], and return its folder.
   /// The project is then opened fresh, so its history starts empty.
   /// Drafting takes seconds (the body is fitted): [busy] runs the long
   /// steps, showing their progress.
@@ -190,7 +190,7 @@ class ProjectStore {
         _noCard,
     String? template,
     Map<String, double> sizes = const {},
-    Map<String, Object?>? neckline,
+    Map<String, Object?> cut = const {},
     Map<String, String> pieceNames = const {},
   }) async {
     final path = freeProjectPath(parent: projectsDir, name: name);
@@ -215,7 +215,7 @@ class ProjectStore {
               'type': 'template.apply',
               'template': template,
               'sizes': sizes,
-              'neckline': ?neckline,
+              ...cut,
             }),
           ),
         );

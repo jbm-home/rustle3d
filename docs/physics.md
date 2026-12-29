@@ -1098,7 +1098,9 @@ particle go in different dispatches; the bustier's eight bones add 1.4 ms
 to its 9.2 ms a frame (RTX 2080). On both solvers the sag is now within
 20 % of the beam's (`a_bone_bends_as_a_beam`), where a bare strip hangs.
 
-A bone on a seam is on the welded groups, so it holds both pieces. A drape
+A bone on an internal line makes it a mesh line; on part of a side it ends
+at the nearest particles. A bone on a seam is on the welded groups, so it
+holds both pieces. A drape
 without bones runs none of this.
 
 **A bustier held up** (spec 82's template, plastic bones, no pin): what
@@ -1829,6 +1831,13 @@ length is the same tape with its ends brought onto the body at their
 height: the garment starts a few centimetres off the body, and measured
 from there straps came 6 cm too long, the dress dropping 47 mm. A strap
 narrower than two cells gets a mesh line down its middle.
+
+One placed around an arm (spec 82's bands) starts over that arm instead:
+the plane goes through the two points and 30° above the level, away from
+the body, and the tape is pulled taut around all it cuts between them,
+torso and arm, so it spans the hollow of the armpit. A single loop would
+not do: below the armpit the torso and the arm are cut apart, and the tape
+went around the torso, inside the arm.
 
 **Bias bindings** (spec 69). A strip folded over an edge is no cloth of its
 own in the solver. The triangles within its finished width bend 1.5 times

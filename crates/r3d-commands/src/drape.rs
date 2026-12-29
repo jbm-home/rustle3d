@@ -3371,7 +3371,8 @@ fn finer(placement: Option<r3d_core::Placement>) -> f64 {
 /// lengths from its start, both ends included. The two sides of a seam get
 /// the same number of segments (the larger of what each needs), shared
 /// among their stretches by length; the rest is cut at about `spacing`.
-/// Contour and hole edges are tracks; internal lines are when sewn. A
+/// Contour and hole edges are tracks; internal lines are when sewn or
+/// boned. A
 /// strap's ends get [`strap::CELLS_ACROSS`] segments at least.
 fn sample_tracks(
     project: &Project,
@@ -3507,6 +3508,10 @@ fn sample_tracks(
         }
     }
     tracks.extend(fixed.keys().filter(|t| matches!(t, Track::Line(_))));
+    tracks.extend(project.bones().filter_map(|(_, b)| {
+        let track = Track::Line(b.side.line?);
+        (placed(project.side_panel(&b.side)) && !fixed.contains_key(&track)).then_some(track)
+    }));
     let mut out = BTreeMap::new();
     for track in tracks {
         let len = project.track_length(track).unwrap_or_default();
@@ -3564,6 +3569,12 @@ fn stretch<'a>(
 /// The index of `s` among sorted sample positions.
 fn sample_index(positions: &[f64], s: f64) -> Option<usize> {
     positions.iter().position(|p| (p - s).abs() < 1e-6)
+}
+
+/// The index of the sample position nearest to `s`.
+fn nearest_index(positions: &[f64], s: f64) -> Option<usize> {
+    let gap = |i: &usize| positions.get(*i).map_or(f64::MAX, |p| (p - s).abs());
+    (0..positions.len()).min_by(|a, b| gap(a).total_cmp(&gap(b)))
 }
 
 /// The project without the garments taken out of the drape: their
@@ -4376,12 +4387,13 @@ pub fn build(
 
     // A seam side's particles, in the order it is walked: its stretches'
     // samples one after the other (a corner between two edges once).
-    let side_particles = |s: &SeamSide| -> Option<Vec<u32>> {
+    type Index = fn(&[f64], f64) -> Option<usize>;
+    let particles_of = |s: &SeamSide, index: Index| -> Option<Vec<u32>> {
         let mut out: Vec<u32> = Vec::new();
         for span in spans(project, s)? {
             let at = samples.get(&span.track)?;
             let parts = track_particles.get(&span.track)?;
-            let (i0, i1) = (sample_index(at, span.from)?, sample_index(at, span.to)?);
+            let (i0, i1) = (index(at, span.from)?, index(at, span.to)?);
             for k in i0..=i1 {
                 let v = *parts.get(k)?;
                 if out.last() != Some(&v) {
@@ -4394,6 +4406,7 @@ pub fn build(
         }
         Some(out)
     };
+    let side_particles = |s: &SeamSide| particles_of(s, sample_index);
     let mut seams = Vec::new();
     for (id, seam) in project.seams() {
         if let (Some(a), Some(b)) = (side_particles(&seam.a), side_particles(&seam.b)) {
@@ -4434,8 +4447,9 @@ pub fn build(
         }
     }
 
+    // A bone on a part of a side ends at the nearest particles.
     for (_, b) in project.bones() {
-        if let Some(particles) = side_particles(&b.side) {
+        if let Some(particles) = particles_of(&b.side, nearest_index) {
             let rest = |i: &u32| scene.particles.get(*i as usize).map(|p| p.rest);
             scene.bones.push(BoneLine {
                 particles: boned(&particles, rest, (b.end_mm / 1000.0) as f32),
@@ -5083,9 +5097,12 @@ impl ClothMarks {
         let project = project.as_shown();
         let locator = Locator::new(drape);
         let anchor = |panel: PanelId, p: DVec2| locator.locate(panel, (p / 1000.0).as_vec2());
+        // A boned line shows as its channel's stitches.
+        let boned: Vec<_> = project.bones().filter_map(|(_, b)| b.side.line).collect();
         let lines = project
             .internal_lines()
             .iter()
+            .filter(|(id, _)| !boned.contains(id))
             .filter_map(|(id, line)| {
                 let polyline = project.internal_line_polyline(*id)?;
                 let mut points = Vec::new();

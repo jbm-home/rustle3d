@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: af8d3560bd3eb225
+source-sha256: 798c8370c0314bde
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -78,7 +78,7 @@ que le fichier est arrivé intact.
   aisance est négative), jean
   (en denim, cinq poches, un empiècement dos, une braguette et une ceinture
   à passants), short (arrêté une main au-dessus du genou), robe, bustier
-  (sans bretelles, une baleine dans chaque couture, une fermeture éclair
+  (sans bretelles, une baleine dans chaque couture ou pince, une fermeture éclair
   derrière ; il est coupé un peu plus petit que le corps pour le serrer, et
   sa longueur se compte sous la taille), jupe
   droite, jupe trapèze, jupe cercle (deux demi-cercles sur une ceinture),
@@ -102,6 +102,11 @@ que le fichier est arrivé intact.
   cœur sont aussi plus larges aux épaules. Pour changer l’encolure ensuite,
   déplacez ses points sur le patron. Un bustier a un haut **En cœur** ou
   **Droite**, sans profondeur.
+- **La coupe d’un bustier** : **Découpes princesse** (sept pièces) ou
+  **Pinces de poitrine** (le devant d’une seule pièce entoilée, une pince
+  de l’ourlet à chaque sein et une baleine au milieu). **Épaules dénudées** ajoute une bande autour du
+  haut de chaque bras, cousue au devant et au dos ; chaque bande est une
+  bretelle ordinaire, dont vous pouvez changer la largeur et la longueur.
 - **Choisir le corps** : qui il habille (**Femme**, **Homme**, **Fille**,
   **Garçon**, **Bébé**, ou l’un de **Mes corps** enregistrés), la
   **Taille** (ou l’âge), une **Silhouette** qui garde le tour de poitrine
@@ -1240,7 +1245,7 @@ chacun avec une image de ses pièces, et **Mes patrons**, ceux que vous
 avez enregistrés. Cliquez sur l’un d’eux pour l’ajouter au projet : il
 arrive comme un nouveau vêtement, porté par-dessus les autres, tracé pour
 l’avatar (et gradué dans chaque taille d’une gamme de tailles). Un T-shirt,
-une robe ou un bustier demande d’abord son **Encolure** et sa profondeur, comme dans
+une robe ou un bustier demande d’abord son **Encolure** (un bustier aussi sa coupe), comme dans
 un nouveau projet. Une jupe droite ou trapèze demande ses **Étages**, de 1
 (une jupe simple) à 4, et à partir de deux étages leur **Ampleur** :
 combien chaque étage est plus long que celui du dessus (150 % sauf si vous

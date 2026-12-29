@@ -21,7 +21,11 @@ pub const BODIES: [(&str, [f64; 3], Option<f64>); 4] = [
     ("46", [106.0, 90.0, 114.0], None),
 ];
 
-pub fn bustier((_, [bust, waist, hips], under): (&str, [f64; 3], Option<f64>)) -> Session {
+/// A bustier on a body, cut as `bodice` says.
+pub fn bustier(
+    (_, [bust, waist, hips], under): (&str, [f64; 3], Option<f64>),
+    bodice: Value,
+) -> Session {
     let mut s = Session::new(r3d_core::Project::new("t"));
     run(
         &mut s,
@@ -36,12 +40,13 @@ pub fn bustier((_, [bust, waist, hips], under): (&str, [f64; 3], Option<f64>)) -
     }
     run(
         &mut s,
-        json!({"type": "template.apply", "template": "bustier"}),
+        json!({"type": "template.apply", "template": "bustier", "bodice": bodice}),
     );
     s
 }
 
-/// The free edges at the top of the pieces.
+/// The free edges at the top of the pieces, the bands around the arms left
+/// out.
 fn top_edges(s: &Session) -> Vec<EdgeId> {
     let p = s.project();
     let zipped = |e: &EdgeId| {
@@ -50,6 +55,9 @@ fn top_edges(s: &Session) -> Vec<EdgeId> {
     };
     let mut out = Vec::new();
     for (id, panel) in p.panels() {
+        if panel.name.starts_with("Band") {
+            continue;
+        }
         let around = p.panel_bounding_box(*id).unwrap();
         let middle = (around.min.y + around.max.y) / 2.0;
         let free = panel.contour.iter().copied();
@@ -60,6 +68,30 @@ fn top_edges(s: &Session) -> Vec<EdgeId> {
         }));
     }
     out
+}
+
+/// Whether a top edge is under an arm: a side piece's, or on a front in one
+/// piece, the one that ends at the side seam.
+fn under_arm(s: &Session, e: EdgeId) -> bool {
+    let p = s.project();
+    let piece = |e: EdgeId| p.panel(p.edge(e).unwrap().panel).unwrap();
+    let ends = |e: EdgeId| {
+        let e = p.edge(e).unwrap();
+        [e.start, e.end]
+    };
+    let on_side_back = |near: EdgeId| {
+        p.seams_of(near)
+            .filter_map(|id| p.seams().get(&id))
+            .flat_map(|seam| [&seam.a, &seam.b])
+            .flat_map(|side| &side.edges)
+            .any(|e| piece(*e).name.starts_with("Side back"))
+    };
+    let own = piece(e);
+    own.name.starts_with("Side")
+        || own.name == "Front"
+            && own.contour.iter().any(|near| {
+                *near != e && ends(*near).iter().any(|q| ends(e).contains(q)) && on_side_back(*near)
+            })
 }
 
 /// How far the top edge has gone (m), relative to the skin it settled on.
@@ -73,6 +105,10 @@ pub struct Slip {
     /// back's top, and of the pieces under the arms, which press on them.
     pub walking: f32,
     pub under_arms: f32,
+    /// How far a band around an arm ends from where it settled on it, its
+    /// outermost point; how far out that point was (m).
+    pub band: f32,
+    pub band_out: f32,
     /// How much it came down before the walk, from where it was put.
     pub settling: f32,
 }
@@ -121,8 +157,7 @@ pub fn walk<S: Solver>(
     }
     let mut top: Vec<(usize, bool)> = Vec::new();
     for e in top_edges(s) {
-        let mut panels = s.project().panels().values();
-        let side = panels.any(|p| p.contour.contains(&e) && p.name.starts_with("Side"));
+        let side = under_arm(s, e);
         top.extend(drape.edges[&e].iter().map(|i| (*i, side)));
     }
     let height = |x: &[Vec3]| top.iter().map(|(i, _)| x[*i].y).sum::<f32>() / top.len() as f32;
@@ -142,6 +177,8 @@ pub fn walk<S: Solver>(
         drop: 0.0,
         walking: 0.0,
         under_arms: 0.0,
+        band: 0.0,
+        band_out: 0.0,
         settling: height(&start) - height(&settled),
     };
     let walked = (walk_s * 60.0) as u32;
@@ -166,5 +203,21 @@ pub fn walk<S: Solver>(
     slip.drop = height(&settled) - height(&x);
     let gone = top.iter().map(|(i, _)| settled[*i].distance(x[*i]));
     slip.after = gone.fold(0.0, f32::max);
+    // Each band by the point farthest out over its arm.
+    for piece in &drape.pieces {
+        if s.project()
+            .panel(piece.panel)
+            .unwrap()
+            .name
+            .starts_with("Band")
+        {
+            let out = |x: &[Vec3]| {
+                let of = x[piece.particles.clone()].iter().copied();
+                of.max_by(|a, b| a.x.abs().total_cmp(&b.x.abs())).unwrap()
+            };
+            slip.band = slip.band.max(out(&settled).distance(out(&x)));
+            slip.band_out = out(&settled).x.abs();
+        }
+    }
     (slip, drape, x)
 }

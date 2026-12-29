@@ -304,7 +304,7 @@ abstract class L {
   /// No description provided for @templateBustierBlurb.
   ///
   /// In en, this message translates to:
-  /// **'Strapless, boned princess seams, zipped behind.'**
+  /// **'Strapless, boned, princess seams or bust darts, zipped behind.'**
   String get templateBustierBlurb;
 
   /// No description provided for @templateStraightSkirt.
@@ -841,6 +841,36 @@ abstract class L {
   /// **'This template does not have that neckline.'**
   String get errNoNeckline;
 
+  /// No description provided for @shapingPrincess.
+  ///
+  /// In en, this message translates to:
+  /// **'Princess seams'**
+  String get shapingPrincess;
+
+  /// No description provided for @shapingDarts.
+  ///
+  /// In en, this message translates to:
+  /// **'Bust darts'**
+  String get shapingDarts;
+
+  /// No description provided for @offShoulder.
+  ///
+  /// In en, this message translates to:
+  /// **'Off the shoulder'**
+  String get offShoulder;
+
+  /// No description provided for @offShoulderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adds a band around the top of each arm'**
+  String get offShoulderHint;
+
+  /// No description provided for @errNoBodice.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a bustier can be cut so.'**
+  String get errNoBodice;
+
   /// No description provided for @tiers.
   ///
   /// In en, this message translates to:
@@ -990,6 +1020,42 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Back right'**
   String get pieceBackRight;
+
+  /// No description provided for @pieceSideFrontLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Side front left'**
+  String get pieceSideFrontLeft;
+
+  /// No description provided for @pieceSideFrontRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Side front right'**
+  String get pieceSideFrontRight;
+
+  /// No description provided for @pieceSideBackLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Side back left'**
+  String get pieceSideBackLeft;
+
+  /// No description provided for @pieceSideBackRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Side back right'**
+  String get pieceSideBackRight;
+
+  /// No description provided for @pieceBandLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Band left'**
+  String get pieceBandLeft;
+
+  /// No description provided for @pieceBandRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Band right'**
+  String get pieceBandRight;
 
   /// No description provided for @pieceSleeveLeft.
   ///

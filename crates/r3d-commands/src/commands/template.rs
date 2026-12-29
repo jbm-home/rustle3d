@@ -1,6 +1,6 @@
 //! Start a garment from a template.
 
-use r3d_core::{AnyId, Neckline, Transaction};
+use r3d_core::{AnyId, Bodice, Neckline, Transaction};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -29,6 +29,9 @@ pub struct TemplateApply {
     /// for the usual depths). Omitted: round, as the template draws it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub neckline: Option<Neckline>,
+    /// How a `bustier` is cut. Omitted: with princess seams.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bodice: Option<Bodice>,
     /// A `straight_skirt` or an `a_line_skirt` cut in tiers (1 to 4;
     /// default 1, none): the skirt's length is shared between its top and
     /// gathered flounces under it, each the next tier.
@@ -40,7 +43,7 @@ pub struct TemplateApply {
 }
 
 impl Described for TemplateApply {
-    const SUMMARY: &'static str = "Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given; a straight or A-line skirt may be cut in `tiers`, gathered flounces under a shorter top (see flounce.add), each `tier_ratio` times as long as the one above: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.";
+    const SUMMARY: &'static str = "Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given; a bustier's `bodice` chooses its `shaping`, princess seams or a front in one piece with bust darts, and `off_shoulder`, a band around the top of each arm; a straight or A-line skirt may be cut in `tiers`, gathered flounces under a shorter top (see flounce.add), each `tier_ratio` times as long as the one above: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.";
 }
 
 impl CommandSpec for TemplateApply {
@@ -93,6 +96,7 @@ impl CommandSpec for TemplateApply {
                 template: part,
                 sizes,
                 neckline: self.neckline,
+                bodice: self.bodice,
             };
             created.extend(draft(tx, recipe, progress)?);
         }
@@ -120,6 +124,7 @@ impl TemplateApply {
                 ..self.sizes
             },
             neckline: None,
+            bodice: None,
         };
         let mut created = draft(tx, recipe, progress)?;
         let mut above: Vec<_> = created

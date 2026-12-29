@@ -109,7 +109,7 @@ class LZh extends L {
   String get templateBustier => '抹胸上衣';
 
   @override
-  String get templateBustierBlurb => '无肩带，公主线内有鱼骨，后背拉链。';
+  String get templateBustierBlurb => '无肩带，有鱼骨，公主线或胸省，后背拉链。';
 
   @override
   String get templateStraightSkirt => '直筒裙';
@@ -409,6 +409,21 @@ class LZh extends L {
   String get errNoNeckline => '此模板没有这种领口。';
 
   @override
+  String get shapingPrincess => '公主线';
+
+  @override
+  String get shapingDarts => '胸省';
+
+  @override
+  String get offShoulder => '露肩';
+
+  @override
+  String get offShoulderHint => '在每只手臂上部加一条带子';
+
+  @override
+  String get errNoBodice => '只有抹胸上衣可以这样裁剪。';
+
+  @override
   String get tiers => '层数';
 
   @override
@@ -491,6 +506,24 @@ class LZh extends L {
 
   @override
   String get pieceBackRight => '右后片';
+
+  @override
+  String get pieceSideFrontLeft => '左前侧片';
+
+  @override
+  String get pieceSideFrontRight => '右前侧片';
+
+  @override
+  String get pieceSideBackLeft => '左后侧片';
+
+  @override
+  String get pieceSideBackRight => '右后侧片';
+
+  @override
+  String get pieceBandLeft => '左臂带';
+
+  @override
+  String get pieceBandRight => '右臂带';
 
   @override
   String get pieceSleeveLeft => '左袖';

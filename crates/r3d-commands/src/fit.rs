@@ -547,14 +547,15 @@ impl Loop {
             .min_by(|a, b| a.2.total_cmp(&b.2))
     }
 
-    /// The place of the loop nearest to `p` at its height: its segment and
-    /// the point; none when the loop does not reach that height.
-    fn level_with(&self, p: Vec3) -> Option<(usize, Vec3)> {
+    /// The place of the loop nearest to `p` at its height along `up`: its
+    /// segment and the point; none when the loop does not reach that height.
+    fn level_with(&self, p: Vec3, up: Vec3) -> Option<(usize, Vec3)> {
         let n = self.points.len();
         (0..n)
             .filter_map(|i| {
                 let (a, b) = (*self.points.get(i)?, *self.points.get((i + 1) % n)?);
-                ((a.y > p.y) != (b.y > p.y)).then(|| (i, a.lerp(b, (p.y - a.y) / (b.y - a.y))))
+                let (ya, yb, y) = (a.dot(up), b.dot(up), p.dot(up));
+                ((ya > y) != (yb > y)).then(|| (i, a.lerp(b, (y - ya) / (yb - ya))))
             })
             .min_by(|a, b| a.1.distance(p).total_cmp(&b.1.distance(p)))
     }
@@ -1223,7 +1224,7 @@ pub(crate) fn tape_over(body: Option<Body<'_>>, p: Vec3, q: Vec3, ceiling: f32) 
                 .into_iter()
                 .filter(|l| l.closed)
                 .filter_map(|l| {
-                    let (from, to) = (l.level_with(p)?, l.level_with(q)?);
+                    let (from, to) = (l.level_with(p, Vec3::Y)?, l.level_with(q, Vec3::Y)?);
                     Some((from.1.distance(p) + to.1.distance(q), l, from, to))
                 })
                 .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -1249,6 +1250,47 @@ pub(crate) fn tape_over(body: Option<Body<'_>>, p: Vec3, q: Vec3, ceiling: f32) 
         blocked,
         path: taut(&path, along, Vec3::Y),
         on_body: path_length(&taut(&snug, along, Vec3::Y)),
+        across,
+    }
+}
+
+/// A tape laid taut from `p` to `q` out over an arm (spec 82): in the
+/// plane through both and `up` (a unit vector, out over the arm), around
+/// everything the plane cuts between them, the hollow of the armpit
+/// spanned. Without a body, the straight line.
+pub(crate) fn tape_out(body: Option<Body<'_>>, [p, q]: [Vec3; 2], up: Vec3) -> Over {
+    let chord = (q - p).reject_from_normalized(up);
+    let along = chord.normalize_or(-Vec3::Z);
+    let across = along.cross(up);
+    let plane = Plane {
+        origin: p,
+        normal: across,
+    };
+    let loops = body.map_or_else(Vec::new, |(positions, triangles)| {
+        slice(positions, triangles.iter().copied(), &|v| v, plane)
+    });
+    let on_skin = |end: Vec3| {
+        let at = loops.iter().filter_map(|l| l.level_with(end, up));
+        at.map(|(_, on)| on)
+            .min_by(|a, b| a.distance(end).total_cmp(&b.distance(end)))
+            .unwrap_or(end)
+    };
+    let between = |[p, q]: [Vec3; 2]| {
+        let mut path: Vec<Vec3> = loops
+            .iter()
+            .flat_map(|l| &l.points)
+            .copied()
+            .filter(|v| (*v - p).dot(along) > 0.0 && (q - *v).dot(along) > 0.0)
+            .collect();
+        path.sort_by(|a, b| a.dot(along).total_cmp(&b.dot(along)));
+        path.insert(0, p);
+        path.push(q);
+        taut(&path, along, up)
+    };
+    Over {
+        blocked: false,
+        path: between([p, q]),
+        on_body: path_length(&between([on_skin(p), on_skin(q)])),
         across,
     }
 }

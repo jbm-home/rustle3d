@@ -116,7 +116,7 @@ class LEs extends L {
 
   @override
   String get templateBustierBlurb =>
-      'Sin tirantes, costuras princesa con ballenas, cremallera detrás.';
+      'Sin tirantes, con ballenas, costuras princesa o pinzas, cremallera detrás.';
 
   @override
   String get templateStraightSkirt => 'Falda recta';
@@ -430,6 +430,22 @@ class LEs extends L {
   String get errNoNeckline => 'Esta plantilla no tiene ese escote.';
 
   @override
+  String get shapingPrincess => 'Costuras princesa';
+
+  @override
+  String get shapingDarts => 'Pinzas de pecho';
+
+  @override
+  String get offShoulder => 'Hombros descubiertos';
+
+  @override
+  String get offShoulderHint =>
+      'Añade una banda alrededor de la parte alta de cada brazo';
+
+  @override
+  String get errNoBodice => 'Solo un bustier se puede cortar así.';
+
+  @override
   String get tiers => 'Niveles';
 
   @override
@@ -522,6 +538,24 @@ class LEs extends L {
 
   @override
   String get pieceBackRight => 'Espalda derecha';
+
+  @override
+  String get pieceSideFrontLeft => 'Costado delantero izquierdo';
+
+  @override
+  String get pieceSideFrontRight => 'Costado delantero derecho';
+
+  @override
+  String get pieceSideBackLeft => 'Costado trasero izquierdo';
+
+  @override
+  String get pieceSideBackRight => 'Costado trasero derecho';
+
+  @override
+  String get pieceBandLeft => 'Banda izquierda';
+
+  @override
+  String get pieceBandRight => 'Banda derecha';
 
   @override
   String get pieceSleeveLeft => 'Manga izquierda';

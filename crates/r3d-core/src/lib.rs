@@ -64,11 +64,11 @@ pub use measured::{
 };
 pub use message::{Localizable, Message};
 pub use model::{
-    Along, Around, Avatar, Body, Constraint, DisplayUnit, Edge, EdgeCurve, EdgeEnd, Fabric,
+    Along, Around, Avatar, Bodice, Body, Constraint, DisplayUnit, Edge, EdgeCurve, EdgeEnd, Fabric,
     FabricDetails, FabricFamily, FabricLook, FacingEdge, FacingLink, FacingPart, Garment, Grading,
     Guide, InternalLine, Lapel, MAX_TIER, MirrorLink, NeckShape, Neckline, Notch, PIN_RADIUS_MM,
-    Panel, PathSegment, PatternSource, Pin, Placement, Point, Project, Seam, SeamSide, Size,
-    SourcePiece, Symmetry, TemplateRef,
+    Panel, PathSegment, PatternSource, Pin, Placement, Point, Project, Seam, SeamSide, Shaping,
+    Size, SourcePiece, Symmetry, TemplateRef,
 };
 pub use object::ObjectSetup;
 pub use photo::{PhotoCamera, PhotoLight, PhotoSetup};

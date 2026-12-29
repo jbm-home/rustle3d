@@ -4,8 +4,8 @@
 
 use r3d_core::seam::{Track, point_along};
 use r3d_core::{
-    AnyId, ClothId, EdgeCurve, EdgeId, Panel, PanelId, Point, Project, Seam, SeamId, SeamSide,
-    Transaction,
+    AnyId, Around, ClothId, EdgeCurve, EdgeId, Panel, PanelId, Point, Project, Seam, SeamId,
+    SeamSide, Transaction,
 };
 use r3d_geom::DVec2;
 use schemars::JsonSchema;
@@ -127,7 +127,11 @@ impl CommandSpec for StrapAdd {
         };
         let length = match self.length_mm {
             Some(l) => l,
-            None => measured(p, &ends)?,
+            None => measured(
+                p,
+                &ends,
+                front.placement.map(|p| p.around).unwrap_or_default(),
+            )?,
         };
         let mut pieces: Vec<AnyId> = Vec::new();
         let mut seams: Vec<AnyId> = Vec::new();
@@ -193,7 +197,7 @@ impl CommandSpec for StrapSet {
                 let [Some(a), Some(b)] = ends else {
                     return Err(CommandError::invalid("panels", Invalid::NotAStrap));
                 };
-                measured(p, &[a, b])?
+                measured(p, &[a, b], strap.around)?
             } else {
                 let long = strap.middles[0].distance(strap.middles[1]);
                 in_range("length_mm", self.length_mm, long, STRAP_LENGTH_MM)?
@@ -447,7 +451,7 @@ fn other_half(p: &Project, edge: EdgeId) -> Option<EdgeId> {
 
 /// How long a tape laid taut over the body is between the two ends, at
 /// the height the garment starts at (mm).
-fn measured(p: &Project, ends: &[End; 2]) -> Result<f64, CommandError> {
+fn measured(p: &Project, ends: &[End; 2], around: Around) -> Result<f64, CommandError> {
     let none = || CommandError::invalid("length_mm", Invalid::NoTape);
     let form = Form::of_project(p)?.ok_or_else(none)?;
     let drape = build(p, Some(&form), DEFAULT_SPACING_MM)?;
@@ -460,7 +464,7 @@ fn measured(p: &Project, ends: &[End; 2]) -> Result<f64, CommandError> {
     let [Some(a), Some(b)] = at else {
         return Err(none());
     };
-    let over = tape(Some(&form), [a, b]);
+    let over = tape(Some(&form), [a, b], around);
     if over.blocked {
         return Err(none());
     }

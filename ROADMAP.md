@@ -42,7 +42,6 @@ Order chosen by the maintainer on 2026-12-29.
 | 🔨 | M68 | The garment in the usual 3D programs | One export dialog: glTF, USD (cloth moving too), OBJ, STL, FBX | The skeleton in USD, once Maya or 3ds Max is tried | [59](docs/specs/59-3d-export-formats.md) |
 | 🔨 | M69 | Complex outfits stay fluid | The ball gown from 2–4 s to 32 ms a frame (2026-12-15) | [Speed](#speed), below | — |
 | 🔨 | M77 | A drape that blows up stops | Wrong pins refused and named, a blow-up stops the drape (👀) | The cause of the first blow-up: needs the agent's project | [74](docs/specs/74-blow-up-stops.md) |
-| 🔨 | M85 | Bustier template, with boning | **Bone** on an edge or a seam; the **Bustier** template, sweetheart or straight, holds without straps, at rest and walking (👀) | Bust darts instead of princess seams, off the shoulder | [82](docs/specs/82-bustier.md) |
 
 ## To be tried by the maintainer
 
@@ -55,6 +54,7 @@ Order chosen by the maintainer on 2026-12-29.
 | 👀 | M98 | A zipper across several pieces | A zipper over the waist seam of a dress; join two zippers | 2026-12-28 | [76](docs/specs/76-zipper-across-pieces.md) |
 | 👀 | M100 | Facings and lapels in one piece | Pick a front’s edge, **Facing**, reshape the front; then **Lapel** on a jacket worn open, and walk | 2026-12-28 | [78](docs/specs/78-facings-and-lapels.md) |
 | 👀 | M97 | Prints matched across seams | A checked shirt: **Match the print** in its Look tab; pick a side seam, drag the mark | 2026-12-28 | [79](docs/specs/79-matched-prints.md) |
+| 👀 | M85 | Bustier template, with boning | A **Bustier** from the start window: princess seams, then bust darts, then **Off the shoulder**; walk. **Bone** on an edge, a seam and a line | 2026-12-29 | [82](docs/specs/82-bustier.md) |
 
 Smaller things never seen on screen:
 

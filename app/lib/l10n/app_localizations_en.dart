@@ -115,7 +115,7 @@ class LEn extends L {
 
   @override
   String get templateBustierBlurb =>
-      'Strapless, boned princess seams, zipped behind.';
+      'Strapless, boned, princess seams or bust darts, zipped behind.';
 
   @override
   String get templateStraightSkirt => 'Straight skirt';
@@ -429,6 +429,21 @@ class LEn extends L {
   String get errNoNeckline => 'This template does not have that neckline.';
 
   @override
+  String get shapingPrincess => 'Princess seams';
+
+  @override
+  String get shapingDarts => 'Bust darts';
+
+  @override
+  String get offShoulder => 'Off the shoulder';
+
+  @override
+  String get offShoulderHint => 'Adds a band around the top of each arm';
+
+  @override
+  String get errNoBodice => 'Only a bustier can be cut so.';
+
+  @override
   String get tiers => 'Tiers';
 
   @override
@@ -519,6 +534,24 @@ class LEn extends L {
 
   @override
   String get pieceBackRight => 'Back right';
+
+  @override
+  String get pieceSideFrontLeft => 'Side front left';
+
+  @override
+  String get pieceSideFrontRight => 'Side front right';
+
+  @override
+  String get pieceSideBackLeft => 'Side back left';
+
+  @override
+  String get pieceSideBackRight => 'Side back right';
+
+  @override
+  String get pieceBandLeft => 'Band left';
+
+  @override
+  String get pieceBandRight => 'Band right';
 
   @override
   String get pieceSleeveLeft => 'Sleeve left';
