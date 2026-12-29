@@ -20,6 +20,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 pub mod activity;
 pub mod attach;
 pub mod bundle;
+mod draping;
 pub mod relay;
 pub mod render;
 
@@ -55,7 +56,7 @@ To dress the avatar: avatar_set, panel_place each panel around the body, seam_ad
 (garment_add_cloth cuts some pieces, a collar and cuffs, in a contrast fabric), \
 then simulate (headless drape, cached; with `motion` the avatar walks, turns or raises its arms, with `motion_file` it plays a BVH \
 motion capture in the project folder, and the \
-cloth follows) and render_3d to see the result; render_board shows the pattern; \
+cloth follows; a long one goes on in the background: call it again for the rest) and render_3d to see the result; render_board shows the pattern; \
 render_photo makes a photorealistic studio image of the draped garment (quality quick for a first look; \
 `environment` lights it with a built-in place or a .hdr file in the project folder instead of the studio). \
 For production: marker_compute / export_marker lay the pieces out on the fabric (yardage, cost); \
@@ -86,6 +87,9 @@ enum Target {
     Render(render::View),
     /// `export.techpack`, with pictures of the garment rendered here.
     TechPack,
+    /// `simulate`, which may outlive its call, and stopping it.
+    Simulate,
+    SimulateStop,
 }
 
 /// The tech pack action, whose tool renders views first.
@@ -107,6 +111,8 @@ pub struct Server {
     /// Held by an action working on a copy of the project: they take
     /// turns, as two may write the same file.
     turn: Arc<Mutex<()>>,
+    /// The drapes under way.
+    drapes: draping::Drapes,
     /// Created on the first render.
     gpu: Arc<Mutex<Option<Gpu>>>,
     tools: Arc<Vec<Tool>>,
@@ -177,12 +183,22 @@ fn catalog() -> (Vec<Tool>, BTreeMap<String, Target>) {
                 description
                     .push_str(" Front and back views of the garment are rendered first (`views`).");
                 Target::TechPack
+            } else if info.name == draping::SIMULATE {
+                draping::add_wait(&mut schema);
+                description.push_str(draping::WAIT_SUMMARY);
+                Target::Simulate
             } else {
                 Target::Op(info.name)
             };
             add(tool_name(info.name), description, schema, target);
         }
     }
+    add(
+        "simulate_stop".into(),
+        draping::STOP_SUMMARY.into(),
+        no_params(),
+        Target::SimulateStop,
+    );
     add(
         tool_name(step::UNDO),
         "Undo the last change.".into(),
@@ -393,6 +409,7 @@ impl Server {
             watch: None,
             activities: Activities::default(),
             turn: Arc::default(),
+            drapes: draping::Drapes::default(),
             gpu: Arc::new(Mutex::new(None)),
             tools: Arc::new(tools),
             targets: Arc::new(targets),
@@ -440,14 +457,10 @@ impl Server {
                     Err(e) => error_result(&e.message()),
                 };
             }
-            Some(Target::TechPack) => {
-                return match self.techpack(args, progress) {
-                    Ok(value) => {
-                        let body = serde_json::to_string(&value).unwrap_or_default();
-                        CallToolResult::success(vec![ContentBlock::text(body)])
-                    }
-                    Err(e) => error_result(&e),
-                };
+            Some(Target::TechPack) => return answer(self.techpack(args, progress)),
+            Some(Target::Simulate) => return answer(self.simulate(args, progress)),
+            Some(Target::SimulateStop) => {
+                return answer(Ok(json!({ "stopped": self.drapes.stop() })));
             }
             Some(Target::Op(op)) => *op,
             Some(Target::Undo) => step::UNDO,
@@ -457,13 +470,10 @@ impl Server {
             Some(Target::Batch) => step::BATCH,
             Some(Target::Try) => step::TRY,
         };
-        match self.run_step(type_name, args, progress) {
-            Ok(value) => {
-                let body = serde_json::to_string(&value).unwrap_or_default();
-                CallToolResult::success(vec![ContentBlock::text(body)])
-            }
-            Err(e) => error_result(&e.message()),
-        }
+        answer(
+            self.run_step(type_name, args, progress)
+                .map_err(|e| e.message()),
+        )
     }
 
     fn render(
@@ -653,6 +663,17 @@ impl Server {
     }
 }
 
+/// A tool's result, or its error as the agent reads it.
+fn answer(result: Result<Value, Message>) -> CallToolResult {
+    match result {
+        Ok(value) => {
+            let body = serde_json::to_string(&value).unwrap_or_default();
+            CallToolResult::success(vec![ContentBlock::text(body)])
+        }
+        Err(e) => error_result(&e),
+    }
+}
+
 fn poisoned() -> WorkspaceError {
     WorkspaceError::Command(CommandError::Internal {
         detail: "workspace lock poisoned".into(),
@@ -689,13 +710,17 @@ impl ServerHandler for Server {
             waiting.cancelled().await;
             flag.store(true, Ordering::Relaxed);
         });
-        let running = Arc::new(self.activities.start(&request.name, cancel.clone()));
+        // A drape, which may outlive this call, is an activity of its own.
+        let running = (request.name != draping::SIMULATE)
+            .then(|| Arc::new(self.activities.start(&request.name, cancel.clone())));
         let shown = running.clone();
         let token = context.meta.get_progress_token();
         let (peer, runtime) = (context.peer.clone(), tokio::runtime::Handle::current());
         let progress = Progress::new(
             move |s: &Status| {
-                shown.report(s);
+                if let Some(shown) = &shown {
+                    shown.report(s);
+                }
                 let Some(token) = &token else { return };
                 let mut note = ProgressNotificationParam::new(token.clone(), s.done.into());
                 note.total = Some(s.total.into());
@@ -716,7 +741,7 @@ impl ServerHandler for Server {
         let server = self.clone();
         let result = tokio::task::spawn_blocking(move || {
             let result = server.call_with(&request.name, request.arguments, &progress);
-            if result.is_error == Some(true) && running.stopped() {
+            if result.is_error == Some(true) && running.is_some_and(|r| r.stopped()) {
                 error_result(&activity::stopped_by_user())
             } else {
                 result

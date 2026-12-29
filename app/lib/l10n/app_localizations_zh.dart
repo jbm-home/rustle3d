@@ -1928,6 +1928,9 @@ class LZh extends L {
   String get errAlreadySewn => '此边已缝合。请先拆线，或将此衣片放到已有衣片的下层或上层。';
 
   @override
+  String get errSewnAlongAnother => '此边沿另一段缝合。要在其下层或上层放置衣片，请选择该缝线的全长。';
+
+  @override
   String get sewLayerTitle => '此边已缝合';
 
   @override

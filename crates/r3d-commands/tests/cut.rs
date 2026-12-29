@@ -523,3 +523,197 @@ fn an_elastic_hem_cut_in_two_keeps_its_elastic_on_both_halves() {
         relaxed(p, &[a, b])
     );
 }
+
+/// The shirt on the women's M body, and its pieces' ids.
+fn shirt() -> Session {
+    let mut s = Session::new(Project::new("t"));
+    common::women_m(&mut s);
+    run(
+        &mut s,
+        json!({"type": "template.apply", "template": "shirt"}),
+    );
+    s
+}
+
+fn cut_across(s: &mut Session, name: &str, y: [f64; 2]) -> PanelId {
+    let panel = common::piece(s, name).panel;
+    let id: PanelId = serde_json::from_value(panel.clone()).unwrap();
+    let bb = s.project().panel_bounding_box(id).unwrap();
+    let out = run(
+        s,
+        json!({"type": "panel.cut", "panel": panel, "start": [bb.min.x - 20.0, y[0]],
+            "segments": [{"kind": "line", "to": [bb.max.x + 20.0, y[1]]}]}),
+    );
+    serde_json::from_value(out["created"][0].clone()).unwrap()
+}
+
+/// Every seam's sides, but gathered ones, as long as each other (mm).
+fn seams_match(s: &mut Session) {
+    for (a, b) in seam_lengths(s) {
+        assert!((a - b).abs() < 0.6, "a seam of {a} mm with {b} mm");
+    }
+}
+
+/// Where the seams of `name` lie, on which pieces.
+fn seams_between(s: &Session, a: PanelId, b: PanelId) -> usize {
+    let p = s.project();
+    let on = |side| p.side_panel(side).unwrap();
+    p.seams()
+        .values()
+        .filter(|x| [(a, b), (b, a)].contains(&(on(&x.a), on(&x.b))))
+        .count()
+}
+
+#[test]
+fn a_sleeve_is_cut_across_its_underarm_seam() {
+    for y in [[190.0, 190.0], [170.0, 230.0]] {
+        let mut s = shirt();
+        let sleeve = common::piece(&s, "Sleeve left").panel;
+        let upper: PanelId = serde_json::from_value(sleeve.clone()).unwrap();
+        let right = common::piece(&s, "Sleeve right").panel;
+        run(&mut s, json!({"type": "panel.unlink", "panel": right}));
+        let lower = cut_across(&mut s, "Sleeve left", y);
+        seams_match(&mut s);
+        // Each half closes on itself, and they are sewn along the cut; cut
+        // aslant, the upper half's low side meets the lower's high one too.
+        assert_eq!(seams_between(&s, upper, upper), 1);
+        assert_eq!(seams_between(&s, lower, lower), 1);
+        assert_eq!(
+            seams_between(&s, upper, lower),
+            if y[0] == y[1] { 1 } else { 2 }
+        );
+        run(&mut s, json!({"type": "history.undo"}));
+        assert_eq!(s.project().panel_area(lower), None);
+        run(&mut s, json!({"type": "history.redo"}));
+        assert!(s.project().panel_area(lower).is_some());
+    }
+}
+
+#[test]
+fn the_forearm_cut_from_a_sleeve_starts_where_it_was() {
+    let heights = |s: &Session, id: PanelId| {
+        let form = Form::of_project(s.project()).unwrap().unwrap();
+        let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+        let piece = drape.pieces.iter().find(|p| p.panel == id).unwrap();
+        let ys = piece.particles.clone();
+        ys.map(|i| drape.scene.particles[i].position.y)
+            .fold((f32::MAX, f32::MIN), |(lo, hi), y| (lo.min(y), hi.max(y)))
+    };
+    let mut s = shirt();
+    let id = |s: &Session, name: &str| -> PanelId {
+        serde_json::from_value(common::piece(s, name).panel).unwrap()
+    };
+    let (sleeve, cuff) = (id(&s, "Sleeve left"), id(&s, "Cuff left"));
+    let right = common::piece(&s, "Sleeve right").panel;
+    let (whole, cuff_was) = (heights(&s, sleeve), heights(&s, cuff));
+    run(&mut s, json!({"type": "panel.unlink", "panel": right}));
+    let lower = cut_across(&mut s, "Sleeve left", [190.0, 190.0]);
+    // Its hem where the sleeve's was, and the cuff not moved.
+    let (forearm, cuff_is) = (heights(&s, lower), heights(&s, cuff));
+    assert!((forearm.0 - whole.0).abs() < 0.005, "{forearm:?} {whole:?}");
+    assert!((cuff_is.0 - cuff_was.0).abs() < 0.005, "{cuff_is:?}");
+    assert!((cuff_is.1 - cuff_was.1).abs() < 0.005, "{cuff_is:?}");
+}
+
+#[test]
+fn a_seam_along_several_edges_is_cut_in_two() {
+    // One 600 mm side sewn to two edges of 200 and 400 mm.
+    for (y, from_end) in [(300.0, false), (200.0, false), (300.0, true)] {
+        let mut s = Session::new(Project::new("t"));
+        let mut rect = |name: &str, x: i32| {
+            run(
+                &mut s,
+                json!({"type": "panel.create_rect", "name": name, "origin": [x, 0],
+                    "width": 200, "height": 600}),
+            )["created"][0]
+                .clone()
+        };
+        let (one, many) = (rect("One", 0), rect("Many", 400));
+        let edge = common::piece(&s, "Many").edges[3].clone();
+        run(
+            &mut s,
+            json!({"type": "edge.split", "edge": edge, "at_mm": 400}),
+        );
+        let (a, b) = (common::piece(&s, "One"), common::piece(&s, "Many"));
+        run(
+            &mut s,
+            json!({"type": "seam.add", "a": {"edge": a.edges[1]},
+                "b": {"edges": [b.edges[3], b.edges[4]], "reversed": true}}),
+        );
+        let name = if from_end { "One" } else { "Many" };
+        let new = cut_across(&mut s, name, [y, y]);
+        let lengths = seam_lengths(&mut s);
+        assert_eq!(lengths.len(), 3, "two along the side, one along the cut");
+        seams_match(&mut s);
+        // Each half of the piece cut is sewn to the other piece.
+        let (cut, other) = if from_end { (one, many) } else { (many, one) };
+        let ids = [cut, other].map(|v| serde_json::from_value::<PanelId>(v).unwrap());
+        assert_eq!(seams_between(&s, ids[0], ids[1]), 1);
+        assert_eq!(seams_between(&s, new, ids[1]), 1);
+    }
+}
+
+#[test]
+fn a_notch_cut_out_of_one_edge_is_where_it_was_drawn() {
+    let mut s = Session::new(Project::new("t"));
+    let out = run(
+        &mut s,
+        json!({"type": "panel.create_rect", "name": "Front", "width": 400, "height": 600}),
+    );
+    let cut = run(
+        &mut s,
+        json!({"type": "panel.cut", "panel": out["created"][0], "start": [100, -50],
+            "segments": [{"kind": "line", "to": [100, 200]}, {"kind": "line", "to": [300, 200]},
+                {"kind": "line", "to": [300, -50]}]}),
+    );
+    assert!((area(&s, &cut["created"][0]) - 200.0 * 200.0).abs() < 1e-6);
+}
+
+#[test]
+fn a_cut_across_an_armhole_keeps_the_linked_sleeve_sewn() {
+    let mut s = shirt();
+    let front = common::piece(&s, "Front right").panel;
+    run(&mut s, json!({"type": "panel.unlink", "panel": front}));
+    let before = s.project().seams().len();
+    let id = |s: &Session, name: &str| -> PanelId {
+        serde_json::from_value(common::piece(s, name).panel).unwrap()
+    };
+    // The left front's armhole is split, so is the left sleeve's head, and
+    // the right sleeve's, which mirrors it.
+    let left = cut_across(&mut s, "Front left", [560.0, 560.0]);
+    seams_match(&mut s);
+    let sleeve = id(&s, "Sleeve right");
+    assert_eq!(seams_between(&s, sleeve, id(&s, "Front right")), 1);
+    assert_eq!(seams_between(&s, id(&s, "Sleeve left"), left), 1);
+    assert_eq!(s.project().seams().len(), before + 2);
+    // Then the right front, sewn to the linked sleeve.
+    let right = cut_across(&mut s, "Front right", [560.0, 560.0]);
+    seams_match(&mut s);
+    assert_eq!(seams_between(&s, sleeve, id(&s, "Front right")), 1);
+    assert_eq!(seams_between(&s, sleeve, right), 1);
+}
+
+#[test]
+fn an_elastic_along_two_edges_is_cut_at_their_corner() {
+    let mut s = Session::new(Project::new("t"));
+    run(
+        &mut s,
+        json!({"type": "panel.create_rect", "name": "Front", "width": 400, "height": 600}),
+    );
+    let hem = common::piece(&s, "Front").edges[0].clone();
+    run(
+        &mut s,
+        json!({"type": "edge.split", "edge": hem, "at_mm": 150}),
+    );
+    let p = common::piece(&s, "Front");
+    run(
+        &mut s,
+        json!({"type": "elastic.add", "side": {"edges": [p.edges[0], p.edges[1]]}, "ratio": 0.8}),
+    );
+    run(
+        &mut s,
+        json!({"type": "panel.cut", "panel": p.panel, "start": [150, -50],
+            "segments": [{"kind": "line", "to": [150, 650]}]}),
+    );
+    assert_eq!(s.project().elastics().count(), 2);
+}

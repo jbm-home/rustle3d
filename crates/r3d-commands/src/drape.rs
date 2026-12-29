@@ -1760,9 +1760,9 @@ struct Laid {
     top: f64,
     /// Around the body, a top that is an arc: the panel starts as a cone.
     flare: Option<Flare>,
-    /// Around an arm, its sides sewn to each other (a one-piece sleeve's
-    /// underarm seam), as pattern polylines (mm): its rows close into a
-    /// tube only where both their ends lie on them.
+    /// Its sides sewn to each other (a one-piece sleeve's underarm seam, a
+    /// belt's ends), as pattern polylines (mm): its rows close into a tube
+    /// only where both their ends lie on them.
     closing: Vec<Vec<DVec2>>,
     /// Around a leg, a piece placed on another (a back pocket, a pocket
     /// facing under the front: at an offset other than the leg's largest
@@ -2020,6 +2020,44 @@ const HEM_READ_MM: f64 = 0.5;
 const FLARE_RING_M: f64 = 0.05;
 
 impl Laid {
+    /// Whether its row at pattern height `y` (mm) ends at both ends on its
+    /// sides sewn to each other.
+    fn closes_at(&self, y: f64) -> bool {
+        let sewn = |x: f64| {
+            let p = DVec2::new(x, y);
+            self.closing.iter().any(|line| {
+                line.windows(2).any(|w| match w {
+                    [a, b] => r3d_geom::fit::distance_to_segment(p, *a, *b) <= CLOSING_MM,
+                    _ => false,
+                })
+            })
+        };
+        !self.closing.is_empty()
+            && span_ends(&self.boundary, y).is_some_and(|(lo, hi)| sewn(lo) && sewn(hi))
+    }
+
+    /// The whole turn its row `below` its top (m) makes around the body or
+    /// a leg, as its length (m), when it closes on itself: `around` is how
+    /// long the garment is at a height, its own length when it is the only
+    /// piece there. Laid out at its length around a limb wider than itself,
+    /// a gaiter or a belt in one piece started open (by up to 29 cm), and
+    /// its seam then closed the shortest way, beside the body. Read inside
+    /// the piece: at its very top, a float decides whether it counts.
+    fn turn(&self, below: f32, around: &dyn Fn(f32) -> f32) -> Option<f32> {
+        if self.closing.is_empty() {
+            return None;
+        }
+        let bottom = self.boundary.iter().fold(self.top, |m, v| m.min(v.y));
+        let depth = ((self.top - bottom) / 1000.0) as f32;
+        let below = below.min(depth - RING_READ_M).max(RING_READ_M);
+        let own = self.width_below(below);
+        let all = around(self.place.top_cm as f32 / 100.0 - below);
+        (own > 0.0
+            && (all - own).abs() < RING_READ_M
+            && self.closes_at(self.top - f64::from(below) * 1000.0))
+        .then_some(own)
+    }
+
     /// Width of the panel `below` its top (m). At its lowest row (a
     /// hem), read just above it: there `below`, back from metres in
     /// `f32`, lands a hair under the outline, whose span is then nothing,
@@ -2233,9 +2271,15 @@ fn wrap_body(
                 let p = section.point(angle0, arc);
                 return Vec3::new(p.x, y, p.y);
             }
+            let turn = match cone {
+                None => l.turn(below, around),
+                Some(_) => None,
+            };
+            let theta =
+                |r: f32| angle0 + turn.map_or(arc / r, |turn| arc / turn * std::f32::consts::TAU);
             let turns = if between_arms { 0 } else { 2 };
             for _ in 0..turns {
-                let theta = angle0 + arc / r;
+                let theta = theta(r);
                 let alone = (under.radius(from, span, theta) + gap).max(own);
                 r = under.outside(alone, from, span, theta);
                 for over in hung_over {
@@ -2244,11 +2288,12 @@ fn wrap_body(
                     }
                 }
             }
-            let theta = angle0 + arc / r;
+            let theta = theta(r);
             let around_body = if between_arms {
                 let section = between
                     .entry(v.y.to_bits())
                     .or_insert_with(|| inside_arms(under, y, gap, own));
+                let arc = turn.map_or(arc, |turn| arc / turn * section.perimeter());
                 let p = section.point(angle0, arc);
                 Vec3::new(p.x, y, p.y)
             } else {
@@ -2535,18 +2580,7 @@ fn wrap_arm(l: &Laid, under: &Under, side: f32, sharing: &[&Laid]) -> Vec<Vec3> 
     // A one-piece sleeve: whether its row at pattern height `y` (mm) ends
     // on its sides sewn to each other at both ends.
     let one_piece = others.len() == 1 && !l.closing.is_empty();
-    let closed = |y: f64| {
-        let sewn = |x: f64| {
-            let p = DVec2::new(x, y);
-            l.closing.iter().any(|line| {
-                line.windows(2).any(|w| match w {
-                    [a, b] => r3d_geom::fit::distance_to_segment(p, *a, *b) <= CLOSING_MM,
-                    _ => false,
-                })
-            })
-        };
-        span_ends(&l.boundary, y).is_some_and(|(lo, hi)| sewn(lo) && sewn(hi))
-    };
+    let closed = |y: f64| l.closes_at(y);
     // Its tube's radius where its rows close (pattern height in mm,
     // radius in m), every `TUBE_STEP_M` down the piece.
     let tube: Vec<(f64, f32)> = if one_piece {
@@ -2877,13 +2911,17 @@ fn wrap_leg(
                 let axis = leg.centre(y);
                 let own = (gather * around_leg(y) / std::f32::consts::TAU).max(1e-3);
                 let arc = ((v.x - centre) / 1000.0) as f32;
+                let turn = l.turn(below, around_leg);
+                let theta = |r: f32| {
+                    angle0 + turn.map_or(arc / r, |turn| arc / turn * std::f32::consts::TAU)
+                };
                 let mut r = own;
                 for _ in 0..2 {
-                    r = (leg.reach(y, angle0 + arc / r) + LIMB_CLEARANCE_M).max(own)
+                    r = (leg.reach(y, theta(r)) + LIMB_CLEARANCE_M).max(own)
                         + under.layered()
                         + l.lift;
                 }
-                let theta = angle0 + arc / r;
+                let theta = theta(r);
                 let (x, z) = (axis.x + r * theta.sin(), axis.z + r * theta.cos());
                 if side * x >= MEDIAN_GAP_M {
                     Vec3::new(x, y, z)
@@ -4018,11 +4056,9 @@ pub fn build(
         let (Some(a), Some(b)) = (project.side_panel(&seam.a), project.side_panel(&seam.b)) else {
             continue;
         };
-        // A sleeve's sides sewn to each other.
+        // A piece's sides sewn to each other (a sleeve, a gaiter, a belt).
         if a == b
-            && let Some(l) = laid.iter_mut().find(|l| {
-                l.panel == a && matches!(l.place.around, Around::LeftArm | Around::RightArm)
-            })
+            && let Some(l) = laid.iter_mut().find(|l| l.panel == a)
         {
             l.closing.extend(
                 [&seam.a, &seam.b]

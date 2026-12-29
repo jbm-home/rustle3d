@@ -107,6 +107,14 @@ impl FabricParams {
 /// estimate, docs/physics.md "Composite cloth").
 pub const PADDING_BENDING_PER_MM2: f32 = 15e-6;
 
+/// The share of its loft a padding keeps where something touches it (our
+/// estimate): wadding gives way under a body or another garment, and the
+/// views draw the loft on top of the cloth. Hard at its full loft, an 8 mm
+/// quilted knee held a snug gaiter 2 cm off the leg: the two shook until
+/// the gaiter collapsed and pulled the knee into a ball (1 147 332
+/// crossings; docs/physics.md, "Composite cloth").
+pub const PADDING_PRESSED: f32 = 0.25;
+
 impl FabricParams {
     /// The cloth quilted over a padding `loft_mm` thick weighing
     /// `padding_gsm`, with a lining like itself: one layer standing for
@@ -114,7 +122,7 @@ impl FabricParams {
     pub fn quilted(self, loft_mm: f32, padding_gsm: f32) -> Self {
         Self {
             density: 2.0 * self.density + padding_gsm / 1000.0,
-            thickness: self.thickness + loft_mm / 1000.0,
+            thickness: self.thickness + PADDING_PRESSED * loft_mm / 1000.0,
             stretch_warp: 2.0 * self.stretch_warp,
             stretch_weft: 2.0 * self.stretch_weft,
             shear: 2.0 * self.shear,

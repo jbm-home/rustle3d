@@ -2,6 +2,7 @@
 //! (not undoable). They run on a [`Workspace`], which confines every write
 //! to the project folder.
 
+use glam::Vec3;
 use r3d_avatar::motion::Motion;
 use r3d_io::gltf::to_glb;
 use r3d_io::obj::to_obj;
@@ -15,10 +16,10 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use r3d_core::AnyId;
+use r3d_core::{AnyId, Project};
 
 use crate::commands::{PatternImport, PieceSpec};
-use crate::drape;
+use crate::drape::{self, Drape};
 use crate::error::{CommandError, Invalid};
 use crate::progress::Progress;
 use crate::recording::{Take, record};
@@ -290,7 +291,7 @@ impl ActionSpec for Simulate {
             .filter_map(|id| project.panel(id).map(|p| (id, p)))
             .map(|(id, p)| json!({ "panel": id, "name": p.name, "garment": p.garment }))
             .collect();
-        let crossed = out.drape.crossed(project, &out.positions);
+        let (crossings, crossed) = crossings(project, &out.drape, &out.positions);
         let elastics: Vec<Value> = out
             .drape
             .elastic_lengths(&out.positions)
@@ -316,18 +317,8 @@ impl ActionSpec for Simulate {
             "max_seam_gap_mm": r3(f64::from(out.stats.max_seam_gap) * 1000.0),
             "closures": out.drape.scene.closures.len(),
             "max_closure_gap_mm": r3(f64::from(out.stats.max_closure_gap) * 1000.0),
-            "crossings": crossed.iter().map(|c| c.crossings).sum::<usize>(),
-            "crossed": crossed
-                .iter()
-                .map(|c| {
-                    json!({
-                        "panels": c.panels,
-                        "names": c.panels.map(|id| project.panel(id).map(|p| &p.name)),
-                        "crossings": c.crossings,
-                        "at": [r3(c.at.x), r3(c.at.y)],
-                    })
-                })
-                .collect::<Vec<_>>(),
+            "crossings": crossings,
+            "crossed": crossed,
             "elastics": elastics,
             "max_speed_m_s": r3(out.stats.max_speed.into()),
             "strayed_mm": out.strayed.map(|m| r3(f64::from(m) * 1000.0)),
@@ -341,6 +332,22 @@ impl ActionSpec for Simulate {
             "body_warnings": body_warnings,
         }))
     }
+}
+
+/// How many times the cloth at `positions` goes through itself, and
+/// between which pieces, as [`Simulate`] returns them.
+pub fn crossings(project: &Project, drape: &Drape, positions: &[Vec3]) -> (usize, Vec<Value>) {
+    let r3 = |v: f64| (v * 1000.0).round() / 1000.0;
+    let crossed = drape.crossed(project, positions);
+    let list = crossed.iter().map(|c| {
+        json!({
+            "panels": c.panels,
+            "names": c.panels.map(|id| project.panel(id).map(|p| &p.name)),
+            "crossings": c.crossings,
+            "at": [r3(c.at.x), r3(c.at.y)],
+        })
+    });
+    (crossed.iter().map(|c| c.crossings).sum(), list.collect())
 }
 
 /// Drape on a body imported from an OBJ, glTF, GLB, PLY or STL file.

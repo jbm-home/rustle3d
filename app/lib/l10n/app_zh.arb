@@ -588,6 +588,7 @@
   "errLinkedMirror": "{panel}是链接的镜像副本：请编辑其源衣片，或先取消链接。",
   "errSewn": "此边已缝合或装有拉链：请先拆线或移除拉链。",
   "errAlreadySewn": "此边已缝合。请先拆线，或将此衣片放到已有衣片的下层或上层。",
+  "errSewnAlongAnother": "此边沿另一段缝合。要在其下层或上层放置衣片，请选择该缝线的全长。",
   "sewLayerTitle": "此边已缝合",
   "sewLayerText": "衣片上下重叠时可以共用一条缝：贴边与里布，裙子的里布与腰头。此衣片放在哪里？",
   "errNothingToUndo": "没有可撤销的操作。",

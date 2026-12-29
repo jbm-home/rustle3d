@@ -343,6 +343,10 @@ pub enum CommandError {
     )]
     AlreadySewn { edge: AnyId, seam: AnyId },
     #[error(
+        "{edge} is sewn ({seam}) along another stretch than the one given: a piece goes under or over the ones there along the whole of their stretch (seam.list gives it)"
+    )]
+    SewnAlongAnother { edge: AnyId, seam: AnyId },
+    #[error(
         "{to} does not start where {from} ends: sew their pieces together first, or leave one out"
     )]
     NotFollowing { from: AnyId, to: AnyId },
@@ -505,6 +509,9 @@ impl Localizable for CommandError {
                 .arg("edge", edge)
                 .arg("seam", seam),
             Self::AlreadySewn { edge, seam } => Message::new("already_sewn", text)
+                .arg("edge", edge)
+                .arg("seam", seam),
+            Self::SewnAlongAnother { edge, seam } => Message::new("sewn_along_another", text)
                 .arg("edge", edge)
                 .arg("seam", seam),
             Self::NotFollowing { from, to } => Message::new("not_following", text)

@@ -581,6 +581,7 @@
   "errLinkedMirror": "{panel} est une copie symétrique liée : modifiez sa source, ou déliez-la d’abord.",
   "errSewn": "Ce bord est cousu ou fermé par une fermeture éclair : décousez d’abord la couture ou retirez la fermeture.",
   "errAlreadySewn": "Ce bord est déjà cousu. Décousez la couture, ou mettez cette pièce sous ou sur celles qui y sont.",
+  "errSewnAlongAnother": "Ce bord est cousu sur une autre longueur. Donnez toute la longueur de cette couture pour mettre une pièce dessous ou dessus.",
   "sewLayerTitle": "Ce bord est déjà cousu",
   "sewLayerText": "Plusieurs pièces peuvent partager une couture quand elles se superposent : une parementure et une doublure, la doublure d’une jupe et sa ceinture. Où va cette pièce ?",
   "errNothingToUndo": "Rien à annuler.",

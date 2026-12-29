@@ -731,3 +731,24 @@ fn refused_tiers_say_why() {
     );
     assert!(s.project().panels().is_empty());
 }
+
+#[test]
+fn over_a_seam_a_flounce_takes_its_whole_stretch() {
+    let mut s = Session::new(Project::new("t"));
+    let skirt = rect(&mut s, "Skirt", [0.0, 0.0], 400.0, 500.0);
+    let bodice = rect(&mut s, "Bodice", [0.0, 600.0], 400.0, 400.0);
+    run(
+        &mut s,
+        json!({"type": "seam.add", "a": {"edge": skirt[2]}, "b": {"edge": bodice[0], "reversed": true}}),
+    )
+    .unwrap();
+    let over = |side: Value| json!({"type": "flounce.add", "sides": [side], "goes": "over"});
+    // Part of it: said why, and nothing changes.
+    let part = json!({"edge": skirt[2], "from_mm": 100, "to_mm": 300});
+    let before = s.project().clone();
+    let e = run(&mut s, over(part)).unwrap_err();
+    assert_eq!(e.message().code, "sewn_along_another");
+    assert_eq!(*s.project(), before);
+    let out = run(&mut s, over(json!({"edge": skirt[2]}))).unwrap();
+    assert_eq!(s.project().panel(made(&out).0[0]).unwrap().tier, 1);
+}

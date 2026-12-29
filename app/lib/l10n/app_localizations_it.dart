@@ -2024,6 +2024,10 @@ class LIt extends L {
       'Questo bordo è già cucito. Scuci la cucitura o metti questo pezzo sotto o sopra quelli presenti.';
 
   @override
+  String get errSewnAlongAnother =>
+      'Questo bordo è cucito su un altro tratto. Indica tutta la lunghezza di quella cucitura per mettere un pezzo sotto o sopra.';
+
+  @override
   String get sewLayerTitle => 'Questo bordo è già cucito';
 
   @override

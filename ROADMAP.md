@@ -279,8 +279,8 @@ it once settled.
 
 From the ball gown of 2026-12-15 (B-numbers are the report's):
 
-- [ ] B2, B3: a background `simulate` that really stops when cancelled,
-  and tells its progress (recheck: the app's Stop came on 2026-12-14)
+- [x] B2, B3: a background `simulate` that really stops when cancelled,
+  and tells its progress (2026-12-29: `wait_s` and `simulate_stop`, spec 09)
 - [ ] B4: 15 940 % strain at a degenerate triangle, in `fit.report` and
   the app
 - [ ] B6: the `dress` template's waist at the body's waist whatever its

@@ -371,6 +371,36 @@ fn environment(d: vec3<f32>) -> vec3<f32> {
     return mix(top, bottom, f.y) * params.env_turn.z;
 }
 
+// The place as the camera sees it, from world direction `d`. A texel of
+// a 1024-wide picture covers some fifteen pixels of a photo, and what is
+// far brighter than white in it (a lamp, a neon tube) stays white almost
+// up to the next texel when blended linearly: its edges showed the
+// picture's grid as steps. So the texels are weighed by their tonemapped
+// value (Karis 2013), and by a cubic B-spline (Sigg and Hadwiger 2005),
+// whose level lines are smooth.
+fn backdrop(d: vec3<f32>) -> vec3<f32> {
+    let w = i32(params.env_at.y);
+    let h = i32(params.env_at.z);
+    let p = env_uv(to_env(d)) * vec2<f32>(f32(w), f32(h)) - 0.5;
+    let f = fract(p);
+    let at = vec2<i32>(floor(p));
+    let g = 1.0 - f;
+    let wx = vec4<f32>(g.x * g.x * g.x, 4.0 - 3.0 * f.x * f.x * (2.0 - f.x),
+        4.0 - 3.0 * g.x * g.x * (2.0 - g.x), f.x * f.x * f.x) / 6.0;
+    let wy = vec4<f32>(g.y * g.y * g.y, 4.0 - 3.0 * f.y * f.y * (2.0 - f.y),
+        4.0 - 3.0 * g.y * g.y * (2.0 - g.y), f.y * f.y * f.y) / 6.0;
+    var sum = vec3<f32>(0.0);
+    for (var j = 0; j < 4; j += 1) {
+        let y = u32(clamp(at.y + j - 1, 0, h - 1));
+        for (var i = 0; i < 4; i += 1) {
+            let x = u32((at.x + i - 1 + 2 * w) % w);
+            let c = env_texel(x, y) * params.env_turn.z;
+            sum += c / (1.0 + luminance(c)) * (wx[i] * wy[j]);
+        }
+    }
+    return sum / max(1.0 - luminance(sum), 1e-4);
+}
+
 fn table(i: u32) -> f32 {
     return bitcast<f32>(sheen_table[params.env_at.w + i]);
 }
@@ -936,7 +966,7 @@ fn trace(@builtin(global_invocation_id) id: vec3<u32>) {
             let t_floor = place.x;
             if t_floor < hit.t {
                 let q = o + d * t_floor + vec3<f32>(0.0, EPS, 0.0);
-                let behind = environment(normalize(q - env_taken()));
+                let behind = backdrop(normalize(q - env_taken()));
                 let s = env_sample();
                 var lit = 0.0;
                 if s.w > 0.0 && s.y > 0.0 && intersect(q, s.xyz, FAR, true).tri == NONE {
@@ -956,7 +986,7 @@ fn trace(@builtin(global_invocation_id) id: vec3<u32>) {
                     // The dome, seen from where the picture was taken;
                     // the denoiser keeps it sharp.
                     let q = o + d * place.x;
-                    let light = environment(normalize(q - env_taken()));
+                    let light = backdrop(normalize(q - env_taken()));
                     first_albedo = light;
                     radiance += light;
                     break;

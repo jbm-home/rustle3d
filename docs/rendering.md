@@ -268,7 +268,12 @@ soft boxes and no cyclorama then.
 - **Storage**: the texels as Ward's RGBE, one `u32` each, after the
   prints in the buffer shared with the sheen table (no storage binding
   is free), decoded in the shader and read bilinearly; pictures wider
-  than 4096 are halved first. The picture's centre looks along −z of
+  than 4096 are halved first. Seen by the camera directly (`backdrop`),
+  the texels are blended by a cubic B-spline (Sigg and Hadwiger 2005,
+  "Fast Third-Order Texture Filtering", GPU Gems 2) on their tonemapped
+  values `c / (1 + luminance)` (Karis 2013, "Tone Mapping"): blended
+  linearly, a neon tube's edge showed the picture's grid as steps. The
+  light on the scene is read as before. The picture's centre looks along −z of
   its own frame, which turns about the vertical with the camera (at
   turn 0 the centre is behind the subject) plus the user's turn.
 - **Exposure**: scaled so the mean luminance over the sphere is 0.8

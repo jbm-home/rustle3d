@@ -2031,6 +2031,10 @@ class LFr extends L {
       'Ce bord est déjà cousu. Décousez la couture, ou mettez cette pièce sous ou sur celles qui y sont.';
 
   @override
+  String get errSewnAlongAnother =>
+      'Ce bord est cousu sur une autre longueur. Donnez toute la longueur de cette couture pour mettre une pièce dessous ou dessus.';
+
+  @override
   String get sewLayerTitle => 'Ce bord est déjà cousu';
 
   @override

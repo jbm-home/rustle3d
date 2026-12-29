@@ -1,5 +1,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)] // test code
 
+mod common;
+
 use r3d_commands::{CommandError, Session, Step};
 use r3d_core::{Localizable, Project};
 use serde_json::{Value, json};
@@ -372,4 +374,33 @@ fn splitting_a_source_keeps_its_copys_seams() {
     .unwrap_err();
     assert_eq!(err.message().code, "sewn");
     s.project().check_integrity().unwrap();
+}
+
+#[test]
+fn a_copy_unlinked_in_a_batch_has_its_sources_latest_shape() {
+    let steps = |s: &Session| {
+        let front = common::piece(s, "Front left");
+        let copy = common::piece(s, "Front right").panel;
+        [
+            json!({"type": "point.move", "point": front.points[0], "to": [-30, -40]}),
+            json!({"type": "panel.unlink", "panel": copy}),
+        ]
+    };
+    let shirt = || {
+        let mut s = Session::new(Project::new("t"));
+        common::women_m(&mut s);
+        ok(
+            &mut s,
+            json!({"type": "template.apply", "template": "shirt"}),
+        );
+        s
+    };
+    let mut one_by_one = shirt();
+    for step in steps(&one_by_one) {
+        ok(&mut one_by_one, step);
+    }
+    let mut batch = shirt();
+    let commands = steps(&batch);
+    ok(&mut batch, json!({"type": "batch", "commands": commands}));
+    assert_eq!(batch.project(), one_by_one.project());
 }
