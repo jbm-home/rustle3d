@@ -88,16 +88,32 @@ worst of them, in mm. *After*: any point of the top edge, once the body
 stands again. *Walking*: the front's and the back's top, relative to the
 skin under it. *Under the arms*: the side pieces' top, while walking.
 
-| Body | After, CPU / GPU | Walking, CPU / GPU | Under the arms, CPU / GPU |
-|---|---|---|---|
-| 34 | 5.2 / 2.5 | 6.1 / 3.4 | 6.1 / 3.5 |
-| 38 | 5.5 / 3.9 | 5.3 / 3.3 | 5.3 / 3.1 |
-| 38 D | 6.3 / 4.2 | 6.1 / 4.2 | 5.7 / 3.9 |
-| 46 | 9.9 / 8.3 | 7.3 / 5.5 | 35.1 / 35.2 |
+| Cut | Body | After, CPU / GPU | Walking, CPU / GPU | Under the arms, CPU / GPU |
+|---|---|---|---|---|
+| Princess seams | 34 | 4.9 / 2.4 | 5.7 / 3.3 | 6.7 / 4.4 |
+| | 38 | 4.9 / 3.8 | 4.7 / 3.0 | 4.6 / 5.8 |
+| | 38 D | 5.8 / 2.3 | 5.6 / 2.2 | 5.4 / 4.6 |
+| | 46 | 8.9 / 10.1 | 7.3 / 8.3 | 22.1 / 20.6 |
+| Darts | 34 | 8.9 / 8.1 | 9.1 / 9.0 | 9.1 / 9.0 |
+| | 38 | 9.5 / 5.8 | 8.9 / 5.5 | 8.9 / 5.2 |
+| | 38 D | 5.9 / 3.2 | 5.4 / 2.7 | 5.5 / 4.1 |
+| | 46 | 9.6 / 8.6 | 8.4 / 6.5 | 22.9 / 22.2 |
+| Princess, off the shoulder | 34 | 7.3 / 4.1 | 8.9 / 7.4 | 6.4 / 8.0 |
+| | 38 | 10.8 / 7.6 | 9.6 / 6.9 | 7.8 / 5.8 |
+| | 38 D | 8.5 / 6.2 | 10.9 / 9.1 | 8.4 / 7.3 |
+| | 46 | 10.2 / 9.4 | 10.0 / 6.9 | 22.7 / 22.5 |
+| Darts, off the shoulder | 34 | 7.7 / 5.1 | 9.7 / 6.0 | 4.7 / 3.2 |
+| | 38 | 10.4 / 7.5 | 12.5 / 9.7 | 6.6 / 4.5 |
+| | 38 D | 8.3 / 6.3 | 10.3 / 6.5 | 5.2 / 4.5 |
+| | 46 | 12.2 / 10.5 | 18.4 / 18.5 | 24.4 / 24.0 |
 
 The starts give nearly the same result: the bustier settles in one place.
-On a 46 the arm brushes the sides' top and presses it down 3.5 cm at each
-swing; it comes back up. There the CPU's 9.9 mm is just within the gate.
+On a 46 the arm brushes the sides' top and presses it down 2 cm at each
+swing; it comes back up. Strapless, the gate is met but for the princess
+cut's 10.1 mm on a 46. Off the shoulder it is not always: the swinging arms
+pull the cups through the bands, by up to 1.9 cm with darts on a 46, and
+the bands slide 2.5 to 5 cm along the arms without leaving them. The test
+allows 2 cm there.
 Without bones, on the first cut tried, the cups of a 46 folded under the
 bust and its top fell by 3 cm on average.
 
