@@ -1687,10 +1687,14 @@ class _GarmentSettingsState extends State<_GarmentSettings> {
               style: ts(fontSize: 12, color: p.textMuted),
             ),
           const SizedBox(height: Space.s),
-          OutlinedButton(
-            key: const Key('garment-ease'),
-            onPressed: () => widget.onEase(id),
-            child: Text(l.easeButton),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('garment-ease'),
+              onPressed: () => widget.onEase(id),
+              icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+              label: Text(l.easeButton),
+            ),
           ),
         ],
       ),

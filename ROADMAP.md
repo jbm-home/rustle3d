@@ -42,13 +42,10 @@ docs. The order can change as we learn (see "Firm vs. flexible" in
 |:-:|---|---|---|---|---|
 | 👀 | M90 | Picking from a tool's dialog | Open Binding with nothing picked, click two edges, empty with the cross | 2026-12-22 | [71](docs/specs/71-picking-from-a-dialog.md) |
 | 👀 | M91 | Dialogs that can be moved | Drag a dialog by its title off the edge it hides, click that edge | 2026-12-22 | [70](docs/specs/70-movable-dialogs.md) |
-| 👀 | M92 | Grading garments drawn by hand | Grade a hand-drawn dress 38 to 48 in one click | 2026-12-23 | [72](docs/specs/72-grade-drawn-garments.md) |
 | 👀 | M93 | Fixes from the agent's outfit tests | Change the hair's colour: the drape stays; a beret that falls is named | 2026-12-24 | — |
-| 👀 | M95 | Pins that follow the body | Pin a veil on the shoulder, walk, change size | 2026-12-28 | [75](docs/specs/75-pins-follow-the-body.md) |
 | 👀 | M96 | Photo views | **Top** in the app; the hair's gloss in photos | 2026-12-28 | [73](docs/specs/73-photo-views.md) |
 | 👀 | M98 | A zipper across several pieces | A zipper over the waist seam of a dress; join two zippers | 2026-12-28 | [76](docs/specs/76-zipper-across-pieces.md) |
 | 👀 | M100 | Facings and lapels in one piece | Pick a front’s edge, **Facing**, reshape the front; then **Lapel** on a jacket worn open, and walk | 2026-12-28 | [78](docs/specs/78-facings-and-lapels.md) |
-| 👀 | M99 | Add ease | More room at the hips or the chest, the waist kept | 2026-12-28 | [77](docs/specs/77-add-ease.md) |
 | 👀 | M97 | Prints matched across seams | A checked shirt: **Match the print** in its Look tab; pick a side seam, drag the mark | 2026-12-28 | [79](docs/specs/79-matched-prints.md) |
 
 Smaller things never seen on screen:
@@ -198,6 +195,9 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M84 | The right panel, redesigned | 2026-12-21 | [63](docs/specs/63-right-panel.md) |
 | ✅ | M87 | Flounces, straps, bias bindings | 2026-12-22 | [69](docs/specs/69-flounces-straps-bindings.md) |
 | ✅ | M88 | Necklines in the templates | 2026-12-21 | [67](docs/specs/67-necklines.md) |
+| ✅ | M92 | Grading garments drawn by hand | 2026-12-29 | [72](docs/specs/72-grade-drawn-garments.md) |
+| ✅ | M95 | Pins that follow the body | 2026-12-29 | [75](docs/specs/75-pins-follow-the-body.md) |
+| ✅ | M99 | Add ease | 2026-12-29 | [77](docs/specs/77-add-ease.md) |
 
 ## Open points
 
@@ -220,6 +220,11 @@ it once settled.
 
 ### Drape
 
+- [ ] A piece pinned in front of the shoulders, the pin following the
+  body: the cloth goes inside the body (M95, tried 2026-12-29)
+- [ ] An open front with a facing: the fronts cross, the garment creases
+  and rides up to the waist, to the chest in a walk; without the facing
+  it hangs open (M100, seen 2026-12-29 on the shirt without its buttons)
 - [ ] A silk hem caught by the leg while walking; seams left open at one
   point (M76)
 - [ ] The earlier compensations (×12 while sewn, untangling), each tried
