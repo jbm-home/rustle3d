@@ -142,7 +142,7 @@ Get the latest version from [app.rustle3d.com](https://app.rustle3d.com) or the
 | System | Download |
 |---|---|
 | **macOS** 12 or later, Intel and Apple silicon | `Rustle3D-<version>-macos-universal.dmg`: open it and drag Rustle3D onto Applications |
-| **Windows** 10 or 11, x64 (Windows on Arm runs it too) | `Rustle3D-<version>-windows-x64-setup.exe`: the installer, no administrator rights needed |
+| **Windows** 10 or 11, x64 (Windows on Arm runs it too) | `Rustle3D-<version>-windows-x64-setup.exe`: the installer, no administrator rights needed; or `winget install Rustle3D.Rustle3D` in a terminal |
 | **Linux** x64, with GTK 3 and Vulkan | `Rustle3D-<version>-linux-x86_64.AppImage`: make it executable and run it; or `Rustle3D-<version>-linux-x64.tar.gz`: unpack it and run `./rustle3d` |
 
 The packages are not signed yet, so the first launch needs one extra

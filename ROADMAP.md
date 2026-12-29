@@ -31,7 +31,7 @@ docs. The order can change as we learn (see "Firm vs. flexible" in
 
 | | # | Milestone | Done | Left | Spec |
 |:-:|---|---|---|---|---|
-| 🔨 | M64 | App stores and package managers | AppImage, on AppImageHub since 2026-12-11; winget submitted | winget's review; Flathub and Homebrew paused 2026-12-10 | [55](docs/specs/55-app-stores.md) |
+| 🔨 | M64 | App stores and package managers | AppImage, on AppImageHub since 2026-12-11; on winget since 2026-12-29 (26.12.28) | Flathub and Homebrew paused 2026-12-10 | [55](docs/specs/55-app-stores.md) |
 | 🔨 | M68 | The garment in the usual 3D programs | One export dialog: glTF, USD (cloth moving too), OBJ, STL, FBX | The skeleton in USD, once Maya or 3ds Max is tried | [59](docs/specs/59-3d-export-formats.md) |
 | 🔨 | M69 | Complex outfits stay fluid | The ball gown from 2–4 s to 32 ms a frame (2026-12-15) | [Speed](#speed), below | — |
 | 🔨 | M77 | A drape that blows up stops | Wrong pins refused and named, a blow-up stops the drape (👀) | The cause of the first blow-up: needs the agent's project | [74](docs/specs/74-blow-up-stops.md) |

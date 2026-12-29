@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: fd8163e56ef5bee8
+source-sha256: c7cb5fbed10e64f6
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -26,7 +26,9 @@ Téléchargez le paquet pour votre système sur app.rustle3d.com :
   lancez l’installateur `-setup.exe`. Il installe Rustle3D pour vous seul
   (sans droits d’administrateur), l’ajoute au menu Démarrer et, si vous
   cochez la case, au bureau. Désinstallez-le depuis Paramètres >
-  Applications.
+  Applications. Ou, dans un terminal, `winget install Rustle3D.Rustle3D`
+  l’installe et `winget upgrade Rustle3D.Rustle3D` le met à jour ; une
+  nouvelle version peut mettre quelques jours à y arriver.
 - **Linux** (x64, avec GTK 3) : l’`.AppImage` est l’application en un
   seul fichier : rendez-la exécutable (dans ses Propriétés, ou `chmod +x`)
   et ouvrez-la. Un gestionnaire d’AppImage comme Gear Lever l’ajoute à vos

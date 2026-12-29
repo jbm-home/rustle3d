@@ -11,14 +11,15 @@ Policy, Security and Supply Chain); the AppStream and Desktop Entry open
 specifications. The GPL FAQ (WindowsRuntimeAndGPL, read 2026-12-28) and
 Microsoft's PE format specification, for the Visual C++ runtime.
 
-## Status (2026-12-09, M64 step 1)
+## Status (2026-12-29, M64 step 1)
 
 Done in this repo: the Linux app id, the desktop entry, the AppStream
 metainfo and the icon; an AppImage built with each release, with
-update information; winget manifests made and sent at each release by
-the release workflow, once its token is set. Each needs one step only
-the maintainer can take (see "What is left"). Flathub and Homebrew are
-paused (2026-12-10, below).
+update information, listed on AppImageHub; winget manifests made and
+sent at each release by the release workflow. winget-pkgs has accepted
+the package: `winget install Rustle3D.Rustle3D` gives 26.12.28
+(checked 2026-12-29). What is left is the command on the site (see "What
+is left"). Flathub and Homebrew are paused (2026-12-10, below).
 
 ## User story
 
@@ -107,13 +108,13 @@ way, without the maintainer doing anything by hand at each release.
   `data/Rustle3D` with the line `https://github.com/jbm-home/rustle3d`,
   after the first release with an AppImage. Their bot launches it
   without network and takes a screenshot.
-- winget: the `WINGET_TOKEN` secret in the repository (Settings >
+- winget (done, accepted 2026-12, 26.12.28 included): the `WINGET_TOKEN` secret in the repository (Settings >
   Secrets and variables > Actions), from the account that will hold the
   fork of winget-pkgs. A moderator approves the first pull request.
 - The site (rustle3dweb, done 2026-12-10) offers the AppImage of each
   release that has one; its winget command shows once `site.winget` in
-  `site/src/lib/site.ts` is set to `Rustle3D.Rustle3D`, after winget-pkgs
-  has accepted the package.
+  `site/src/lib/site.ts` is set to `Rustle3D.Rustle3D`: to do, now that
+  winget-pkgs has accepted the package.
 
 ## Paused (the maintainer, 2026-12-10)
 
