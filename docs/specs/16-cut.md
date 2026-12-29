@@ -27,12 +27,16 @@ seam, a yoke) without redrawing the pattern.
 - Notches stay on their edges; on a split edge they go to the half they
   are on. Internal lines and pins go to the piece they start on.
 - A sewn edge that is cut is split with its partner at the same fraction
-  of the seam, and the seam becomes two (gathering kept). Cutting both
-  sides of one seam at once is refused.
+  of the seam, and the seam becomes two (gathering kept). A partner that
+  cannot be edited (a linked mirror copy) stays whole, and the two seams
+  each take a range of it. Both sides of one seam may be cut at once (a
+  sleeve's underarm, sewn to itself), and a seam may run along several
+  edges (a leggings inseam): each becomes the seams its parts need, the
+  same points still meeting (from 2026-12-29).
 - Seams on part of a cut edge (from 2026-12-01): each goes to the half
   it lies on, its range shifted (a hood sewn to each half of a
-  neckline, cut at the centre front); one running across the cut (more
-  than 0.5 mm past it) is refused, as a side of several edges is.
+  neckline, cut at the centre front); one running across the cut becomes
+  two.
   Elastics and topstitching along a cut edge follow their half; one
   across the cut becomes one on each half, with the same ratio, so the
   elastic of a hem cut in two gathers both halves.
@@ -40,7 +44,8 @@ seam, a yoke) without redrawing the pattern.
   keep the whole's angle and the pattern abscissa that goes to it
   (`Placement.centre_x_mm`, schema v8; moving a piece on the board moves
   it too), and each half's top is lowered by as much as it sits below the
-  whole's top. So the halves start where the whole piece would have.
+  whole's top, less around an arm, which slants: by the height the arm
+  goes down over that length. So the halves start where the whole piece would have.
 - Refused: a path that does not cross exactly twice, halves that would
   cross themselves, a linked mirror copy or a piece that has one (unlink
   first).

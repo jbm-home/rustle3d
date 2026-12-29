@@ -29,7 +29,7 @@ fn tools_mirror_the_registries() {
     let (_tmp, s) = server();
     let names = s.tool_names();
     let expected =
-        Command::registry().len() + Query::registry().len() + Action::registry().len() + 9;
+        Command::registry().len() + Query::registry().len() + Action::registry().len() + 10;
     assert_eq!(names.len(), expected);
     for n in &names {
         assert!(
@@ -425,4 +425,75 @@ fn agents_simulate_and_look_at_the_garment() {
     let (err, tape) = call(&s, "fit_tape", json!({ "height_cm": 95 }));
     assert!(!err, "{tape}");
     assert!(tape["body_cm"].as_f64().is_some(), "{tape}");
+}
+
+#[test]
+fn a_long_drape_goes_on_after_its_call_and_is_taken_up_again() {
+    let tmp = tempfile::tempdir().unwrap();
+    let s = Server::new(Workspace::create(&tmp.path().join("P.r3d"), "P").unwrap());
+    call(
+        &s,
+        "panel_create_rect",
+        json!({"name": "A", "width": 300, "height": 300}),
+    );
+    let place = json!({"panel": "panel:2", "angle_deg": 0, "top_cm": 130, "offset_mm": 30});
+    let (err, _) = call(&s, "panel_place", place);
+    assert!(!err);
+    // Answered at once, and it goes on: nothing is lost.
+    let (err, first) = call(&s, "simulate", json!({"frames": 240, "wait_s": 0}));
+    assert!(!err, "{first}");
+    assert_eq!(
+        (&first["running"], &first["frames"]),
+        (&json!(true), &json!(240))
+    );
+    let (err, done) = call(&s, "simulate", json!({"frames": 240, "wait_s": 600}));
+    assert!(!err, "{done}");
+    assert_eq!(
+        (&done["running"], &done["frames"]),
+        (&Value::Null, &json!(240))
+    );
+    assert!(tmp.path().join("P.r3d/.r3d-cache/drape.bin").exists());
+    // Read once: nothing left to stop.
+    assert_eq!(call(&s, "simulate_stop", json!({})).1["stopped"], false);
+
+    // Another project, another drape: the one going on gives way.
+    call(&s, "simulate", json!({"frames": 3600, "wait_s": 0}));
+    call(
+        &s,
+        "panel_translate",
+        json!({"panel": "panel:2", "delta": [10, 0]}),
+    );
+    let lower = json!({"panel": "panel:2", "angle_deg": 0, "top_cm": 120, "offset_mm": 30});
+    call(&s, "panel_place", lower);
+    let (err, short) = call(&s, "simulate", json!({"frames": 10, "wait_s": 600}));
+    assert!(!err, "{short}");
+    assert_eq!(short["frames"], 10);
+
+    call(&s, "simulate", json!({"frames": 3600, "wait_s": 0}));
+    assert_eq!(call(&s, "simulate_stop", json!({})).1["stopped"], true);
+    assert!(call(&s, "simulate", json!({"wait_s": -1})).0);
+}
+
+#[test]
+fn agents_waiting_for_their_drapes_take_turns() {
+    let tmp = tempfile::tempdir().unwrap();
+    let s = Server::new(Workspace::create(&tmp.path().join("P.r3d"), "P").unwrap());
+    call(
+        &s,
+        "panel_create_rect",
+        json!({"name": "A", "width": 300, "height": 300}),
+    );
+    let place = json!({"panel": "panel:2", "angle_deg": 0, "top_cm": 130, "offset_mm": 30});
+    call(&s, "panel_place", place);
+    std::thread::scope(|scope| {
+        let drapes = [60, 90].map(|frames| {
+            let s = &s;
+            scope.spawn(move || call(s, "simulate", json!({"frames": frames, "wait_s": 600})))
+        });
+        for (drape, frames) in drapes.into_iter().zip([60, 90]) {
+            let (err, out) = drape.join().unwrap();
+            assert!(!err, "{out}");
+            assert_eq!(out["frames"], frames);
+        }
+    });
 }

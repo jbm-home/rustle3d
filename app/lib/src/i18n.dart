@@ -116,6 +116,7 @@ extension Messages on BuildContext {
       'linked_facing' => l.errLinkedFacing(arg('panel')),
       'sewn' => l.errSewn,
       'already_sewn' => l.errAlreadySewn,
+      'sewn_along_another' => l.errSewnAlongAnother,
       'nothing_to_undo' => l.errNothingToUndo,
       'nothing_to_redo' => l.errNothingToRedo,
       'nothing_to_simulate' => l.errNothingToSimulate,

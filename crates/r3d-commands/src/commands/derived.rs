@@ -6,9 +6,7 @@
 use std::collections::BTreeMap;
 
 use r3d_core::measure::{EdgeGeometry, LENGTH_TOLERANCE_MM};
-use r3d_core::{
-    Detail, EdgeId, Panel, PanelId, PointId, Project, Seam, SeamId, SeamSide, Transaction,
-};
+use r3d_core::{Detail, EdgeId, PanelId, PointId, Project, Seam, SeamId, SeamSide, Transaction};
 
 use super::cut::{geometry, split_at};
 use super::facing::sync_facings;
@@ -22,8 +20,9 @@ const SAME_PLACE_MM: f64 = 1.0;
 
 /// Work out again everything that follows other geometry.
 pub(crate) fn sync_derived(tx: &mut Transaction<'_>) -> Result<(), CommandError> {
-    // A facing's inner line may take another curve to follow its piece.
-    let before = ends(tx.project(), |panel| panel.facing.is_some());
+    // A facing's inner line may take another curve to follow its piece, and
+    // a copy's edge becomes two when a cut splits the one it mirrors.
+    let before = ends(tx.project());
     redraw(tx)?;
     let became = became(tx.project(), &before);
     follow_edges(tx, &became);
@@ -41,10 +40,9 @@ fn redraw(tx: &mut Transaction<'_>) -> Result<(), CommandError> {
 /// Where edges start and end, to find what they became.
 type Ends = BTreeMap<EdgeId, (PanelId, PointId, PointId)>;
 
-fn ends(p: &Project, of: impl Fn(&Panel) -> bool) -> Ends {
+fn ends(p: &Project) -> Ends {
     p.edges()
         .iter()
-        .filter(|(_, e)| p.panel(e.panel).is_some_and(&of))
         .map(|(id, e)| (*id, (e.panel, e.start, e.end)))
         .collect()
 }
@@ -92,7 +90,7 @@ pub(super) fn split_followed(
     tx: &mut Transaction<'_>,
     at: &BTreeMap<EdgeId, Vec<f64>>,
 ) -> Result<Split, CommandError> {
-    let before = ends(tx.project(), |_| true);
+    let before = ends(tx.project());
     let mut points = Vec::new();
     for (edge, places) in at {
         for mm in places {

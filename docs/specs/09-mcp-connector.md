@@ -82,6 +82,16 @@ and look at the result, either headless or live in the user's open app.
   and a message: the task code and the size). Cancelling the request
   (`notifications/cancelled`) stops the step; nothing is changed. Tool
   calls run off the server's async threads.
+- **A drape outlives its call** (2026-12-29): clients give up on a call
+  after a minute or so and cancel it, and an outfit takes longer. So
+  `simulate` answers after `wait_s` at the latest (0 to 3600, default 45):
+  the result, or `running: true` with `done`, `frames`, `crossings` and
+  `crossed` as they are so far, the drape going on. The same call on the
+  same cloth takes it up again; other parameters or an edit that changes
+  the drape start a new one, which ends those no call waits for (agents
+  waiting for theirs take turns). Cancelling a call that waits still stops
+  its drape, and `simulate_stop` one left going on. The server adds
+  `wait_s` itself: the CLI's `simulate` waits to the end.
 - **Visual feedback**: `render_board` and `render_3d` return PNG images
   (`width`, `height`; implemented in M4). `render_3d` shows the last
   `simulate` result if the document has not changed since, otherwise the

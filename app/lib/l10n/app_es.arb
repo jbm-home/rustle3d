@@ -602,6 +602,7 @@
   "errLinkedMirror": "{panel} es una copia reflejada vinculada: edita su original, o desvincúlala antes.",
   "errSewn": "Este borde está cosido o con cremallera: descose la costura o quita la cremallera antes.",
   "errAlreadySewn": "Este borde ya está cosido. Descose la costura o pon esta pieza debajo o encima de las que hay.",
+  "errSewnAlongAnother": "Este borde está cosido en otro tramo. Indica toda la longitud de esa costura para poner una pieza debajo o encima.",
   "sewLayerTitle": "Este borde ya está cosido",
   "sewLayerText": "Varias piezas pueden compartir una costura si se superponen: una vista y un forro, el forro de una falda y su cinturilla. ¿Dónde va esta pieza?",
   "errNothingToUndo": "Nada que deshacer.",

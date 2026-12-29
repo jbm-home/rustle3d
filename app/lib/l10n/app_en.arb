@@ -1016,6 +1016,7 @@
   },
   "errSewn": "This edge is sewn or zipped: unpick the seam or remove the zipper first.",
   "errAlreadySewn": "This edge is already sewn. Unpick the seam, or put this piece under or over the ones there.",
+  "errSewnAlongAnother": "This edge is sewn along another stretch. Give the whole length of that seam to put a piece under or over it.",
   "sewLayerTitle": "This edge is already sewn",
   "sewLayerText": "Several pieces can share a seam when they lie over each other: a facing and a lining, a skirt’s lining and its waistband. Where does this piece go?",
   "errNothingToUndo": "Nothing to undo.",

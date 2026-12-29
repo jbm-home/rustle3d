@@ -602,6 +602,7 @@
   "errLinkedMirror": "{panel} è una copia speculare collegata: modifica l’originale, o prima scollegala.",
   "errSewn": "Questo bordo è cucito o ha una cerniera: prima scuci la cucitura o rimuovi la cerniera.",
   "errAlreadySewn": "Questo bordo è già cucito. Scuci la cucitura o metti questo pezzo sotto o sopra quelli presenti.",
+  "errSewnAlongAnother": "Questo bordo è cucito su un altro tratto. Indica tutta la lunghezza di quella cucitura per mettere un pezzo sotto o sopra.",
   "sewLayerTitle": "Questo bordo è già cucito",
   "sewLayerText": "Più pezzi possono condividere una cucitura se si sovrappongono: una paramontura e una fodera, la fodera di una gonna e la sua cintura. Dove va questo pezzo?",
   "errNothingToUndo": "Niente da annullare.",

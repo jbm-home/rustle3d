@@ -2067,6 +2067,10 @@ class LEs extends L {
       'Este borde ya está cosido. Descose la costura o pon esta pieza debajo o encima de las que hay.';
 
   @override
+  String get errSewnAlongAnother =>
+      'Este borde está cosido en otro tramo. Indica toda la longitud de esa costura para poner una pieza debajo o encima.';
+
+  @override
   String get sewLayerTitle => 'Este borde ya está cosido';
 
   @override

@@ -1032,10 +1032,15 @@ area's boundary is a mesh line, so the change follows it.
   a seam is not modelled: a collar sewn to a neckline turns freely at
   the seam, so the shirt's collar, a ring, stands by its shape.
 - **Quilting**: one layer stands for the shell, the padding and a
-  lining like the shell: density `2 ρ + padding`, thickness `h + loft`,
+  lining like the shell: density `2 ρ + padding`, thickness `h + loft / 4`,
   stretch and shear twice the shell's, bending `2 B + 15 µN·m × loft²`
   (loft in mm: an 8 mm padding on cotton gives ≈ 1 000 µN·m, a bending
-  length of about 7 cm). The hinges on the stitched lines keep `2 B`
+  length of about 7 cm). A quarter of the loft (`PADDING_PRESSED`, our
+  estimate): wadding gives way where something touches it, and contacts
+  know no softer thickness. At the full loft a quilted knee under a snug
+  gaiter shook until the gaiter collapsed and pulled the knee into a ball
+  (1 147 332 crossings after 60 frames of a whole outfit; 81 now, with
+  the gaiter starting closed too). The hinges on the stitched lines keep `2 B`
   (the layers only), so the panel folds along its stitches. The puffs
   are not simulated: the views move each point out along the cloth's
   normal by `loft · sin(π d / s)`, `d` its distance on the pattern to

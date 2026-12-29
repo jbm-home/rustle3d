@@ -152,7 +152,13 @@ impl CommandSpec for EdgeSplit {
         contour.insert((at + 1).min(contour.len()), new_edge);
         tx.put_panel(edge.panel, Panel { contour, ..panel });
 
-        super::cut::split_details(tx, self.edge, new_edge, self.at_mm, len);
+        super::cut::break_details(
+            tx,
+            super::cut::Break {
+                point,
+                split: Some((self.edge, new_edge)),
+            },
+        );
 
         // Notches past the split point move to the second half.
         let moved: Vec<_> = tx

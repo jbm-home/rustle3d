@@ -3715,6 +3715,12 @@ abstract class L {
   /// **'This edge is already sewn. Unpick the seam, or put this piece under or over the ones there.'**
   String get errAlreadySewn;
 
+  /// No description provided for @errSewnAlongAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'This edge is sewn along another stretch. Give the whole length of that seam to put a piece under or over it.'**
+  String get errSewnAlongAnother;
+
   /// No description provided for @sewLayerTitle.
   ///
   /// In en, this message translates to:

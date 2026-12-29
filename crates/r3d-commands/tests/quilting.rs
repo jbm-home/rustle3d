@@ -84,7 +84,8 @@ fn quilted_cloth_is_padded_folds_on_its_lines_and_puffs() {
         .unwrap();
     // Shell and lining with the padding between.
     assert!((quilted.density - (2.0 * base.density + 0.15)).abs() < 1e-6);
-    assert!((quilted.thickness - (base.thickness + 0.01)).abs() < 1e-6);
+    // Pressed where it touches, 10 mm of padding count for 2.5.
+    assert!((quilted.thickness - (base.thickness + 0.0025)).abs() < 1e-6);
     // The stitched lines fold with the shell and lining alone.
     assert!(!drape.scene.creases.is_empty());
     assert!(

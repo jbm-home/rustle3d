@@ -145,6 +145,12 @@ impl CommandSpec for PanelUnlink {
         if panel.mirror_of.is_none() && panel.symmetry.is_none() {
             return Err(CommandError::invalid("panel", Invalid::NotLinked));
         }
+        // Earlier commands of the batch may have changed what it follows:
+        // it keeps the shape it would have, run one at a time.
+        super::settle_constraints(tx)?;
+        super::symmetry::sync_symmetry(tx)?;
+        sync_panel(tx, self.panel)?;
+        let panel = get_panel(tx.project(), self.panel)?;
         tx.put_panel(
             self.panel,
             Panel {

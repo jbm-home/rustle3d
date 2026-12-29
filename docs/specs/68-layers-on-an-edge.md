@@ -58,7 +58,8 @@ would leave two on one is refused, whatever the command.
 Step 2: `seam.add` accepts a stretch already sewn when it is exactly the
 same stretch and the new piece is on another layer than the pieces
 already there or is said to go under or over. Otherwise it is refused as
-today, and the message says that a piece can go under or over. A zipper
+today, and the message says that a piece can go under or over, or, given
+part of a sewn stretch (`sewn_along_another`), that it takes the whole. A zipper
 still refuses a sewn edge.
 
 ## App

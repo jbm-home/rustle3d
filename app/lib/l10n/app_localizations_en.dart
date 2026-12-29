@@ -2059,6 +2059,10 @@ class LEn extends L {
       'This edge is already sewn. Unpick the seam, or put this piece under or over the ones there.';
 
   @override
+  String get errSewnAlongAnother =>
+      'This edge is sewn along another stretch. Give the whole length of that seam to put a piece under or over it.';
+
+  @override
   String get sewLayerTitle => 'This edge is already sewn';
 
   @override

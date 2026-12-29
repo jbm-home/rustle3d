@@ -337,18 +337,25 @@ fn free_beside(
                     .flat_map(|s| [(&s.a, &s.b), (&s.b, &s.a)])
                     .filter(|(mine, _)| {
                         let spans = p.side_spans(mine).unwrap_or_default();
-                        spans.iter().any(|z| same(z, x))
+                        spans.iter().any(|z| overlap(z, x))
                     })
                     .map(|(_, other)| p.side_panel(other))
                     .collect(),
                 _ => Vec::new(),
             };
-            if !there.is_empty() && there.iter().all(|id| tier(*id) != tier(piece)) {
+            let layered = !there.is_empty() && there.iter().all(|id| tier(*id) != tier(piece));
+            if layered && same(&y, x) {
                 continue;
             }
             return Err(match y.track {
+                Track::Edge(edge) if layered => CommandError::SewnAlongAnother {
+                    edge: edge.into(),
+                    seam: by,
+                },
                 // Another layer would do.
-                Track::Edge(edge) if !there.is_empty() && !there.contains(&piece) => {
+                Track::Edge(edge)
+                    if !there.is_empty() && !there.contains(&piece) && same(&y, x) =>
+                {
                     CommandError::AlreadySewn {
                         edge: edge.into(),
                         seam: by,
