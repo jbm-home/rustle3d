@@ -2789,6 +2789,7 @@ class _DetailsCard extends StatelessWidget {
   static bool on(Map<String, dynamic> d, String panel) =>
       _elastics(d, panel).isNotEmpty ||
       _of(d, 'topstitches', panel).isNotEmpty ||
+      _of(d, 'bones', panel).isNotEmpty ||
       _of(d, 'interfacings', panel).isNotEmpty ||
       _of(d, 'quiltings', panel).isNotEmpty;
 
@@ -2905,6 +2906,31 @@ class _DetailsCard extends StatelessWidget {
                     'type': 'interfacing.remove',
                     'interfacing': i['id'],
                   }),
+                ),
+              ],
+            ),
+          for (final b in _of(details, 'bones', panel))
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.detailBone(
+                      b['material'] == 'steel' ? l.boneSteel : l.bonePlastic,
+                      context.measure(
+                        Quantity.cm,
+                        (b['length_mm'] as num? ?? 0) / 10,
+                        1,
+                      ),
+                    ),
+                    style: label,
+                  ),
+                ),
+                IconButton(
+                  tooltip: l.trimRemove,
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close_rounded, size: 16),
+                  onPressed: () =>
+                      run({'type': 'bone.remove', 'bone': b['id']}),
                 ),
               ],
             ),

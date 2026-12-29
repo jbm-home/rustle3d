@@ -295,6 +295,18 @@ abstract class L {
   /// **'Sleeveless, gently shaped, knee length.'**
   String get templateDressBlurb;
 
+  /// No description provided for @templateBustier.
+  ///
+  /// In en, this message translates to:
+  /// **'Bustier'**
+  String get templateBustier;
+
+  /// No description provided for @templateBustierBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Strapless, boned princess seams, zipped behind.'**
+  String get templateBustierBlurb;
+
   /// No description provided for @templateStraightSkirt.
   ///
   /// In en, this message translates to:
@@ -712,7 +724,7 @@ abstract class L {
   /// No description provided for @sizeLengthHint.
   ///
   /// In en, this message translates to:
-  /// **'Neck to hem for tops, waist to hem for skirts, height of a bag'**
+  /// **'Neck to hem for tops, waist to hem for skirts and a bustier, height of a bag'**
   String get sizeLengthHint;
 
   /// No description provided for @sizeSleeve.
@@ -799,6 +811,12 @@ abstract class L {
   /// **'Sweetheart'**
   String get neckSweetheart;
 
+  /// No description provided for @neckStraight.
+  ///
+  /// In en, this message translates to:
+  /// **'Straight'**
+  String get neckStraight;
+
   /// No description provided for @neckDepth.
   ///
   /// In en, this message translates to:
@@ -820,7 +838,7 @@ abstract class L {
   /// No description provided for @errNoNeckline.
   ///
   /// In en, this message translates to:
-  /// **'Only a T-shirt or a dress lets you choose its neckline.'**
+  /// **'This template does not have that neckline.'**
   String get errNoNeckline;
 
   /// No description provided for @tiers.
@@ -7891,6 +7909,60 @@ abstract class L {
   /// **'Topstitching thread'**
   String get threadHeavy;
 
+  /// No description provided for @barBone.
+  ///
+  /// In en, this message translates to:
+  /// **'Bone'**
+  String get barBone;
+
+  /// No description provided for @barBoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A stiff strip in a stitched channel along edges: the cloth stays up and does not fold there.'**
+  String get barBoneHint;
+
+  /// No description provided for @boneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bone'**
+  String get boneTitle;
+
+  /// No description provided for @boneEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Free at each end'**
+  String get boneEnd;
+
+  /// No description provided for @bonePlastic.
+  ///
+  /// In en, this message translates to:
+  /// **'Plastic'**
+  String get bonePlastic;
+
+  /// No description provided for @boneSteel.
+  ///
+  /// In en, this message translates to:
+  /// **'Steel'**
+  String get boneSteel;
+
+  /// No description provided for @detailBone.
+  ///
+  /// In en, this message translates to:
+  /// **'{material} bone · {length}'**
+  String detailBone(String material, String length);
+
+  /// No description provided for @errHasBone.
+  ///
+  /// In en, this message translates to:
+  /// **'There is already a bone there, on this piece or on the one sewn to it.'**
+  String get errHasBone;
+
+  /// No description provided for @errTooShortForBone.
+  ///
+  /// In en, this message translates to:
+  /// **'That is too short for a bone with this much free at each end.'**
+  String get errTooShortForBone;
+
   /// No description provided for @detailTopstitch.
   ///
   /// In en, this message translates to:
@@ -7980,6 +8052,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Relaxed (cm)'**
   String get tpRelaxed;
+
+  /// No description provided for @tpBones.
+  ///
+  /// In en, this message translates to:
+  /// **'Bones'**
+  String get tpBones;
+
+  /// No description provided for @tpBoneMaterial.
+  ///
+  /// In en, this message translates to:
+  /// **'Material'**
+  String get tpBoneMaterial;
 
   /// No description provided for @tpStraps.
   ///

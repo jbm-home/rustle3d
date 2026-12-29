@@ -40,4 +40,5 @@ pub mod rig;
 pub mod shoes;
 pub mod skeleton;
 pub mod tape;
+pub mod torso;
 pub mod underwear;

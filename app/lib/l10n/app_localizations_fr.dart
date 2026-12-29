@@ -113,6 +113,13 @@ class LFr extends L {
       'Sans manches, légèrement cintrée, aux genoux.';
 
   @override
+  String get templateBustier => 'Bustier';
+
+  @override
+  String get templateBustierBlurb =>
+      'Sans bretelles, découpes princesse baleinées, zippé derrière.';
+
+  @override
   String get templateStraightSkirt => 'Jupe droite';
 
   @override
@@ -360,7 +367,7 @@ class LFr extends L {
 
   @override
   String get sizeLengthHint =>
-      'Du cou à l’ourlet pour un haut, de la taille à l’ourlet pour une jupe, hauteur d’un sac';
+      'Du cou à l’ourlet pour un haut, de la taille à l’ourlet pour une jupe ou un bustier, hauteur d’un sac';
 
   @override
   String get sizeSleeve => 'Manche';
@@ -407,6 +414,9 @@ class LFr extends L {
   String get neckSweetheart => 'En cœur';
 
   @override
+  String get neckStraight => 'Droite';
+
+  @override
   String get neckDepth => 'Profondeur';
 
   @override
@@ -419,8 +429,7 @@ class LFr extends L {
   }
 
   @override
-  String get errNoNeckline =>
-      'Seuls le T-shirt et la robe laissent choisir leur encolure.';
+  String get errNoNeckline => 'Ce modèle n’a pas cette encolure.';
 
   @override
   String get tiers => 'Étages';
@@ -4710,6 +4719,38 @@ class LFr extends L {
   String get threadHeavy => 'Fil à surpiquer';
 
   @override
+  String get barBone => 'Baleine';
+
+  @override
+  String get barBoneHint =>
+      'Une lame rigide dans une coulisse piquée le long de bords : le tissu tient et n’y plie pas.';
+
+  @override
+  String get boneTitle => 'Baleine';
+
+  @override
+  String get boneEnd => 'Libre à chaque bout';
+
+  @override
+  String get bonePlastic => 'Plastique';
+
+  @override
+  String get boneSteel => 'Acier';
+
+  @override
+  String detailBone(String material, String length) {
+    return 'Baleine · $material · $length';
+  }
+
+  @override
+  String get errHasBone =>
+      'Il y a déjà une baleine à cet endroit, sur cette pièce ou sur celle qui y est cousue.';
+
+  @override
+  String get errTooShortForBone =>
+      'C’est trop court pour une baleine avec autant de libre à chaque bout.';
+
+  @override
   String detailTopstitch(int rows, String distance, String stitch) {
     String _temp0 = intl.Intl.pluralLogic(
       rows,
@@ -4761,6 +4802,12 @@ class LFr extends L {
 
   @override
   String get tpRelaxed => 'Au repos (cm)';
+
+  @override
+  String get tpBones => 'Baleines';
+
+  @override
+  String get tpBoneMaterial => 'Matière';
 
   @override
   String get tpStraps => 'Bretelles';

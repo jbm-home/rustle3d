@@ -119,6 +119,10 @@ pub const LABELS: &[(&str, &str)] = &[
     ("thread", "Thread"),
     ("thread_normal", "normal"),
     ("thread_heavy", "heavy"),
+    ("bones", "Bones"),
+    ("bone_material", "Material"),
+    ("bone_plastic", "plastic"),
+    ("bone_steel", "steel"),
     ("elastics", "Elastics"),
     ("ratio", "Relaxed length (%)"),
     ("elastic_width", "Width (mm)"),
@@ -539,8 +543,8 @@ impl Writer<'_> {
         }
     }
 
-    /// The construction details to sew: topstitching, quilting, elastics
-    /// and the images on the pieces, each a table when there are any.
+    /// The construction details to sew: topstitching, quilting, elastics,
+    /// bones and the images on the pieces, each a table when there are any.
     fn details(&self) -> Vec<Block> {
         let p = self.project;
         let piece = |s: &r3d_core::SeamSide| {
@@ -646,6 +650,32 @@ impl Writer<'_> {
                     Column::number(self.t("relaxed"), 1.1),
                 ],
                 rows: elastics,
+            });
+        }
+        let bones: Vec<Vec<String>> = p
+            .bones()
+            .map(|(_, b)| {
+                vec![
+                    piece(&b.side),
+                    self.t(match b.material {
+                        r3d_core::BoneMaterial::Plastic => "bone_plastic",
+                        r3d_core::BoneMaterial::Steel => "bone_steel",
+                    }),
+                    self.num(p.bone_length(b).unwrap_or_default() / 10.0, 1),
+                    self.num(b.material.section_mm().0, 0),
+                ]
+            })
+            .collect();
+        if !bones.is_empty() {
+            blocks.push(Block::Subheading(self.t("bones")));
+            blocks.push(Block::Table {
+                columns: vec![
+                    Column::text(self.t("piece"), 2.0),
+                    Column::text(self.t("bone_material"), 1.1),
+                    Column::number(self.t("length"), 1.1),
+                    Column::number(self.t("elastic_width"), 1.1),
+                ],
+                rows: bones,
             });
         }
         let straps = self.straps();

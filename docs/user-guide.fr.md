@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: f98c165a3de889c0
+source-sha256: af8d3560bd3eb225
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -77,7 +77,10 @@ que le fichier est arrivé intact.
   (en jersey, coupé plus petit que les jambes pour s’étirer dessus : son
   aisance est négative), jean
   (en denim, cinq poches, un empiècement dos, une braguette et une ceinture
-  à passants), short (arrêté une main au-dessus du genou), robe, jupe
+  à passants), short (arrêté une main au-dessus du genou), robe, bustier
+  (sans bretelles, une baleine dans chaque couture, une fermeture éclair
+  derrière ; il est coupé un peu plus petit que le corps pour le serrer, et
+  sa longueur se compte sous la taille), jupe
   droite, jupe trapèze, jupe cercle (deux demi-cercles sur une ceinture),
   sac cabas (le plus simple pour commencer) ou
   coussin, ras-de-cou (une bande de velours), béret et bob (coupés à la
@@ -97,7 +100,8 @@ que le fichier est arrivé intact.
   avec une profondeur courante, que vous pouvez changer. Une profondeur
   saisie est la même dans toutes les tailles. Les encolures carrée et en
   cœur sont aussi plus larges aux épaules. Pour changer l’encolure ensuite,
-  déplacez ses points sur le patron.
+  déplacez ses points sur le patron. Un bustier a un haut **En cœur** ou
+  **Droite**, sans profondeur.
 - **Choisir le corps** : qui il habille (**Femme**, **Homme**, **Fille**,
   **Garçon**, **Bébé**, ou l’un de **Mes corps** enregistrés), la
   **Taille** (ou l’âge), une **Silhouette** qui garde le tour de poitrine
@@ -626,7 +630,7 @@ du vêtement, indique ce qui est choisi (**Aucune sélection** en grisé quand
 rien ne l’est) et propose ce qui convient, chaque bouton nommé sous son
 icône (survolez-le pour voir ce qu’il fait) :
 - rien : les outils qui se posent sur des bords (**Volant**, **Biais**,
-  **Parementure**, **Bretelle**, **Élastique**, **Entoilage en bande**, **Surpiqûre**,
+  **Parementure**, **Bretelle**, **Élastique**, **Entoilage en bande**, **Surpiqûre**, **Baleine**,
   **Ligne décalée**, **Smocks**) ou sur des pièces (**Entoilage**,
   **Matelassage**, **Joindre**, **Découper**), qui vous laissent alors
   choisir ;
@@ -1019,6 +1023,22 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
 - Le dossier technique liste le rembourrage (épaisseur, grammage, surface)
   dans la nomenclature et chaque matelassage dans les notes de montage.
 
+## Baleines
+- Une baleine est une lame étroite et rigide dans une coulisse piquée : le
+  tissu y garde sa hauteur et n’y plie pas. Avec une taille bien ajustée, ce
+  sont les baleines qui font tenir un haut sans bretelles.
+- Ouvrez **Baleine** dans la barre d’actions, cliquez un ou plusieurs
+  bords, dites combien reste libre à chaque bout (10 mm), et choisissez
+  **Plastique** (souple, elle suit le corps) ou **Acier** (ferme, elle tend
+  le tissu droit).
+- Sur un bord cousu à une autre pièce, la baleine est celle de la couture :
+  une seule suffit, sur l’une ou l’autre pièce. Une seconde y est refusée.
+- Le patron et le vêtement en 3D montrent les deux rangs de points de la
+  coulisse. La fiche **Détails de montage** liste les baleines d’une pièce
+  avec leur longueur ; retirez-en une avec son ×.
+- Le dossier technique liste chaque baleine avec sa matière, sa longueur et
+  sa largeur, et les patrons exportés la dessinent en ligne intérieure.
+
 ## Surpiqûres
 - Ouvrez **Surpiqûre** dans la barre d’actions, cliquez un ou plusieurs
   bords, et indiquez combien de rangs (1 à 3), à quelle distance du bord est le
@@ -1219,8 +1239,8 @@ par type (hauts, bas, robes et jupes, accessoires, bébés et enfants),
 chacun avec une image de ses pièces, et **Mes patrons**, ceux que vous
 avez enregistrés. Cliquez sur l’un d’eux pour l’ajouter au projet : il
 arrive comme un nouveau vêtement, porté par-dessus les autres, tracé pour
-l’avatar (et gradué dans chaque taille d’une gamme de tailles). Un T-shirt
-ou une robe demande d’abord son **Encolure** et sa profondeur, comme dans
+l’avatar (et gradué dans chaque taille d’une gamme de tailles). Un T-shirt,
+une robe ou un bustier demande d’abord son **Encolure** et sa profondeur, comme dans
 un nouveau projet. Une jupe droite ou trapèze demande ses **Étages**, de 1
 (une jupe simple) à 4, et à partir de deux étages leur **Ampleur** :
 combien chaque étage est plus long que celui du dessus (150 % sauf si vous

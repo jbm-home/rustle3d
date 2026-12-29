@@ -112,6 +112,13 @@ class LIt extends L {
       'Senza maniche, leggermente sagomato, al ginocchio.';
 
   @override
+  String get templateBustier => 'Bustier';
+
+  @override
+  String get templateBustierBlurb =>
+      'Senza spalline, cuciture a principessa steccate, cerniera dietro.';
+
+  @override
   String get templateStraightSkirt => 'Gonna dritta';
 
   @override
@@ -358,7 +365,7 @@ class LIt extends L {
 
   @override
   String get sizeLengthHint =>
-      'Dal collo all’orlo per i top, dalla vita all’orlo per le gonne, altezza di una borsa';
+      'Dal collo all’orlo per i top, dalla vita all’orlo per le gonne e il bustier, altezza di una borsa';
 
   @override
   String get sizeSleeve => 'Manica';
@@ -405,6 +412,9 @@ class LIt extends L {
   String get neckSweetheart => 'A cuore';
 
   @override
+  String get neckStraight => 'Dritta';
+
+  @override
   String get neckDepth => 'Profondità';
 
   @override
@@ -417,8 +427,7 @@ class LIt extends L {
   }
 
   @override
-  String get errNoNeckline =>
-      'Solo la T-shirt e il vestito permettono di scegliere la scollatura.';
+  String get errNoNeckline => 'Questo modello non ha quella scollatura.';
 
   @override
   String get tiers => 'Balze';
@@ -4693,6 +4702,38 @@ class LIt extends L {
   String get threadHeavy => 'Filo per impunture';
 
   @override
+  String get barBone => 'Stecca';
+
+  @override
+  String get barBoneHint =>
+      'Una stecca rigida in un canale impunturato lungo i bordi: il tessuto sta su e lì non si piega.';
+
+  @override
+  String get boneTitle => 'Stecca';
+
+  @override
+  String get boneEnd => 'Libero a ogni estremità';
+
+  @override
+  String get bonePlastic => 'Plastica';
+
+  @override
+  String get boneSteel => 'Acciaio';
+
+  @override
+  String detailBone(String material, String length) {
+    return 'Stecca · $material · $length';
+  }
+
+  @override
+  String get errHasBone =>
+      'C’è già una stecca lì, su questo pezzo o su quello cucito a esso.';
+
+  @override
+  String get errTooShortForBone =>
+      'È troppo corto per una stecca con tanto spazio libero a ogni estremità.';
+
+  @override
   String detailTopstitch(int rows, String distance, String stitch) {
     String _temp0 = intl.Intl.pluralLogic(
       rows,
@@ -4744,6 +4785,12 @@ class LIt extends L {
 
   @override
   String get tpRelaxed => 'A riposo (cm)';
+
+  @override
+  String get tpBones => 'Stecche';
+
+  @override
+  String get tpBoneMaterial => 'Materiale';
 
   @override
   String get tpStraps => 'Spalline';

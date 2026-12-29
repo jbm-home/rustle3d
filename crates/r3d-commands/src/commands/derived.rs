@@ -166,6 +166,7 @@ pub(super) fn follow_edges(
             match &mut d {
                 Detail::Elastic(e) => e.side = along(&e.side),
                 Detail::Topstitch(t) => t.side = along(&t.side),
+                Detail::Bone(b) => b.side = along(&b.side),
                 Detail::Binding(b) => b.sides = b.sides.iter().map(along).collect(),
                 _ => {}
             }

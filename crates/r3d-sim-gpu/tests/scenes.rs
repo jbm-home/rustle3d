@@ -60,6 +60,11 @@ fn a_zipper_closes_cloth_that_pulls_back() {
 }
 
 #[test]
+fn a_bone_bends_as_a_beam() {
+    on_gpu(reference::a_bone_bends_as_a_beam);
+}
+
+#[test]
 fn stacked_bands_come_back_in_order() {
     on_gpu(reference::stacked_bands_come_back_in_order);
 }

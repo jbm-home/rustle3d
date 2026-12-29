@@ -989,7 +989,7 @@ impl QuerySpec for TrimList {
 pub struct DetailList {}
 
 impl Described for DetailList {
-    const SUMMARY: &'static str = "Every construction detail: elastics (their side, piece, ratio, width, the side's length and the relaxed length in each size of the range, or in the drawn size) topstitches (their side, piece, rows, distance, gap, stitch length, thread and its colour, the length of each row on the piece) interfacings (their piece, area, fabric, weight, and the area they cover in mm²) quiltings (their piece and line, pattern, angle, spacing, padding, stitch, thread colour, the area quilted in mm² and the stitched lines' length) and the images placed on pieces, from the bottom one to the top one (their piece, file, middle on the board, width, height or null for the image's proportions, turn in degrees); mm.";
+    const SUMMARY: &'static str = "Every construction detail: elastics (their side, piece, ratio, width, the side's length and the relaxed length in each size of the range, or in the drawn size) topstitches (their side, piece, rows, distance, gap, stitch length, thread and its colour, the length of each row on the piece) bones (their side, piece, material, how far they stop from each end, their length) interfacings (their piece, area, fabric, weight, and the area they cover in mm²) quiltings (their piece and line, pattern, angle, spacing, padding, stitch, thread colour, the area quilted in mm² and the stitched lines' length) and the images placed on pieces, from the bottom one to the top one (their piece, file, middle on the board, width, height or null for the image's proportions, turn in degrees); mm.";
 }
 
 impl QuerySpec for DetailList {
@@ -1040,6 +1040,21 @@ impl QuerySpec for DetailList {
                     "own_color": t.color.is_some(),
                     "thread": t.thread,
                     "rows_mm": rows,
+                })
+            })
+            .collect();
+        let bones: Vec<Value> = p
+            .bones()
+            .map(|(id, b)| {
+                let panel = p.side_panel(&b.side);
+                serde_json::json!({
+                    "id": id,
+                    "side": b.side,
+                    "panel": panel,
+                    "panel_name": panel.and_then(|id| p.panel(id)).map(|panel| panel.name.clone()),
+                    "material": b.material,
+                    "end_mm": r3(b.end_mm),
+                    "length_mm": p.bone_length(b).map(r3),
                 })
             })
             .collect();
@@ -1106,6 +1121,7 @@ impl QuerySpec for DetailList {
         Ok(serde_json::json!({
             "elastics": elastics,
             "topstitches": topstitches,
+            "bones": bones,
             "interfacings": interfacings,
             "quiltings": quiltings,
             "images": images,

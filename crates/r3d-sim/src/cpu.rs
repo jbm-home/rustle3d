@@ -25,6 +25,7 @@
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 
+use crate::bone::{self, Band};
 use crate::collide::BAND;
 use crate::layers::RECOVERY_SPEED;
 use crate::layers::{Cloth, Dressing, Lie, Touch};
@@ -77,6 +78,8 @@ pub struct CpuSolver {
     /// Per particle: the pull of the elastics on it this substep (N), so
     /// friction knows how hard they press it on the body.
     press: Vec<Vec3>,
+    /// Scratch for the bones.
+    band: Band,
     /// Per particle: what friction adds to its own motion this substep to
     /// hold it as one with the particle it is sewn to (half the
     /// difference of their motions; zero when held alone; reused buffer).
@@ -131,6 +134,7 @@ impl CpuSolver {
             near: vec![0.0; n],
             edge_push: vec![(Vec3::ZERO, Vec3::ZERO, 0); n],
             press: vec![Vec3::ZERO; n],
+            band: Band::default(),
             slide: vec![Vec3::ZERO; n],
             pushed: vec![Vec3::ZERO; n],
             start: model.positions.clone(),
@@ -207,6 +211,9 @@ impl CpuSolver {
                 hinge_compliance(hinge, stiff),
                 h2,
             );
+        }
+        for rod in &self.model.bones {
+            bone::solve(&mut self.x, joined, rod, h2, &mut self.band);
         }
         self.press.fill(Vec3::ZERO);
         for link in &self.model.elastics {
@@ -335,6 +342,9 @@ impl CpuSolver {
         }
         for c in &mut m.elastics {
             c.v = c.v.map(rep);
+        }
+        for i in m.bones.iter_mut().flat_map(|b| &mut b.particles) {
+            *i = rep(*i);
         }
         for c in m.seams.iter_mut().chain(&mut m.closures) {
             *c = c.map(rep);

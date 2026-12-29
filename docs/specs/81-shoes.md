@@ -8,8 +8,8 @@ own specs 22, 52, 58 and 61; general knowledge of footwear.
 
 ## Status
 
-Step 1 (flat shoes) coded 2026-12-29, to be tried in the app. The source of
-step 2's kinds is to be chosen; step 3 is not started.
+Step 1 (flat shoes) done, tried in the app on 2026-12-29. Steps 2 and 3 are
+not started.
 
 ## User story
 
@@ -51,9 +51,8 @@ as they will when worn.
 
 ### Step 2: more kinds
 
-Ballerinas, ankle boots, sandals: none in the archive. Either drawn by us,
-from a sole's outline and the foot's own surface, or taken from a pack
-whose licence allows commercial redistribution. To be chosen after step 1.
+Ballerinas, ankle boots, sandals: none in the archive. Drawn by us, from a
+sole's outline and the foot's own surface.
 
 ### Step 3: heels
 
@@ -88,8 +87,7 @@ Shoe design, laces simulated, tights and socks as garments.
 ## Choices (maintainer, 2026-12-29)
 
 - Socks hidden; showing them is an option, not a must (left out, see step 1).
-- Not answered, so as proposed: the flat shoes first; the source of the
-  other kinds is chosen after step 1.
+- The flat shoes first; the other kinds are drawn by us (after step 1).
 
 ## Acceptance criteria
 

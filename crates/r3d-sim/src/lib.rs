@@ -11,6 +11,7 @@
 //! Units: metres, kilograms, seconds; `f32`; Y up. See `docs/physics.md`
 //! for the method and the papers it comes from.
 
+pub mod bone;
 pub mod collide;
 mod cpu;
 pub mod fabric;
@@ -27,5 +28,5 @@ pub mod weld;
 pub use cpu::CpuSolver;
 pub use fabric::{FabricParams, FabricPreset, InterfacingMake, InterfacingWeight};
 pub use model::Model;
-pub use scene::{Closure, ElasticLine, SimScene, Stack};
+pub use scene::{BoneLine, Closure, ElasticLine, SimScene, Stack};
 pub use solver::{SUBSTEPS, Solver, StepError, StepStats};

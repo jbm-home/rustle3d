@@ -111,6 +111,13 @@ class LEn extends L {
   String get templateDressBlurb => 'Sleeveless, gently shaped, knee length.';
 
   @override
+  String get templateBustier => 'Bustier';
+
+  @override
+  String get templateBustierBlurb =>
+      'Strapless, boned princess seams, zipped behind.';
+
+  @override
   String get templateStraightSkirt => 'Straight skirt';
 
   @override
@@ -357,7 +364,7 @@ class LEn extends L {
 
   @override
   String get sizeLengthHint =>
-      'Neck to hem for tops, waist to hem for skirts, height of a bag';
+      'Neck to hem for tops, waist to hem for skirts and a bustier, height of a bag';
 
   @override
   String get sizeSleeve => 'Sleeve';
@@ -404,6 +411,9 @@ class LEn extends L {
   String get neckSweetheart => 'Sweetheart';
 
   @override
+  String get neckStraight => 'Straight';
+
+  @override
   String get neckDepth => 'Depth';
 
   @override
@@ -416,8 +426,7 @@ class LEn extends L {
   }
 
   @override
-  String get errNoNeckline =>
-      'Only a T-shirt or a dress lets you choose its neckline.';
+  String get errNoNeckline => 'This template does not have that neckline.';
 
   @override
   String get tiers => 'Tiers';
@@ -4668,6 +4677,38 @@ class LEn extends L {
   String get threadHeavy => 'Topstitching thread';
 
   @override
+  String get barBone => 'Bone';
+
+  @override
+  String get barBoneHint =>
+      'A stiff strip in a stitched channel along edges: the cloth stays up and does not fold there.';
+
+  @override
+  String get boneTitle => 'Bone';
+
+  @override
+  String get boneEnd => 'Free at each end';
+
+  @override
+  String get bonePlastic => 'Plastic';
+
+  @override
+  String get boneSteel => 'Steel';
+
+  @override
+  String detailBone(String material, String length) {
+    return '$material bone · $length';
+  }
+
+  @override
+  String get errHasBone =>
+      'There is already a bone there, on this piece or on the one sewn to it.';
+
+  @override
+  String get errTooShortForBone =>
+      'That is too short for a bone with this much free at each end.';
+
+  @override
   String detailTopstitch(int rows, String distance, String stitch) {
     String _temp0 = intl.Intl.pluralLogic(
       rows,
@@ -4719,6 +4760,12 @@ class LEn extends L {
 
   @override
   String get tpRelaxed => 'Relaxed (cm)';
+
+  @override
+  String get tpBones => 'Bones';
+
+  @override
+  String get tpBoneMaterial => 'Material';
 
   @override
   String get tpStraps => 'Straps';

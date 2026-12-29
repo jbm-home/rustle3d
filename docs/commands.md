@@ -6372,6 +6372,236 @@ Remove a topstitch.
 
 </details>
 
+### `bone.add`
+
+Sew a bone along a side (given as a seam's: a whole `edge`, consecutive outline `edges` or an internal `line`, maybe only `from_mm`/`to_mm` along it): a narrow strip, `plastic` (supple, the default) or `steel` (firm), that keeps its length and does not fold, in a stitched channel, `end_mm` short of each end (default 10). On an edge sewn to another it is the seam's: one bone, on either piece (`invalid.has_bone` for a second). What holds a strapless bodice up, with a waist that fits. Returns the bone (a detail).
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "BoneMaterial": {
+      "description": "What a bone is made of.",
+      "oneOf": [
+        {
+          "const": "plastic",
+          "description": "Supple: it follows the body.",
+          "type": "string"
+        },
+        {
+          "const": "steel",
+          "description": "Firm: it draws the cloth straight.",
+          "type": "string"
+        }
+      ]
+    },
+    "EdgeId": {
+      "description": "Identifier of a edge, e.g. `edge:1`.",
+      "pattern": "^edge:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "InternalLineId": {
+      "description": "Identifier of a line, e.g. `line:1`.",
+      "pattern": "^line:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "SeamSideSpec": {
+      "additionalProperties": false,
+      "description": "One side of a new seam: a whole edge, a run of edges, or an internal\nline; all of it or part of it.",
+      "properties": {
+        "edge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EdgeId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One edge."
+        },
+        "edges": {
+          "description": "Or consecutive outline edges of one piece, in their order around it\n(e.g. a pocket's sides and bottom).",
+          "items": {
+            "$ref": "#/$defs/EdgeId"
+          },
+          "type": "array"
+        },
+        "from_mm": {
+          "description": "Only from here along the path (mm from its start). Omitted: its\nstart.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalLineId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Or an internal line (a pocket's placement line, a tuck's line)."
+        },
+        "reversed": {
+          "description": "Walk the side from its end instead of its start. Omitted: `false`\nfor side `a`; for side `b`, an edge sewn to its linked mirror image\nmeets it mirrored point to mirrored point (a centre seam), other\nsides are walked both the same way on the pattern (what sewing two\npanels laid side by side needs).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "to_mm": {
+          "description": "Only to here (mm from the path's start). Omitted: its end.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Sew a bone along a side.",
+  "properties": {
+    "end_mm": {
+      "description": "How far it stops from each end of the side (0–100 mm). Omitted:\n10.",
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "material": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BoneMaterial"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`plastic` (supple) or `steel` (firm). Omitted: plastic."
+    },
+    "side": {
+      "$ref": "#/$defs/SeamSideSpec",
+      "description": "Where it runs, as a seam's side."
+    }
+  },
+  "required": [
+    "side"
+  ],
+  "title": "BoneAdd",
+  "type": "object"
+}
+```
+
+</details>
+
+### `bone.set`
+
+Change a bone: its `material` (plastic, steel) or how far it stops from each end of its side (`end_mm`); what is omitted stays.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "BoneMaterial": {
+      "description": "What a bone is made of.",
+      "oneOf": [
+        {
+          "const": "plastic",
+          "description": "Supple: it follows the body.",
+          "type": "string"
+        },
+        {
+          "const": "steel",
+          "description": "Firm: it draws the cloth straight.",
+          "type": "string"
+        }
+      ]
+    },
+    "DetailId": {
+      "description": "Identifier of a detail, e.g. `detail:1`.",
+      "pattern": "^detail:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Change a bone.",
+  "properties": {
+    "bone": {
+      "$ref": "#/$defs/DetailId"
+    },
+    "end_mm": {
+      "format": "double",
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "material": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BoneMaterial"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "bone"
+  ],
+  "title": "BoneSet",
+  "type": "object"
+}
+```
+
+</details>
+
+### `bone.remove`
+
+Remove a bone.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "DetailId": {
+      "description": "Identifier of a detail, e.g. `detail:1`.",
+      "pattern": "^detail:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Remove a bone.",
+  "properties": {
+    "bone": {
+      "$ref": "#/$defs/DetailId"
+    }
+  },
+  "required": [
+    "bone"
+  ],
+  "title": "BoneRemove",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `interfacing.add`
 
 Fuse an interfacing on a piece: on the whole piece (default), in a band `width_mm` wide (up to 300) inside consecutive outline `edges` (a collar stand, a facing, a waistband), or inside a closed internal line. Its `fabric` (woven, non_woven, knit) and `weight` (light, medium, heavy) make the cloth there heavier, thicker and much stiffer to bend and stretch. Interfacings on one piece do not overlap. It is in the tech pack's bill of materials. Returns the interfacing (a detail).
@@ -9432,6 +9662,11 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
           "const": "sweetheart",
           "description": "Two arches that meet in a point in the middle.",
           "type": "string"
+        },
+        {
+          "const": "straight",
+          "description": "Straight across, on a strapless top.",
+          "type": "string"
         }
       ]
     },
@@ -9493,7 +9728,7 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
           ]
         },
         "length_cm": {
-          "description": "Garment length: waist to hem for skirts and trousers, neck to hem\nfor tops (a set's top; a bodysuit's to its crotch).",
+          "description": "Garment length: waist to hem for skirts, trousers and a bustier,\nneck to hem for other tops (a set's top; a bodysuit's to its\ncrotch).",
           "format": "double",
           "type": [
             "number",
@@ -9588,6 +9823,11 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
         {
           "const": "dress",
           "description": "A sleeveless dress: front and back from the neck to the knee,\nshaped at the waist, flared at the hem.",
+          "type": "string"
+        },
+        {
+          "const": "bustier",
+          "description": "A strapless bustier with princess seams, a bone in each,\nand a sweetheart neckline, zipped behind.",
           "type": "string"
         },
         {
@@ -12133,7 +12373,7 @@ Every trim: buttons (the piece and point they are sewn at, diameter, the buttonh
 
 ### `detail.list`
 
-Every construction detail: elastics (their side, piece, ratio, width, the side's length and the relaxed length in each size of the range, or in the drawn size) topstitches (their side, piece, rows, distance, gap, stitch length, thread and its colour, the length of each row on the piece) interfacings (their piece, area, fabric, weight, and the area they cover in mm²) quiltings (their piece and line, pattern, angle, spacing, padding, stitch, thread colour, the area quilted in mm² and the stitched lines' length) and the images placed on pieces, from the bottom one to the top one (their piece, file, middle on the board, width, height or null for the image's proportions, turn in degrees); mm.
+Every construction detail: elastics (their side, piece, ratio, width, the side's length and the relaxed length in each size of the range, or in the drawn size) topstitches (their side, piece, rows, distance, gap, stitch length, thread and its colour, the length of each row on the piece) bones (their side, piece, material, how far they stop from each end, their length) interfacings (their piece, area, fabric, weight, and the area they cover in mm²) quiltings (their piece and line, pattern, angle, spacing, padding, stitch, thread colour, the area quilted in mm² and the stitched lines' length) and the images placed on pieces, from the bottom one to the top one (their piece, file, middle on the board, width, height or null for the image's proportions, turn in degrees); mm.
 
 <details><summary>Parameters (JSON schema)</summary>
 

@@ -245,6 +245,11 @@ fn write_dxf(project: &Project, sized: &[(Project, Option<String>)]) -> String {
                     w.polyline(INTERNAL, &thin(&pts), false);
                 }
             }
+            for (_, bone) in project.bones() {
+                if project.side_panel(&bone.side) == Some(*id) {
+                    w.polyline(INTERNAL, &thin(&project.bone_line(bone)), false);
+                }
+            }
             if let Some(line) = project.lapel_line(*id) {
                 w.polyline(INTERNAL, &line, false);
             }

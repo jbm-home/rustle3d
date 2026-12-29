@@ -40,6 +40,7 @@ impl Detail {
         match &mut d {
             Detail::Elastic(e) => e.side = e.side.remapped(m)?,
             Detail::Topstitch(t) => t.side = t.side.remapped(m)?,
+            Detail::Bone(b) => b.side = b.side.remapped(m)?,
             Detail::Interfacing(i) => {
                 i.panel = m.panel(i.panel)?;
                 match &mut i.area {

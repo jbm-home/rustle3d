@@ -112,6 +112,13 @@ class LEs extends L {
       'Sin mangas, ligeramente entallado, hasta la rodilla.';
 
   @override
+  String get templateBustier => 'Bustier';
+
+  @override
+  String get templateBustierBlurb =>
+      'Sin tirantes, costuras princesa con ballenas, cremallera detrás.';
+
+  @override
   String get templateStraightSkirt => 'Falda recta';
 
   @override
@@ -358,7 +365,7 @@ class LEs extends L {
 
   @override
   String get sizeLengthHint =>
-      'Del cuello al bajo en partes de arriba, de la cintura al bajo en faldas, alto de una bolsa';
+      'Del cuello al bajo en partes de arriba, de la cintura al bajo en faldas y bustier, alto de una bolsa';
 
   @override
   String get sizeSleeve => 'Manga';
@@ -405,6 +412,9 @@ class LEs extends L {
   String get neckSweetheart => 'Corazón';
 
   @override
+  String get neckStraight => 'Recto';
+
+  @override
   String get neckDepth => 'Profundidad';
 
   @override
@@ -417,8 +427,7 @@ class LEs extends L {
   }
 
   @override
-  String get errNoNeckline =>
-      'Solo la camiseta y el vestido permiten elegir el escote.';
+  String get errNoNeckline => 'Esta plantilla no tiene ese escote.';
 
   @override
   String get tiers => 'Niveles';
@@ -4702,6 +4711,38 @@ class LEs extends L {
   String get threadHeavy => 'Hilo de pespunte';
 
   @override
+  String get barBone => 'Ballena';
+
+  @override
+  String get barBoneHint =>
+      'Una varilla rígida en un canal pespunteado a lo largo de los bordes: la tela se sostiene y no se dobla ahí.';
+
+  @override
+  String get boneTitle => 'Ballena';
+
+  @override
+  String get boneEnd => 'Libre en cada extremo';
+
+  @override
+  String get bonePlastic => 'Plástico';
+
+  @override
+  String get boneSteel => 'Acero';
+
+  @override
+  String detailBone(String material, String length) {
+    return 'Ballena · $material · $length';
+  }
+
+  @override
+  String get errHasBone =>
+      'Ya hay una ballena ahí, en esta pieza o en la que está cosida a ella.';
+
+  @override
+  String get errTooShortForBone =>
+      'Es demasiado corto para una ballena con tanto espacio libre en cada extremo.';
+
+  @override
   String detailTopstitch(int rows, String distance, String stitch) {
     String _temp0 = intl.Intl.pluralLogic(
       rows,
@@ -4753,6 +4794,12 @@ class LEs extends L {
 
   @override
   String get tpRelaxed => 'En reposo (cm)';
+
+  @override
+  String get tpBones => 'Ballenas';
+
+  @override
+  String get tpBoneMaterial => 'Material';
 
   @override
   String get tpStraps => 'Tirantes';

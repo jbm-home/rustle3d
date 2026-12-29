@@ -104,7 +104,7 @@ pub struct BoardScene {
     pub bindings: Vec<BoardBinding>,
     /// Where each elastic runs (mm).
     pub elastics: Vec<Vec<DVec2>>,
-    /// Topstitches, then quiltings' stitched lines.
+    /// Topstitches and bones' channels, then quiltings' stitched lines.
     pub topstitches: Vec<BoardTopstitch>,
     /// Each interfacing's outline (mm), hatched.
     pub interfacings: Vec<Vec<DVec2>>,
@@ -389,11 +389,11 @@ impl BoardScene {
             .filter_map(|(_, i)| project.interfacing_outline(i))
             .collect();
         let topstitches = project
-            .topstitches()
-            .map(|(_, t)| BoardTopstitch {
-                rows: project.topstitch_rows(t),
+            .sewn_rows()
+            .map(|t| BoardTopstitch {
+                rows: project.topstitch_rows(&t),
                 stitch_mm: t.stitch_mm,
-                rgb: project.thread_rgb(t),
+                rgb: project.thread_rgb(&t),
                 width_mm: t.thread.width_mm(),
             })
             .chain(project.quiltings().map(|(_, q)| BoardTopstitch {

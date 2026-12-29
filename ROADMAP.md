@@ -27,8 +27,7 @@ Order chosen by the maintainer on 2026-12-29.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| 🔨 | M101 | Shoes on the avatar | Flat shoes coded 2026-12-29 (**Body › Appearance › Shoes**), app try pending; next the source of the other kinds, then heels | [81](docs/specs/81-shoes.md) |
-| ⬜ | M85 | Bustier template, with boning | A strapless sweetheart bustier stays up without straps or pins | [82](docs/specs/82-bustier.md), proposed |
+| 🔨 | M101 | Shoes on the avatar | Flat shoes done, tried 2026-12-29; next ballerinas, ankle boots and sandals, drawn by us, then heels | [81](docs/specs/81-shoes.md) |
 | ⬜ | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a panel is slashed and spread into a flare | [83](docs/specs/83-freeze-slash-spread.md), proposed |
 | ⬜ | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos | [84](docs/specs/84-lace.md), proposed |
 | ⬜ | M102 | Buttoned fronts with both facings | A jacket buttoned up, both fronts faced, drapes without a tangle, its lapels folded | [85](docs/specs/85-buttoned-faced-fronts.md), proposed |
@@ -43,6 +42,7 @@ Order chosen by the maintainer on 2026-12-29.
 | 🔨 | M68 | The garment in the usual 3D programs | One export dialog: glTF, USD (cloth moving too), OBJ, STL, FBX | The skeleton in USD, once Maya or 3ds Max is tried | [59](docs/specs/59-3d-export-formats.md) |
 | 🔨 | M69 | Complex outfits stay fluid | The ball gown from 2–4 s to 32 ms a frame (2026-12-15) | [Speed](#speed), below | — |
 | 🔨 | M77 | A drape that blows up stops | Wrong pins refused and named, a blow-up stops the drape (👀) | The cause of the first blow-up: needs the agent's project | [74](docs/specs/74-blow-up-stops.md) |
+| 🔨 | M85 | Bustier template, with boning | **Bone** on an edge or a seam; the **Bustier** template, sweetheart or straight, holds without straps, at rest and walking (👀) | Bust darts instead of princess seams, off the shoulder | [82](docs/specs/82-bustier.md) |
 
 ## To be tried by the maintainer
 
@@ -55,7 +55,6 @@ Order chosen by the maintainer on 2026-12-29.
 | 👀 | M98 | A zipper across several pieces | A zipper over the waist seam of a dress; join two zippers | 2026-12-28 | [76](docs/specs/76-zipper-across-pieces.md) |
 | 👀 | M100 | Facings and lapels in one piece | Pick a front’s edge, **Facing**, reshape the front; then **Lapel** on a jacket worn open, and walk | 2026-12-28 | [78](docs/specs/78-facings-and-lapels.md) |
 | 👀 | M97 | Prints matched across seams | A checked shirt: **Match the print** in its Look tab; pick a side seam, drag the mark | 2026-12-28 | [79](docs/specs/79-matched-prints.md) |
-| 👀 | M94 | Hats and neckwear | Add a **Beret**, a **Bucket hat** and a **Choker** to an outfit, change the hairstyle, walk | 2026-12-29 | [80](docs/specs/80-hats-and-neckwear.md) |
 
 Smaller things never seen on screen:
 
@@ -170,6 +169,7 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M87 | Flounces, straps, bias bindings | 2026-12-22 | [69](docs/specs/69-flounces-straps-bindings.md) |
 | ✅ | M88 | Necklines in the templates | 2026-12-21 | [67](docs/specs/67-necklines.md) |
 | ✅ | M92 | Grading garments drawn by hand | 2026-12-29 | [72](docs/specs/72-grade-drawn-garments.md) |
+| ✅ | M94 | Hats and neckwear | 2026-12-29 | [80](docs/specs/80-hats-and-neckwear.md) |
 | ✅ | M95 | Pins that follow the body | 2026-12-29 | [75](docs/specs/75-pins-follow-the-body.md) |
 | ✅ | M99 | Add ease | 2026-12-29 | [77](docs/specs/77-add-ease.md) |
 

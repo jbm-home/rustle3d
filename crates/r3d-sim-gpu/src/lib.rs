@@ -204,6 +204,20 @@ struct GpuElastic {
     _pad: [f32; 3],
 }
 
+/// A bone, or one of its particles, the bones coming first (r3d-sim
+/// `bone::Rod`).
+#[repr(C)]
+#[derive(Debug, Clone, Copy, Pod, Zeroable)]
+struct GpuBone {
+    /// A bone: where its particles start here, and how many it has. A
+    /// particle's: itself.
+    v: [u32; 4],
+    /// A bone: its bending stiffness. A particle's: the length to the next
+    /// (m), then what the kernel solves with.
+    k: [f32; 4],
+    y: [f32; 4],
+}
+
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
 struct GpuHinge {
@@ -278,6 +292,8 @@ mod bind {
     /// Per substep, where the body carries each pinned particle it holds
     /// (see `carried_rows`).
     pub const CARRIED: u32 = 44;
+    /// Bones, then their particles.
+    pub const BONES: u32 = 45;
     /// Bindings the kernels only read.
     pub const READ_ONLY: [u32; 24] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
@@ -335,6 +351,7 @@ mod kernel {
     pub const HINGE_JACOBI: usize = 40;
     pub const LAYER_APPLY: usize = 41;
     pub const CARRY: usize = 42;
+    pub const BONE: usize = 43;
 
     /// The kernels whose hash is the triangles'.
     pub const OF_TRIANGLES: [usize; 6] = [
@@ -346,7 +363,7 @@ mod kernel {
         LAYER_THROUGH,
     ];
 
-    pub const ALL: [(&str, &[u32]); 43] = [
+    pub const ALL: [(&str, &[u32]); 44] = [
         ("predict", &[X, PREV, VEL, PDATA]),
         ("membrane", &[X, MEMBRANES, WELDS]),
         ("hinge", &[X, HINGES, WELDS]),
@@ -456,6 +473,7 @@ mod kernel {
         ("hinge_jacobi", &[X, HINGES, WELDS, HINGE_DX]),
         ("layer_apply", &[X, PREV, DELTA, SEWN, LAYER_SUMS]),
         ("carry", &[X, CARRIED]),
+        ("bone", &[X, BONES, WELDS]),
     ];
 }
 
@@ -752,6 +770,9 @@ struct Joins {
     closures: Vec<GpuClosure>,
     stacks: Vec<GpuStack>,
     elastics: Vec<GpuElastic>,
+    /// The bones, and their particles.
+    rods: Vec<GpuBone>,
+    boned: Vec<GpuBone>,
     partner: Vec<u32>,
     /// By binding.
     buffers: HashMap<u32, wgpu::Buffer>,
@@ -803,8 +824,13 @@ impl Joins {
                 ..*e
             })
             .collect();
+        let boned = self.boned.iter().map(|b| GpuBone {
+            v: [rep(b.v[0]), 0, 0, 0],
+            ..*b
+        });
+        let bones: Vec<GpuBone> = self.rods.iter().copied().chain(boned).collect();
         let n = self.partner.len();
-        let words: [(u32, Vec<u8>); 8] = [
+        let words: [(u32, Vec<u8>); 9] = [
             (bind::MEMBRANES, bytemuck::cast_slice(&membranes).to_vec()),
             (bind::HINGES, bytemuck::cast_slice(&hinges).to_vec()),
             (
@@ -814,6 +840,7 @@ impl Joins {
             (bind::CLOSURES, bytemuck::cast_slice(&closures).to_vec()),
             (bind::STACKS, bytemuck::cast_slice(&stacks).to_vec()),
             (bind::ELASTICS, bytemuck::cast_slice(&elastics).to_vec()),
+            (bind::BONES, bytemuck::cast_slice(&bones).to_vec()),
             (
                 bind::PARTNER,
                 bytemuck::cast_slice(&self.welds.partners(&self.partner)).to_vec(),
@@ -847,10 +874,10 @@ fn weld_words(welds: &Welds, n: usize) -> Vec<u32> {
 /// Greedy colouring of constraints over `n` particles: no two constraints
 /// of a colour share a particle. Returns the constraints' order (by colour,
 /// then index) and each colour's `(start, count)` in that order.
-fn colour<const N: usize>(items: &[[u32; N]], n: usize) -> (Vec<usize>, Vec<(u32, u32)>) {
+fn colour(items: &[impl AsRef<[u32]>], n: usize) -> (Vec<usize>, Vec<(u32, u32)>) {
     let mut used: Vec<Vec<u32>> = vec![Vec::new(); n];
     let mut colours: Vec<Vec<usize>> = Vec::new();
-    for (k, item) in items.iter().enumerate() {
+    for (k, item) in items.iter().map(AsRef::as_ref).enumerate() {
         let mut c = 0u32;
         while item
             .iter()
@@ -1149,6 +1176,35 @@ impl GpuSolver {
             })
             .collect();
 
+        let (bone_order, bone_ranges) = colour(
+            &model
+                .bones
+                .iter()
+                .map(|b| b.particles.iter().map(|v| f(*v)).collect::<Vec<_>>())
+                .collect::<Vec<_>>(),
+            n,
+        );
+        let (mut rods, mut boned) = (Vec::new(), Vec::new());
+        for b in bone_order.iter().filter_map(|k| model.bones.get(*k)) {
+            rods.push(GpuBone {
+                v: [
+                    (model.bones.len() + boned.len()) as u32,
+                    b.particles.len() as u32,
+                    0,
+                    0,
+                ],
+                k: [b.bending, 0.0, 0.0, 0.0],
+                y: [0.0; 4],
+            });
+            let lengths = b.lengths.iter().copied().chain([0.0]);
+            boned.extend(b.particles.iter().zip(lengths).map(|(v, length)| GpuBone {
+                v: [*v, 0, 0, 0],
+                k: [length, 0.0, 0.0, 0.0],
+                y: [0.0; 4],
+            }));
+        }
+        let bones: Vec<GpuBone> = rods.iter().chain(&boned).copied().collect();
+
         // Per-particle rows.
         let mut adjacent: Vec<Vec<u32>> = vec![Vec::new(); n];
         for [a, b] in &model.edges {
@@ -1342,6 +1398,10 @@ impl GpuSolver {
                     bytemuck::cast_slice(&elastics),
                     U::COPY_DST,
                 ),
+            ),
+            (
+                bind::BONES,
+                storage("cloth bones", bytemuck::cast_slice(&bones), U::COPY_DST),
             ),
             (
                 bind::PARTNER,
@@ -1569,6 +1629,7 @@ impl GpuSolver {
         let closure_slots = slots(&closure_ranges);
         let stack_slots = slots(&stack_ranges);
         let elastic_slots = slots(&elastic_ranges);
+        let bone_slots = slots(&bone_ranges);
         let mut range_bytes = vec![0u8; ranges.len() * SLOT as usize];
         for (k, (start, count)) in ranges.iter().enumerate() {
             let r = RangeUniform {
@@ -1736,6 +1797,7 @@ impl GpuSolver {
             substep_passes.push(all(HINGE_GATHER));
         }
         substep_passes.extend(coloured(HINGE, &hinge_slots));
+        substep_passes.extend(coloured(BONE, &bone_slots));
         // The elastics before the seams, as on the CPU.
         substep_passes.extend(coloured(ELASTIC, &elastic_slots));
         substep_passes.extend(coloured(SEAM, &seam_slots));
@@ -1791,6 +1853,8 @@ impl GpuSolver {
             closures: closures.clone(),
             stacks,
             elastics,
+            rods,
+            boned,
             partner: model.partner.clone(),
             buffers: joined,
         };

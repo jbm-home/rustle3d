@@ -425,6 +425,7 @@ fn leave(tx: &mut Transaction<'_>, gone: &BTreeSet<EdgeId>) {
             let kept = match &mut now {
                 Detail::Elastic(e) => left(&e.side).map(|side| e.side = side).is_some(),
                 Detail::Topstitch(t) => left(&t.side).map(|side| t.side = side).is_some(),
+                Detail::Bone(b) => left(&b.side).map(|side| b.side = side).is_some(),
                 Detail::Binding(b) => {
                     b.sides = b.sides.iter().filter_map(left).collect();
                     !b.sides.is_empty()

@@ -88,6 +88,16 @@ pub struct ElasticLine {
     pub stiffness: f32,
 }
 
+/// A bone sewn along a line of particles (in order along it): a narrow
+/// strip, straight at rest, that keeps its length and resists bending
+/// (docs/physics.md, "Bones").
+#[derive(Debug, Clone, PartialEq)]
+pub struct BoneLine {
+    pub particles: Vec<u32>,
+    /// The strip's bending stiffness E·I (N·m²).
+    pub bending: f32,
+}
+
 /// A complete scene.
 #[derive(Debug, Clone, Default)]
 pub struct SimScene {
@@ -102,6 +112,8 @@ pub struct SimScene {
     pub stacks: Vec<Stack>,
     /// Elastics along lines of particles.
     pub elastics: Vec<ElasticLine>,
+    /// Bones along lines of particles.
+    pub bones: Vec<BoneLine>,
     /// Mesh edges that bend differently from the cloth around them (a
     /// quilting's stitched lines): their two particles and the bending
     /// rigidity there (N·m).

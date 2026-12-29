@@ -106,6 +106,12 @@ class LZh extends L {
   String get templateDressBlurb => '无袖，略收身，及膝。';
 
   @override
+  String get templateBustier => '抹胸上衣';
+
+  @override
+  String get templateBustierBlurb => '无肩带，公主线内有鱼骨，后背拉链。';
+
+  @override
   String get templateStraightSkirt => '直筒裙';
 
   @override
@@ -341,7 +347,7 @@ class LZh extends L {
   String get sizeLength => '长度';
 
   @override
-  String get sizeLengthHint => '上衣为颈至下摆，裙子为腰至下摆，包为包的高度';
+  String get sizeLengthHint => '上衣为颈至下摆，裙子和抹胸上衣为腰至下摆，包为包的高度';
 
   @override
   String get sizeSleeve => '袖长';
@@ -386,6 +392,9 @@ class LZh extends L {
   String get neckSweetheart => '心形领';
 
   @override
+  String get neckStraight => '平直';
+
+  @override
   String get neckDepth => '深度';
 
   @override
@@ -397,7 +406,7 @@ class LZh extends L {
   }
 
   @override
-  String get errNoNeckline => '只有 T 恤和连衣裙可以选择领口。';
+  String get errNoNeckline => '此模板没有这种领口。';
 
   @override
   String get tiers => '层数';
@@ -4422,6 +4431,35 @@ class LZh extends L {
   String get threadHeavy => '明线用线';
 
   @override
+  String get barBone => '鱼骨';
+
+  @override
+  String get barBoneHint => '沿边缝在明线通道里的硬条：布料挺立，不在此处折叠。';
+
+  @override
+  String get boneTitle => '鱼骨';
+
+  @override
+  String get boneEnd => '两端留空';
+
+  @override
+  String get bonePlastic => '塑料';
+
+  @override
+  String get boneSteel => '钢';
+
+  @override
+  String detailBone(String material, String length) {
+    return '$material鱼骨 · $length';
+  }
+
+  @override
+  String get errHasBone => '此处已有鱼骨，在这片裁片或与它缝合的裁片上。';
+
+  @override
+  String get errTooShortForBone => '两端留空这么多时，这里太短，放不下鱼骨。';
+
+  @override
   String detailTopstitch(int rows, String distance, String stitch) {
     String _temp0 = intl.Intl.pluralLogic(
       rows,
@@ -4473,6 +4511,12 @@ class LZh extends L {
 
   @override
   String get tpRelaxed => '松弛（cm）';
+
+  @override
+  String get tpBones => '鱼骨';
+
+  @override
+  String get tpBoneMaterial => '材质';
 
   @override
   String get tpStraps => '肩带';

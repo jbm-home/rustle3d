@@ -587,6 +587,7 @@ pub(super) fn split_details(
             let side = match d {
                 Detail::Elastic(e) => &e.side,
                 Detail::Topstitch(t) => &t.side,
+                Detail::Bone(b) => &b.side,
                 _ => return None,
             };
             Some((*id, d.clone(), halves(side, edge, second, first_len, len)?))
@@ -597,6 +598,7 @@ pub(super) fn split_details(
         Detail::Topstitch(t) => {
             Detail::Topstitch(r3d_core::detail::Topstitch { side, ..t.clone() })
         }
+        Detail::Bone(b) => Detail::Bone(r3d_core::Bone { side, ..b.clone() }),
         other => other.clone(),
     };
     // A binding across the split goes on, onto the second half.

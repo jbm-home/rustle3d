@@ -53,6 +53,11 @@ fn a_zipper_closes_cloth_that_pulls_back() {
 }
 
 #[test]
+fn a_bone_bends_as_a_beam() {
+    reference::a_bone_bends_as_a_beam(&cpu);
+}
+
+#[test]
 fn stacked_bands_come_back_in_order() {
     reference::stacked_bands_come_back_in_order(&cpu);
 }

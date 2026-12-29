@@ -35,6 +35,7 @@ use crate::library::PatternKind;
 use crate::progress::{Progress, Status};
 use crate::spec::CommandSpec;
 
+mod bustier;
 mod headwear;
 
 /// The starter garments.
@@ -72,6 +73,9 @@ pub enum Template {
     /// A sleeveless dress: front and back from the neck to the knee,
     /// shaped at the waist, flared at the hem.
     Dress,
+    /// A strapless bustier with princess seams, a bone in each,
+    /// and a sweetheart neckline, zipped behind.
+    Bustier,
     /// A tote bag: two rectangles with handles, hanging from two pins.
     ToteBag,
     /// A cushion: two rectangles sewn all around, best in an object
@@ -103,7 +107,7 @@ pub enum Template {
 }
 
 impl Template {
-    pub const ALL: [Template; 23] = [
+    pub const ALL: [Template; 24] = [
         Template::TShirt,
         Template::Shirt,
         Template::Trousers,
@@ -113,6 +117,7 @@ impl Template {
         Template::Jeans,
         Template::Shorts,
         Template::Dress,
+        Template::Bustier,
         Template::StraightSkirt,
         Template::ALineSkirt,
         Template::CircleSkirt,
@@ -156,6 +161,7 @@ impl Template {
             Template::Jeans => "jeans",
             Template::Shorts => "shorts",
             Template::Dress => "dress",
+            Template::Bustier => "bustier",
             Template::Sweatshirt => "sweatshirt",
             Template::Bodysuit => "bodysuit",
             Template::Pyjama => "pyjama",
@@ -171,9 +177,11 @@ impl Template {
     /// Where it sits in the pattern library.
     pub fn kind(self) -> PatternKind {
         match self {
-            Template::TShirt | Template::Shirt | Template::Hoodie | Template::Sweatshirt => {
-                PatternKind::Tops
-            }
+            Template::TShirt
+            | Template::Shirt
+            | Template::Hoodie
+            | Template::Sweatshirt
+            | Template::Bustier => PatternKind::Tops,
             Template::Trousers
             | Template::Joggers
             | Template::Leggings
@@ -213,6 +221,7 @@ impl Template {
             Template::Jeans => "Jeans",
             Template::Shorts => "Shorts",
             Template::Dress => "Dress",
+            Template::Bustier => "Bustier",
             Template::Sweatshirt => "Sweatshirt",
             Template::Bodysuit => "Bodysuit",
             Template::Pyjama => "Pyjama",
@@ -225,8 +234,18 @@ impl Template {
         }
     }
 
-    /// Whether its neckline's shape and depth can be chosen.
-    pub fn has_neckline(self) -> bool {
+    /// The necklines it can have, its own first; none: it cannot be
+    /// chosen.
+    fn necklines(self) -> &'static [NeckShape] {
+        match self {
+            Template::TShirt | Template::Dress => &NECK_SHAPES,
+            Template::Bustier => &[NeckShape::Sweetheart, NeckShape::Straight],
+            _ => &[],
+        }
+    }
+
+    /// Whether its neckline's depth, from the shoulders, can be chosen.
+    fn has_neck_depth(self) -> bool {
         matches!(self, Template::TShirt | Template::Dress)
     }
 
@@ -263,6 +282,7 @@ impl Template {
             | Template::Sweatshirt
             | Template::PyjamaTop => &["chest_cm", "length_cm", "sleeve_cm", "ease_cm"],
             Template::Dress => &["chest_cm", "waist_cm", "hips_cm", "length_cm", "ease_cm"],
+            Template::Bustier => &["chest_cm", "waist_cm", "length_cm", "ease_cm"],
             Template::ToteBag | Template::Cushion => &["width_cm", "length_cm"],
             Template::Choker | Template::Beret | Template::BucketHat => &["girth_cm"],
             Template::Bodysuit => &["chest_cm", "hips_cm", "length_cm", "sleeve_cm", "ease_cm"],
@@ -292,8 +312,9 @@ pub struct Sizes {
     /// Body chest or bust (tops).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chest_cm: Option<f64>,
-    /// Garment length: waist to hem for skirts and trousers, neck to hem
-    /// for tops (a set's top; a bodysuit's to its crotch).
+    /// Garment length: waist to hem for skirts, trousers and a bustier,
+    /// neck to hem for other tops (a set's top; a bodysuit's to its
+    /// crotch).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub length_cm: Option<f64>,
     /// Width of a flat item (bags).
@@ -504,6 +525,7 @@ impl Upper {
             NeckShape::V => 80.0,
             NeckShape::Square => 60.0,
             NeckShape::Sweetheart => 100.0,
+            NeckShape::Straight => 0.0,
         };
         self.neck_half() + below * self.scale
     }
@@ -549,6 +571,12 @@ const LEGGINGS_STRETCH: f64 = 0.08;
 const SHORTS_INSEAM_CM: f64 = 22.0;
 const SHORT_LEG_CM: f64 = 72.0;
 
+/// A bustier ends this far below the waist (cm): it holds at the waist,
+/// and a hem right on it would ride up.
+const BUSTIER_BELOW_WAIST_CM: f64 = 10.0;
+/// A bustier is cut this much smaller than the body around (cm): it grips.
+const BUSTIER_EASE_CM: f64 = -2.0;
+
 impl Sizes {
     /// Every size `template` reads, filled in from `avatar`, whose waist
     /// (its narrowest girth) is `waist_height_cm` above the floor.
@@ -580,6 +608,7 @@ impl Sizes {
             Template::TShirt => (0.39 * h, 10.0),
             Template::Shirt => (0.43 * h, 12.0),
             Template::Dress => (0.55 * h, 8.0),
+            Template::Bustier => (BUSTIER_BELOW_WAIST_CM, BUSTIER_EASE_CM),
             Template::ToteBag
             | Template::Cushion
             | Template::Choker
@@ -663,8 +692,8 @@ pub struct TemplateInfo {
     pub title: &'static str,
     pub kind: PatternKind,
     pub sizes: Sizes,
-    /// The necklines it can have, each at its usual depth; the first is
-    /// its own. Empty: its neckline cannot be chosen.
+    /// The necklines it can have, each at its usual depth (none on a
+    /// strapless top); the first is its own. Empty: its neckline cannot be chosen.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub necklines: Vec<Neckline>,
     /// Whether it can be cut in tiers (template.apply's `tiers`).
@@ -678,10 +707,6 @@ pub fn list(project: &Project) -> Result<Vec<TemplateInfo>, CommandError> {
     let avatar = avatar_of(project);
     let waist = waist_height_cm(project)?;
     let upper = Upper::of(project)?;
-    let necklines = NECK_SHAPES.map(|shape| Neckline {
-        shape,
-        depth_cm: Some(round1(upper.usual_depth(shape) / 10.0)),
-    });
     Template::ALL
         .into_iter()
         .map(|t| {
@@ -691,10 +716,16 @@ pub fn list(project: &Project) -> Result<Vec<TemplateInfo>, CommandError> {
                 title: t.title(),
                 kind: t.kind(),
                 sizes: sizes.around(t, project)?.0,
-                necklines: match t.has_neckline() {
-                    true => necklines.to_vec(),
-                    false => Vec::new(),
-                },
+                necklines: t
+                    .necklines()
+                    .iter()
+                    .map(|&shape| Neckline {
+                        shape,
+                        depth_cm: t
+                            .has_neck_depth()
+                            .then(|| round1(upper.usual_depth(shape) / 10.0)),
+                    })
+                    .collect(),
                 tiers: t.has_tiers(),
             })
         })
@@ -1743,8 +1774,13 @@ fn draft_in(
         sizes,
         neckline,
     } = recipe;
-    if neckline.is_some() && !template.has_neckline() {
-        return Err(CommandError::invalid("neckline", Invalid::NoNeckline));
+    if let Some(n) = neckline {
+        if !template.necklines().contains(&n.shape) {
+            return Err(CommandError::invalid("neckline", Invalid::NoNeckline));
+        }
+        if n.depth_cm.is_some() && !template.has_neck_depth() {
+            return Err(CommandError::invalid("depth_cm", Invalid::NoNeckline));
+        }
     }
     let avatar = avatar_of(tx.project());
     let sizes = sizes.resolve(template, &avatar, waist_height_cm(tx.project())?);
@@ -1796,6 +1832,7 @@ fn draft_in(
         Template::Jeans => trousers(&mut d, &sizes, &avatar, Legs::Jeans)?,
         Template::Shorts => trousers(&mut d, &sizes, &avatar, Legs::Shorts)?,
         Template::Dress => dress(&mut d, &sizes, &avatar.body, neckline)?,
+        Template::Bustier => bustier::bustier(&mut d, &sizes, &avatar.body, neckline)?,
         Template::ToteBag => tote_bag(&mut d, &sizes)?,
         Template::Cushion => cushion(&mut d, &sizes)?,
         Template::Choker => headwear::choker(&mut d, &sizes, &worn)?,
@@ -2099,45 +2136,48 @@ impl Neck {
             None => upper.usual_depth(shape),
         };
         let point = p(upper.neck_half(), len);
-        let start = match shape {
-            NeckShape::Round | NeckShape::V => point,
-            NeckShape::Square | NeckShape::Sweetheart => point.lerp(tip, NECK_OPENING),
-        };
+        let wide = point.lerp(tip, NECK_OPENING);
         let low = len - depth;
         // The corners down the sides; the other half mirrors.
-        let (x, end) = (start.x, p(-start.x, start.y));
-        let round = |depth: f64| {
-            let k = start.y - 4.0 / 3.0 * depth;
-            vec![(start, Some([p(x, k), p(-x, k)])), (end, None)]
+        let flip = |q: DVec2| p(-q.x, q.y);
+        let round = |start: DVec2, depth: f64| {
+            let k = p(start.x, start.y - 4.0 / 3.0 * depth);
+            vec![(start, Some([k, flip(k)])), (flip(start), None)]
         };
         let front = match shape {
-            NeckShape::Round => round(depth),
-            NeckShape::V => vec![(start, None), (p(0.0, low), None), (end, None)],
+            NeckShape::Round => round(point, depth),
+            NeckShape::V => vec![(point, None), (p(0.0, low), None), (flip(point), None)],
             NeckShape::Square => vec![
-                (start, None),
-                (p(x, low), None),
-                (p(-x, low), None),
-                (end, None),
+                (wide, None),
+                (p(wide.x, low), None),
+                (p(-wide.x, low), None),
+                (flip(wide), None),
             ],
             NeckShape::Sweetheart => {
                 // Each arch leaves its side almost level, then falls to the
                 // middle.
-                let fall = (0.55 * x).min(0.35 * (start.y - low));
+                let x = wide.x;
+                let fall = (0.55 * x).min(0.35 * (wide.y - low));
                 let (y, top) = (low + fall, low + 1.35 * fall);
                 let arch = [p(0.75 * x, top), p(0.3 * x, top)];
-                let [a, b] = arch.map(|q| p(-q.x, q.y));
+                let [a, b] = arch.map(flip);
                 vec![
-                    (start, None),
+                    (wide, None),
                     (p(x, y), Some(arch)),
                     (p(0.0, low), Some([b, a])),
                     (p(-x, y), None),
-                    (end, None),
+                    (flip(wide), None),
                 ]
             }
+            NeckShape::Straight => {
+                return Err(CommandError::invalid("neckline", Invalid::NoNeckline));
+            }
         };
+        // As wide behind as in front.
+        let start = front.first().map_or(point, |(q, _)| *q);
         Ok(Self {
             front,
-            back: round(BACK_NECK_MM),
+            back: round(start, BACK_NECK_MM),
         })
     }
 

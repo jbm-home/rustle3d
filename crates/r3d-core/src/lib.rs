@@ -10,6 +10,7 @@
 
 pub mod binding;
 pub mod body;
+pub mod bone;
 pub mod cloth;
 pub mod constraints;
 pub mod detail;
@@ -43,6 +44,7 @@ pub mod underwear;
 
 pub use binding::{Binding, BindingFold};
 pub use body::{Measure, MeasureGroup, MeasureValue, Measures};
+pub use bone::{Bone, BoneMaterial};
 pub use cloth::{Cloth, ClothRef, Contrast};
 pub use detail::{
     Detail, Elastic, Interfacing, InterfacingArea, InterfacingFabric, InterfacingWeight,

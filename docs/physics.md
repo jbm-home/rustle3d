@@ -1067,6 +1067,44 @@ area's boundary is a mesh line, so the change follows it.
   to 6.8° and the T-shirt rests (0.00 m/s after 5 s, 4 605 particles
   instead of 5 366). The lines' own vertices do not puff.
 
+### Bones (M85)
+
+A bone is a narrow stiff strip along a line of particles
+(`SimScene::bones`, `r3d_sim::bone`, spec 82), straight at rest. It is a
+discrete Euler–Bernoulli rod:
+
+- at each inner particle, the angle between its two stretches,
+  `C = |(x₀ − x₁)/l₀ + (x₂ − x₁)/l₁|`, goes to 0 with the compliance
+  `(l₀ + l₁) / 2 E I`;
+- each stretch keeps its pattern length, pulled or pushed, with
+  `E A` = 15 kN.
+
+`E I` comes from the strip's section, `E w t³ / 12`, not from tuning:
+
+| Bone | Section | E | E I |
+|---|---|---|---|
+| Plastic | 6 × 1 mm | 2.5 GPa | 1.25·10⁻³ N·m² |
+| Steel | 6 × 0.5 mm | 200 GPa | 1.25·10⁻² N·m² |
+
+**Solved all at once.** Projected one after the other, once a substep as
+the cloth's constraints are, a cantilevered bone sagged ten times more than
+a beam's `q L⁴ / 8 E I`, and plastic and steel gave the same: a force at the
+tip does not reach the root in a substep. So each bone is solved by
+elimination along its particles, as Deul et al. [51] do for rods: the bends,
+linear in the positions, are a system with two bands under the diagonal,
+then the stretches one with a single band. The cost is linear in the
+particles. On the GPU one invocation solves one bone; bones that share a
+particle go in different dispatches; the bustier's eight bones add 1.4 ms
+to its 9.2 ms a frame (RTX 2080). On both solvers the sag is now within
+20 % of the beam's (`a_bone_bends_as_a_beam`), where a bare strip hangs.
+
+A bone on a seam is on the welded groups, so it holds both pieces. A drape
+without bones runs none of this.
+
+**A bustier held up** (spec 82's template, plastic bones, no pin): what
+holds it is its grip on the waist and under the bust, and the bones that
+keep its height from folding. The measures are in the spec.
+
 ### Fabric parameters (our own documented model)
 
 | Parameter | Symbol | Unit | Meaning |
@@ -2650,5 +2688,6 @@ positions alone, so the CPU and GPU results read alike:
 48. H. S. Seung, D. R. Nelson. *Defects in Flexible Membranes with Crystalline Order.* Physical Review A 38, 1988 (the discrete bending energy of a triangulated sheet).
 49. R. Tonge, F. Benevolenski, A. Voroshilov. *Mass Splitting for Jitter-Free Parallel Rigid Body Simulation.* ACM TOG 31(4), SIGGRAPH 2012.
 50. L. Ling, M. Damodaran, R. K. L. Gay. *Aerodynamic Force Models for Animating Cloth Motion in an Air Flow.* The Visual Computer 12, 1996.
+51. C. Deul, T. Kugelstadt, M. Weiler, J. Bender. *Direct Position-Based Solver for Stiff Rods.* Computer Graphics Forum 37(6), 2018.
 
 Reading order for contributors: [1] → [2] → [3] → [4] → [5] → [7] → [8] → [6].

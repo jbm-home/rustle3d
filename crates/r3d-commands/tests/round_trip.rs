@@ -254,6 +254,11 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "topstitch.set", "topstitch": topstitch,
         "color": "#203040", "stitch_mm": 4}));
     h.round_trip(json!({"type": "topstitch.remove", "topstitch": topstitch}));
+    let bone = h.round_trip(json!({"type": "bone.add",
+        "side": {"edge": poly.created[7].to_string()}}));
+    let bone = bone.created[0].to_string();
+    h.round_trip(json!({"type": "bone.set", "bone": bone, "material": "steel", "end_mm": 5}));
+    h.round_trip(json!({"type": "bone.remove", "bone": bone}));
     let interfacing = h.round_trip(json!({"type": "interfacing.add", "panel": poly_panel,
         "area": {"kind": "band", "edges": [poly.created[7].to_string()], "width_mm": 30}}));
     let interfacing = interfacing.created[0].to_string();

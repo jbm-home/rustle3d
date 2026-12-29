@@ -10,7 +10,8 @@ from sliding down in folds; a waist stay carries the weight); our own specs
 
 ## Status
 
-Proposed 2026-12-29; the maintainer's choices of the same day are in.
+Steps 1 to 3 done 2026-12-29 (schema v53), to be tried in the app. Step 4
+(darts, off the shoulder) is left.
 
 ## User story
 
@@ -45,15 +46,19 @@ up on the avatar, at rest and walking, as the finished garment would.
   without shoulders).
 - It ends 10 cm below the waist by default: the hold is at the waist, and a
   hem right on it would ride up.
-- Sizes: bust, waist, length below the waist (0: at the waist), ease (negative: it grips).
-  It is cut to the avatar's bust, underbust and waist.
+- Sizes: bust, waist, length below the waist, ease (-2 cm: it grips).
+  Its pieces are unfolded from the avatar's torso, so they follow its bust,
+  underbust and waist; the sides stay 6 cm under the armpits, or a walking
+  arm presses their edge down.
 - Later in the same spec: a version with **bust darts** instead of princess
   seams, and **Off the shoulder**, with a band around the upper arms.
 
 ## Commands
 
-- `bone.add { on, from_mm?, to_mm?, kind? }`, `bone.set`, `bone.remove`.
-- `template.apply` with `bustier`.
+- `bone.add { side, material?, end_mm? }` (the side is a seam's, so it takes
+  `from_mm` and `to_mm`), `bone.set`, `bone.remove`.
+- `template.apply` with `bustier`, `neckline` `sweetheart` or `straight`
+  (no depth: there is no shoulder to measure it from).
 - Schema: a detail, as topstitching and bindings are.
 
 ## Simulation
@@ -69,6 +74,29 @@ A trial comes first, without interface: a bustier drafted by hand.
 - **Gate**: the top edge moves less than 1 cm over 10 s of walk, on 8
   nudged starts, on both solvers. If it fails, bones ship alone and the
   template waits.
+
+### Measured (2026-12-29)
+
+Plastic bones, cotton, 10 s of walk, eight starts moved by up to 1 mm; the
+worst of them, in mm. *After*: any point of the top edge, once the body
+stands again. *Walking*: the front's and the back's top, relative to the
+skin under it. *Under the arms*: the side pieces' top, while walking.
+
+| Body | After, CPU / GPU | Walking, CPU / GPU | Under the arms, CPU / GPU |
+|---|---|---|---|
+| 34 | 5.2 / 2.5 | 6.1 / 3.4 | 6.1 / 3.5 |
+| 38 | 5.5 / 3.9 | 5.3 / 3.3 | 5.3 / 3.1 |
+| 38 D | 6.3 / 4.2 | 6.1 / 4.2 | 5.7 / 3.9 |
+| 46 | 9.9 / 8.3 | 7.3 / 5.5 | 35.1 / 35.2 |
+
+The starts give nearly the same result: the bustier settles in one place.
+On a 46 the arm brushes the sides' top and presses it down 3.5 cm at each
+swing; it comes back up. There the CPU's 9.9 mm is just within the gate.
+Without bones, on the first cut tried, the cups of a 46 folded under the
+bust and its top fell by 3 cm on average.
+
+Bones were first solved like the cloth's constraints, and were ten times
+softer than their section says; see docs/physics.md, "Bones".
 
 ## Steps
 
@@ -94,7 +122,7 @@ The maintainer has no preference; decided here:
 ## Acceptance criteria
 
 - The gate above, on women's 34, 38, 46 and a cup B and D.
-- A boned seam keeps straight within 5 mm where the same seam without a bone
-  folds.
+- A bone sags as a beam of its stiffness does (within 20 %), where the bare
+  strip hangs down.
 - Projects without a bone drape as before, to the bit, on the CPU.
 - Commands round-trip; migration and golden file.

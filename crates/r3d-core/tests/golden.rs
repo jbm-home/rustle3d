@@ -20,11 +20,11 @@ use r3d_core::{
     UpAxis, Zipper,
 };
 use r3d_core::{
-    Cantilever, FabricFit, FabricMeasurements, Load, MeasuredFabric, StripTest, Weighed,
+    Bone, BoneMaterial, Detail, Elastic, Interfacing, InterfacingArea, InterfacingFabric,
+    InterfacingWeight, QuiltPattern, Quilting, Thread, Topstitch,
 };
 use r3d_core::{
-    Detail, Elastic, Interfacing, InterfacingArea, InterfacingFabric, InterfacingWeight,
-    QuiltPattern, Quilting, Thread, Topstitch,
+    Cantilever, FabricFit, FabricMeasurements, Load, MeasuredFabric, StripTest, Weighed,
 };
 use r3d_core::{Relief, ReliefImages, ReliefSource, Weave};
 
@@ -562,6 +562,16 @@ fn sample() -> Project {
             stitch_mm: 3.0,
             color: Some("#FFFFFF".into()),
             thread: Thread::Heavy,
+        }),
+    );
+    // A steel bone up the left side (v53).
+    let bone = tx.new_detail_id();
+    tx.put_detail(
+        bone,
+        Detail::Bone(Bone {
+            side: SeamSide::edge(contour[3], false),
+            material: BoneMaterial::Steel,
+            end_mm: 10.0,
         }),
     );
     // A heavy non-woven interfacing in a 40 mm band inside the top (v24).

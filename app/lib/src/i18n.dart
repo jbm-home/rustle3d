@@ -210,6 +210,8 @@ extension Messages on BuildContext {
       'invalid.has_binding' => l.errHasBinding,
       'invalid.not_a_contour' => l.errNotAContour,
       'invalid.other_kind' => l.errOtherKind,
+      'invalid.has_bone' => l.errHasBone,
+      'invalid.too_short_for_bone' => l.errTooShortForBone,
       'invalid.closes' => l.errZipperCloses,
       'invalid.twice' => l.errZipperTwice,
       'invalid.not_end_to_end' => l.errZippersApart,

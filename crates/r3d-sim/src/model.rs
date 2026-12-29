@@ -8,6 +8,7 @@ use std::f32::consts::PI;
 
 use glam::{Vec2, Vec3};
 
+use crate::bone::Rod;
 use crate::collide::StaticMesh;
 use crate::layers::LayerContact;
 use crate::motion::BodyMotion;
@@ -145,6 +146,7 @@ pub struct Model {
     /// Buttoned bands kept in order ([`SimScene::stacks`]).
     pub stacks: Vec<Stack>,
     pub elastics: Vec<ElasticLink>,
+    pub bones: Vec<Rod>,
     /// Mesh edges, each once, sorted.
     pub edges: Vec<[u32; 2]>,
     pub self_contact: SelfContact,
@@ -218,6 +220,24 @@ impl Model {
                 });
             }
         }
+        let bones: Vec<Rod> = scene
+            .bones
+            .iter()
+            .filter_map(|bone| {
+                let at = |i: &u32| scene.particles.get(*i as usize).map(|p| p.rest);
+                let lengths: Vec<f32> = bone
+                    .particles
+                    .windows(2)
+                    .map(|w| Some(at(w.first()?)?.distance(at(w.last()?)?)))
+                    .collect::<Option<_>>()?;
+                let sound = !lengths.is_empty() && lengths.iter().all(|l| *l > 1e-9);
+                sound.then(|| Rod {
+                    particles: bone.particles.clone(),
+                    lengths,
+                    bending: bone.bending,
+                })
+            })
+            .collect();
         // The cloth near an elastic on the pattern gathers in folds finer
         // than the mesh.
         let segments: Vec<(Vec2, Vec2)> = elastics
@@ -436,6 +456,7 @@ impl Model {
             cells.extend(membranes.iter().map(|m| &m.v[..]));
             cells.extend(hinges.iter().map(|h| &h.v[..]));
             cells.extend(elastics.iter().map(|l| &l.v[..]));
+            cells.extend(bones.iter().map(|b| &b.particles[..]));
             cells.extend(closures.iter().map(|c| &c.pair[..]));
             let stacked: Vec<[u32; 4]> = stacks
                 .iter()
@@ -484,6 +505,7 @@ impl Model {
                 .collect(),
             stacks,
             elastics,
+            bones,
             edges,
             self_contact,
             layers,

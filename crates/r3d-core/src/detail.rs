@@ -7,6 +7,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::binding::Binding;
+use crate::bone::Bone;
 use crate::cloth::Cloth;
 use crate::id::{EdgeId, InternalLineId, PanelId};
 use crate::model::{Project, SeamSide};
@@ -50,6 +51,8 @@ pub enum Detail {
     Image(PlacedImage),
     /// A bias binding over free edges, maybe of several pieces (spec 69).
     Binding(Binding),
+    /// A bone along a side, stiff to bending (spec 82).
+    Bone(Bone),
 }
 
 /// Quilting: the closest and widest spacing of its lines (mm).
@@ -473,6 +476,7 @@ impl Detail {
         match self {
             Detail::Elastic(e) => std::slice::from_ref(&e.side),
             Detail::Topstitch(t) => std::slice::from_ref(&t.side),
+            Detail::Bone(b) => std::slice::from_ref(&b.side),
             Detail::Binding(b) => &b.sides,
             Detail::Interfacing(_) | Detail::Quilting(_) | Detail::Image(_) => &[],
         }
@@ -483,6 +487,7 @@ impl Detail {
         match self {
             Detail::Elastic(e) => std::slice::from_mut(&mut e.side),
             Detail::Topstitch(t) => std::slice::from_mut(&mut t.side),
+            Detail::Bone(b) => std::slice::from_mut(&mut b.side),
             Detail::Binding(b) => &mut b.sides,
             Detail::Interfacing(_) | Detail::Quilting(_) | Detail::Image(_) => &mut [],
         }
@@ -493,6 +498,7 @@ impl Detail {
         match self {
             Detail::Elastic(e) => p.side_panel(&e.side),
             Detail::Topstitch(t) => p.side_panel(&t.side),
+            Detail::Bone(b) => p.side_panel(&b.side),
             Detail::Interfacing(i) => Some(i.panel),
             Detail::Quilting(q) => Some(q.panel),
             Detail::Image(i) => Some(i.panel),

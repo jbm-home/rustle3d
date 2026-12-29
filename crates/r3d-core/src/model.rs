@@ -651,6 +651,8 @@ pub enum NeckShape {
     Square,
     /// Two arches that meet in a point in the middle.
     Sweetheart,
+    /// Straight across, on a strapless top.
+    Straight,
 }
 
 /// The built-in fabrics (physical and visual presets).

@@ -16,15 +16,16 @@ String _shapeText(L l, String shape) => switch (shape) {
   'v' => l.neckV,
   'square' => l.neckSquare,
   'sweetheart' => l.neckSweetheart,
+  'straight' => l.neckStraight,
   _ => shape,
 };
 
 /// The neckline being chosen.
 class NecklineChoice {
   /// The necklines the template can have, each shape with its usual depth
-  /// (cm) for the body, the template's own first; empty when it has no
-  /// choice.
-  Map<String, double> usual = const {};
+  /// (cm) for the body (null: a strapless top has none), the template's
+  /// own first; empty when it has no choice.
+  Map<String, double?> usual = const {};
   String? shape;
   final depth = TextEditingController();
 
@@ -36,11 +37,13 @@ class NecklineChoice {
   void offer(Object? necklines, Region region) {
     usual = {
       for (final n in (necklines as List? ?? const []))
-        n['shape'] as String: (n['depth_cm'] as num).toDouble(),
+        n['shape'] as String: (n['depth_cm'] as num?)?.toDouble(),
     };
-    shape ??= usual.keys.firstOrNull;
+    if (!usual.containsKey(shape)) shape = usual.keys.firstOrNull;
     if (!typed) _showUsual(region);
   }
+
+  bool get hasDepth => usual[shape] != null;
 
   void choose(String shape, Region region) {
     this.shape = shape;
@@ -112,31 +115,32 @@ class _NecklineFieldState extends State<NecklineField> {
             onSelected: (_) =>
                 setState(() => choice.choose(shape, context.region)),
           ),
-        SizedBox(
-          width: 130,
-          child: Tooltip(
-            message: l.neckDepthHint,
-            child: TextField(
-              key: const Key('neckDepth'),
-              controller: choice.depth,
-              enabled: widget.enabled,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
-              ],
-              onChanged: (_) => choice.typed = true,
-              onSubmitted: (_) => widget.onSubmitted(),
-              decoration: InputDecoration(
-                labelText: l.neckDepth,
-                suffixText: context.region.cmUnit(l),
-                isDense: true,
-                border: const OutlineInputBorder(),
+        if (choice.hasDepth)
+          SizedBox(
+            width: 130,
+            child: Tooltip(
+              message: l.neckDepthHint,
+              child: TextField(
+                key: const Key('neckDepth'),
+                controller: choice.depth,
+                enabled: widget.enabled,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+                ],
+                onChanged: (_) => choice.typed = true,
+                onSubmitted: (_) => widget.onSubmitted(),
+                decoration: InputDecoration(
+                  labelText: l.neckDepth,
+                  suffixText: context.region.cmUnit(l),
+                  isDense: true,
+                  border: const OutlineInputBorder(),
+                ),
               ),
             ),
           ),
-        ),
       ],
     );
   }

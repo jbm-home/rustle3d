@@ -762,6 +762,31 @@ extension _Tools on _ShellState {
     );
   }
 
+  /// Bones along edges (spec 82): how far they stop from the ends asked,
+  /// plastic or steel picked.
+  Future<void> _addBone() async {
+    final l = context.l;
+    Map<String, Object?> on(String edge) => {
+      'type': 'bone.add',
+      'side': {'edge': edge},
+    };
+    final picking = _pickEdges(alone: (e) => on(e.id));
+    await _useNumbers(
+      picking,
+      title: l.boneTitle,
+      fields: () => [(l.boneEnd, Quantity.mm, 10)],
+      choices: [l.bonePlastic, l.boneSteel],
+      step: (v, material) => _together([
+        for (final e in picking.ids)
+          {
+            ...on(e),
+            'end_mm': v[0],
+            'material': material == 1 ? 'steel' : 'plastic',
+          },
+      ]),
+    );
+  }
+
   /// A line inside the piece, parallel to each edge (spec 64).
   Future<void> _offsetLine() async {
     final l = context.l;

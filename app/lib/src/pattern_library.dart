@@ -170,8 +170,8 @@ class _PatternLibraryState extends State<_PatternLibrary>
     };
   }
 
-  /// What a click on a built-in pattern does: a T-shirt or a dress asks
-  /// for its neckline first, a straight or an A-line skirt for its tiers.
+  /// What a click on a built-in pattern does: a T-shirt, a dress or a
+  /// bustier asks for its neckline first, a straight or an A-line skirt for its tiers.
   VoidCallback? _builtinAdder(Map<String, dynamic> t, String title) {
     final step = {'type': 'template.apply', 'template': t['template']};
     final necklines = t['necklines'];

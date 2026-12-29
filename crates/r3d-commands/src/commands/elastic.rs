@@ -3,8 +3,8 @@
 use r3d_core::detail::{ELASTIC_RATIO, ELASTIC_WIDTH_MM};
 use r3d_core::seam::Span;
 use r3d_core::{
-    Detail, DetailId, EdgeId, Elastic, InterfacingArea, InternalLine, InternalLineId, PanelId,
-    PathSegment, Project, SeamSide, Topstitch, Transaction,
+    Bone, Detail, DetailId, EdgeId, Elastic, InterfacingArea, InternalLine, InternalLineId,
+    PanelId, PathSegment, Project, SeamSide, Topstitch, Transaction,
 };
 use r3d_geom::DVec2;
 use schemars::JsonSchema;
@@ -230,9 +230,9 @@ fn line_in_use(p: &Project, line: InternalLineId) -> bool {
     p.seams().values().any(|s| on(&s.a) || on(&s.b))
         || p.zippers().values().any(|z| z.stretches().any(on))
         || p.details().values().any(|d| match d {
-            Detail::Elastic(Elastic { side, .. }) | Detail::Topstitch(Topstitch { side, .. }) => {
-                on(side)
-            }
+            Detail::Elastic(Elastic { side, .. })
+            | Detail::Topstitch(Topstitch { side, .. })
+            | Detail::Bone(Bone { side, .. }) => on(side),
             Detail::Interfacing(i) => {
                 matches!(i.area, InterfacingArea::Inside { line: l } if l == line)
             }
@@ -475,9 +475,9 @@ pub(crate) fn settle_details(tx: &mut Transaction<'_>) {
         .details()
         .iter()
         .filter(|(_, d)| match d {
-            Detail::Elastic(Elastic { side, .. }) | Detail::Topstitch(Topstitch { side, .. }) => {
-                !p.side_length(side).is_some_and(|len| len > 0.0)
-            }
+            Detail::Elastic(Elastic { side, .. })
+            | Detail::Topstitch(Topstitch { side, .. })
+            | Detail::Bone(Bone { side, .. }) => !p.side_length(side).is_some_and(|len| len > 0.0),
             Detail::Interfacing(i) => p.interfacing_outline(i).is_none(),
             Detail::Quilting(q) => p.quilting_outline(q).is_none(),
             Detail::Image(i) => p.panel(i.panel).is_none(),

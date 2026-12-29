@@ -132,16 +132,24 @@ fn the_list_gives_the_necklines_and_their_usual_depths() {
     common::women_m(&mut s);
     let list = run(&mut s, json!({"type": "template.list"}));
     for t in list.as_array().unwrap() {
-        let chosen = ["t_shirt", "dress"].contains(&t["template"].as_str().unwrap());
-        assert_eq!(t.get("necklines").is_some(), chosen, "{t}");
-        let Some(necklines) = t["necklines"].as_array() else {
-            continue;
+        let (known, depths): (&[&str], bool) = match t["template"].as_str().unwrap() {
+            "t_shirt" | "dress" => (&["round", "v", "square", "sweetheart"], true),
+            // Strapless: no shoulder to measure a depth from.
+            "bustier" => (&["sweetheart", "straight"], false),
+            _ => (&[], false),
         };
+        let none = Vec::new();
+        let necklines = t["necklines"].as_array().unwrap_or(&none);
+        assert!(
+            necklines
+                .iter()
+                .all(|n| n.get("depth_cm").is_some() == depths)
+        );
         let shapes: Vec<&str> = necklines
             .iter()
             .map(|n| n["shape"].as_str().unwrap())
             .collect();
-        assert_eq!(shapes, ["round", "v", "square", "sweetheart"]);
+        assert_eq!(shapes, known, "{t}");
         // Each is accepted as given.
         for n in necklines {
             drafted(t["template"].as_str().unwrap(), n.clone());
@@ -160,6 +168,8 @@ fn a_neckline_out_of_reach_is_refused() {
     for depth in [2.0, 60.0, -5.0] {
         assert!(refused(&mut s, apply("dress", depth)).contains("between 5 and"));
     }
-    assert!(refused(&mut s, apply("hoodie", 15.0)).contains("t_shirt or a dress"));
+    assert!(
+        refused(&mut s, apply("hoodie", 15.0)).contains("cannot be chosen so on this template")
+    );
     assert!(s.project().panels().is_empty());
 }

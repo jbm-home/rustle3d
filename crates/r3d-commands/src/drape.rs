@@ -42,8 +42,8 @@ use r3d_sim::collide::{Skin, StaticMesh, closest_feature};
 use r3d_sim::motion::{BodyMotion, SkinPoint};
 use r3d_sim::scene::{Closure, Follower, Particle, Stack, Triangle};
 use r3d_sim::{
-    CpuSolver, ElasticLine, FabricParams, FabricPreset, SUBSTEPS, SimScene, Solver, StepError,
-    StepStats,
+    BoneLine, CpuSolver, ElasticLine, FabricParams, FabricPreset, SUBSTEPS, SimScene, Solver,
+    StepError, StepStats,
 };
 
 pub mod band;
@@ -4434,6 +4434,16 @@ pub fn build(
         }
     }
 
+    for (_, b) in project.bones() {
+        if let Some(particles) = side_particles(&b.side) {
+            let rest = |i: &u32| scene.particles.get(*i as usize).map(|p| p.rest);
+            scene.bones.push(BoneLine {
+                particles: boned(&particles, rest, (b.end_mm / 1000.0) as f32),
+                bending: b.material.bending() as f32,
+            });
+        }
+    }
+
     // Closures: buttoned buttons, and zippers from their bottom stop up
     // to the slider (the stop always holds, as on a real zipper).
     // Bands that lie on each other point for point are kept apart by
@@ -5143,11 +5153,11 @@ impl ClothMarks {
                 .collect();
             (!dashes.is_empty()).then_some((panel, dashes, rgb, width))
         };
-        let topstitches = project.topstitches().filter_map(|(_, t)| {
+        let rows = project.sewn_rows().filter_map(|t| {
             let panel = project.side_panel(&t.side)?;
-            let rows = project.topstitch_rows(t);
+            let rows = project.topstitch_rows(&t);
             let width = (t.thread.width_mm() / 1000.0) as f32;
-            stitched(panel, &rows, t.stitch_mm, project.thread_rgb(t), width)
+            stitched(panel, &rows, t.stitch_mm, project.thread_rgb(&t), width)
         });
         let quiltings = project.quiltings().filter_map(|(_, q)| {
             let rows = project.quilting_lines(q);
@@ -5165,7 +5175,7 @@ impl ClothMarks {
                 })
                 .collect::<Vec<_>>()
         });
-        let stitches = topstitches.chain(quiltings).chain(bindings).collect();
+        let stitches = rows.chain(quiltings).chain(bindings).collect();
         let bands = band::Bands::located(&locator, &project);
         Self {
             lines,
@@ -5398,6 +5408,27 @@ impl Extents {
             .map(|(lo, hi)| lo.distance(*hi))
             .fold(0.0, f32::max)
     }
+}
+
+/// The particles of a side (in order along it) that a bone stopping `end`
+/// short of both its ends holds: those of every stretch it covers half
+/// of.
+fn boned(particles: &[u32], rest: impl Fn(&u32) -> Option<Vec2>, end: f32) -> Vec<u32> {
+    let free = |ends: &mut dyn Iterator<Item = &[u32]>| {
+        let mut gone = 0.0;
+        ends.take_while(|w| {
+            let l = match w {
+                [a, b] => rest(a).zip(rest(b)).map_or(0.0, |(a, b)| a.distance(b)),
+                _ => 0.0,
+            };
+            gone += l;
+            gone - l / 2.0 < end
+        })
+        .count()
+    };
+    let low = free(&mut particles.windows(2));
+    let high = particles.len() - free(&mut particles.windows(2).rev());
+    particles.get(low..high).unwrap_or_default().to_vec()
 }
 
 /// A piece has fallen when its top and its middle are both this much lower

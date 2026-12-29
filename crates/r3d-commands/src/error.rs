@@ -102,7 +102,7 @@ pub enum Invalid {
     Overlaps,
     #[error("would leave several pieces, or nothing")]
     Apart,
-    #[error("can only be chosen on a t_shirt or a dress")]
+    #[error("cannot be chosen so on this template (template.list gives each one's necklines)")]
     NoNeckline,
     #[error("can only be given to a straight_skirt or an a_line_skirt")]
     NoTiers,
@@ -148,6 +148,10 @@ pub enum Invalid {
     MissingMeasurement,
     #[error("already has an elastic there")]
     HasElastic,
+    #[error("already has a bone there, on this piece or on the one sewn to it")]
+    HasBone,
+    #[error("is shorter than what the bone leaves free at both ends")]
+    TooShortForBone,
     #[error("already has a bias binding there: remove it first (binding.remove)")]
     HasBinding,
     #[error(
@@ -274,6 +278,8 @@ impl Invalid {
             Invalid::Object => "invalid.object",
             Invalid::MissingMeasurement => "invalid.missing_measurement",
             Invalid::HasElastic => "invalid.has_elastic",
+            Invalid::HasBone => "invalid.has_bone",
+            Invalid::TooShortForBone => "invalid.too_short_for_bone",
             Invalid::HasBinding => "invalid.has_binding",
             Invalid::NotAContour => "invalid.not_a_contour",
             Invalid::OtherKind => "invalid.other_kind",

@@ -6,7 +6,7 @@ use glam::{Vec2, Vec3};
 use r3d_geom::Rigid;
 use r3d_sim::collide::{Skin, StaticMesh};
 use r3d_sim::motion::BodyMotion;
-use r3d_sim::scene::{Closure, Particle, Stack, Triangle};
+use r3d_sim::scene::{BoneLine, Closure, Particle, Stack, Triangle};
 use r3d_sim::{FabricPreset, SimScene, Solver, StepError};
 
 /// Makes a solver of the backend under test.
@@ -373,6 +373,38 @@ pub fn a_zipper_closes_cloth_that_pulls_back(make: Make) {
     }
     let st = run(make, scene, 2.0).stats();
     assert!(st.max_closure_gap < 0.002, "zipper open: {st:?}");
+}
+
+/// A strip of cotton held at one end, 24 cm of it in the air, with a bone
+/// along its middle: its tip sags as a beam's of that stiffness under the
+/// cloth's weight, `q L⁴ / 8 E I`, where the bare strip hangs down.
+pub fn a_bone_bends_as_a_beam(make: Make) {
+    let (n, length, width) = (14, 0.26, 0.04);
+    let step = length / (n - 1) as f32;
+    let tip = |bending: f32| {
+        let mut scene = sheet(length, width, n, Vec2::X, |r| Vec3::new(r.x, 0.5, r.y));
+        for p in &mut scene.particles {
+            p.pinned = p.rest.x < 1.5 * step;
+        }
+        let row = (n / 2 * n) as u32;
+        if bending > 0.0 {
+            scene.bones.push(BoneLine {
+                particles: (row..row + n as u32).collect(),
+                bending,
+            });
+        }
+        let s = run(make, scene, 4.0);
+        0.5 - s.positions()[row as usize + n - 1].y
+    };
+    assert!(tip(0.0) > 0.12, "a bare strip hangs");
+    let q = FabricPreset::Cotton.params().density * width * 9.81;
+    for bending in [3e-3, 1.25e-2] {
+        let (sag, beam) = (tip(bending), q * (length - step).powi(4) / (8.0 * bending));
+        assert!(
+            (sag / beam - 1.0).abs() < 0.2,
+            "E·I {bending}: {sag} m, a beam's {beam}"
+        );
+    }
 }
 
 /// A band buttoned over another by three buttons (5 cm overlap, both

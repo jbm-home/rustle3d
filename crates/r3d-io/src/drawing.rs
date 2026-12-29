@@ -343,6 +343,15 @@ fn draw(
                 });
             }
         }
+        for (_, bone) in project.bones() {
+            if project.side_panel(&bone.side) == Some(*id) {
+                d.lines.push(Polyline {
+                    points: project.bone_line(bone),
+                    closed: false,
+                    stroke: Stroke::Internal,
+                });
+            }
+        }
         if let Some(line) = project.lapel_line(*id) {
             d.lines.push(Polyline {
                 points: line.to_vec(),

@@ -48,7 +48,7 @@ fn width_at(positions: &[Vec3], triangles: &[[u32; 3]], y: f32) -> Option<f32> {
 
 /// The convex hull (x, z; m) of the section loop at height `y` that
 /// surrounds the body's vertical axis at `axis_x`.
-fn torso_hull(
+pub(crate) fn torso_hull(
     positions: &[Vec3],
     triangles: &[[u32; 3]],
     y: f32,
