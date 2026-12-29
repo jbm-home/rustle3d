@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::get_panel;
 use super::interfacing::overlap;
-use super::topstitch::DEFAULT_STITCH_MM;
+use super::topstitch::usual_stitch_mm;
 use crate::error::{CommandError, Invalid, finite};
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
@@ -121,7 +121,9 @@ impl CommandSpec for QuiltingAdd {
                 spacing_mm: self.spacing_mm.unwrap_or(DEFAULT_QUILT_SPACING_MM),
                 loft_mm: self.loft_mm.unwrap_or(DEFAULT_LOFT_MM),
                 padding_gsm: self.padding_gsm.unwrap_or(DEFAULT_PADDING_GSM),
-                stitch_mm: self.stitch_mm.unwrap_or(DEFAULT_STITCH_MM),
+                stitch_mm: self
+                    .stitch_mm
+                    .unwrap_or_else(|| usual_stitch_mm(tx.project(), Some(self.panel))),
                 color: self.color.clone(),
             },
             None,

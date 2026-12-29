@@ -140,5 +140,10 @@ Map<String, String> techpackLabels(L l) {
     'corduroy': l.fabricCorduroy,
     'velvet': l.fabricVelvet,
     'lace': l.fabricLace,
+    'lambskin': l.fabricLambskin,
+    'cowhide': l.fabricCowhide,
+    'suede': l.fabricSuede,
+    'imitation_leather': l.fabricImitationLeather,
+    'patent': l.fabricPatent,
   };
 }

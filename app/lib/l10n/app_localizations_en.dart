@@ -1791,6 +1791,36 @@ class LEn extends L {
   String get fabricLaceBlurb => 'Flowers over a net, seen through';
 
   @override
+  String get fabricLambskin => 'Lambskin';
+
+  @override
+  String get fabricLambskinBlurb => 'Thin, supple leather with a fine grain';
+
+  @override
+  String get fabricCowhide => 'Cowhide';
+
+  @override
+  String get fabricCowhideBlurb => 'Thick, stiff leather, pebbled';
+
+  @override
+  String get fabricSuede => 'Suede';
+
+  @override
+  String get fabricSuedeBlurb => 'Supple and matte, a short nap';
+
+  @override
+  String get fabricImitationLeather => 'Imitation leather';
+
+  @override
+  String get fabricImitationLeatherBlurb => 'A film on a knit, gives a little';
+
+  @override
+  String get fabricPatent => 'Patent';
+
+  @override
+  String get fabricPatentBlurb => 'Glossy, stiff film';
+
+  @override
   String get fabricFamilyEveryday => 'Everyday';
 
   @override
@@ -1804,6 +1834,9 @@ class LEn extends L {
 
   @override
   String get fabricFamilySheer => 'Sheer';
+
+  @override
+  String get fabricFamilyLeather => 'Leathers';
 
   @override
   String edgeLength(String length) {
@@ -3833,6 +3866,12 @@ class LEn extends L {
 
   @override
   String get reliefCorduroy => 'Ribs';
+
+  @override
+  String get reliefFineGrain => 'Fine grain';
+
+  @override
+  String get reliefPebbled => 'Pebbled';
 
   @override
   String get reliefNone => 'Smooth';

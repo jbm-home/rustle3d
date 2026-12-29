@@ -1804,6 +1804,37 @@ class LFr extends L {
   String get fabricLaceBlurb => 'Des fleurs sur un filet, on voit au travers';
 
   @override
+  String get fabricLambskin => 'Agneau';
+
+  @override
+  String get fabricLambskinBlurb => 'Cuir fin et souple, au grain fin';
+
+  @override
+  String get fabricCowhide => 'Vachette';
+
+  @override
+  String get fabricCowhideBlurb => 'Cuir épais et raide, grainé';
+
+  @override
+  String get fabricSuede => 'Daim';
+
+  @override
+  String get fabricSuedeBlurb => 'Souple et mat, à poil court';
+
+  @override
+  String get fabricImitationLeather => 'Simili cuir';
+
+  @override
+  String get fabricImitationLeatherBlurb =>
+      'Un film sur une maille, un peu extensible';
+
+  @override
+  String get fabricPatent => 'Vernis';
+
+  @override
+  String get fabricPatentBlurb => 'Film brillant et raide';
+
+  @override
   String get fabricFamilyEveryday => 'Courants';
 
   @override
@@ -1817,6 +1848,9 @@ class LFr extends L {
 
   @override
   String get fabricFamilySheer => 'Transparents';
+
+  @override
+  String get fabricFamilyLeather => 'Cuirs';
 
   @override
   String edgeLength(String length) {
@@ -3862,6 +3896,12 @@ class LFr extends L {
 
   @override
   String get reliefCorduroy => 'Côtes';
+
+  @override
+  String get reliefFineGrain => 'Grain fin';
+
+  @override
+  String get reliefPebbled => 'Grainé';
 
   @override
   String get reliefNone => 'Lisse';

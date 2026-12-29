@@ -112,7 +112,13 @@ cloth keep the cloth's shading and show no cast shadow):
 - **Eyes**: a sharp lobe of the key and the fill lights, for the catch
   lights.
 
-**Pile** (`FabricLook::pile`: velvet, corduroy): the fibres' sheen is the
+**Finish** (`FabricLook::coat`: the leathers but suede, spec 87): no fibres,
+so no sheen; its smooth surface mirrors the room. The photo's specular lobe
+meets the studio by itself; the 3D view adds the fill and the rim lights'
+lobes and the backdrop seen along the mirrored ray, blurred by the roughness,
+with Schlick's Fresnel.
+
+**Pile** (`FabricLook::pile`: velvet, corduroy, suede): the fibres' sheen is the
 photo's, the "Charlie" distribution (Estevez and Kulla 2017) with the
 visibility of Neubelt and Pettineo 2013, for the key, the fill and the
 rim lights, and the ground is dimmed where seen face on: dark in front,
@@ -216,6 +222,11 @@ toward the viewer; orthonormal basis of Duff et al. 2017):
 | Corduroy | 1.0 | 0.6 | 0.95 | 0.1 | 0.02 |
 | Velvet | 1.6 | 0.6 | 0.95 | 0.05 | 0.02 |
 | Lace | 0.4 | 0.5 | 0.75 | 0.2 | 0.2 |
+| Lambskin | 0 | – | 0.5 | 0.7 | 0 |
+| Cowhide | 0 | – | 0.45 | 0.8 | 0 |
+| Suede | 0.9 | 0.75 | 1.0 | 0.05 | 0 |
+| Imitation leather | 0 | – | 0.35 | 0.9 | 0 |
+| Patent | 0 | – | 0.12 | 1.0 | 0 |
 
 Sheen strength is on the 3D view's scale (1.6 = full); the photo and the
 glTF export use `sheen / 1.6` times the fibres' lighter tint as the sheen

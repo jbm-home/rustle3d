@@ -39,6 +39,8 @@ pub enum Shading {
     /// Cloth with a pile (velvet): fibres standing on it catch the light at
     /// a slant and hide it face on.
     Pile,
+    /// A finished leather or film: it reflects the room.
+    Coat,
     /// Strands drawn on cards: the print's transparent texels are cut
     /// out, the back is lit as the front, the gloss runs across the
     /// strands.
@@ -58,6 +60,7 @@ impl Shading {
             Shading::Skin => 2.0,
             Shading::Eye => 3.0,
             Shading::Pile => 4.0,
+            Shading::Coat => 5.0,
         }
     }
 }
@@ -107,6 +110,8 @@ impl Material {
             specular: look.specular,
             shading: if look.pile {
                 Shading::Pile
+            } else if look.coat {
+                Shading::Coat
             } else {
                 Shading::Cloth
             },

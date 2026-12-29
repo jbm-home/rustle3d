@@ -30,7 +30,7 @@ struct Material {
     // x: sheen amount; y: 1 to use the vertex colours (a fit map); z: 1
     // to draw the print (its colours times the base), 2 when it is a
     // lace, open where the print is transparent; w: how it answers
-    // light (HAIR, SKIN, EYE, PILE; 0: cloth)
+    // light (HAIR, SKIN, EYE, PILE, COAT; 0: cloth)
     params: vec4<f32>,
     // x: roughness (times the relief map's alpha); y: specular strength;
     // z: relief strength; w: 1 to draw the relief
@@ -57,6 +57,7 @@ const HAIR: i32 = 1;
 const SKIN: i32 = 2;
 const EYE: i32 = 3;
 const PILE: i32 = 4;
+const COAT: i32 = 5;
 
 fn lin(c: vec3<f32>) -> vec3<f32> {
     return pow(c, vec3<f32>(2.2));
@@ -369,7 +370,7 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
         base = base * lin(printed);
     }
     let hemi = mix(lin(g.ground.rgb) * 0.35, lin(g.sky_top.rgb), n.y * 0.5 + 0.5);
-    if model != 0 && model != PILE {
+    if model != 0 && model != PILE && model != COAT {
         let lit = key_visible(i.world, n);
         var lighted: vec3<f32>;
         if model == SKIN {
@@ -417,6 +418,17 @@ fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0)
         let f = (0.04 + 0.96 * pow(1.0 - max(dot(v, h), 0.0), 5.0)) * m.surface.y;
         let spec = ggx_d(a2, max(dot(n, h), 0.0)) * smith_g1(a2, nv) * smith_g1(a2, nl) * f / (4.0 * nv);
         c += vec3<f32>(spec * 1.25 * PI);
+    }
+    if model == COAT {
+        // The room mirrored in the finish: the two other lights, and the
+        // backdrop from the ground up to the sky, blurred by the
+        // roughness (Schlick's Fresnel, which a rough surface dulls).
+        let sharp = 1.0 - alpha;
+        let up = smoothstep(-alpha - 0.05, alpha + 0.05, reflect(-v, n).y);
+        let room = mix(lin(g.ground.rgb) * 0.25, lin(g.sky_top.rgb), up);
+        let mirrored = 0.04 + (sharp - 0.04) * pow(1.0 - nv, 5.0);
+        c += (room * mirrored
+            + vec3<f32>(ggx(n, v, fill, alpha, 0.04) * 0.4 + ggx(n, v, rim, alpha, 0.04) * 0.4)) * m.surface.y;
     }
     if !front {
         // The inside of a garment is darker, unless light comes through.

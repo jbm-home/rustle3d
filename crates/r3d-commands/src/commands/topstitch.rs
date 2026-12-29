@@ -1,7 +1,7 @@
 //! Topstitching (`docs/specs/31-construction-details-2.md`).
 
 use r3d_core::detail::{STITCH_MM, TOPSTITCH_GAP_MM, TOPSTITCH_OFFSET_MM, TOPSTITCH_ROWS};
-use r3d_core::{Detail, DetailId, Project, Thread, Topstitch, Transaction};
+use r3d_core::{Detail, DetailId, Fabric, PanelId, Project, Thread, Topstitch, Transaction};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -10,10 +10,17 @@ use crate::error::{CommandError, Invalid, finite};
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
 /// A topstitch's values when none are given: one row 6 mm from its side,
-/// rows 6 mm apart, 3 mm stitches.
+/// rows 6 mm apart ([`usual_stitch_mm`] gives the stitches).
 pub const DEFAULT_TOPSTITCH_OFFSET_MM: f64 = 6.0;
 pub const DEFAULT_TOPSTITCH_GAP_MM: f64 = 6.0;
-pub const DEFAULT_STITCH_MM: f64 = 3.0;
+
+/// The stitch length on `panel` when none is given: its fabric's (mm).
+pub fn usual_stitch_mm(p: &Project, panel: Option<PanelId>) -> f64 {
+    panel
+        .and_then(|id| p.cloth_of(id))
+        .map_or(Fabric::default(), |c| c.fabric)
+        .stitch_mm()
+}
 
 pub(crate) fn get_topstitch(p: &Project, id: DetailId) -> Result<Topstitch, CommandError> {
     match p.details().get(&id) {
@@ -84,7 +91,7 @@ pub struct TopstitchAdd {
     /// The distance between rows (1–30 mm). Omitted: 6.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gap_mm: Option<f64>,
-    /// The stitch length (1–8 mm). Omitted: 3.
+    /// The stitch length (1–8 mm). Omitted: 3, or 3.5 on a leather.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stitch_mm: Option<f64>,
     /// The thread's colour, `#RRGGBB`. Omitted: a darker shade of the
@@ -97,13 +104,14 @@ pub struct TopstitchAdd {
 }
 
 impl Described for TopstitchAdd {
-    const SUMMARY: &'static str = "Topstitch along a side (given as a seam's: a whole `edge`, consecutive outline `edges` or an internal `line`, maybe only `from_mm`/`to_mm` along it): `rows` (1–3, default 1), the first `offset_mm` from the side (default 6; inside the piece on outline edges, on the line's left when positive), the next `gap_mm` further (default 6), `stitch_mm` stitches (default 3), a `color` (#RRGGBB, default a darker shade of the garment's) and a `thread` (normal or heavy). Beside a seam, topstitch the edge of the piece the stitches show on. Rows are cut where they leave the piece. The cloth under them bends a little harder. Returns the topstitch (a detail).";
+    const SUMMARY: &'static str = "Topstitch along a side (given as a seam's: a whole `edge`, consecutive outline `edges` or an internal `line`, maybe only `from_mm`/`to_mm` along it): `rows` (1–3, default 1), the first `offset_mm` from the side (default 6; inside the piece on outline edges, on the line's left when positive), the next `gap_mm` further (default 6), `stitch_mm` stitches (default 3, 3.5 on a leather), a `color` (#RRGGBB, default a darker shade of the garment's) and a `thread` (normal or heavy). Beside a seam, topstitch the edge of the piece the stitches show on. Rows are cut where they leave the piece. The cloth under them bends a little harder. Returns the topstitch (a detail).";
 }
 
 impl CommandSpec for TopstitchAdd {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
         let p = tx.project();
         let side = self.side.side("side", p)?;
+        let on = p.side_panel(&side);
         let t = checked(
             p,
             Topstitch {
@@ -111,7 +119,7 @@ impl CommandSpec for TopstitchAdd {
                 rows: self.rows.unwrap_or(1),
                 offset_mm: self.offset_mm.unwrap_or(DEFAULT_TOPSTITCH_OFFSET_MM),
                 gap_mm: self.gap_mm.unwrap_or(DEFAULT_TOPSTITCH_GAP_MM),
-                stitch_mm: self.stitch_mm.unwrap_or(DEFAULT_STITCH_MM),
+                stitch_mm: self.stitch_mm.unwrap_or_else(|| usual_stitch_mm(p, on)),
                 color: self.color.clone(),
                 thread: self.thread.unwrap_or_default(),
             },

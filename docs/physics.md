@@ -1161,6 +1161,22 @@ measurement-based calibration on the roadmap.
 | Corduroy | 300 | 0.90 | 14000 / 10000 | 100 | – | 46 | 0.50 |
 | Velvet | 260 | 0.90 | 8000 / 6000 | 35 | – | 13 | 0.45 |
 | Lace (on a net) | 90 | 0.45 | 2500 / 2000 | 15 | – | 8 | 0.35 |
+| Lambskin | 330 | 0.65 | 7000 / 7000 | 120 | – | 35 | 0.45 |
+| Cowhide | 800 | 1.20 | 18000 / 18000 | 300 | – | 500 | 0.50 |
+| Suede | 300 | 0.61 | 7000 / 7000 | 120 | – | 27 | 0.50 |
+| Imitation leather | 380 | 0.80 | 1800 / 1100 | 50 | – | 45 | 0.45 |
+| Patent | 450 | 1.00 | 10000 / 9000 | 150 | – | 160 | 0.50 |
+
+The leathers (spec 87): the suede's weight, thickness and bending are goat
+suede's as measured (288–304 g/m², 0.61 mm, a bending length of 1.9–2.4 cm,
+so about 27 µN·m [52]). Goat nappa of 0.6 mm pulls at 9 N/mm and bends at
+110 µN·m, a sheep's markedly less [53]: the lambskin's stretch and bending
+are estimated under those, above the suede, which drapes better than sheep
+nappa [52]; the cowhide's from that nappa at twice the
+thickness, softened. Imitation leather and patent are our estimates. A hide has
+no threads, so it would resist shear at about a third of its tension; the
+presets keep it far lower, for the triangles' sake (below). Held out 7.5 cm on the drape's 25 mm mesh, the three supple ones
+drop alike (61–63 mm of 75), the patent 50, the cowhide 42.
 
 Shear k_s is an order of magnitude below tension, as measured on wovens
 (Kawabata shear rigidity ≈ 0.5–2 gf/cm/° ≈ 30–110 N/m for shirtings and
@@ -2704,5 +2720,7 @@ positions alone, so the CPU and GPU results read alike:
 49. R. Tonge, F. Benevolenski, A. Voroshilov. *Mass Splitting for Jitter-Free Parallel Rigid Body Simulation.* ACM TOG 31(4), SIGGRAPH 2012.
 50. L. Ling, M. Damodaran, R. K. L. Gay. *Aerodynamic Force Models for Animating Cloth Motion in an Air Flow.* The Visual Computer 12, 1996.
 51. C. Deul, T. Kugelstadt, M. Weiler, J. Bender. *Direct Position-Based Solver for Stiff Rods.* Computer Graphics Forum 37(6), 2018.
+52. K. Krishnaraj, P. Thanikaivelan, B. Chandrasekaran. *Effect of Chromium and Tanning Method on the Drape of Goat Suede Apparel Leathers.* JALCA 105, 2010.
+53. K. Phebe, P. Thanikaivelan, K. Krishnaraj, B. Chandrasekaran. *Factors Influencing the Seam Efficiency of Goat Nappa Leathers.* JALCA.
 
 Reading order for contributors: [1] → [2] → [3] → [4] → [5] → [7] → [8] → [6].

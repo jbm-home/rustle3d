@@ -1840,6 +1840,31 @@ Make a facing along one or more edges in a row of a piece (a front edge and its 
           "const": "lace",
           "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
           "type": "string"
+        },
+        {
+          "const": "lambskin",
+          "description": "A thin, supple leather with a fine grain.",
+          "type": "string"
+        },
+        {
+          "const": "cowhide",
+          "description": "A thick, stiff leather with a pebbled grain.",
+          "type": "string"
+        },
+        {
+          "const": "suede",
+          "description": "Leather with its flesh side out: matte, a short nap.",
+          "type": "string"
+        },
+        {
+          "const": "imitation_leather",
+          "description": "A film on a knit backing, with an even grain.",
+          "type": "string"
+        },
+        {
+          "const": "patent",
+          "description": "A glossy, stiff film.",
+          "type": "string"
         }
       ]
     },
@@ -2076,6 +2101,31 @@ Change a linked facing's width, cloth or interfacing, and those of the facing ma
         {
           "const": "lace",
           "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
+          "type": "string"
+        },
+        {
+          "const": "lambskin",
+          "description": "A thin, supple leather with a fine grain.",
+          "type": "string"
+        },
+        {
+          "const": "cowhide",
+          "description": "A thick, stiff leather with a pebbled grain.",
+          "type": "string"
+        },
+        {
+          "const": "suede",
+          "description": "Leather with its flesh side out: matte, a short nap.",
+          "type": "string"
+        },
+        {
+          "const": "imitation_leather",
+          "description": "A film on a knit backing, with an even grain.",
+          "type": "string"
+        },
+        {
+          "const": "patent",
+          "description": "A glossy, stiff film.",
           "type": "string"
         }
       ]
@@ -5483,6 +5533,31 @@ Bind free edges with a bias strip folded over them, a finish and not a piece: `s
           "const": "lace",
           "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
           "type": "string"
+        },
+        {
+          "const": "lambskin",
+          "description": "A thin, supple leather with a fine grain.",
+          "type": "string"
+        },
+        {
+          "const": "cowhide",
+          "description": "A thick, stiff leather with a pebbled grain.",
+          "type": "string"
+        },
+        {
+          "const": "suede",
+          "description": "Leather with its flesh side out: matte, a short nap.",
+          "type": "string"
+        },
+        {
+          "const": "imitation_leather",
+          "description": "A film on a knit backing, with an even grain.",
+          "type": "string"
+        },
+        {
+          "const": "patent",
+          "description": "A glossy, stiff film.",
+          "type": "string"
         }
       ]
     },
@@ -5791,6 +5866,31 @@ Change a bias binding: its `cloth` (`main`, a contrast cloth, or a new one as bi
         {
           "const": "lace",
           "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
+          "type": "string"
+        },
+        {
+          "const": "lambskin",
+          "description": "A thin, supple leather with a fine grain.",
+          "type": "string"
+        },
+        {
+          "const": "cowhide",
+          "description": "A thick, stiff leather with a pebbled grain.",
+          "type": "string"
+        },
+        {
+          "const": "suede",
+          "description": "Leather with its flesh side out: matte, a short nap.",
+          "type": "string"
+        },
+        {
+          "const": "imitation_leather",
+          "description": "A film on a knit backing, with an even grain.",
+          "type": "string"
+        },
+        {
+          "const": "patent",
+          "description": "A glossy, stiff film.",
           "type": "string"
         }
       ]
@@ -6220,7 +6320,7 @@ Shirr a piece: `rows` parallel rows of elastic across it, along `edge`'s chord, 
 
 ### `topstitch.add`
 
-Topstitch along a side (given as a seam's: a whole `edge`, consecutive outline `edges` or an internal `line`, maybe only `from_mm`/`to_mm` along it): `rows` (1–3, default 1), the first `offset_mm` from the side (default 6; inside the piece on outline edges, on the line's left when positive), the next `gap_mm` further (default 6), `stitch_mm` stitches (default 3), a `color` (#RRGGBB, default a darker shade of the garment's) and a `thread` (normal or heavy). Beside a seam, topstitch the edge of the piece the stitches show on. Rows are cut where they leave the piece. The cloth under them bends a little harder. Returns the topstitch (a detail).
+Topstitch along a side (given as a seam's: a whole `edge`, consecutive outline `edges` or an internal `line`, maybe only `from_mm`/`to_mm` along it): `rows` (1–3, default 1), the first `offset_mm` from the side (default 6; inside the piece on outline edges, on the line's left when positive), the next `gap_mm` further (default 6), `stitch_mm` stitches (default 3, 3.5 on a leather), a `color` (#RRGGBB, default a darker shade of the garment's) and a `thread` (normal or heavy). Beside a seam, topstitch the edge of the piece the stitches show on. Rows are cut where they leave the piece. The cloth under them bends a little harder. Returns the topstitch (a detail).
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -6354,7 +6454,7 @@ Topstitch along a side (given as a seam's: a whole `edge`, consecutive outline `
       "description": "Where it runs, as a seam's side (the edge of the piece the\nstitches show on)."
     },
     "stitch_mm": {
-      "description": "The stitch length (1–8 mm). Omitted: 3.",
+      "description": "The stitch length (1–8 mm). Omitted: 3, or 3.5 on a leather.",
       "format": "double",
       "type": [
         "number",
@@ -7463,7 +7563,7 @@ Take an image off its piece. Its file stays in the project folder.
 
 ### `garment.set_fabric`
 
-Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer tulle and organza, satin (shiny, fluid), taffeta (crisp, stands in folds), brocade (thick, stiff), linen (dry, crisp), viscose (flowing), gabardine (dense twill: chinos, jackets), sweatshirting (thick knit: hoodies, joggers), stretch_knit (elastane: leggings, sportswear), chiffon (sheer, flowing), crepe (matte, flowing, heavier than viscose), corduroy, velvet or lace (flowers over a net, seen through; garment.set_lace chooses its motif, shown in place of a print). Sets how it drapes and how it looks.
+Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer tulle and organza, satin (shiny, fluid), taffeta (crisp, stands in folds), brocade (thick, stiff), linen (dry, crisp), viscose (flowing), gabardine (dense twill: chinos, jackets), sweatshirting (thick knit: hoodies, joggers), stretch_knit (elastane: leggings, sportswear), chiffon (sheer, flowing), crepe (matte, flowing, heavier than viscose), corduroy, velvet, lace (flowers over a net, seen through; garment.set_lace chooses its motif, shown in place of a print), or a leather: lambskin (thin, supple), cowhide (thick, stiff: heavy jackets, bags), suede (supple, matte), imitation_leather (a film on a knit) or patent (glossy, stiff). Sets how it drapes and how it looks.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -7562,6 +7662,31 @@ Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer
           "const": "lace",
           "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
           "type": "string"
+        },
+        {
+          "const": "lambskin",
+          "description": "A thin, supple leather with a fine grain.",
+          "type": "string"
+        },
+        {
+          "const": "cowhide",
+          "description": "A thick, stiff leather with a pebbled grain.",
+          "type": "string"
+        },
+        {
+          "const": "suede",
+          "description": "Leather with its flesh side out: matte, a short nap.",
+          "type": "string"
+        },
+        {
+          "const": "imitation_leather",
+          "description": "A film on a knit backing, with an even grain.",
+          "type": "string"
+        },
+        {
+          "const": "patent",
+          "description": "A glossy, stiff film.",
+          "type": "string"
         }
       ]
     },
@@ -7588,7 +7713,7 @@ Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer
     },
     "fabric": {
       "$ref": "#/$defs/Fabric",
-      "description": "`cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`,\n`organza` (both seen through), `satin`, `taffeta`,\n`brocade`, `linen`, `viscose`, `gabardine`, `sweatshirting`,\n`stretch_knit`, `chiffon` (seen through), `crepe`, `corduroy`,\n`velvet` or `lace` (open by its motif, garment.set_lace)."
+      "description": "`cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`,\n`organza` (both seen through), `satin`, `taffeta`,\n`brocade`, `linen`, `viscose`, `gabardine`, `sweatshirting`,\n`stretch_knit`, `chiffon` (seen through), `crepe`, `corduroy`,\n`velvet`, `lace` (open by its motif, garment.set_lace),\n`lambskin`, `cowhide`, `suede`, `imitation_leather` or `patent`."
     },
     "garment": {
       "anyOf": [
@@ -8268,7 +8393,7 @@ Choose the motif of a cloth made of lace (garment.set_fabric `lace` first; else 
 
 ### `garment.set_relief`
 
-Give the garment's fabric a relief of its own: a built-in weave (plain, twill, satin, knit, drawn at a real thread count) or the user's normal and/or roughness maps (PNG/JPEG in the project folder; `r3d texture` copies one in). The relief lies along each piece's grainline (`width_mm` × `height_mm` per repeat) and bends the light in the 3D view, photos and the glTF export; `strength` 0 makes the fabric smooth. Without one, a garment shows its fabric's own weave (garment.remove_relief goes back to it).
+Give the garment's fabric a relief of its own: a built-in weave (plain, twill, satin, knit, corduroy, or the grain of a leather: fine_grain, pebbled; drawn at real size) or the user's normal and/or roughness maps (PNG/JPEG in the project folder; `r3d texture` copies one in). The relief lies along each piece's grainline (`width_mm` × `height_mm` per repeat) and bends the light in the 3D view, photos and the glTF export; `strength` 0 makes the fabric smooth. Without one, a garment shows its fabric's own weave (garment.remove_relief goes back to it).
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -8338,7 +8463,7 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
       ]
     },
     "Weave": {
-      "description": "The weaves drawn by [`weave`].",
+      "description": "The weaves, and the grains of leather, drawn by [`weave`].",
       "oneOf": [
         {
           "const": "plain",
@@ -8363,6 +8488,16 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
         {
           "const": "corduroy",
           "description": "Round ribs of cut pile along the grain, a furrow between two.",
+          "type": "string"
+        },
+        {
+          "const": "fine_grain",
+          "description": "The fine grain of a lambskin: small flat cells, thin creases.",
+          "type": "string"
+        },
+        {
+          "const": "pebbled",
+          "description": "The pebbled grain of a thick hide: larger, rounded cells.",
           "type": "string"
         }
       ]
@@ -8404,7 +8539,7 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
     },
     "relief": {
       "$ref": "#/$defs/ReliefSource",
-      "description": "`{\"weave\": \"plain\" | \"twill\" | \"satin\" | \"knit\" | \"corduroy\"}`, or\n`{\"images\": {\"normal\": \"textures/n.png\", \"roughness\": \"textures/r.png\"}}` (at\nleast one): PNG or JPEG files in the project folder, the normal\nmap in glTF's convention (green toward the image's top), the\nroughness in the green channel."
+      "description": "`{\"weave\": \"plain\" | \"twill\" | \"satin\" | \"knit\" | \"corduroy\" |\n\"fine_grain\" | \"pebbled\"}` (the last two a leather's), or\n`{\"images\": {\"normal\": \"textures/n.png\", \"roughness\": \"textures/r.png\"}}` (at\nleast one): PNG or JPEG files in the project folder, the normal\nmap in glTF's convention (green toward the image's top), the\nroughness in the green channel."
     },
     "strength": {
       "default": 1.0,
@@ -8413,7 +8548,7 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
       "type": "number"
     },
     "width_mm": {
-      "description": "Width of one repeat across the grain (mm, 0.1–5000); omitted: the\nweave's usual one (plain 0.7, twill 1.8, satin 0.75, knit 0.7,\ncorduroy 2.5).\nRequired for images.",
+      "description": "Width of one repeat across the grain (mm, 0.1–5000); omitted: the\nweave's usual one (plain 0.7, twill 1.8, satin 0.75, knit 0.7,\ncorduroy 2.5, fine_grain 12, pebbled 24).\nRequired for images.",
       "format": "double",
       "type": [
         "number",
@@ -8433,7 +8568,7 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
 
 ### `garment.remove_relief`
 
-Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon, crepe and lace plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth). Image files stay in the project folder.
+Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon, crepe and lace plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth; lambskin, suede and imitation_leather fine_grain; cowhide pebbled; patent smooth). Image files stay in the project folder.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -9064,6 +9199,31 @@ Add a garment to the project, in its own fabric and colour, worn over the others
           "const": "lace",
           "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
           "type": "string"
+        },
+        {
+          "const": "lambskin",
+          "description": "A thin, supple leather with a fine grain.",
+          "type": "string"
+        },
+        {
+          "const": "cowhide",
+          "description": "A thick, stiff leather with a pebbled grain.",
+          "type": "string"
+        },
+        {
+          "const": "suede",
+          "description": "Leather with its flesh side out: matte, a short nap.",
+          "type": "string"
+        },
+        {
+          "const": "imitation_leather",
+          "description": "A film on a knit backing, with an even grain.",
+          "type": "string"
+        },
+        {
+          "const": "patent",
+          "description": "A glossy, stiff film.",
+          "type": "string"
         }
       ]
     }
@@ -9193,6 +9353,31 @@ Add a contrast cloth to a garment, and cut `panels` in it (a white collar and cu
         {
           "const": "lace",
           "description": "Flowers over a net: open by its motif ([`crate::Lace`]).",
+          "type": "string"
+        },
+        {
+          "const": "lambskin",
+          "description": "A thin, supple leather with a fine grain.",
+          "type": "string"
+        },
+        {
+          "const": "cowhide",
+          "description": "A thick, stiff leather with a pebbled grain.",
+          "type": "string"
+        },
+        {
+          "const": "suede",
+          "description": "Leather with its flesh side out: matte, a short nap.",
+          "type": "string"
+        },
+        {
+          "const": "imitation_leather",
+          "description": "A film on a knit backing, with an even grain.",
+          "type": "string"
+        },
+        {
+          "const": "patent",
+          "description": "A glossy, stiff film.",
           "type": "string"
         }
       ]

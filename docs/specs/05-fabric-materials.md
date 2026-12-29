@@ -9,7 +9,8 @@ differently. If needed, I can fine-tune it with understandable sliders.
 ## Behavior
 - Built-in presets: **Cotton, Denim, Jersey, Silk, Wool, Tulle,
   Organza, Satin, Taffeta, Brocade, Linen, Viscose, Gabardine,
-  Sweatshirting, Stretch knit, Chiffon, Crepe, Corduroy, Velvet, Lace** with our own
+  Sweatshirting, Stretch knit, Chiffon, Crepe, Corduroy, Velvet, Lace, Lambskin,
+  Cowhide, Suede, Imitation leather, Patent** with our own
   documented parameters (density, thickness, warp/weft stretch, shear,
   stretch limit, warp/weft bending, friction, damping).
 - A material is assigned per garment (spec 17: a project holds several,
@@ -30,7 +31,7 @@ differently. If needed, I can fine-tune it with understandable sliders.
   swatches, unreadable at 19) is a button with the garment's fabric: its
   picture, its name and a short description. It unfolds under it, in the
   side panel, the fabrics by family (`Fabric::family`): everyday, knits,
-  flowing, dressy, sheer. Each is a picture with its name, its tooltip
+  flowing, dressy, sheer, leathers. Each is a picture with its name, its tooltip
   the description. Picking one leaves the list open, so the user tries
   several while the garment changes; the button folds it. (A panel over
   the views was tried first: it hid the garment.)
@@ -48,7 +49,7 @@ differently. If needed, I can fine-tune it with understandable sliders.
   (sheer: 0.4), crepe, corduroy and velvet, whose pile has its own shading.
   Open: whether the hoodie, sweatshirt, joggers and leggings templates
   leave jersey for them. Lace came with
-  M89 (spec 84): open by its motif, not evenly.
+  M89 (spec 84): open by its motif, not evenly. The leathers came with M103 (spec 87).
 - The default view has three plain sliders (Weight, Stiffness, Stretch). They
   map to the physical parameters on log scales. "Advanced" shows every raw
   parameter with units.

@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 5679fb4a84cff203
+source-sha256: 293b94c8ace13f21
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1072,8 +1072,8 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
 ## Surpiqûres
 - Ouvrez **Surpiqûre** dans la barre d’actions, cliquez un ou plusieurs
   bords, et indiquez combien de rangs (1 à 3), à quelle distance du bord est le
-  premier, l’écart entre les rangs, la longueur de point et le fil (fil à
-  coudre, ou le fil à surpiquer, plus épais). Les rangs courent à
+  premier, l’écart entre les rangs, la longueur de point (3 mm, 3,5 proposés sur
+  un cuir) et le fil (fil à coudre, ou le fil à surpiquer, plus épais). Les rangs courent à
   l’intérieur de la pièce et s’arrêtent à son contour.
 - Pour surpiquer à côté d’une couture (un empiècement, une épaule),
   choisissez le bord de la pièce sur laquelle les points se voient.
@@ -1094,12 +1094,12 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
 ## Le tissu et les vêtements
 Cliquez un vêtement dans le panneau de droite : ses réglages sont sous **Tissu**, **Aspect** et **Achat**. **Tissu** montre le sien : cliquez dessus et les
 tissus se déplient dessous, rangés par famille (courants, mailles,
-fluides, habillés, transparents), chacun en image avec son tissage et ses
+fluides, habillés, transparents, cuirs), chacun en image avec son tissage et ses
 plis. Survolez-en un pour lire à quoi il ressemble, cliquez pour en habiller
 le vêtement ; la liste reste ouverte pour en essayer d’autres, et un nouveau
-clic sur le bouton la replie. Il y en a vingt (coton, denim, jersey, soie, laine,
+clic sur le bouton la replie. Il y en a vingt-cinq (coton, denim, jersey, soie, laine,
 tulle, organza, satin, taffetas, brocart, lin, viscose, gabardine,
-molleton, maille stretch, mousseline, crêpe, velours côtelé, velours ras, dentelle).
+molleton, maille stretch, mousseline, crêpe, velours côtelé, velours ras, dentelle, agneau, vachette, daim, simili cuir, vernis).
 Le **satin** est brillant et
 fluide, le **taffetas** craquant, il tient ses plis, le **brocart** épais et
 raide (donnez-lui son motif avec un imprimé), la **viscose** et le **crêpe**
@@ -1107,7 +1107,11 @@ sont fluides, le **lin** reste sec et net. Le tulle, l’organza et la
 mousseline sont transparents : le corps et les
 vêtements du dessous se voient au travers, moins là où le tissu se
 superpose. La **dentelle** a des fleurs sur un filet : la peau ou la doublure
-se voit entre ses fils.
+se voit entre ses fils. Parmi les cuirs, l’**agneau** est fin et souple, la
+**vachette** épaisse et raide, au grain marqué, le **daim** souple et mat, le
+**simili cuir** un film sur une maille, un peu extensible, et le **vernis** raide
+et brillant. En vrai, le cuir garde les trous d’aiguille et d’épingle : bâtissez
+avec des pinces, et soignez chaque couture.
 Le tissu change la façon dont un vêtement tombe et son aspect ; le tombé
 suit.
 
@@ -1237,9 +1241,9 @@ Chaque tissu a le sien (**Celui du tissu**, le choix habituel) : une toile
 pour le coton, le lin et la plupart des tissus légers, un sergé avec ses
 côtes en diagonale pour le denim, la laine et la gabardine, un satin aux longs fils lisses pour la soie, le satin et le brocart, les mailles en V d’un
 tricot pour le jersey, le molleton et la maille stretch, des côtes pour le
-velours côtelé, tous dessinés à un nombre de fils réel le long du
+velours côtelé, le grain de la peau pour un cuir, tous dessinés à un nombre de fils réel le long du
 droit-fil. Choisissez un autre tissage (**Toile**, **Sergé**, **Satin**,
-**Maille**, **Côtes**), rendez le tissu **Lisse**, ou apportez **vos cartes** : une
+**Maille**, **Côtes**) ou un grain (**Grain fin**, **Grainé**), rendez le tissu **Lisse**, ou apportez **vos cartes** : une
 carte de normales, puis, si vous en avez une, une carte de rugosité,
 telles que les fournissent les scans de tissu et les sites de matériaux
 3D (prenez la carte de normales « OpenGL » quand il y en a deux). Elles
@@ -2085,8 +2089,10 @@ Blender ; le placement en SVG ou PDF et le dossier technique en PDF.
   fermeture éclair sur une partie d’un bord ; dans l’application, l’outil
   Fermeture éclair prend des bords entiers.
 - Le même imprimé apparaît des deux côtés du tissu. Les parties
-  transparentes d’une image sont affichées telles quelles, pas en
-  transparence. Le placement dispose les pièces sans regarder
+  transparentes de l’image d’un imprimé sont affichées telles quelles, pas en
+  transparence (celles d’une dentelle, si). Les plis du cuir cassent plus net
+  en vrai que le tissu 3D ne peut le montrer. Le cuir se vend à la peau : le
+  placement le dispose au mètre, comme tout tissu. Le placement dispose les pièces sans regarder
   l’imprimé : quand des imprimés sont raccordés, il dit environ combien de
   tissu acheter en plus. Deux devants fermés par une fermeture éclair ne
   sont pas raccordés.

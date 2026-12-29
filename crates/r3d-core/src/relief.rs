@@ -76,7 +76,7 @@ impl ReliefImages {
     }
 }
 
-/// The weaves drawn by [`weave`].
+/// The weaves, and the grains of leather, drawn by [`weave`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Weave {
@@ -92,15 +92,22 @@ pub enum Weave {
     Knit,
     /// Round ribs of cut pile along the grain, a furrow between two.
     Corduroy,
+    /// The fine grain of a lambskin: small flat cells, thin creases.
+    #[serde(rename = "fine_grain")]
+    FineGrain,
+    /// The pebbled grain of a thick hide: larger, rounded cells.
+    Pebbled,
 }
 
 impl Weave {
-    pub const ALL: [Weave; 5] = [
+    pub const ALL: [Weave; 7] = [
         Weave::Plain,
         Weave::Twill,
         Weave::Satin,
         Weave::Knit,
         Weave::Corduroy,
+        Weave::FineGrain,
+        Weave::Pebbled,
     ];
 
     /// Its stable name (as in the JSON).
@@ -111,17 +118,21 @@ impl Weave {
             Weave::Satin => "satin",
             Weave::Knit => "knit",
             Weave::Corduroy => "corduroy",
+            Weave::FineGrain => "fine_grain",
+            Weave::Pebbled => "pebbled",
         }
     }
 
     /// Threads each way in one repeat (one stitch for a knit, one rib for
-    /// a corduroy).
+    /// a corduroy, cells for a grain).
     fn threads(self) -> u32 {
         match self {
             Weave::Plain => 2,
             Weave::Twill => 4,
             Weave::Satin => 5,
             Weave::Knit | Weave::Corduroy => 1,
+            Weave::FineGrain => 14,
+            Weave::Pebbled => 12,
         }
     }
 
@@ -129,7 +140,19 @@ impl Weave {
     fn pixels(self) -> u32 {
         match self {
             Weave::Knit | Weave::Corduroy => 48,
+            // A cell shows its creases, not threads: many cells a tile, so
+            // that it does not look repeated.
+            Weave::FineGrain | Weave::Pebbled => 384,
             w => w.threads() * PIXELS_PER_THREAD,
+        }
+    }
+
+    /// Samples per pixel side, averaged: threads are a few pixels wide, a
+    /// grain's cells some thirty.
+    fn supersample(self) -> u32 {
+        match self {
+            Weave::FineGrain | Weave::Pebbled => 1,
+            _ => 4,
         }
     }
 
@@ -152,6 +175,9 @@ impl Weave {
             Weave::Knit => DVec2::new(0.7, 0.55),
             // About ten ribs an inch.
             Weave::Corduroy => DVec2::splat(2.5),
+            // Cells of about 0.9 and 2 mm.
+            Weave::FineGrain => DVec2::splat(12.0),
+            Weave::Pebbled => DVec2::splat(24.0),
         }
     }
 
@@ -164,7 +190,7 @@ impl Weave {
             Weave::Plain => (i + j) % 2 == 0,
             Weave::Twill => (i + j) % 4 != 0,
             Weave::Satin => (i - 2 * j).rem_euclid(5) != 0,
-            Weave::Knit | Weave::Corduroy => true,
+            Weave::Knit | Weave::Corduroy | Weave::FineGrain | Weave::Pebbled => true,
         }
     }
 }
@@ -196,12 +222,25 @@ impl Fabric {
             Fabric::Velvet => (Weave::Plain, 0.5),
             // The stitches that fill its motif.
             Fabric::Lace => (Weave::Plain, 0.8),
+            Fabric::Lambskin => (Weave::FineGrain, 12.0),
+            Fabric::Cowhide => (Weave::Pebbled, 24.0),
+            // Embossed: coarser and evener than a skin's.
+            Fabric::ImitationLeather => (Weave::FineGrain, 16.0),
+            // A nap: hardly a grain, a quarter of a millimetre across.
+            Fabric::Suede => (Weave::FineGrain, 4.0),
+            // A smooth film.
+            Fabric::Patent => (Weave::Plain, 0.7),
         };
         Relief {
             source: ReliefSource::Weave(weave),
             width_mm,
             height_mm: None,
-            strength: if self == Fabric::Velvet { 0.15 } else { 1.0 },
+            strength: match self {
+                Fabric::Velvet => 0.15,
+                Fabric::Suede => 0.6,
+                Fabric::Patent => 0.0,
+                _ => 1.0,
+            },
         }
     }
 }
@@ -244,8 +283,6 @@ impl Relief {
 
 /// Pixels per thread of a drawn weave.
 const PIXELS_PER_THREAD: u32 = 16;
-/// Samples per pixel side, averaged.
-const SUPERSAMPLE: u32 = 4;
 /// A thread's radius, in thread pitches (round threads touching).
 const RADIUS: f64 = 0.5;
 /// How far a thread rises over, or dives under, the crossing one (in
@@ -337,6 +374,62 @@ fn ribbed(x: f64, y: f64) -> (f64, f64) {
     (HEIGHT * across * tuft, across)
 }
 
+/// The feature point of the grain's cell (`i`, `j`), `n` cells a tile, in
+/// cells: about anywhere in the cell, the same in every tile.
+fn cell_point(i: i64, j: i64, n: i64) -> DVec2 {
+    // SplitMix64's mixing of the cell's number.
+    let mut z = (j.rem_euclid(n) * n + i.rem_euclid(n)) as u64;
+    z = z.wrapping_add(1).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    let part = |bits: u64| (bits & 0xFFFF) as f64 / 65536.0;
+    DVec2::new(
+        i as f64 + 0.1 + 0.8 * part(z),
+        j as f64 + 0.1 + 0.8 * part(z >> 16),
+    )
+}
+
+/// Height (in cells) and crown of a leather's grain at (`x`, `y`) in cells:
+/// the cells around random points (Worley 1996, "A Cellular Texture Basis
+/// Function"), a crease along the border between two. `crease` is how far a
+/// cell's edge is rounded from its border, `height` how high it stands.
+fn grained(x: f64, y: f64, n: i64, crease: f64, height: f64) -> (f64, f64) {
+    // How sharp the soft minimum is (per cell).
+    const ROUND: f64 = 14.0;
+    // A slow wave, whole in a tile, bends the creases.
+    let wave = |a: f64, b: f64| {
+        let turn = 2.0 * PI / n as f64;
+        0.09 * (turn * (5.0 * a + 2.0 * b)).sin() + 0.09 * (turn * (3.0 * b - 7.0 * a)).sin()
+    };
+    let p = DVec2::new(x + wave(x, y), y + wave(y, x));
+    let (ci, cj) = (p.x.floor() as i64, p.y.floor() as i64);
+    let around = |r: i64| (-r..=r).flat_map(move |dj| (-r..=r).map(move |di| (ci + di, cj + dj)));
+    let mut nearest = DVec2::splat(f64::INFINITY);
+    let mut best = f64::INFINITY;
+    for (i, j) in around(1) {
+        let q = cell_point(i, j, n);
+        let d = q.distance_squared(p);
+        if d < best {
+            (best, nearest) = (d, q);
+        }
+    }
+    // To the nearest border: the bisector with each neighbour, a soft
+    // minimum of them so that the cells' corners are round.
+    let mut near = 0.0;
+    for (i, j) in around(2) {
+        let q = cell_point(i, j, n);
+        let between = q - nearest;
+        if between.length_squared() > 1e-12 {
+            near += (-ROUND * ((nearest + q) * 0.5 - p).dot(between.normalize())).exp();
+        }
+    }
+    let border = -f64::ln(near) / ROUND;
+    // From the bottom of a crease, eased, up to the cell's top, eased too.
+    let crown = ease(0.0, 1.0, ((border + 0.08) / crease).clamp(0.0, 1.0));
+    (height * crown, crown)
+}
+
 /// One repeat of `weave` as a relief map: RGB the normal in glTF's
 /// encoding (`(n + 1) / 2`, green toward the image's top), alpha the
 /// roughness as a share of the fabric's. Columns across the grain, rows
@@ -344,6 +437,7 @@ fn ribbed(x: f64, y: f64) -> (f64, f64) {
 /// not sRGB colours.
 pub fn weave(weave: Weave) -> Texture {
     let threads = weave.threads();
+    let samples = weave.supersample();
     let (w, h) = (weave.pixels(), weave.pixels());
     let repeat = weave.default_repeat_mm();
     // A pixel's size in pitches (heights are in pitches too, so the
@@ -353,12 +447,14 @@ pub fn weave(weave: Weave) -> Texture {
         let (h, crown) = match weave {
             Weave::Knit => knitted(x, y, aspect),
             Weave::Corduroy => ribbed(x, y),
+            Weave::FineGrain => grained(x, y, i64::from(threads), 0.24, 0.06),
+            Weave::Pebbled => grained(x, y, i64::from(threads), 0.5, 0.1),
             _ => woven(weave, x, y),
         };
         (h * weave.depth(), crown)
     };
     // Slopes (per pitch across, per pitch along) at (x, y) in threads.
-    let eps = 0.25 * f64::from(threads) / f64::from(w * SUPERSAMPLE);
+    let eps = 0.25 * f64::from(threads) / f64::from(w * samples);
     let slope = |x: f64, y: f64| {
         let dx = (height(x + eps, y).0 - height(x - eps, y).0) / (2.0 * eps);
         let dy = (height(x, y + eps).0 - height(x, y - eps).0) / (2.0 * eps * aspect);
@@ -370,11 +466,10 @@ pub fn weave(weave: Weave) -> Texture {
         for px in 0..w {
             let mut normal = glam::DVec3::ZERO;
             let mut crown = 0.0;
-            for sy in 0..SUPERSAMPLE {
-                for sx in 0..SUPERSAMPLE {
+            for sy in 0..samples {
+                for sx in 0..samples {
                     let at = |p: u32, s: u32, size: u32| {
-                        (f64::from(p) + (f64::from(s) + 0.5) / f64::from(SUPERSAMPLE))
-                            / f64::from(size)
+                        (f64::from(p) + (f64::from(s) + 0.5) / f64::from(samples)) / f64::from(size)
                             * n
                     };
                     let (x, y) = (at(px, sx, w), at(py, sy, h));
@@ -384,7 +479,7 @@ pub fn weave(weave: Weave) -> Texture {
                     crown += height(x, y).1;
                 }
             }
-            let k = f64::from(SUPERSAMPLE * SUPERSAMPLE);
+            let k = f64::from(samples * samples);
             // The average of unit normals: shorter where they spread.
             let normal = normal / k;
             let roughness = 1.0 - (1.0 - CROWN_ROUGHNESS) * crown / k;

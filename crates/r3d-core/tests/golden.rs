@@ -234,10 +234,11 @@ fn sample() -> Project {
                 pieces: vec![SourcePiece { panel, piece: 200 }],
             }),
             cloth: Cloth {
-                // A weave of its own, smooth (v31).
+                // A leather (v56), with a relief of its own (v31), smooth.
+                fabric: Fabric::ImitationLeather,
                 relief: Some(Relief {
-                    source: ReliefSource::Weave(Weave::Satin),
-                    width_mm: 0.5,
+                    source: ReliefSource::Weave(Weave::Pebbled),
+                    width_mm: 24.0,
                     height_mm: None,
                     strength: 0.0,
                 }),

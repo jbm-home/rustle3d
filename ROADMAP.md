@@ -29,7 +29,6 @@ same day).
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
 | 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; next make the shoes look better (later), then tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
-| ⬜ | M103 | Leather and imitation leather | Leathers and coated fabrics among the fabrics: how they hang, and their grain and sheen in 3D and in photos | [87](docs/specs/87-leather.md), proposed |
 | ⬜ | M102 | Buttoned fronts with both facings | A jacket buttoned up, both fronts faced, drapes without a tangle, its lapels folded | [85](docs/specs/85-buttoned-faced-fronts.md), proposed |
 | ⬜ | M80 | Grade rule tables (`.rul`) | A graded shirt goes out as a DXF and its `.rul`, and comes back with the same sizes | [86](docs/specs/86-grade-rule-tables.md), proposed |
 
@@ -51,6 +50,8 @@ with.
   piece was dropped: hardly faster (measured in the spec).
 - [ ] M89, lace ([84](docs/specs/84-lace.md)): a sleeve or a bodice in **Lace**,
   in the 3D view, then in a photo; its colour, then a motif of your own.
+- [ ] M103, leathers ([87](docs/specs/87-leather.md)): a skirt or a jacket in each
+  of the five, how it hangs and shines, in the 3D view and in a photo.
 
 ## To do, not scheduled
 

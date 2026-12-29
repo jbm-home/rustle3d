@@ -2325,7 +2325,15 @@ class _ReliefPicker extends StatelessWidget {
   final Map<String, dynamic> garment;
   final ValueChanged<Map<String, Object?>> run;
 
-  static const weaves = ['plain', 'twill', 'satin', 'knit', 'corduroy'];
+  static const weaves = [
+    'plain',
+    'twill',
+    'satin',
+    'knit',
+    'corduroy',
+    'fine_grain',
+    'pebbled',
+  ];
 
   static String _name(L l, String id) => switch (id) {
     'plain' => l.reliefPlain,
@@ -2333,6 +2341,8 @@ class _ReliefPicker extends StatelessWidget {
     'satin' => l.reliefSatin,
     'knit' => l.reliefKnit,
     'corduroy' => l.reliefCorduroy,
+    'fine_grain' => l.reliefFineGrain,
+    'pebbled' => l.reliefPebbled,
     _ => id,
   };
 
@@ -2346,6 +2356,8 @@ class _ReliefPicker extends StatelessWidget {
     'jersey' || 'sweatshirting' || 'stretch_knit' => 'knit',
     'silk' || 'satin' || 'brocade' => 'satin',
     'corduroy' => 'corduroy',
+    'lambskin' || 'suede' || 'imitation_leather' => 'fine_grain',
+    'cowhide' => 'pebbled',
     _ => 'plain',
   };
 
@@ -2438,7 +2450,11 @@ class _ReliefPicker extends StatelessWidget {
           children: [
             chip(
               'fabric',
-              l.reliefFabric(_name(l, fabricWeave)),
+              l.reliefFabric(
+                garment['fabric'] == 'patent'
+                    ? l.reliefNone
+                    : _name(l, fabricWeave),
+              ),
               !_own,
               () => run({'type': 'garment.remove_relief', ..._on(garment)}),
             ),

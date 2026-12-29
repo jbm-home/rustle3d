@@ -722,6 +722,17 @@ pub enum Fabric {
     Velvet,
     /// Flowers over a net: open by its motif ([`crate::Lace`]).
     Lace,
+    /// A thin, supple leather with a fine grain.
+    Lambskin,
+    /// A thick, stiff leather with a pebbled grain.
+    Cowhide,
+    /// Leather with its flesh side out: matte, a short nap.
+    Suede,
+    /// A film on a knit backing, with an even grain.
+    #[serde(rename = "imitation_leather")]
+    ImitationLeather,
+    /// A glossy, stiff film.
+    Patent,
 }
 
 /// The kinds the fabrics are shown in.
@@ -738,6 +749,8 @@ pub enum FabricFamily {
     Dressy,
     /// Seen through.
     Sheer,
+    /// Hides, and films that look like them.
+    Leather,
 }
 
 /// How a fabric looks: shared by the 3D view, the photorealistic renderer
@@ -772,11 +785,14 @@ pub struct FabricLook {
     /// Short fibres standing on the cloth (velvet): dark seen face on,
     /// light at a slant.
     pub pile: bool,
+    /// A finished skin or film rather than threads: its smooth surface
+    /// reflects the room, not the lamps alone.
+    pub coat: bool,
 }
 
 impl Fabric {
     /// Every fabric, family by family, in the order front-ends list them.
-    pub const ALL: [Fabric; 20] = [
+    pub const ALL: [Fabric; 25] = [
         Fabric::Cotton,
         Fabric::Linen,
         Fabric::Denim,
@@ -797,6 +813,11 @@ impl Fabric {
         Fabric::Organza,
         Fabric::Chiffon,
         Fabric::Lace,
+        Fabric::Lambskin,
+        Fabric::Cowhide,
+        Fabric::Suede,
+        Fabric::ImitationLeather,
+        Fabric::Patent,
     ];
 
     /// The family front-ends show the fabric in.
@@ -814,6 +835,11 @@ impl Fabric {
                 FabricFamily::Dressy
             }
             Fabric::Tulle | Fabric::Organza | Fabric::Chiffon | Fabric::Lace => FabricFamily::Sheer,
+            Fabric::Lambskin
+            | Fabric::Cowhide
+            | Fabric::Suede
+            | Fabric::ImitationLeather
+            | Fabric::Patent => FabricFamily::Leather,
         }
     }
 
@@ -841,6 +867,20 @@ impl Fabric {
             Fabric::Corduroy => 300.0,
             Fabric::Velvet => 260.0,
             Fabric::Lace => 90.0,
+            Fabric::Lambskin => 330.0,
+            Fabric::Cowhide => 800.0,
+            Fabric::Suede => 300.0,
+            Fabric::ImitationLeather => 380.0,
+            Fabric::Patent => 450.0,
+        }
+    }
+
+    /// The stitch length its seams are topstitched with (mm): longer on a
+    /// leather, whose needle holes, set close, would tear like a stamp's.
+    pub fn stitch_mm(self) -> f64 {
+        match self.family() {
+            FabricFamily::Leather => 3.5,
+            _ => 3.0,
         }
     }
 
@@ -867,6 +907,11 @@ impl Fabric {
             Fabric::Corduroy => (0x6B4A2F, 1.0, 0.6, 0.95, 0.1, 0.02),
             Fabric::Velvet => (0x4A1F3D, 1.6, 0.6, 0.95, 0.05, 0.02),
             Fabric::Lace => (0xF0E6D8, 0.4, 0.5, 0.75, 0.2, 0.2),
+            Fabric::Lambskin => (0x4A2C22, 0.0, 0.5, 0.5, 0.7, 0.0),
+            Fabric::Cowhide => (0x7A4526, 0.0, 0.5, 0.45, 0.8, 0.0),
+            Fabric::Suede => (0xA27C5A, 0.9, 0.75, 1.0, 0.05, 0.0),
+            Fabric::ImitationLeather => (0x222225, 0.0, 0.5, 0.35, 0.9, 0.0),
+            Fabric::Patent => (0x7D0F1C, 0.0, 0.5, 0.12, 1.0, 0.0),
         };
         let openness = match self {
             Fabric::Tulle => 0.7,
@@ -876,7 +921,11 @@ impl Fabric {
             Fabric::Lace => 0.52,
             _ => 0.0,
         };
-        let pile = matches!(self, Fabric::Corduroy | Fabric::Velvet);
+        let pile = matches!(self, Fabric::Corduroy | Fabric::Velvet | Fabric::Suede);
+        let coat = matches!(
+            self,
+            Fabric::Lambskin | Fabric::Cowhide | Fabric::ImitationLeather | Fabric::Patent
+        );
         FabricLook {
             rgb,
             sheen,
@@ -887,6 +936,7 @@ impl Fabric {
             translucency,
             openness,
             pile,
+            coat,
         }
     }
 }

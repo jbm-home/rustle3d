@@ -453,7 +453,8 @@ enum Cmd {
     /// Put a print on a garment's fabric, then save: a PNG or JPEG file
     /// (copied into the project's `textures/` folder) or a built-in print
     /// (`stripes`, `gingham`, `dots`, `twill`, in the garment's colour).
-    /// It lies along each piece's grainline at its real size.
+    /// It lies along each piece's grainline at its real size. On a lace,
+    /// the image is the motif: open where transparent, or where black.
     Texture {
         project: PathBuf,
         /// The image file, or the name of a built-in print.
@@ -474,8 +475,9 @@ enum Cmd {
         angle: f64,
     },
     /// Give a garment's fabric a relief of its own, then save: a built-in
-    /// weave (`plain`, `twill`, `satin`, `knit`) or the user's normal
-    /// and/or roughness maps (PNG or JPEG, copied into `textures/`).
+    /// weave (`plain`, `twill`, `satin`, `knit`, `corduroy`), a leather's
+    /// grain (`fine_grain`, `pebbled`) or the user's normal and/or
+    /// roughness maps (PNG or JPEG, copied into `textures/`).
     /// `--strength 0` makes the fabric smooth; `--fabric` goes back to
     /// the fabric's own weave.
     Relief {
@@ -1025,7 +1027,18 @@ fn cmd_texture(
     } else {
         json!({ "image": ws.adopt_texture(Path::new(print))? })
     };
-    let mut step = json!({ "type": "garment.set_print", "print": source, "angle_deg": angle });
+    let summary = ws.run_step(&Step::from_value(json!({ "type": "project.summary" }))?)?;
+    // On a lace, the motif that opens it.
+    let lace = summary["garments"].as_array().is_some_and(|all| {
+        all.iter()
+            .find(|g| garment.is_none() || g["id"].as_str() == garment.as_deref())
+            .is_some_and(|g| !g["lace"].is_null())
+    });
+    let mut step = if lace {
+        json!({ "type": "garment.set_lace", "motif": source })
+    } else {
+        json!({ "type": "garment.set_print", "print": source, "angle_deg": angle })
+    };
     for (key, value) in [("width_mm", width_mm), ("height_mm", height_mm)] {
         if let Some(v) = value {
             step[key] = json!(v);

@@ -3084,6 +3084,11 @@ pub fn fabric_preset(f: Fabric) -> FabricPreset {
         Fabric::Corduroy => FabricPreset::Corduroy,
         Fabric::Velvet => FabricPreset::Velvet,
         Fabric::Lace => FabricPreset::Lace,
+        Fabric::Lambskin => FabricPreset::Lambskin,
+        Fabric::Cowhide => FabricPreset::Cowhide,
+        Fabric::Suede => FabricPreset::Suede,
+        Fabric::ImitationLeather => FabricPreset::ImitationLeather,
+        Fabric::Patent => FabricPreset::Patent,
     }
 }
 

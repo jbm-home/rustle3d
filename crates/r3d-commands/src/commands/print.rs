@@ -137,7 +137,8 @@ pub struct GarmentSetRelief {
     /// cloth.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cloth: Option<ClothId>,
-    /// `{"weave": "plain" | "twill" | "satin" | "knit" | "corduroy"}`, or
+    /// `{"weave": "plain" | "twill" | "satin" | "knit" | "corduroy" |
+    /// "fine_grain" | "pebbled"}` (the last two a leather's), or
     /// `{"images": {"normal": "textures/n.png", "roughness": "textures/r.png"}}` (at
     /// least one): PNG or JPEG files in the project folder, the normal
     /// map in glTF's convention (green toward the image's top), the
@@ -145,7 +146,7 @@ pub struct GarmentSetRelief {
     pub relief: ReliefSource,
     /// Width of one repeat across the grain (mm, 0.1–5000); omitted: the
     /// weave's usual one (plain 0.7, twill 1.8, satin 0.75, knit 0.7,
-    /// corduroy 2.5).
+    /// corduroy 2.5, fine_grain 12, pebbled 24).
     /// Required for images.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub width_mm: Option<f64>,
@@ -163,7 +164,7 @@ fn one() -> f64 {
 }
 
 impl Described for GarmentSetRelief {
-    const SUMMARY: &'static str = "Give the garment's fabric a relief of its own: a built-in weave (plain, twill, satin, knit, drawn at a real thread count) or the user's normal and/or roughness maps (PNG/JPEG in the project folder; `r3d texture` copies one in). The relief lies along each piece's grainline (`width_mm` × `height_mm` per repeat) and bends the light in the 3D view, photos and the glTF export; `strength` 0 makes the fabric smooth. Without one, a garment shows its fabric's own weave (garment.remove_relief goes back to it).";
+    const SUMMARY: &'static str = "Give the garment's fabric a relief of its own: a built-in weave (plain, twill, satin, knit, corduroy, or the grain of a leather: fine_grain, pebbled; drawn at real size) or the user's normal and/or roughness maps (PNG/JPEG in the project folder; `r3d texture` copies one in). The relief lies along each piece's grainline (`width_mm` × `height_mm` per repeat) and bends the light in the 3D view, photos and the glTF export; `strength` 0 makes the fabric smooth. Without one, a garment shows its fabric's own weave (garment.remove_relief goes back to it).";
 }
 
 impl CommandSpec for GarmentSetRelief {
@@ -233,7 +234,7 @@ pub struct GarmentRemoveRelief {
 }
 
 impl Described for GarmentRemoveRelief {
-    const SUMMARY: &'static str = "Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon, crepe and lace plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth). Image files stay in the project folder.";
+    const SUMMARY: &'static str = "Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon, crepe and lace plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth; lambskin, suede and imitation_leather fine_grain; cowhide pebbled; patent smooth). Image files stay in the project folder.";
 }
 
 impl CommandSpec for GarmentRemoveRelief {

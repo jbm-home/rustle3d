@@ -3277,6 +3277,66 @@ abstract class L {
   /// **'Flowers over a net, seen through'**
   String get fabricLaceBlurb;
 
+  /// No description provided for @fabricLambskin.
+  ///
+  /// In en, this message translates to:
+  /// **'Lambskin'**
+  String get fabricLambskin;
+
+  /// No description provided for @fabricLambskinBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Thin, supple leather with a fine grain'**
+  String get fabricLambskinBlurb;
+
+  /// No description provided for @fabricCowhide.
+  ///
+  /// In en, this message translates to:
+  /// **'Cowhide'**
+  String get fabricCowhide;
+
+  /// No description provided for @fabricCowhideBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Thick, stiff leather, pebbled'**
+  String get fabricCowhideBlurb;
+
+  /// No description provided for @fabricSuede.
+  ///
+  /// In en, this message translates to:
+  /// **'Suede'**
+  String get fabricSuede;
+
+  /// No description provided for @fabricSuedeBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Supple and matte, a short nap'**
+  String get fabricSuedeBlurb;
+
+  /// No description provided for @fabricImitationLeather.
+  ///
+  /// In en, this message translates to:
+  /// **'Imitation leather'**
+  String get fabricImitationLeather;
+
+  /// No description provided for @fabricImitationLeatherBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A film on a knit, gives a little'**
+  String get fabricImitationLeatherBlurb;
+
+  /// No description provided for @fabricPatent.
+  ///
+  /// In en, this message translates to:
+  /// **'Patent'**
+  String get fabricPatent;
+
+  /// No description provided for @fabricPatentBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Glossy, stiff film'**
+  String get fabricPatentBlurb;
+
   /// No description provided for @fabricFamilyEveryday.
   ///
   /// In en, this message translates to:
@@ -3306,6 +3366,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Sheer'**
   String get fabricFamilySheer;
+
+  /// No description provided for @fabricFamilyLeather.
+  ///
+  /// In en, this message translates to:
+  /// **'Leathers'**
+  String get fabricFamilyLeather;
 
   /// No description provided for @edgeLength.
   ///
@@ -6480,6 +6546,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Ribs'**
   String get reliefCorduroy;
+
+  /// No description provided for @reliefFineGrain.
+  ///
+  /// In en, this message translates to:
+  /// **'Fine grain'**
+  String get reliefFineGrain;
+
+  /// No description provided for @reliefPebbled.
+  ///
+  /// In en, this message translates to:
+  /// **'Pebbled'**
+  String get reliefPebbled;
 
   /// No description provided for @reliefNone.
   ///

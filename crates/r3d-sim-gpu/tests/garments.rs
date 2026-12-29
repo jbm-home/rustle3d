@@ -9,6 +9,8 @@ mod common;
 #[path = "../../r3d-commands/tests/common/faced.rs"]
 mod faced;
 mod gpu;
+#[path = "../../r3d-commands/tests/common/hide.rs"]
+mod hide;
 #[path = "../../r3d-commands/tests/common/shod.rs"]
 mod shod;
 #[path = "../../r3d-commands/tests/common/worn.rs"]
@@ -690,4 +692,19 @@ fn a_tiered_skirt_drapes_on_the_gpu() {
     eprintln!("tiers: gpu {on_gpu:.4?}, cpu {on_cpu:.4?}, {speed:.3} m/s");
     assert!(speed < 0.3, "still moving at 4 s: {speed} m/s");
     assert!((on_gpu.0 - on_cpu.0).abs() < 0.02 && (on_gpu.1 - on_cpu.1).abs() < 0.02);
+}
+
+/// Garments in the leathers settle on the GPU as on the CPU
+/// (`r3d-commands` `tests/leather.rs`).
+#[test]
+fn leathers_settle_on_the_gpu() {
+    let Some(gpu) = gpu::context() else {
+        return;
+    };
+    let skirts = hide::LEATHERS.map(|fabric| ("a_line_skirt", fabric));
+    for (template, fabric) in skirts.into_iter().chain([("shirt", "cowhide")]) {
+        let drape = hide::cut_in(template, fabric);
+        let mut solver = GpuSolver::new(gpu, drape.scene.clone()).unwrap();
+        hide::settles(&format!("{template} in {fabric}"), &drape, &mut solver);
+    }
 }

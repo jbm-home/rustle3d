@@ -6040,7 +6040,10 @@ mod tests {
         // Family by family, none split in two.
         let mut families: Vec<String> = Engine::fabrics().into_iter().map(|f| f.family).collect();
         families.dedup();
-        assert_eq!(families, ["everyday", "knit", "flowing", "dressy", "sheer"]);
+        assert_eq!(
+            families,
+            ["everyday", "knit", "flowing", "dressy", "sheer", "leather"]
+        );
         let drawn: Vec<String> = previews.iter().map(|p| p.fabric.clone()).collect();
         assert_eq!(drawn, listed);
         for (i, a) in previews.iter().enumerate() {

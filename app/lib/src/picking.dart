@@ -730,6 +730,25 @@ extension _Tools on _ShellState {
     );
   }
 
+  /// The stitch length suggested along `edges`: longer on a leather
+  /// (spec 87), as the command's own.
+  double _stitchMm(List<Pick> edges) {
+    final piece = edges.firstOrNull?.piece;
+    final panel = (_summary['panels'] as List? ?? const [])
+        .cast<Map<String, dynamic>>()
+        .where((p) => p['id'] == piece)
+        .firstOrNull;
+    final garment = (_summary['garments'] as List? ?? const [])
+        .cast<Map<String, dynamic>>()
+        .where((g) => g['id'] == panel?['garment'])
+        .firstOrNull;
+    if (panel == null || garment == null) return 3;
+    final fabric = _clothOf(garment, panel['cloth'] as String?)['fabric'];
+    return _fabrics.any((f) => f.id == fabric && f.family == 'leather')
+        ? 3.5
+        : 3;
+  }
+
   /// Topstitch along edges: rows, distance, stitch length and thread asked.
   Future<void> _addTopstitch() async {
     final l = context.l;
@@ -745,7 +764,7 @@ extension _Tools on _ShellState {
         (l.topstitchRows, Quantity.count, 1),
         (l.topstitchDistance, Quantity.mm, 6),
         (l.topstitchGap, Quantity.mm, 6),
-        (l.topstitchStitch, Quantity.mm, 3),
+        (l.topstitchStitch, Quantity.mm, _stitchMm(picking.picks)),
       ],
       choices: [l.threadNormal, l.threadHeavy],
       step: (v, thread) => _together([

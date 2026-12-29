@@ -163,10 +163,16 @@ pub enum FabricPreset {
     Corduroy,
     Velvet,
     Lace,
+    Lambskin,
+    Cowhide,
+    Suede,
+    #[serde(rename = "imitation_leather")]
+    ImitationLeather,
+    Patent,
 }
 
 impl FabricPreset {
-    pub const ALL: [FabricPreset; 20] = [
+    pub const ALL: [FabricPreset; 25] = [
         FabricPreset::Cotton,
         FabricPreset::Denim,
         FabricPreset::Jersey,
@@ -187,6 +193,11 @@ impl FabricPreset {
         FabricPreset::Corduroy,
         FabricPreset::Velvet,
         FabricPreset::Lace,
+        FabricPreset::Lambskin,
+        FabricPreset::Cowhide,
+        FabricPreset::Suede,
+        FabricPreset::ImitationLeather,
+        FabricPreset::Patent,
     ];
 
     /// Initial estimates from general textile knowledge (fabric weights,
@@ -237,6 +248,21 @@ impl FabricPreset {
             // Motifs on a net: it gives as the net does, and falls softly
             // under their weight (about 2 cm).
             FabricPreset::Lace => (90.0, 0.45, 2500.0, 2000.0, 15.0, 8.0, 0.35),
+            // Leathers stretch alike both ways: a hide has no threads.
+            // Goat nappa, 0.6 mm thick, pulls at 9 N/mm and bends at
+            // 110 µN·m; a sheep's is markedly softer (Phebe et al.),
+            // yet hangs less freely than suede (docs/physics.md §3).
+            FabricPreset::Lambskin => (330.0, 0.65, 7000.0, 7000.0, 120.0, 35.0, 0.45),
+            // The goat's nappa twice as thick pulls twice as hard; it would
+            // bend eight times as hard, a softened garment hide less.
+            FabricPreset::Cowhide => (800.0, 1.20, 18000.0, 18000.0, 300.0, 500.0, 0.50),
+            // Goat suede: weight, thickness and bending length (2.1 cm)
+            // measured by Krishnaraj et al. (docs/physics.md §3).
+            FabricPreset::Suede => (300.0, 0.61, 7000.0, 7000.0, 120.0, 27.0, 0.50),
+            // A film on a knit, which gives a little.
+            FabricPreset::ImitationLeather => (380.0, 0.80, 1800.0, 1100.0, 50.0, 45.0, 0.45),
+            // A thick film on a weave.
+            FabricPreset::Patent => (450.0, 1.00, 10000.0, 9000.0, 150.0, 160.0, 0.50),
         };
         FabricParams {
             density: gsm / 1000.0,

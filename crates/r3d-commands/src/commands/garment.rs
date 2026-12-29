@@ -47,12 +47,13 @@ pub struct GarmentSetFabric {
     /// `organza` (both seen through), `satin`, `taffeta`,
     /// `brocade`, `linen`, `viscose`, `gabardine`, `sweatshirting`,
     /// `stretch_knit`, `chiffon` (seen through), `crepe`, `corduroy`,
-    /// `velvet` or `lace` (open by its motif, garment.set_lace).
+    /// `velvet`, `lace` (open by its motif, garment.set_lace),
+    /// `lambskin`, `cowhide`, `suede`, `imitation_leather` or `patent`.
     pub fabric: Fabric,
 }
 
 impl Described for GarmentSetFabric {
-    const SUMMARY: &'static str = "Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer tulle and organza, satin (shiny, fluid), taffeta (crisp, stands in folds), brocade (thick, stiff), linen (dry, crisp), viscose (flowing), gabardine (dense twill: chinos, jackets), sweatshirting (thick knit: hoodies, joggers), stretch_knit (elastane: leggings, sportswear), chiffon (sheer, flowing), crepe (matte, flowing, heavier than viscose), corduroy, velvet or lace (flowers over a net, seen through; garment.set_lace chooses its motif, shown in place of a print). Sets how it drapes and how it looks.";
+    const SUMMARY: &'static str = "Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer tulle and organza, satin (shiny, fluid), taffeta (crisp, stands in folds), brocade (thick, stiff), linen (dry, crisp), viscose (flowing), gabardine (dense twill: chinos, jackets), sweatshirting (thick knit: hoodies, joggers), stretch_knit (elastane: leggings, sportswear), chiffon (sheer, flowing), crepe (matte, flowing, heavier than viscose), corduroy, velvet, lace (flowers over a net, seen through; garment.set_lace chooses its motif, shown in place of a print), or a leather: lambskin (thin, supple), cowhide (thick, stiff: heavy jackets, bags), suede (supple, matte), imitation_leather (a film on a knit) or patent (glossy, stiff). Sets how it drapes and how it looks.";
 }
 
 impl CommandSpec for GarmentSetFabric {

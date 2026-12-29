@@ -85,6 +85,12 @@ add both to the garment with their repeat and see its slubs.
   | Crepe | plain | 0.6 × 0.6 | 2 × 2 at 0.3 mm |
   | Corduroy | corduroy | 2.5 × 2.5 | one rib (10 an inch) |
   | Velvet | plain at 0.15 of its strength, under the pile | 0.5 × 0.5 | 2 × 2 at 0.25 mm |
+  | Lace | plain (its stitches) | 0.8 × 0.8 | 2 × 2 at 0.4 mm |
+  | Lambskin | fine_grain | 12 × 12 | 14 × 14 cells |
+  | Cowhide | pebbled | 24 × 24 | 12 × 12 cells |
+  | Suede | fine_grain at 0.6 of its strength, for its nap | 4 × 4 | 14 × 14 cells |
+  | Imitation leather | fine_grain | 16 × 16 | 14 × 14 cells |
+  | Patent | none (smooth) | | |
 
   A garment without a relief of its own follows its fabric (changing
   the fabric changes the weave).
@@ -98,6 +104,8 @@ add both to the garment with their repeat and see its slubs.
     spread (step 2 of 5): long smooth floats along the grain;
   - `knit`: the face of a jersey, columns of V-shaped loops along the
     grain.
+  - `fine_grain` and `pebbled` (spec 87): a leather's cells around random
+    points (Worley 1996), 14 × 14 in 12 mm and 12 × 12 in 24 mm.
   Their roughness is lower on the threads' crowns (smoothed by wear and
   finishing) than in the gaps between them.
 - **Images**: the normal map is in glTF's convention (tangent space, red

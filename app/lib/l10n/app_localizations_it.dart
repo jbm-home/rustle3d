@@ -1799,6 +1799,36 @@ class LIt extends L {
   String get fabricLaceBlurb => 'Fiori su una rete, si vede attraverso';
 
   @override
+  String get fabricLambskin => 'Agnello';
+
+  @override
+  String get fabricLambskinBlurb => 'Pelle sottile e morbida, a grana fine';
+
+  @override
+  String get fabricCowhide => 'Vacchetta';
+
+  @override
+  String get fabricCowhideBlurb => 'Pelle spessa e rigida, martellata';
+
+  @override
+  String get fabricSuede => 'Scamosciato';
+
+  @override
+  String get fabricSuedeBlurb => 'Morbido e opaco, a pelo corto';
+
+  @override
+  String get fabricImitationLeather => 'Finta pelle';
+
+  @override
+  String get fabricImitationLeatherBlurb => 'Un film su maglia, cede un po’';
+
+  @override
+  String get fabricPatent => 'Vernice';
+
+  @override
+  String get fabricPatentBlurb => 'Film lucido e rigido';
+
+  @override
   String get fabricFamilyEveryday => 'Di tutti i giorni';
 
   @override
@@ -1812,6 +1842,9 @@ class LIt extends L {
 
   @override
   String get fabricFamilySheer => 'Trasparenti';
+
+  @override
+  String get fabricFamilyLeather => 'Pelli';
 
   @override
   String edgeLength(String length) {
@@ -3843,6 +3876,12 @@ class LIt extends L {
 
   @override
   String get reliefCorduroy => 'Coste';
+
+  @override
+  String get reliefFineGrain => 'Grana fine';
+
+  @override
+  String get reliefPebbled => 'Martellata';
 
   @override
   String get reliefNone => 'Liscio';

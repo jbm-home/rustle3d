@@ -1799,6 +1799,37 @@ class LEs extends L {
   String get fabricLaceBlurb => 'Flores sobre una red, se ve a través';
 
   @override
+  String get fabricLambskin => 'Cordero';
+
+  @override
+  String get fabricLambskinBlurb => 'Cuero fino y flexible, de grano fino';
+
+  @override
+  String get fabricCowhide => 'Vacuno';
+
+  @override
+  String get fabricCowhideBlurb => 'Cuero grueso y rígido, graneado';
+
+  @override
+  String get fabricSuede => 'Ante';
+
+  @override
+  String get fabricSuedeBlurb => 'Flexible y mate, de pelo corto';
+
+  @override
+  String get fabricImitationLeather => 'Cuero sintético';
+
+  @override
+  String get fabricImitationLeatherBlurb =>
+      'Una película sobre punto, cede un poco';
+
+  @override
+  String get fabricPatent => 'Charol';
+
+  @override
+  String get fabricPatentBlurb => 'Película brillante y rígida';
+
+  @override
   String get fabricFamilyEveryday => 'De diario';
 
   @override
@@ -1812,6 +1843,9 @@ class LEs extends L {
 
   @override
   String get fabricFamilySheer => 'Transparentes';
+
+  @override
+  String get fabricFamilyLeather => 'Cueros';
 
   @override
   String edgeLength(String length) {
@@ -3852,6 +3886,12 @@ class LEs extends L {
 
   @override
   String get reliefCorduroy => 'Canalé';
+
+  @override
+  String get reliefFineGrain => 'Grano fino';
+
+  @override
+  String get reliefPebbled => 'Graneado';
 
   @override
   String get reliefNone => 'Liso';

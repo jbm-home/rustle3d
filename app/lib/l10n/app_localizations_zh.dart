@@ -1725,6 +1725,36 @@ class LZh extends L {
   String get fabricLaceBlurb => '网底花朵，可透视';
 
   @override
+  String get fabricLambskin => '羊皮';
+
+  @override
+  String get fabricLambskinBlurb => '薄而柔软，细粒面';
+
+  @override
+  String get fabricCowhide => '牛皮';
+
+  @override
+  String get fabricCowhideBlurb => '厚而硬挺，荔枝纹';
+
+  @override
+  String get fabricSuede => '麂皮';
+
+  @override
+  String get fabricSuedeBlurb => '柔软哑光，短绒毛';
+
+  @override
+  String get fabricImitationLeather => '人造革';
+
+  @override
+  String get fabricImitationLeatherBlurb => '针织底覆膜，略有弹性';
+
+  @override
+  String get fabricPatent => '漆皮';
+
+  @override
+  String get fabricPatentBlurb => '光亮硬挺的覆膜';
+
+  @override
   String get fabricFamilyEveryday => '日常面料';
 
   @override
@@ -1738,6 +1768,9 @@ class LZh extends L {
 
   @override
   String get fabricFamilySheer => '透明';
+
+  @override
+  String get fabricFamilyLeather => '皮革';
 
   @override
   String edgeLength(String length) {
@@ -3630,6 +3663,12 @@ class LZh extends L {
 
   @override
   String get reliefCorduroy => '条绒';
+
+  @override
+  String get reliefFineGrain => '细粒面';
+
+  @override
+  String get reliefPebbled => '荔枝纹';
 
   @override
   String get reliefNone => '光滑';

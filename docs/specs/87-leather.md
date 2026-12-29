@@ -12,7 +12,8 @@ woven backing, sold by the metre; both keep needle holes); our own specs 05,
 
 ## Status
 
-Proposed 2026-12-29; the maintainer's choices of the same day are in.
+Done 2026-12-29: the five fabrics, their two grains and their finish. To be
+tried by the maintainer.
 
 ## User story
 
@@ -36,16 +37,18 @@ A new family, **Leathers**:
 
 - Each has its own weight, thickness, stretch and bending. Leather stretches
   about alike in both directions; imitation leather follows its backing.
-- Values are taken from published measurements where there are some, else
-  estimated and marked so in docs/physics.md. A sample can be measured
+- Suede's weight, thickness and bending are measured ones (goat suede); the
+  others are estimated, from goat nappa's measurements for the lambskin and
+  the cowhide (docs/physics.md §3). A sample can be measured
   (spec 49).
 
 ### Look
 
-- A **grain** relief drawn by our code, beside the weaves (spec 40): fine
-  (lamb), pebbled (cow), smooth (patent), none (suede).
-- Shine: a coat over the colour for the film; a soft edge light for suede,
-  as velvet has.
+- A **grain** relief drawn by our code, beside the weaves (spec 40):
+  `fine_grain` (lambskin; coarser on imitation leather, tiny on suede, for its
+  nap), `pebbled` (cowhide); patent is smooth.
+- Shine: the finish of a skin or a film mirrors the room (in the 3D view, the
+  backdrop and the three lights); a soft edge light for suede, as velvet has.
 - Folds break sharper than on a woven. The mesh shows that only down to its
   own size: said in the known limits.
 
@@ -60,13 +63,14 @@ A new family, **Leathers**:
 ## Commands
 
 - `garment.set_fabric` takes the new names.
-- Schema: new fabric names.
+- `garment.set_relief` takes `fine_grain` and `pebbled`.
+- `topstitch.add` and `quilting.add` without `stitch_mm`: 3.5 on a leather.
+- Schema v56: the new fabric and relief names, nothing to migrate.
 
 ## Simulation
 
-Presets only; no new constraint. To check: cowhide is stiffer to bending
-than any fabric we have (brocade: 90 µN·m), so the solver must stay stable
-and settle.
+Presets only; no new constraint. Cowhide is stiffer to bending than any other
+fabric (500 µN·m; brocade: 90): tests check that it settles on both solvers.
 
 ## Not in this spec
 
@@ -82,8 +86,10 @@ snake patterns (an image as a relief does them, spec 40); fur.
 
 - The five on an A-line skirt and a jacket's front: settled, no crossing,
   no blow-up, on both solvers.
-- Ordered by stiffness on a hanging strip: lamb the most supple, cowhide the
-  least.
+- Ordered by stiffness on a strip held out: the three supple ones (suede,
+  lambskin, imitation leather), then patent, then cowhide. Suede drapes better
+  than lambskin in published measurements, not the other way round as first
+  written here; our 25 mm mesh does not tell the three apart.
 - A photo of each beside a cotton of the same colour: told apart at once by
   the maintainer.
 - Commands round-trip; migration and golden file.

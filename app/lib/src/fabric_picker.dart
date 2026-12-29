@@ -32,6 +32,14 @@ import 'rust/api/engine.dart';
   'corduroy' => (l.fabricCorduroy, l.fabricCorduroyBlurb),
   'velvet' => (l.fabricVelvet, l.fabricVelvetBlurb),
   'lace' => (l.fabricLace, l.fabricLaceBlurb),
+  'lambskin' => (l.fabricLambskin, l.fabricLambskinBlurb),
+  'cowhide' => (l.fabricCowhide, l.fabricCowhideBlurb),
+  'suede' => (l.fabricSuede, l.fabricSuedeBlurb),
+  'imitation_leather' => (
+    l.fabricImitationLeather,
+    l.fabricImitationLeatherBlurb,
+  ),
+  'patent' => (l.fabricPatent, l.fabricPatentBlurb),
   _ => (id, ''),
 };
 
@@ -41,6 +49,7 @@ String _familyName(L l, String family) => switch (family) {
   'flowing' => l.fabricFamilyFlowing,
   'dressy' => l.fabricFamilyDressy,
   'sheer' => l.fabricFamilySheer,
+  'leather' => l.fabricFamilyLeather,
   _ => family,
 };
 
