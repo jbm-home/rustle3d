@@ -23,9 +23,18 @@ docs. The order can change as we learn (see "Firm vs. flexible" in
 
 ## Next, in order
 
+Order chosen by the maintainer on 2026-12-29.
+
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| ⬜ | M94 | Hats and neckwear | A beret, a hat and a choker, placed around the head and the neck, held up by the hair | none yet, [notes](#notes-for-the-milestones-without-a-spec) |
+| ⬜ | M94 | Hats and neckwear | A beret, a hat and a choker, placed around the head and the neck, held up by the hair | in progress |
+| ⬜ | M101 | Shoes on the avatar | Several kinds to choose from, for nicer renders and motions | [81](docs/specs/81-shoes.md), proposed |
+| ⬜ | M85 | Bustier template, with boning | A strapless sweetheart bustier stays up without straps or pins | [82](docs/specs/82-bustier.md), proposed |
+| ⬜ | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a panel is slashed and spread into a flare | [83](docs/specs/83-freeze-slash-spread.md), proposed |
+| ⬜ | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos | [84](docs/specs/84-lace.md), proposed |
+| ⬜ | M102 | Buttoned fronts with both facings | A jacket buttoned up, both fronts faced, drapes without a tangle, its lapels folded | [85](docs/specs/85-buttoned-faced-fronts.md), proposed |
+| ⬜ | M80 | Grade rule tables (`.rul`) | A graded shirt goes out as a DXF and its `.rul`, and comes back with the same sizes | [86](docs/specs/86-grade-rule-tables.md), proposed |
+| ⬜ | M103 | Leather and imitation leather | Leathers and coated fabrics (skai) among the fabrics: how they hang, and their grain and sheen in 3D and in photos | [87](docs/specs/87-leather.md), proposed |
 
 ## Started, a part left
 
@@ -69,42 +78,7 @@ adjustments will come later as change requests, nothing blocks.
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
 | ⬜ | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned one: the pieces change so that the drape fits as it did | [54](docs/specs/54-pattern-refit.md), proposed, with a go/no-go gate |
-| ⬜ | M80 | Grade rule tables (`.rul`) | A graded shirt goes out as a DXF and its `.rul`, and comes back with the same sizes | none yet |
-| ⬜ | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a panel is slashed and spread into a flare | none yet |
-| ⬜ | M85 | Bustier template, with boning | A strapless sweetheart bustier stays up without straps or pins | none yet |
-| ⬜ | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking | none yet |
-| ⬜ | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos | none yet |
-| ⬜ | M101 | Shoes on the avatar | Several kinds to choose from, for nicer renders and motions | none yet |
-| ⬜ | M102 | Buttoned fronts with both facings | A jacket buttoned up, both fronts faced, drapes without a tangle, its lapels folded | none yet |
-
-### Notes for the milestones without a spec
-
-- **M80**: the ASTM rule table written next to the DXF-AAMA and read back
-  with it.
-- **M83**: a frozen piece keeps its drape and still holds the others;
-  then a piece cut along a line and opened by an angle or a width.
-- **M85**: sweetheart or straight, darts or princess seams; bones along
-  seams or lines, stiff along their length. Off the shoulder also asked.
-- **M86**: petticoat, crinoline, hoops, tulle that puffs.
-- **M89**: a cut-out motif, not the even openness of the sheer fabrics.
-- **M94**: placements with their own axes, not the body's; hair that
-  holds a hat (a smooth volume around the hairstyle, not strands). Look
-  first, and early, at why a band sewn to itself in one piece crossed
-  itself (159 crossings).
-- **M101** (2026-12-28): sneakers, pumps, boots, sandals…, shown like the
-  hair and the underwear in the 3D view, photos and motions. To settle:
-  models drawn by us or under a licence that allows commercial
-  redistribution (`CLAUDE.md` §1, provenance in
-  `assets/avatars/README.md`); fitted to the foot of every body, children
-  included; heels, which change the foot's pose and the body's height, so
-  hems too; the foot's roll in the walk; trouser hems and long skirts
-  colliding with the shoe; the exports.
-- **M102**: the order is facing, front, facing, front, which the layers of
-  whole pieces cannot say (spec 68, Limits). Tried and failed: layers of
-  its own for the faced part of the buttonholes’ front (docs/physics.md,
-  "A folded lapel"). Also: a lapel laid flat on a front left open crosses
-  the other front in the middle, and on the CPU a facing sometimes comes
-  through the front at the waist over a walk.
+| ⬜ | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking | [88](docs/specs/88-volume-under-a-skirt.md), proposed |
 
 ## Stopped, set aside, dropped
 
@@ -230,7 +204,8 @@ it once settled.
 - [ ] The earlier compensations (×12 while sewn, untangling), each tried
   off (M76)
 - [ ] A gathered point that crossed itself 132 times, not reproduced: 12
-  drapes on the CPU give none; the agent's ran on the GPU. 200 mm or more
+  drapes on the CPU give none; the agent's ran on the GPU. Nor in its dress
+  as saved (DemoProm4, both solvers, 2026-12-29). 200 mm or more
   gathered onto a 30 mm strap leaves its seam 5 to 10 mm open
 - [ ] An elastic on an edge also sewn to another garment brings the
   agitation back; agitation after an engine rebuild (`continue_at`); the

@@ -89,3 +89,11 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 77 | [Add ease](77-add-ease.md) | M99 |
 | 78 | [Facings and lapels in one piece](78-facings-and-lapels.md) | M100 |
 | 79 | [Prints matched across seams](79-matched-prints.md) | M97 |
+| 81 | [Shoes on the avatar](81-shoes.md) | M101 |
+| 82 | [Bustier template and boning](82-bustier.md) | M85 |
+| 83 | [Freeze a piece, slash and spread](83-freeze-slash-spread.md) | M83 |
+| 84 | [Lace](84-lace.md) | M89 |
+| 85 | [Buttoned fronts with both facings](85-buttoned-faced-fronts.md) | M102 |
+| 86 | [Grade rule tables](86-grade-rule-tables.md) | M80 |
+| 87 | [Leather and imitation leather](87-leather.md) | M103 |
+| 88 | [Volume under a skirt](88-volume-under-a-skirt.md) | M86 |
