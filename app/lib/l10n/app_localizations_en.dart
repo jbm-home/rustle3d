@@ -5913,4 +5913,46 @@ class LEn extends L {
 
   @override
   String get errPrintLoop => 'That piece\'s print follows this one\'s already.';
+
+  @override
+  String get barSpread => 'Spread';
+
+  @override
+  String get barSpreadHint =>
+      'Open a piece from one edge to another: flare a hem, or add fullness for gathers.';
+
+  @override
+  String get spreadTitle => 'Slash and spread';
+
+  @override
+  String get spreadOpens => 'Opens';
+
+  @override
+  String get spreadStays => 'Stays';
+
+  @override
+  String get spreadHinged => 'Flare';
+
+  @override
+  String get spreadParallel => 'Fullness';
+
+  @override
+  String get spreadOpening => 'Opening';
+
+  @override
+  String get spreadCount => 'Slashes';
+
+  @override
+  String get spreadHingedHint =>
+      'Each slash opens by this much at one edge and turns about the other, which keeps its length: its seams still match.';
+
+  @override
+  String get spreadParallelHint =>
+      'Each slash opens by this much all along: both edges get longer, to be gathered or pleated.';
+
+  @override
+  String get errSameEdge => 'Click another edge than the one that opens.';
+
+  @override
+  String get errOtherPanel => 'Both edges must be on the same piece.';
 }

@@ -5948,4 +5948,47 @@ class LIt extends L {
 
   @override
   String get errPrintLoop => 'La fantasia di quel pezzo segue già questa.';
+
+  @override
+  String get barSpread => 'Svasa';
+
+  @override
+  String get barSpreadHint =>
+      'Aprire un pezzo da un bordo all’altro: svasare un orlo, o dare ampiezza per le arricciature.';
+
+  @override
+  String get spreadTitle => 'Taglia e apri';
+
+  @override
+  String get spreadOpens => 'Si apre';
+
+  @override
+  String get spreadStays => 'Resta';
+
+  @override
+  String get spreadHinged => 'Svasatura';
+
+  @override
+  String get spreadParallel => 'Ampiezza';
+
+  @override
+  String get spreadOpening => 'Apertura';
+
+  @override
+  String get spreadCount => 'Tagli';
+
+  @override
+  String get spreadHingedHint =>
+      'Ogni taglio si apre di questa misura su un bordo e ruota attorno all’altro, che mantiene la sua lunghezza: le sue cuciture combaciano ancora.';
+
+  @override
+  String get spreadParallelHint =>
+      'Ogni taglio si apre di questa misura per tutta la lunghezza: i due bordi si allungano, da arricciare o pieghettare.';
+
+  @override
+  String get errSameEdge =>
+      'Fai clic su un bordo diverso da quello che si apre.';
+
+  @override
+  String get errOtherPanel => 'I due bordi devono essere sullo stesso pezzo.';
 }

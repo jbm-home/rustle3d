@@ -2941,5 +2941,18 @@
   "errNoPrint": "This cloth has no print.",
   "errOtherCloth": "The two pieces are not cut in the same cloth.",
   "errNotBeside": "The two pieces are neither sewn nor buttoned together there.",
-  "errPrintLoop": "That piece's print follows this one's already."
+  "errPrintLoop": "That piece's print follows this one's already.",
+  "barSpread": "Spread",
+  "barSpreadHint": "Open a piece from one edge to another: flare a hem, or add fullness for gathers.",
+  "spreadTitle": "Slash and spread",
+  "spreadOpens": "Opens",
+  "spreadStays": "Stays",
+  "spreadHinged": "Flare",
+  "spreadParallel": "Fullness",
+  "spreadOpening": "Opening",
+  "spreadCount": "Slashes",
+  "spreadHingedHint": "Each slash opens by this much at one edge and turns about the other, which keeps its length: its seams still match.",
+  "spreadParallelHint": "Each slash opens by this much all along: both edges get longer, to be gathered or pleated.",
+  "errSameEdge": "Click another edge than the one that opens.",
+  "errOtherPanel": "Both edges must be on the same piece."
 }

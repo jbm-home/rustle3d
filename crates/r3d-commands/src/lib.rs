@@ -54,6 +54,7 @@ pub mod session;
 mod skinning;
 pub mod sources;
 pub mod spec;
+mod spread;
 pub mod step;
 pub mod techpack;
 pub mod templates;

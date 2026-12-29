@@ -1,4 +1,4 @@
-# 83 — Freeze a piece, slash and spread
+# 83 — Slash and spread
 
 Provenance: maintainer's functional brief (ROADMAP M83: a draped bodice is
 frozen while the skirt is worked on; a panel is slashed and spread into a
@@ -9,77 +9,73 @@ evenly, and the opened edge is redrawn smooth); our own specs 04, 13, 16,
 
 ## Status
 
-Proposed 2026-12-29; the maintainer's choices of the same day are in. Two independent parts,
-in this order.
+Slash and spread coded 2026-12-29, to be tried in the app. Freezing a piece,
+the other half of the first brief, was measured and dropped the same day.
 
 ## User story
 
-As a designer, once my bodice hangs well, I freeze it and work on the skirt
-without waiting for it or seeing it move. And I add flare to a panel by
-opening it at the hem, without redrawing it.
+As a designer, I add flare to a panel by opening it at the hem, without
+redrawing it.
 
-## Part 1: freeze
+## Freezing: measured and dropped
 
-### Behavior
+The brief: a draped bodice frozen while the skirt is worked on, its particles
+of infinite mass and its own constraints left out. Tried on the ball gown
+(29 194 particles):
 
-- **Freeze** a piece or a garment, from its settings or the action bar. Its
-  cloth stays where it is; the rest goes on draping against it and hangs
-  from its seams.
-- A frozen piece is marked in the list and in the 3D view.
-- **While the body moves**, it follows the body as it was when frozen, tied
-  to the skin as spec 75's pins are.
-- **What wakes it**: a change of its outline, its cloth, its seams or the
-  body. The app says so rather than draping something false.
-- Frozen or not is saved with the project, with the position it had, so
-  that a project opens as it was left.
+- Bodice and leggings frozen (19 % of the particles): 60 ms a frame on the
+  GPU against 66, and 1 316 ms on the CPU against 1 632. The veils' layers
+  against each other are what takes the time, and those stay.
+- The veils frozen: 165 ms a frame, and the dress between them thrown by
+  811 mm in the first one; the CPU solver stops on a blow-up. The same
+  happens with cloth pinned all over, without any change to the solvers: a
+  layer held between two that cannot move has nowhere to go.
+- Unfrozen, the bodice moved by 4.8 mm in the first frame (1 mm was asked).
 
-### Simulation
+The maintainer's decision: little gained, regressions risked, so not done.
 
-- Particles of infinite mass: the solvers have them already (pins). They
-  leave out the frozen piece's own constraints, which is where the time is
-  gained.
-- To measure: the ball gown with its bodice frozen, against 32 ms a frame.
-- A seam between a frozen and a free piece pulls on one side only.
+## Behavior
 
-## Part 2: slash and spread
-
-### Behavior
-
-- **Spread** a piece: click the line, from an edge to the edge or point that
-  stays; type the opening.
-- Two ways: **hinged** (an angle or a width at the opened end, 0 at the
-  other: a flare) and **parallel** (the same width all along: fullness for
+- **Spread** a piece: click the edge that opens, then the one that stays;
+  type the opening. One slash runs between the two places clicked and may end
+  at a corner; several are shared evenly along both edges.
+- Two ways: **hinged** (the parts turn about the slash's end on the edge that
+  stays: a flare) and **parallel** (the same width all along: fullness for
   gathers or pleats).
-- **Several lines at once**: a number of slashes shared evenly between two
-  points, each opened by the same amount.
-- The opened edge is redrawn as one smooth curve; the hinge keeps its
-  length, so its seam still matches. For a parallel opening the edges get
-  longer: the seams they no longer match are listed.
+- The two edges are redrawn as one smooth curve each, with the directions
+  they had at their ends, and keep their seams, notches and details. Hinged,
+  the edge that stays keeps its length, so its seam still matches. For a
+  parallel opening both get longer: the seams that no longer match are
+  counted, with the largest difference.
+- The other edges, and what lies on the piece (lines, pins, buttons, holes),
+  move with their part, unbent.
+- What does not move, and keeps the grain: the axis of a symmetric piece,
+  whose halves open alike; the larger part for a single slash; the middle for
+  several.
+- Every size opens by the same amount, worked out on its own outline. Linked
+  mirror copies and facings follow.
 - Shown on the board while typing, like **Ease** (spec 77). One undo step.
-- The grain stays that of the part that does not move.
+- Refused: a slash that goes through a hole or leaves the piece, an opening
+  that turns a part by more than 90°, an outline that would cross itself, a
+  constraint that would no longer hold.
 
-### Commands
+## Commands
 
-- `panel.spread { panel, from, to, mode, amount, count? }`.
-- `panel.freeze`, `panel.unfreeze`, `garment.freeze`, `garment.unfreeze`.
+- `panel.spread { panel, open: { edge, at_mm? }, stay: { edge, at_mm? },
+  mode, mm, count? }`; its `report` gives the slashes, how much longer each
+  edge is, and the seams whose sides now differ.
 
 ## Not in this spec
 
 Closing a dart by turning it elsewhere (dart rotation), which uses the same
-geometry and may come next; freezing part of a piece.
+geometry and may come next.
 
 ## Choices (maintainer, 2026-12-29)
 
-- Freezing first, then spreading.
-- Not answered, so as proposed: a frozen piece follows the body as it
-  moves.
+- Freezing dropped once measured; slash and spread kept.
 
 ## Acceptance criteria
 
-- A frozen bodice does not move, to the bit, over 5 s of drape; its seam
-  with the skirt stays closed within tolerance, on both solvers.
-- Unfrozen, it goes on from where it is, without a jump over 1 mm in the
-  first frame.
 - A skirt panel opened by 3 slashes of 5 cm: its hem is 15 cm longer within
   1 mm, its waist unchanged within 0.1 mm, its area positive and its outline
   not crossing itself (property test).

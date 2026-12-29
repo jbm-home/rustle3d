@@ -5953,4 +5953,46 @@ class LEs extends L {
 
   @override
   String get errPrintLoop => 'El estampado de esa pieza ya sigue al de esta.';
+
+  @override
+  String get barSpread => 'Abrir vuelo';
+
+  @override
+  String get barSpreadHint =>
+      'Abrir una pieza de un borde a otro: dar vuelo a un bajo, o amplitud para fruncir.';
+
+  @override
+  String get spreadTitle => 'Cortar y abrir';
+
+  @override
+  String get spreadOpens => 'Se abre';
+
+  @override
+  String get spreadStays => 'Se queda';
+
+  @override
+  String get spreadHinged => 'Vuelo';
+
+  @override
+  String get spreadParallel => 'Amplitud';
+
+  @override
+  String get spreadOpening => 'Apertura';
+
+  @override
+  String get spreadCount => 'Cortes';
+
+  @override
+  String get spreadHingedHint =>
+      'Cada corte se abre esta medida en un borde y gira sobre el otro, que conserva su longitud: sus costuras siguen coincidiendo.';
+
+  @override
+  String get spreadParallelHint =>
+      'Cada corte se abre esta medida en toda su longitud: los dos bordes se alargan, para fruncir o plisar.';
+
+  @override
+  String get errSameEdge => 'Haz clic en un borde distinto del que se abre.';
+
+  @override
+  String get errOtherPanel => 'Los dos bordes deben estar en la misma pieza.';
 }

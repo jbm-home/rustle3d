@@ -5611,4 +5611,43 @@ class LZh extends L {
 
   @override
   String get errPrintLoop => '那个衣片的印花已经跟随此衣片。';
+
+  @override
+  String get barSpread => '展开';
+
+  @override
+  String get barSpreadHint => '将衣片从一条边剪开到另一条边：让下摆展开，或为抽褶增加松量。';
+
+  @override
+  String get spreadTitle => '剪切展开';
+
+  @override
+  String get spreadOpens => '展开边';
+
+  @override
+  String get spreadStays => '保持边';
+
+  @override
+  String get spreadHinged => '喇叭形';
+
+  @override
+  String get spreadParallel => '增加松量';
+
+  @override
+  String get spreadOpening => '展开量';
+
+  @override
+  String get spreadCount => '剪口数';
+
+  @override
+  String get spreadHingedHint => '每个剪口在一条边上展开此量，并绕另一条边转动；另一条边长度不变，其缝线仍然吻合。';
+
+  @override
+  String get spreadParallelHint => '每个剪口全长展开此量：两条边都变长，用于抽褶或打褶。';
+
+  @override
+  String get errSameEdge => '请点击与展开边不同的另一条边。';
+
+  @override
+  String get errOtherPanel => '两条边必须在同一衣片上。';
 }

@@ -438,6 +438,13 @@ extension _Bar on _ShellState {
       _addFlounce,
     ),
     _tool(
+      'spread',
+      Icons.change_history_rounded,
+      l.barSpread,
+      l.barSpreadHint,
+      _spread,
+    ),
+    _tool(
       'binding',
       Icons.border_outer_rounded,
       l.barBinding,

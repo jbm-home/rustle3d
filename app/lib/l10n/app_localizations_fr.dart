@@ -5966,4 +5966,46 @@ class LFr extends L {
 
   @override
   String get errPrintLoop => 'L’imprimé de cette pièce suit déjà celui-ci.';
+
+  @override
+  String get barSpread => 'Évaser';
+
+  @override
+  String get barSpreadHint =>
+      'Ouvrir une pièce d’un bord à un autre : évaser un ourlet, ou donner de l’ampleur pour des fronces.';
+
+  @override
+  String get spreadTitle => 'Couper et évaser';
+
+  @override
+  String get spreadOpens => 'S’ouvre';
+
+  @override
+  String get spreadStays => 'Reste';
+
+  @override
+  String get spreadHinged => 'Évasement';
+
+  @override
+  String get spreadParallel => 'Ampleur';
+
+  @override
+  String get spreadOpening => 'Ouverture';
+
+  @override
+  String get spreadCount => 'Coupes';
+
+  @override
+  String get spreadHingedHint =>
+      'Chaque coupe s’ouvre d’autant sur un bord et tourne autour de l’autre, qui garde sa longueur : ses coutures correspondent toujours.';
+
+  @override
+  String get spreadParallelHint =>
+      'Chaque coupe s’ouvre d’autant sur toute sa longueur : les deux bords s’allongent, à froncer ou à plisser.';
+
+  @override
+  String get errSameEdge => 'Cliquez un autre bord que celui qui s’ouvre.';
+
+  @override
+  String get errOtherPanel => 'Les deux bords doivent être sur la même pièce.';
 }

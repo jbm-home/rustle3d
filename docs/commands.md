@@ -2641,6 +2641,109 @@ Cut a panel in two along an open path of straight and cubic segments (mm) that c
 
 </details>
 
+### `panel.spread`
+
+Slash and spread a piece: cut along `count` lines from the edge `open` to the edge `stay`, each opened by `mm`, the piece staying in one. `hinged` (default) turns the parts about the lines' ends on `stay`: a flare, that edge bending but keeping its length, so its seams still match. `parallel` opens as much all along: fullness for gathers or pleats, both edges longer. Both edges are drawn again as one smooth curve each and keep their IDs, seams, notches and details; what lies on the piece goes with its part. The grain stays that of the part that does not move: the axis of a symmetric piece, the larger part for a single line, the middle for several. Each size is opened by as much; linked mirror copies and facings follow. No point is added. Returns `report`: `added_mm` (how much longer each edge is), `slashes` (the lines as they were, [x1, y1, x2, y2]), `differences` (the seams whose sides now differ, mm), `template` when drafting the garment again would lose the change.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "EdgeId": {
+      "description": "Identifier of a edge, e.g. `edge:1`.",
+      "pattern": "^edge:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "PanelId": {
+      "description": "Identifier of a panel, e.g. `panel:1`.",
+      "pattern": "^panel:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "SlashEnd": {
+      "additionalProperties": false,
+      "description": "An edge, and a place along it.",
+      "properties": {
+        "at_mm": {
+          "description": "Where a single slash is, in mm from the edge's start. Omitted: its\nmiddle. Not given with a `count` over 1.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "edge": {
+          "$ref": "#/$defs/EdgeId"
+        }
+      },
+      "required": [
+        "edge"
+      ],
+      "type": "object"
+    },
+    "SpreadMode": {
+      "description": "How a slash opens.",
+      "oneOf": [
+        {
+          "const": "hinged",
+          "description": "Turned about its end on the edge that stays: a flare.",
+          "type": "string"
+        },
+        {
+          "const": "parallel",
+          "description": "As wide all along: fullness for gathers or pleats.",
+          "type": "string"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Slash a piece and spread it.",
+  "properties": {
+    "count": {
+      "description": "How many slashes, shared evenly along both edges. Default 1.",
+      "format": "uint32",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "mm": {
+      "description": "How far each slash opens (mm, 1 to 1000).",
+      "format": "double",
+      "type": "number"
+    },
+    "mode": {
+      "$ref": "#/$defs/SpreadMode",
+      "default": "hinged"
+    },
+    "open": {
+      "$ref": "#/$defs/SlashEnd",
+      "description": "The edge that opens (a skirt's hem)."
+    },
+    "panel": {
+      "$ref": "#/$defs/PanelId"
+    },
+    "stay": {
+      "$ref": "#/$defs/SlashEnd",
+      "description": "The edge the slashes go to (its waist). A single slash may end at one\nof its corners when hinged."
+    }
+  },
+  "required": [
+    "panel",
+    "open",
+    "stay",
+    "mm"
+  ],
+  "title": "PanelSpread",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `panel.paste`
 
 Paste pieces copied with panel.copy, under new IDs, with the seams between them, their notches, internal lines, construction details, buttons, zippers, constraints (a dimension keeps its name unless the project has one by that name), grade rules (when the project has the same number of sizes and base size), pins and mirror links. A piece keeps its place around the body unless a piece of the project already starts there (pasted beside its original): then it is left unplaced, with no pins. Returns the new panels, then the new seams.

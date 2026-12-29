@@ -1644,5 +1644,18 @@
   "errNoPrint": "Ce tissu n’a pas d’imprimé.",
   "errOtherCloth": "Les deux pièces ne sont pas coupées dans le même tissu.",
   "errNotBeside": "Les deux pièces ne sont ni cousues ni boutonnées ensemble à cet endroit.",
-  "errPrintLoop": "L’imprimé de cette pièce suit déjà celui-ci."
+  "errPrintLoop": "L’imprimé de cette pièce suit déjà celui-ci.",
+  "barSpread": "Évaser",
+  "barSpreadHint": "Ouvrir une pièce d’un bord à un autre : évaser un ourlet, ou donner de l’ampleur pour des fronces.",
+  "spreadTitle": "Couper et évaser",
+  "spreadOpens": "S’ouvre",
+  "spreadStays": "Reste",
+  "spreadHinged": "Évasement",
+  "spreadParallel": "Ampleur",
+  "spreadOpening": "Ouverture",
+  "spreadCount": "Coupes",
+  "spreadHingedHint": "Chaque coupe s’ouvre d’autant sur un bord et tourne autour de l’autre, qui garde sa longueur : ses coutures correspondent toujours.",
+  "spreadParallelHint": "Chaque coupe s’ouvre d’autant sur toute sa longueur : les deux bords s’allongent, à froncer ou à plisser.",
+  "errSameEdge": "Cliquez un autre bord que celui qui s’ouvre.",
+  "errOtherPanel": "Les deux bords doivent être sur la même pièce."
 }

@@ -1644,5 +1644,18 @@
   "errNoPrint": "该面料没有印花。",
   "errOtherCloth": "这两个衣片不是用同一面料裁剪的。",
   "errNotBeside": "这两个衣片在该处既没有缝合也没有扣合。",
-  "errPrintLoop": "那个衣片的印花已经跟随此衣片。"
+  "errPrintLoop": "那个衣片的印花已经跟随此衣片。",
+  "barSpread": "展开",
+  "barSpreadHint": "将衣片从一条边剪开到另一条边：让下摆展开，或为抽褶增加松量。",
+  "spreadTitle": "剪切展开",
+  "spreadOpens": "展开边",
+  "spreadStays": "保持边",
+  "spreadHinged": "喇叭形",
+  "spreadParallel": "增加松量",
+  "spreadOpening": "展开量",
+  "spreadCount": "剪口数",
+  "spreadHingedHint": "每个剪口在一条边上展开此量，并绕另一条边转动；另一条边长度不变，其缝线仍然吻合。",
+  "spreadParallelHint": "每个剪口全长展开此量：两条边都变长，用于抽褶或打褶。",
+  "errSameEdge": "请点击与展开边不同的另一条边。",
+  "errOtherPanel": "两条边必须在同一衣片上。"
 }

@@ -92,7 +92,7 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 80 | [Hats and neckwear](80-hats-and-neckwear.md) | M94 |
 | 81 | [Shoes on the avatar](81-shoes.md) | M101 |
 | 82 | [Bustier template and boning](82-bustier.md) | M85 |
-| 83 | [Freeze a piece, slash and spread](83-freeze-slash-spread.md) | M83 |
+| 83 | [Slash and spread](83-freeze-slash-spread.md) | M83 |
 | 84 | [Lace](84-lace.md) | M89 |
 | 85 | [Buttoned fronts with both facings](85-buttoned-faced-fronts.md) | M102 |
 | 86 | [Grade rule tables](86-grade-rule-tables.md) | M80 |

@@ -1644,5 +1644,18 @@
   "errNoPrint": "Questo tessuto non ha fantasia.",
   "errOtherCloth": "I due pezzi non sono tagliati nello stesso tessuto.",
   "errNotBeside": "I due pezzi non sono né cuciti né abbottonati insieme lì.",
-  "errPrintLoop": "La fantasia di quel pezzo segue già questa."
+  "errPrintLoop": "La fantasia di quel pezzo segue già questa.",
+  "barSpread": "Svasa",
+  "barSpreadHint": "Aprire un pezzo da un bordo all’altro: svasare un orlo, o dare ampiezza per le arricciature.",
+  "spreadTitle": "Taglia e apri",
+  "spreadOpens": "Si apre",
+  "spreadStays": "Resta",
+  "spreadHinged": "Svasatura",
+  "spreadParallel": "Ampiezza",
+  "spreadOpening": "Apertura",
+  "spreadCount": "Tagli",
+  "spreadHingedHint": "Ogni taglio si apre di questa misura su un bordo e ruota attorno all’altro, che mantiene la sua lunghezza: le sue cuciture combaciano ancora.",
+  "spreadParallelHint": "Ogni taglio si apre di questa misura per tutta la lunghezza: i due bordi si allungano, da arricciare o pieghettare.",
+  "errSameEdge": "Fai clic su un bordo diverso da quello che si apre.",
+  "errOtherPanel": "I due bordi devono essere sullo stesso pezzo."
 }

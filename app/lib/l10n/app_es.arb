@@ -1644,5 +1644,18 @@
   "errNoPrint": "Esta tela no tiene estampado.",
   "errOtherCloth": "Las dos piezas no están cortadas en la misma tela.",
   "errNotBeside": "Las dos piezas no están cosidas ni abotonadas entre sí ahí.",
-  "errPrintLoop": "El estampado de esa pieza ya sigue al de esta."
+  "errPrintLoop": "El estampado de esa pieza ya sigue al de esta.",
+  "barSpread": "Abrir vuelo",
+  "barSpreadHint": "Abrir una pieza de un borde a otro: dar vuelo a un bajo, o amplitud para fruncir.",
+  "spreadTitle": "Cortar y abrir",
+  "spreadOpens": "Se abre",
+  "spreadStays": "Se queda",
+  "spreadHinged": "Vuelo",
+  "spreadParallel": "Amplitud",
+  "spreadOpening": "Apertura",
+  "spreadCount": "Cortes",
+  "spreadHingedHint": "Cada corte se abre esta medida en un borde y gira sobre el otro, que conserva su longitud: sus costuras siguen coincidiendo.",
+  "spreadParallelHint": "Cada corte se abre esta medida en toda su longitud: los dos bordes se alargan, para fruncir o plisar.",
+  "errSameEdge": "Haz clic en un borde distinto del que se abre.",
+  "errOtherPanel": "Los dos bordes deben estar en la misma pieza."
 }

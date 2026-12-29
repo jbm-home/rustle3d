@@ -238,6 +238,8 @@ extension Messages on BuildContext {
       'invalid.no_print' => l.errNoPrint,
       'invalid.other_cloth' => l.errOtherCloth,
       'invalid.not_beside' => l.errNotBeside,
+      'invalid.same_edge' => l.errSameEdge,
+      'invalid.other_panel' => l.errOtherPanel,
       'invalid.print_loop' => l.errPrintLoop,
       'held_by_constraints' => l.errHeldByConstraints(arg('constraints')),
       'formula.syntax' => l.errFormulaSyntax(arg('at')),

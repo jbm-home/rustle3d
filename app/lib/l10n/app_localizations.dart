@@ -9972,6 +9972,84 @@ abstract class L {
   /// In en, this message translates to:
   /// **'That piece\'s print follows this one\'s already.'**
   String get errPrintLoop;
+
+  /// No description provided for @barSpread.
+  ///
+  /// In en, this message translates to:
+  /// **'Spread'**
+  String get barSpread;
+
+  /// No description provided for @barSpreadHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a piece from one edge to another: flare a hem, or add fullness for gathers.'**
+  String get barSpreadHint;
+
+  /// No description provided for @spreadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Slash and spread'**
+  String get spreadTitle;
+
+  /// No description provided for @spreadOpens.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens'**
+  String get spreadOpens;
+
+  /// No description provided for @spreadStays.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays'**
+  String get spreadStays;
+
+  /// No description provided for @spreadHinged.
+  ///
+  /// In en, this message translates to:
+  /// **'Flare'**
+  String get spreadHinged;
+
+  /// No description provided for @spreadParallel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullness'**
+  String get spreadParallel;
+
+  /// No description provided for @spreadOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening'**
+  String get spreadOpening;
+
+  /// No description provided for @spreadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Slashes'**
+  String get spreadCount;
+
+  /// No description provided for @spreadHingedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each slash opens by this much at one edge and turns about the other, which keeps its length: its seams still match.'**
+  String get spreadHingedHint;
+
+  /// No description provided for @spreadParallelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each slash opens by this much all along: both edges get longer, to be gathered or pleated.'**
+  String get spreadParallelHint;
+
+  /// No description provided for @errSameEdge.
+  ///
+  /// In en, this message translates to:
+  /// **'Click another edge than the one that opens.'**
+  String get errSameEdge;
+
+  /// No description provided for @errOtherPanel.
+  ///
+  /// In en, this message translates to:
+  /// **'Both edges must be on the same piece.'**
+  String get errOtherPanel;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

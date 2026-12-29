@@ -28,7 +28,6 @@ Order chosen by the maintainer on 2026-12-29.
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
 | 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; next make the shoes look better (later), then tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
-| ⬜ | M83 | Freeze a piece, slash and spread | A draped bodice is frozen while the skirt is worked on; a panel is slashed and spread into a flare | [83](docs/specs/83-freeze-slash-spread.md), proposed |
 | ⬜ | M89 | Lace | A lace overlay shows the body through its motif, in 3D and in photos | [84](docs/specs/84-lace.md), proposed |
 | ⬜ | M102 | Buttoned fronts with both facings | A jacket buttoned up, both fronts faced, drapes without a tangle, its lapels folded | [85](docs/specs/85-buttoned-faced-fronts.md), proposed |
 | ⬜ | M80 | Grade rule tables (`.rul`) | A graded shirt goes out as a DXF and its `.rul`, and comes back with the same sizes | [86](docs/specs/86-grade-rule-tables.md), proposed |
@@ -41,35 +40,15 @@ Order chosen by the maintainer on 2026-12-29.
 | 🔨 | M64 | App stores and package managers | AppImage, on AppImageHub since 2026-12-11; on winget since 2026-12-29 (26.12.28) | Flathub and Homebrew paused 2026-12-10 | [55](docs/specs/55-app-stores.md) |
 | 🔨 | M68 | The garment in the usual 3D programs | One export dialog: glTF, USD (cloth moving too), OBJ, STL, FBX | The skeleton in USD, once Maya or 3ds Max is tried | [59](docs/specs/59-3d-export-formats.md) |
 | 🔨 | M69 | Complex outfits stay fluid | The ball gown from 2–4 s to 32 ms a frame (2026-12-15) | [Speed](#speed), below | — |
-| 🔨 | M77 | A drape that blows up stops | Wrong pins refused and named, a blow-up stops the drape (👀) | The cause of the first blow-up: needs the agent's project | [74](docs/specs/74-blow-up-stops.md) |
 
 ## To be tried by the maintainer
 
-| | # | Milestone | What to try | Coded | Spec |
-|:-:|---|---|---|---|---|
-| 👀 | M90 | Picking from a tool's dialog | Open Binding with nothing picked, click two edges, empty with the cross | 2026-12-22 | [71](docs/specs/71-picking-from-a-dialog.md) |
-| 👀 | M91 | Dialogs that can be moved | Drag a dialog by its title off the edge it hides, click that edge | 2026-12-22 | [70](docs/specs/70-movable-dialogs.md) |
-| 👀 | M93 | Fixes from the agent's outfit tests | Change the hair's colour: the drape stays; a beret that falls is named | 2026-12-24 | — |
-| 👀 | M96 | Photo views | **Top** in the app; the hair's gloss in photos | 2026-12-28 | [73](docs/specs/73-photo-views.md) |
-| 👀 | M98 | A zipper across several pieces | A zipper over the waist seam of a dress; join two zippers | 2026-12-28 | [76](docs/specs/76-zipper-across-pieces.md) |
-| 👀 | M100 | Facings and lapels in one piece | Pick a front’s edge, **Facing**, reshape the front; then **Lapel** on a jacket worn open, and walk | 2026-12-28 | [78](docs/specs/78-facings-and-lapels.md) |
-| 👀 | M97 | Prints matched across seams | A checked shirt: **Match the print** in its Look tab; pick a side seam, drag the mark | 2026-12-28 | [79](docs/specs/79-matched-prints.md) |
+Everything before M83 was tried by 2026-12-29, and what came back was dealt
+with.
 
-Smaller things never seen on screen:
-
-- [ ] A new piece joins the garment picked in the list (2026-12-28)
-- [ ] **Measure on the body** for a strap (2026-12-28)
-- [ ] The Face pictures (M72) and the 32 added hairstyles (M71)
-- [ ] The seams' numbers on the board, **#** button (2026-12-11)
-- [ ] The measured fabric's dialog (M62)
-- [ ] The photo scene's panel and its live preview (M42b)
-- [ ] The Relief row of a fabric (M43)
-- [ ] The children's controls: Adult | Child, the age, the charts, the cards (M39)
-- [ ] The fabrics of 2026-12-18 draped (linen, viscose, velvet…): only the
-  satin was
-
-M78, M79, M81, M82, M84, M87 and M88 were tried on 2026-12-22: small
-adjustments will come later as change requests, nothing blocks.
+- [ ] M83, slash and spread ([83](docs/specs/83-freeze-slash-spread.md)): flare
+  a skirt panel with **Spread**, then give one fullness; drape both. Freezing a
+  piece was dropped: hardly faster (measured in the spec).
 
 ## To do, not scheduled
 
@@ -160,6 +139,7 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M72 | Several faces for the avatar | 2026-12-15 | [62](docs/specs/62-faces.md) |
 | ✅ | M73 | A sound cloth engine | 2026-12-18 | [physics](docs/physics.md) |
 | ✅ | M76 | Cloth that folds and moves like cloth | 2026-12-20 | [physics](docs/physics.md) |
+| ✅ | M77 | A drape that blows up stops | 2026-12-29 | [74](docs/specs/74-blow-up-stops.md) |
 | ✅ | M78 | Colour in the app, contrast fabrics | 2026-12-21 | [65](docs/specs/65-colour-and-contrast-fabrics.md) |
 | ✅ | M79 | Several layers sewn on one edge | 2026-12-21 | [68](docs/specs/68-layers-on-an-edge.md) |
 | ✅ | M81 | An image placed on a piece | 2026-12-21 | [66](docs/specs/66-image-on-a-piece.md) |
@@ -168,10 +148,17 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M85 | Bustier template, with boning | 2026-12-29 | [82](docs/specs/82-bustier.md) |
 | ✅ | M87 | Flounces, straps, bias bindings | 2026-12-22 | [69](docs/specs/69-flounces-straps-bindings.md) |
 | ✅ | M88 | Necklines in the templates | 2026-12-21 | [67](docs/specs/67-necklines.md) |
+| ✅ | M90 | Picking from a tool's dialog | 2026-12-29 | [71](docs/specs/71-picking-from-a-dialog.md) |
+| ✅ | M91 | Dialogs that can be moved | 2026-12-29 | [70](docs/specs/70-movable-dialogs.md) |
 | ✅ | M92 | Grading garments drawn by hand | 2026-12-29 | [72](docs/specs/72-grade-drawn-garments.md) |
+| ✅ | M93 | Fixes from the agent's outfit tests | 2026-12-29 | — |
 | ✅ | M94 | Hats and neckwear | 2026-12-29 | [80](docs/specs/80-hats-and-neckwear.md) |
 | ✅ | M95 | Pins that follow the body | 2026-12-29 | [75](docs/specs/75-pins-follow-the-body.md) |
+| ✅ | M96 | Photo views | 2026-12-29 | [73](docs/specs/73-photo-views.md) |
+| ✅ | M97 | Prints matched across seams | 2026-12-29 | [79](docs/specs/79-matched-prints.md) |
+| ✅ | M98 | A zipper across several pieces | 2026-12-29 | [76](docs/specs/76-zipper-across-pieces.md) |
 | ✅ | M99 | Add ease | 2026-12-29 | [77](docs/specs/77-add-ease.md) |
+| ✅ | M100 | Facings and lapels in one piece | 2026-12-29 | [78](docs/specs/78-facings-and-lapels.md) |
 
 ## Open points
 
@@ -181,14 +168,8 @@ it once settled.
 
 ### The maintainer's own
 
-- [ ] Upload `target/makehuman-data-a8bc2d54-2.zip` (the faces) to the
-  release `makehuman` of `jbm-home/rustle3d-resources`
-- [ ] Give the agent's project of 2026-12-24 (M77's cause, the gathered
-  point below)
 - [ ] Try a USD and an FBX export in Maya, 3ds Max or Unreal (M68)
 - [ ] The Spanish, Italian and Chinese texts reread by native speakers (M63)
-- [ ] Should photos and exports leave out a hidden garment? (M70)
-- [ ] Is 5 cm the right limit for a pin to follow the body? (M95)
 - [ ] Do the hoodie, sweatshirt, joggers and leggings templates leave
   jersey for sweatshirting and stretch knit?
 

@@ -80,6 +80,10 @@ pub enum Invalid {
     StepOrOffsets,
     #[error("is symmetric: make its halves independent first (panel.unlink)")]
     Symmetric,
+    #[error("cannot be given with a `count` over 1: the slashes are shared evenly")]
+    WithCount,
+    #[error("must be another edge than the one that opens")]
+    SameEdge,
     #[error("must be a straight edge")]
     NotStraight,
     #[error("is not a dimension (distance, length or angle)")]
@@ -250,6 +254,8 @@ impl Invalid {
             Invalid::BaseOffset => "invalid.base_offset",
             Invalid::StepOrOffsets => "invalid.step_or_offsets",
             Invalid::Symmetric => "invalid.symmetric",
+            Invalid::WithCount => "invalid.with_count",
+            Invalid::SameEdge => "invalid.same_edge",
             Invalid::NotStraight => "invalid.not_straight",
             Invalid::NotDimension => "invalid.not_dimension",
             Invalid::Duplicate => "invalid.duplicate",

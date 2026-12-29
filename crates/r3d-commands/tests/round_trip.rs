@@ -494,6 +494,22 @@ fn every_command_round_trips() {
         "at": "hips", "mm": 40}));
     assert!(!eased.created.is_empty() && eased.report.is_some());
 
+    // A flare by slashes from the hem to the waist (spec 83).
+    let flared = h.round_trip(json!({"type": "panel.create_rect", "origin": [3000, 0],
+        "width": 300, "height": 600}));
+    let flared = flared.created[0].to_string();
+    let contour = h
+        .session
+        .project()
+        .panel(flared.parse().unwrap())
+        .unwrap()
+        .contour
+        .clone();
+    let spread = h.round_trip(json!({"type": "panel.spread", "panel": flared,
+        "open": {"edge": contour[0]}, "stay": {"edge": contour[2]}, "mm": 30, "count": 3}));
+    assert!(spread.report.is_some());
+    h.round_trip(json!({"type": "panel.delete", "panel": flared, "confirm": true}));
+
     // A facing (spec 78).
     let skirt_front = h.session.project().panels().iter().find(|(_, p)| {
         p.facing.is_none() && p.mirror_of.is_none() && p.symmetry.is_none() && p.holes.is_empty()

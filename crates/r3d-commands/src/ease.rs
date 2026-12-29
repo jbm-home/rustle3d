@@ -15,7 +15,7 @@ use r3d_core::{
     Around, Avatar, Edge, EdgeCurve, EdgeId, GarmentId, Grading, PanelId, Point, PointId, Project,
     SeamId, SeamSide, Size, Transaction,
 };
-use r3d_geom::{DVec2, polygon};
+use r3d_geom::{CubicBez, DVec2, polygon};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -1370,7 +1370,7 @@ fn same_way(p: &Project, edge: EdgeId, drawn: EdgeId) -> bool {
 }
 
 /// How much more the two sides of each seam differ than before (mm).
-fn differences(base: &Project, moved: &Project) -> Vec<(SeamId, f64)> {
+pub(crate) fn differences(base: &Project, moved: &Project) -> Vec<(SeamId, f64)> {
     base.seams()
         .iter()
         .filter_map(|(id, s)| {
@@ -1476,10 +1476,10 @@ fn follower(
 /// A copy of a project to try offsets on: they are written as the grade
 /// of a second size, so that whatever lies on the pieces (buttons, lines,
 /// stretches of a seam) follows as it does in another size.
-struct Sheet(Project);
+pub(crate) struct Sheet(Project);
 
 impl Sheet {
-    fn new(p: &Project) -> Self {
+    pub fn new(p: &Project) -> Self {
         let mut project = p.clone();
         let mut tx = Transaction::begin(&mut project);
         let size = |name: &str| Size {
@@ -1535,7 +1535,41 @@ impl Sheet {
         Ok(())
     }
 
-    fn moved(&self) -> Project {
+    /// Give a piece another shape: where its points go, and its edges' new
+    /// curves.
+    pub fn reshape(
+        &mut self,
+        points: &BTreeMap<PointId, DVec2>,
+        curves: &BTreeMap<EdgeId, CubicBez>,
+    ) -> Result<(), CommandError> {
+        let mut tx = Transaction::begin(&mut self.0);
+        for (id, c) in curves {
+            let (Some(e), Some(g)) = (
+                tx.project().edge(*id).cloned(),
+                tx.project().edge_geometry(*id),
+            ) else {
+                continue;
+            };
+            let was = crate::spread::cubic(g);
+            let curve = EdgeCurve::Cubic {
+                c1: was.p1,
+                c2: was.p2,
+            };
+            let grade = vec![[DVec2::ZERO; 2], [c.p1 - was.p1, c.p2 - was.p2]];
+            tx.put_edge(*id, Edge { curve, grade, ..e });
+        }
+        for (id, to) in points {
+            if let Some(q) = tx.project().point(*id).cloned() {
+                let grade = vec![DVec2::ZERO, *to - q.pos];
+                tx.put_point(*id, Point { grade, ..q });
+            }
+        }
+        sync_derived(&mut tx)?;
+        tx.commit();
+        Ok(())
+    }
+
+    pub fn moved(&self) -> Project {
         self.0.at_size(1)
     }
 }

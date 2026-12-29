@@ -132,7 +132,6 @@ shown.
 
 M78 (colour, fabric per piece): Look and Fabric. M79 (layers on an
 edge): the edge's card. M81 (image on a piece): the piece's Fabric tab.
-M83 (freeze): an icon on the piece's line and its menu.
 
 ## Steps
 

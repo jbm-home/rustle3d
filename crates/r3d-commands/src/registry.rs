@@ -170,6 +170,7 @@ command_registry! {
     "panel.place" => PanelPlace,
     "panel.delete" => PanelDelete,
     "panel.cut" => PanelCut,
+    "panel.spread" => PanelSpread,
     "panel.paste" => PanelPaste,
     "point.move" => PointMove,
     "point.set_distance" => PointSetDistance,

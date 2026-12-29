@@ -122,7 +122,7 @@ fn refused(why: NoPlan) -> CommandError {
 }
 
 /// Refuse when a constraint that held in `base` no longer does.
-fn still_held(base: &Project, moved: &Project) -> Result<(), CommandError> {
+pub(super) fn still_held(base: &Project, moved: &Project) -> Result<(), CommandError> {
     let holds = r3d_core::constraints::holds;
     let broken: Vec<ConstraintId> = base
         .constraints()
@@ -161,7 +161,7 @@ fn add_points(
 
 /// Put the pieces of `panels`, and what lies on them or along them, where
 /// they are in `moved`; the grade rules stay.
-fn take(tx: &mut Transaction<'_>, moved: &Project, panels: &BTreeSet<PanelId>) {
+pub(super) fn take(tx: &mut Transaction<'_>, moved: &Project, panels: &BTreeSet<PanelId>) {
     for (id, q) in moved
         .points()
         .iter()

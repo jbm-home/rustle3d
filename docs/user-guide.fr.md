@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: e35636f10cbaa2a1
+source-sha256: d4356eea9bb65063
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -602,6 +602,30 @@ pour revenir au début.
 - Un bord courbe peut redevenir droit avec **Redresser** dans sa fiche, ou
   devenir un arc de cercle avec **Arc**.
 
+### Couper et évaser
+**Évaser**, dans la barre d’actions, coupe une pièce selon des lignes d’un
+bord à un autre et les ouvre, la pièce restant entière : un panneau de jupe
+droite devient évasé, sans le redessiner.
+- Cliquez le bord qui **s’ouvre** (l’ourlet), puis celui qui **reste** (la
+  taille). Deux bords choisis avant d’ouvrir la fenêtre sont pris dans cet
+  ordre.
+- **Évasement** : chaque coupe s’ouvre de l’**Ouverture** saisie et tourne
+  autour de son autre bout. Le bord qui reste se courbe mais garde sa
+  longueur : ses coutures correspondent toujours. **Ampleur** : chaque coupe
+  s’ouvre d’autant sur toute sa longueur et les deux bords s’allongent, à
+  froncer ou à plisser ; la fenêtre dit combien de coutures ne correspondent
+  plus, et de combien.
+- Les **Coupes** sont réparties régulièrement le long des deux bords. S’il
+  n’y en a qu’une, elle va de l’un à l’autre des endroits cliqués ; près d’un
+  coin, elle finit au coin (**Évasement** seulement).
+- Le nouveau contour et les coupes se dessinent sur le patron pendant la
+  saisie ; **Appliquer** fait le changement, en une seule étape d’annulation.
+  Chacun des deux bords est redessiné en une seule courbe lisse. Les lignes,
+  les épingles et les boutons suivent leur partie de la pièce, et chaque
+  taille s’ouvre d’autant.
+- La partie qui ne bouge pas garde sa place et le droit-fil. Une coupe ne
+  peut pas traverser un trou ni sortir de la pièce.
+
 ### Plus d’aisance à un endroit
 Trop serré aux hanches, trop large à la poitrine ? Cliquez le vêtement dans
 la liste de droite, puis **Aisance…**. Pour chaque niveau que le vêtement
@@ -636,7 +660,7 @@ du vêtement, indique ce qui est choisi (**Aucune sélection** en grisé quand
 rien ne l’est) et propose ce qui convient, chaque bouton nommé sous son
 icône (survolez-le pour voir ce qu’il fait) :
 - rien : les outils qui se posent sur des bords (**Volant**, **Biais**,
-  **Parementure**, **Bretelle**, **Élastique**, **Entoilage en bande**, **Surpiqûre**, **Baleine**,
+  **Évaser**, **Parementure**, **Bretelle**, **Élastique**, **Entoilage en bande**, **Surpiqûre**, **Baleine**,
   **Ligne décalée**, **Smocks**) ou sur des pièces (**Entoilage**,
   **Matelassage**, **Joindre**, **Découper**), qui vous laissent alors
   choisir ;
