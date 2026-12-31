@@ -99,3 +99,7 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 87 | [Leather and imitation leather](87-leather.md) | M103 |
 | 88 | [Volume under a skirt](88-volume-under-a-skirt.md) | M86 |
 | 89 | [Turntable video](89-turntable-video.md) | M104 |
+| 90 | [Smooth views while the cloth drapes](90-smooth-views-while-draping.md) | M105 |
+| 91 | [Towards a web version: the core in the browser](91-core-in-the-browser.md) | M106 |
+| 92 | [The marketplace's version: a garment on a web page, its PDF](92-garment-viewer.md) | M107 |
+| 93 | [Try it in the browser](93-online-trial.md) | M108 |
