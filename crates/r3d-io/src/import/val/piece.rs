@@ -209,6 +209,7 @@ impl Pieces<'_, '_> {
             notches: notches.into_iter().map(|(_, p)| p).collect(),
             internal_lines,
             placement: None,
+            grade: None,
         })
     }
 

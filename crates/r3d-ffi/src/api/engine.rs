@@ -504,8 +504,12 @@ pub enum ExportFormat {
     /// The garment as the 3D view shows it, FBX, converted by the
     /// Blender installed on this computer.
     Fbx,
-    /// The pattern as DXF-AAMA, for pattern and cutting software.
+    /// The pattern as DXF-AAMA, for pattern and cutting software: every
+    /// size drawn.
     Dxf,
+    /// The same in the base size, and its grade rule table beside it
+    /// (`.rul`), for software that grades.
+    DxfRules,
 }
 
 /// The avatar's motion to export the garment moving.
@@ -2088,6 +2092,13 @@ impl Engine {
                 ExportFormat::PdfSingle => to_pdf(&drawing(Paper::Single), Paper::Single)
                     .map_err(|e| err(CommandError::from(e)))?,
                 ExportFormat::Dxf => r3d_io::dxf::to_dxf_sizes(project, &every).into_bytes(),
+                ExportFormat::DxfRules => {
+                    use r3d_commands::actions::{dxf_with_rules, rules_beside};
+                    let (dxf, rul) = dxf_with_rules(project).map_err(err)?;
+                    let beside = rules_beside(path);
+                    std::fs::write(&beside, rul).map_err(|e| write_failed(&beside, &e))?;
+                    dxf.into_bytes()
+                }
                 ExportFormat::Glb
                 | ExportFormat::Usd
                 | ExportFormat::Obj
@@ -2458,12 +2469,25 @@ impl Engine {
     /// pattern `unsupported` (drafting steps left out). A Seamly2D or
     /// Valentina measurement file (.vit, .vst, .smis, .smms) gives the
     /// avatar's body instead (`import.measurements`: `body`, `sizes`,
-    /// `variables`). Off the UI thread (a big PDF takes a while).
-    pub fn import_pattern(&self, path: String, units: Option<String>) -> Result<String, ApiError> {
-        self.long("import", |_| self.import_from(&path, units))
+    /// `variables`). A DXF comes with its sizes when its grade rule table
+    /// (`.rul`) is next to it, or given as `rules`: `sizes`, or
+    /// `rules_left_out`, why it came in one (a message: `code`, `args`,
+    /// `text`). Off the UI thread (a big PDF takes a while).
+    pub fn import_pattern(
+        &self,
+        path: String,
+        units: Option<String>,
+        rules: Option<String>,
+    ) -> Result<String, ApiError> {
+        self.long("import", |_| self.import_from(&path, units, rules))
     }
 
-    fn import_from(&self, path: &str, units: Option<String>) -> Result<String, ApiError> {
+    fn import_from(
+        &self,
+        path: &str,
+        units: Option<String>,
+        rules: Option<String>,
+    ) -> Result<String, ApiError> {
         let mut ws = self.workspace()?;
         let file = std::path::Path::new(path);
         let ext = file
@@ -2475,10 +2499,17 @@ impl Engine {
             let rel = ws.adopt(file, "imports").map_err(err)?;
             serde_json::json!({ "type": "import.measurements", "path": rel })
         } else {
-            let (rel, measurements) = ws.adopt_pattern(file).map_err(err)?;
-            let mut step = serde_json::json!({ "type": "import.pattern", "path": rel });
-            if let Some(m) = measurements {
+            let adopted = ws.adopt_pattern(file).map_err(err)?;
+            let mut step = serde_json::json!({ "type": "import.pattern", "path": adopted.pattern });
+            if let Some(m) = adopted.measurements {
                 step["measurements"] = serde_json::Value::from(m);
+            }
+            let rules = match rules {
+                Some(r) => Some(ws.adopt(Path::new(&r), "imports").map_err(err)?),
+                None => adopted.rules,
+            };
+            if let Some(r) = rules {
+                step["rules"] = serde_json::Value::from(r);
             }
             if let Some(u) = units {
                 step["units"] = serde_json::Value::from(u);

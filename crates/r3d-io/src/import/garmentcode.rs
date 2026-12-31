@@ -174,6 +174,7 @@ pub fn read(bytes: &[u8]) -> Result<ImportedPattern, ImportError> {
     Ok(ImportedPattern {
         pieces,
         seams,
+        sizes: None,
         ignored,
         mm_per_unit: units.mm,
         scale: ScaleSource::File,
@@ -399,6 +400,7 @@ impl Panel {
             notches: Vec::new(),
             internal_lines: Vec::new(),
             placement: Some(placement),
+            grade: None,
         };
         Some((piece, Laid { runs }))
     }

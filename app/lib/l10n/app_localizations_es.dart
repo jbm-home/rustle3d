@@ -6057,4 +6057,52 @@ class LEs extends L {
 
   @override
   String get errOtherPanel => 'Los dos bordes deben estar en la misma pieza.';
+
+  @override
+  String get exportDxfRules =>
+      'DXF-AAMA y tabla de reglas (software de escalado)';
+
+  @override
+  String exportedWithRules(String file) {
+    return '$file y su tabla de reglas (.rul) exportados.';
+  }
+
+  @override
+  String importSizes(int count) {
+    return '$count tallas.';
+  }
+
+  @override
+  String importOneSize(String reason) {
+    return 'En una sola talla: $reason';
+  }
+
+  @override
+  String get importRulesAlone =>
+      'Elige también el archivo DXF: una tabla de reglas (.rul) solo contiene sus tallas.';
+
+  @override
+  String errRulesMalformed(String detail) {
+    return 'su tabla de reglas no se puede leer ($detail).';
+  }
+
+  @override
+  String get errRulesOneSize => 'su tabla de reglas tiene una sola talla.';
+
+  @override
+  String errRulesOtherTable(String wanted, String found) {
+    return 'va con la tabla de reglas «$wanted», no con «$found».';
+  }
+
+  @override
+  String errRulesMissingRule(String rule) {
+    return 'falta la regla $rule en su tabla.';
+  }
+
+  @override
+  String get errRulesUnused =>
+      'ningún punto del patrón usa su tabla de reglas.';
+
+  @override
+  String get errHasSizes => 'el proyecto ya tiene un rango de tallas.';
 }

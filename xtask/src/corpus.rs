@@ -127,7 +127,7 @@ fn drape(spec: &Path, dir: &Path, frames: u32) -> Result<Value, String> {
             "bust_cm": 99.8, "waist_cm": 84.3, "hips_cm": 103.5
         }}),
     )?;
-    let (path, _) = ws.adopt_pattern(spec).map_err(|e| e.to_string())?;
+    let path = ws.adopt_pattern(spec).map_err(|e| e.to_string())?.pattern;
     let imported = run(&mut ws, json!({"type": "import.pattern", "path": path}))?;
     ws.save().map_err(|e| e.to_string())?;
     let num = |v: &Value, path: &[&str]| -> f64 {

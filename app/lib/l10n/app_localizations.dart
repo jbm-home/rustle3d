@@ -10170,6 +10170,72 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Both edges must be on the same piece.'**
   String get errOtherPanel;
+
+  /// No description provided for @exportDxfRules.
+  ///
+  /// In en, this message translates to:
+  /// **'DXF-AAMA and rule table (grading software)'**
+  String get exportDxfRules;
+
+  /// No description provided for @exportedWithRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported {file} and its rule table (.rul).'**
+  String exportedWithRules(String file);
+
+  /// No description provided for @importSizes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sizes.'**
+  String importSizes(int count);
+
+  /// No description provided for @importOneSize.
+  ///
+  /// In en, this message translates to:
+  /// **'In one size only: {reason}'**
+  String importOneSize(String reason);
+
+  /// No description provided for @importRulesAlone.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the DXF file too: a rule table (.rul) only holds its sizes.'**
+  String get importRulesAlone;
+
+  /// No description provided for @errRulesMalformed.
+  ///
+  /// In en, this message translates to:
+  /// **'its rule table cannot be read ({detail}).'**
+  String errRulesMalformed(String detail);
+
+  /// No description provided for @errRulesOneSize.
+  ///
+  /// In en, this message translates to:
+  /// **'its rule table has a single size.'**
+  String get errRulesOneSize;
+
+  /// No description provided for @errRulesOtherTable.
+  ///
+  /// In en, this message translates to:
+  /// **'it goes with the rule table “{wanted}”, not “{found}”.'**
+  String errRulesOtherTable(String wanted, String found);
+
+  /// No description provided for @errRulesMissingRule.
+  ///
+  /// In en, this message translates to:
+  /// **'rule {rule} is missing from its table.'**
+  String errRulesMissingRule(String rule);
+
+  /// No description provided for @errRulesUnused.
+  ///
+  /// In en, this message translates to:
+  /// **'no point of the pattern uses its rule table.'**
+  String get errRulesUnused;
+
+  /// No description provided for @errHasSizes.
+  ///
+  /// In en, this message translates to:
+  /// **'the project already has a size range.'**
+  String get errHasSizes;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

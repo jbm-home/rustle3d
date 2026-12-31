@@ -6070,4 +6070,52 @@ class LFr extends L {
 
   @override
   String get errOtherPanel => 'Les deux bords doivent être sur la même pièce.';
+
+  @override
+  String get exportDxfRules =>
+      'DXF-AAMA et table de règles (logiciels de gradation)';
+
+  @override
+  String exportedWithRules(String file) {
+    return 'Exporté : $file et sa table de règles (.rul).';
+  }
+
+  @override
+  String importSizes(int count) {
+    return '$count tailles.';
+  }
+
+  @override
+  String importOneSize(String reason) {
+    return 'En une seule taille : $reason';
+  }
+
+  @override
+  String get importRulesAlone =>
+      'Choisissez aussi le fichier DXF : une table de règles (.rul) ne contient que ses tailles.';
+
+  @override
+  String errRulesMalformed(String detail) {
+    return 'sa table de règles est illisible ($detail).';
+  }
+
+  @override
+  String get errRulesOneSize => 'sa table de règles n’a qu’une taille.';
+
+  @override
+  String errRulesOtherTable(String wanted, String found) {
+    return 'il va avec la table de règles « $wanted », pas « $found ».';
+  }
+
+  @override
+  String errRulesMissingRule(String rule) {
+    return 'la règle $rule manque dans sa table.';
+  }
+
+  @override
+  String get errRulesUnused =>
+      'aucun point du patron n’utilise sa table de règles.';
+
+  @override
+  String get errHasSizes => 'le projet a déjà une gamme de tailles.';
 }

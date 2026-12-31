@@ -1677,5 +1677,16 @@
   "spreadHingedHint": "Cada corte se abre esta medida en un borde y gira sobre el otro, que conserva su longitud: sus costuras siguen coincidiendo.",
   "spreadParallelHint": "Cada corte se abre esta medida en toda su longitud: los dos bordes se alargan, para fruncir o plisar.",
   "errSameEdge": "Haz clic en un borde distinto del que se abre.",
-  "errOtherPanel": "Los dos bordes deben estar en la misma pieza."
+  "errOtherPanel": "Los dos bordes deben estar en la misma pieza.",
+  "exportDxfRules": "DXF-AAMA y tabla de reglas (software de escalado)",
+  "exportedWithRules": "{file} y su tabla de reglas (.rul) exportados.",
+  "importSizes": "{count} tallas.",
+  "importOneSize": "En una sola talla: {reason}",
+  "importRulesAlone": "Elige también el archivo DXF: una tabla de reglas (.rul) solo contiene sus tallas.",
+  "errRulesMalformed": "su tabla de reglas no se puede leer ({detail}).",
+  "errRulesOneSize": "su tabla de reglas tiene una sola talla.",
+  "errRulesOtherTable": "va con la tabla de reglas «{wanted}», no con «{found}».",
+  "errRulesMissingRule": "falta la regla {rule} en su tabla.",
+  "errRulesUnused": "ningún punto del patrón usa su tabla de reglas.",
+  "errHasSizes": "el proyecto ya tiene un rango de tallas."
 }

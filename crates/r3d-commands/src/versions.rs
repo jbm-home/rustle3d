@@ -147,7 +147,7 @@ fn valid_id(id: &str) -> bool {
 }
 
 /// The time now, UTC: as RFC 3339 and as a file name.
-fn now() -> (String, String) {
+pub(crate) fn now() -> (String, String) {
     let secs = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs())

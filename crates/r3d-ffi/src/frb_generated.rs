@@ -2202,6 +2202,7 @@ fn wire__crate__api__engine__Engine_import_pattern_impl(
             >>::sse_decode(&mut deserializer);
             let api_path = <String>::sse_decode(&mut deserializer);
             let api_units = <Option<String>>::sse_decode(&mut deserializer);
+            let api_rules = <Option<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| {
                 transform_result_sse::<_, crate::api::engine::ApiError>((move || {
@@ -2223,6 +2224,7 @@ fn wire__crate__api__engine__Engine_import_pattern_impl(
                         &*api_that_guard,
                         api_path,
                         api_units,
+                        api_rules,
                     )?;
                     std::result::Result::Ok(output_ok)
                 })())
@@ -6730,6 +6732,7 @@ impl SseDecode for crate::api::engine::ExportFormat {
             6 => crate::api::engine::ExportFormat::Stl,
             7 => crate::api::engine::ExportFormat::Fbx,
             8 => crate::api::engine::ExportFormat::Dxf,
+            9 => crate::api::engine::ExportFormat::DxfRules,
             _ => unreachable!("Invalid variant for ExportFormat: {}", inner),
         };
     }
@@ -8053,6 +8056,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::engine::ExportFormat {
             Self::Stl => 6.into_dart(),
             Self::Fbx => 7.into_dart(),
             Self::Dxf => 8.into_dart(),
+            Self::DxfRules => 9.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -8774,6 +8778,7 @@ impl SseEncode for crate::api::engine::ExportFormat {
                 crate::api::engine::ExportFormat::Stl => 6,
                 crate::api::engine::ExportFormat::Fbx => 7,
                 crate::api::engine::ExportFormat::Dxf => 8,
+                crate::api::engine::ExportFormat::DxfRules => 9,
                 _ => {
                     unimplemented!("");
                 }

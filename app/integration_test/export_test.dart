@@ -157,4 +157,57 @@ void main() {
       throwsA(isA<ApiError>().having((e) => e.code, 'code', 'read_failed')),
     );
   });
+
+  testWidgets('a pattern with sizes goes out and in with its rule table', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('r3d').path;
+    final store = ProjectStore(projectsDir: dir, libraryDir: dir);
+    final engine = Engine.open(
+      path: await store.create(
+        name: 'Skirt',
+        body: store.standardBody(),
+        template: 'a_line_skirt',
+      ),
+    );
+    Future<void> export() => engine.exportFile(
+      format: ExportFormat.dxfRules,
+      path: '$dir/skirt.dxf',
+      avatar: false,
+    );
+    await expectLater(
+      export,
+      throwsA(
+        isA<ApiError>().having((e) => e.code, 'code', 'invalid.no_sizes'),
+      ),
+    );
+    engine.run(
+      stepJson: jsonEncode({
+        'type': 'grading.use_chart',
+        'chart': 'women',
+        'from': '36',
+        'to': '44',
+        'base': '40',
+      }),
+    );
+    await export();
+
+    Future<Map<dynamic, dynamic>> import(String name, {String? rules}) async {
+      final other = Engine.open(
+        path: await store.create(name: name, body: store.standardBody()),
+      );
+      return jsonDecode(
+        await other.importPattern(path: '$dir/skirt.dxf', rules: rules),
+      ) as Map;
+    }
+
+    // Next to it, it comes along; elsewhere, it is given.
+    const sizes = ['36', '38', '40', '42', '44'];
+    expect((await import('Beside'))['sizes'], sizes);
+    File('$dir/skirt.rul').renameSync('$dir/moved.rul');
+    expect((await import('Alone'))['sizes'], isNull);
+    final given = await import('Given', rules: '$dir/moved.rul');
+    expect(given['sizes'], sizes);
+    expect(given['ungraded'], 0);
+  });
 }

@@ -197,6 +197,17 @@ fn measurement_file(folder: &Path, link: &Path) -> Option<PathBuf> {
     path.is_file().then_some(path)
 }
 
+/// A pattern file copied into the project, and what came with it: paths in
+/// the project.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Adopted {
+    pub pattern: String,
+    /// The measurement file a parametric pattern names.
+    pub measurements: Option<String>,
+    /// The grade rule table next to a DXF.
+    pub rules: Option<String>,
+}
+
 /// A project folder opened for editing.
 #[derive(Debug)]
 pub struct Workspace {
@@ -460,16 +471,27 @@ impl Workspace {
     /// folder, as [`Self::adopt`] does; a Seamly2D or Valentina pattern
     /// brings the measurement file it names (at that path from the
     /// pattern, else by its name next to it), if it is there and is one
-    /// ([`measurement_file`]). Returns the pattern's relative path and the
-    /// measurement file's.
-    pub fn adopt_pattern(&self, source: &Path) -> Result<(String, Option<String>), WorkspaceError> {
-        let pattern = self.adopt(source, "imports")?;
-        let parametric = source
-            .extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|e| e.eq_ignore_ascii_case("val") || e.eq_ignore_ascii_case("sm2d"));
-        if !parametric {
-            return Ok((pattern, None));
+    /// ([`measurement_file`]), and a DXF the grade rule table of the same
+    /// name next to it.
+    pub fn adopt_pattern(&self, source: &Path) -> Result<Adopted, WorkspaceError> {
+        let mut adopted = Adopted {
+            pattern: self.adopt(source, "imports")?,
+            measurements: None,
+            rules: None,
+        };
+        let is = |ext: &str| {
+            let own = source.extension().and_then(|e| e.to_str());
+            own.is_some_and(|e| e.eq_ignore_ascii_case(ext))
+        };
+        if is("dxf") {
+            let table = ["rul", "RUL"].map(|e| source.with_extension(e));
+            let file = |p: &&PathBuf| fs::symlink_metadata(p).is_ok_and(|m| m.is_file());
+            if let Some(table) = table.iter().find(file) {
+                adopted.rules = Some(self.adopt(table, "imports")?);
+            }
+        }
+        if !(is("val") || is("sm2d")) {
+            return Ok(adopted);
         }
         let bytes = fs::read(source).map_err(|e| WorkspaceError::Read {
             path: source.display().to_string(),
@@ -478,16 +500,16 @@ impl Workspace {
         let Some(link) =
             r3d_io::import::val::linked_measurements(&bytes).map_err(CommandError::from)?
         else {
-            return Ok((pattern, None));
+            return Ok(adopted);
         };
         let folder = source.parent().unwrap_or(Path::new(""));
         let link = Path::new(&link);
         let found = measurement_file(folder, link)
             .or_else(|| measurement_file(folder, Path::new(link.file_name()?)));
-        Ok(match found {
-            Some(m) => (pattern, Some(self.adopt(&m, "imports")?)),
-            None => (pattern, None),
-        })
+        if let Some(m) = found {
+            adopted.measurements = Some(self.adopt(&m, "imports")?);
+        }
+        Ok(adopted)
     }
 
     /// Copy a file from anywhere (one the user picked) into the project's
@@ -619,7 +641,7 @@ mod tests {
         let adopted = |link: &str| {
             let xml = format!("<pattern><measurements>{link}</measurements></pattern>");
             std::fs::write(&source, xml).unwrap();
-            ws.adopt_pattern(&source).unwrap().1
+            ws.adopt_pattern(&source).unwrap().measurements
         };
         assert_eq!(adopted("../sizes/me.vit").unwrap(), "imports/me.vit");
         // An absolute path, which could be on the network, is not opened…

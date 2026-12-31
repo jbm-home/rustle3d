@@ -27,10 +27,11 @@ where `library.*` steps in scripts and over MCP find saved patterns
   in `.r3d-cache/drape.bin`, keyed by a fingerprint of the document, so a
   stale drape is never shown. Same as the `simulate` action (scripts, MCP).
 - `r3d import <project> <file> [--units mm|cm|m|in|pt|px] [--scale k]
-  [--page n] [--measurements file]`: copy a DXF-AAMA (or plain DXF), SVG,
+  [--page n] [--measurements file] [--rules table.rul]`: copy a DXF-AAMA (or plain DXF), SVG,
   PDF, Seamly2D (`.sm2d`) or Valentina (`.val`) pattern into the
   project's `imports/` folder (a parametric pattern with the measurement
-  file it names, or `--measurements`), import its pieces (the
+  file it names, or `--measurements`; a DXF with the `.rul` next to it, or
+  `--rules`, for its sizes, see 86), import its pieces (the
   `import.pattern` action, one undo step) and save (see 07 and 28).
 - `r3d measurements <project> <file>`: copy a Seamly2D or Valentina
   measurement file (`.vit`, `.smis`, `.vst`, `.smms`) into `imports/`,
@@ -81,7 +82,7 @@ where `library.*` steps in scripts and over MCP find saved patterns
   [--endpoint file]`: MCP server for the project open in the app, which
   may be opened later (see 09).
 - `r3d export <project> --format svg|pdf|dxf|glb|obj|game [--paper a4|letter|single]
-  [--avatar] [--sizes 36,44|all] [--out path]`: the pattern (in some sizes
+  [--avatar] [--sizes 36,44|all] [--out path] [--rules]`: the pattern (in some sizes
   of its range, nested, with `--sizes`; spec 18; `all` without a range:
   the pattern as drawn), or the draped garment
   (see 07, 15). `--format game` (M15, `export.game`) takes `--preset

@@ -74,6 +74,7 @@ impl CommandSpec for PatternImportParametric {
                 .collect(),
             keep_position: false,
             seams: Vec::new(),
+            sizes: None,
         }
         .apply(tx)?;
         let panels: Vec<_> = out

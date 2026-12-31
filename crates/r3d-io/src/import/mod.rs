@@ -106,6 +106,27 @@ pub struct ImportedPiece {
     /// Where the piece starts around the body, when the file says where
     /// it sits (a GarmentCode pattern); none from a flat drawing.
     pub placement: Option<Placement>,
+    /// How its outline grows, when the file comes with its grade rules.
+    pub grade: Option<PieceGrade>,
+}
+
+/// How a piece's outline moves in each size of [`ImportedPattern::sizes`]
+/// from the size drawn (mm).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct PieceGrade {
+    /// For each segment of the outline, how its start moves.
+    pub points: Vec<Vec<DVec2>>,
+    /// And how its two handles do; empty for a straight one.
+    pub handles: Vec<Vec<[DVec2; 2]>>,
+}
+
+/// The sizes a pattern comes in.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ImportedSizes {
+    /// From the smallest to the largest.
+    pub names: Vec<String>,
+    /// The size drawn (index into `names`).
+    pub base: usize,
 }
 
 /// A run of consecutive segments of a piece's outline.
@@ -171,6 +192,8 @@ pub struct ImportedPattern {
     pub pieces: Vec<ImportedPiece>,
     /// Seams the file states (a GarmentCode pattern's stitches).
     pub seams: Vec<ImportedSeam>,
+    /// Its sizes, when the file comes with its grade rules.
+    pub sizes: Option<ImportedSizes>,
     /// Shapes that are not part of any piece, or that could not be read
     /// as one (open outlines, crossing outlines, unsupported entities).
     pub ignored: usize,
@@ -299,7 +322,7 @@ pub(crate) fn simplify(path: &Path, closed: bool) -> Path {
     out
 }
 
-fn segment(f: &Fitted) -> PathSegment {
+pub(crate) fn segment(f: &Fitted) -> PathSegment {
     match f {
         Fitted::Line(_, b) => PathSegment::Line { to: *b },
         Fitted::Cubic(c) => PathSegment::Cubic {
@@ -356,6 +379,7 @@ pub(crate) fn finish(
             pieces.push(piece);
         } else if is_simple(&raw_outline) {
             piece.outline = raw_outline;
+            piece.grade = None;
             pieces.push(piece);
         } else {
             ignored += 1;
@@ -368,6 +392,7 @@ pub(crate) fn finish(
     Ok(ImportedPattern {
         pieces,
         seams: Vec::new(),
+        sizes: None,
         ignored,
         mm_per_unit,
         scale,
@@ -507,6 +532,7 @@ mod tests {
                 notches: vec![],
                 internal_lines: vec![],
                 placement: None,
+                grade: None,
             },
             outline,
         )

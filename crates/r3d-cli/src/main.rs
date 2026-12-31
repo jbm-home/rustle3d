@@ -86,6 +86,10 @@ struct ExportArgs {
     /// alone, or several nested), or `all`.
     #[arg(long)]
     sizes: Option<String>,
+    /// DXF export: the base size, and every size in a grade rule table
+    /// beside it (.rul).
+    #[arg(long, conflicts_with = "sizes")]
+    rules: bool,
     /// Output path relative to the project (default: exports/<name>.<ext>).
     #[arg(long)]
     out: Option<String>,
@@ -435,6 +439,10 @@ enum Cmd {
         /// PDF: import only this page (1 = first).
         #[arg(long)]
         page: Option<u32>,
+        /// DXF: its grade rule table, with its sizes (default: the .rul
+        /// file of the same name next to it).
+        #[arg(long)]
+        rules: Option<PathBuf>,
     },
     /// Take the avatar's body from a Seamly2D or Valentina measurement
     /// file (.vit, .smis; a multisize .vst or .smms also sets the size
@@ -756,10 +764,18 @@ fn cmd_export(project: &Path, args: ExportArgs) -> Result<(), Failure> {
         paper,
         avatar,
         sizes,
+        rules,
         out,
         game,
         take,
     } = args;
+    if rules && !matches!(format, Format::Dxf) {
+        return Err(CommandError::Malformed {
+            name: "rules".into(),
+            detail: "only --format dxf has a grade rule table".into(),
+        }
+        .into());
+    }
     if take.motion.is_some() && !matches!(format, Format::Usd) {
         return Err(CommandError::Malformed {
             name: "motion".into(),
@@ -787,6 +803,7 @@ fn cmd_export(project: &Path, args: ExportArgs) -> Result<(), Failure> {
         Format::Obj => json!({ "type": "export.obj", "avatar": avatar }),
         Format::Stl => json!({ "type": "export.stl", "avatar": avatar }),
         Format::Fbx => json!({ "type": "export.fbx", "avatar": avatar }),
+        Format::Dxf if rules => json!({ "type": "export.dxf", "grading": "rules" }),
         Format::Dxf => json!({ "type": "export.dxf" }),
         Format::Game => {
             let mut step = json!({
@@ -932,13 +949,21 @@ fn cmd_import(
     units: Option<UnitArg>,
     scale: Option<f64>,
     page: Option<u32>,
+    rules: Option<&Path>,
 ) -> Result<(), Failure> {
     let mut ws = Workspace::open(project)?;
-    let (path, linked) = ws.adopt_pattern(file)?;
-    let mut step = json!({ "type": "import.pattern", "path": path });
+    let adopted = ws.adopt_pattern(file)?;
+    let mut step = json!({ "type": "import.pattern", "path": adopted.pattern });
+    let rules = match rules {
+        Some(r) => Some(ws.adopt(r, "imports")?),
+        None => adopted.rules,
+    };
+    if let Some(r) = rules {
+        step["rules"] = Value::from(r);
+    }
     let measurements = match measurements {
         Some(m) => Some(ws.adopt(m, "imports")?),
-        None => linked,
+        None => adopted.measurements,
     };
     if let Some(m) = measurements {
         step["measurements"] = Value::from(m);
@@ -1315,7 +1340,16 @@ fn main() -> ExitCode {
             units,
             scale,
             page,
-        } => cmd_import(&project, &file, measurements.as_deref(), units, scale, page),
+            rules,
+        } => cmd_import(
+            &project,
+            &file,
+            measurements.as_deref(),
+            units,
+            scale,
+            page,
+            rules.as_deref(),
+        ),
         Cmd::Measurements { project, file } => cmd_measurements(&project, &file),
         Cmd::Avatar { cmd } => cmd_avatar(cmd),
         Cmd::Texture {

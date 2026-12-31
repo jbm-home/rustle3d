@@ -1677,5 +1677,16 @@
   "spreadHingedHint": "Chaque coupe s’ouvre d’autant sur un bord et tourne autour de l’autre, qui garde sa longueur : ses coutures correspondent toujours.",
   "spreadParallelHint": "Chaque coupe s’ouvre d’autant sur toute sa longueur : les deux bords s’allongent, à froncer ou à plisser.",
   "errSameEdge": "Cliquez un autre bord que celui qui s’ouvre.",
-  "errOtherPanel": "Les deux bords doivent être sur la même pièce."
+  "errOtherPanel": "Les deux bords doivent être sur la même pièce.",
+  "exportDxfRules": "DXF-AAMA et table de règles (logiciels de gradation)",
+  "exportedWithRules": "Exporté : {file} et sa table de règles (.rul).",
+  "importSizes": "{count} tailles.",
+  "importOneSize": "En une seule taille : {reason}",
+  "importRulesAlone": "Choisissez aussi le fichier DXF : une table de règles (.rul) ne contient que ses tailles.",
+  "errRulesMalformed": "sa table de règles est illisible ({detail}).",
+  "errRulesOneSize": "sa table de règles n’a qu’une taille.",
+  "errRulesOtherTable": "il va avec la table de règles « {wanted} », pas « {found} ».",
+  "errRulesMissingRule": "la règle {rule} manque dans sa table.",
+  "errRulesUnused": "aucun point du patron n’utilise sa table de règles.",
+  "errHasSizes": "le projet a déjà une gamme de tailles."
 }

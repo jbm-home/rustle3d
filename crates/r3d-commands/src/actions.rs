@@ -16,7 +16,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use r3d_core::{AnyId, Project};
+use r3d_core::{AnyId, Localizable, Message, Project};
 
 use crate::commands::{PatternImport, PieceSpec};
 use crate::drape::{self, Drape};
@@ -690,10 +690,49 @@ pub struct ExportDxf {
     /// nested (a graded nest). Default: the pattern as drawn (base size).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sizes: Option<Vec<String>>,
+    /// How the sizes go out: `nest` (the default), those in `sizes` drawn;
+    /// or `rules`, the base size drawn and every size in a grade rule
+    /// table beside it (`.rul`), for software that grades.
+    #[serde(default)]
+    pub grading: DxfGrading,
+}
+
+/// How a DXF gives the sizes of a graded pattern.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum DxfGrading {
+    #[default]
+    Nest,
+    Rules,
+}
+
+/// The pattern as DXF-AAMA in its base size and its grade rule table
+/// (`.rul`), made now. Refused without a size range.
+pub fn dxf_with_rules(project: &Project) -> Result<(String, String), CommandError> {
+    let (now, _) = crate::versions::now();
+    let part = |from: usize, to: usize| now.get(from..to).unwrap_or_default();
+    let created = r3d_io::rul::Created {
+        date: format!("{}-{}-{}", part(8, 10), part(5, 7), part(0, 4)),
+        time: part(11, 16).to_owned(),
+    };
+    r3d_io::dxf::to_dxf_with_rules(project, &created)
+        .ok_or_else(|| CommandError::invalid("grading", Invalid::NoSizes))
+}
+
+/// The rule table's path beside a DXF's.
+pub fn rules_beside(dxf: &str) -> String {
+    let stem = dxf
+        .len()
+        .checked_sub(4)
+        .and_then(|at| dxf.split_at_checked(at));
+    match stem {
+        Some((stem, ext)) if ext.eq_ignore_ascii_case(".dxf") => format!("{stem}.rul"),
+        _ => format!("{dxf}.rul"),
+    }
 }
 
 impl Described for ExportDxf {
-    const SUMMARY: &'static str = "Export all panels as DXF-AAMA (ASTM D6673, ASCII DXF in mm), for pattern and cutting software: one block per piece with its cutting line, sewing line, turn points, notches, grainline, internal lines and name. With `sizes`, a graded nest: every piece once per size, with a `Size:` text. Returns the written path.";
+    const SUMMARY: &'static str = "Export all panels as DXF-AAMA (ASTM D6673, ASCII DXF in mm), for pattern and cutting software: one block per piece with its cutting line, sewing line, turn points, notches, grainline, internal lines and name. With `sizes`, a graded nest: every piece once per size, with a `Size:` text. With `grading: \"rules\"`, the base size only, each point naming its grade rule, and the rules of every size in a `.rul` file of the same name. Returns the written path, and the table's as `rules`.";
 }
 
 impl ActionSpec for ExportDxf {
@@ -701,6 +740,15 @@ impl ActionSpec for ExportDxf {
 
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
         let project = ws.session().project();
+        if self.grading == DxfGrading::Rules {
+            if self.sizes.is_some() {
+                return Err(CommandError::invalid("sizes", Invalid::EverySize).into());
+            }
+            let (dxf, rul) = dxf_with_rules(project)?;
+            let path = self.path.clone().unwrap_or_else(|| default_path(ws, "dxf"));
+            let rules = ws.export(&rules_beside(&path), rul.as_bytes())?;
+            return Ok(json!({ "path": ws.export(&path, dxf.as_bytes())?, "rules": rules }));
+        }
         let dxf = match self.sizes.as_deref() {
             Some(names) => r3d_io::dxf::to_dxf_sizes(project, &size_indices(project, names)?),
             None => r3d_io::dxf::to_dxf(project),
@@ -766,10 +814,15 @@ pub struct ImportPattern {
     /// with the tiles of a tiled pattern put back together.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<u32>,
+    /// DXF: the grade rule table with the pattern's sizes, relative to the
+    /// project folder. By default the `.rul` file of the same name next to
+    /// it, if there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<String>,
 }
 
 impl Described for ImportPattern {
-    const SUMMARY: &'static str = "Import the pieces of a pattern drawn elsewhere, from a DXF-AAMA (or plain DXF), SVG or PDF file inside the project folder: outlines (curves fitted back to editable edges), seam allowances, notches, grainlines, internal lines and names. A tiled PDF's pages are put back together. One undo step (`pattern.import`). Returns the new panels, what was left out, and the scale: `file`, `given` or `assumed` (check the size when assumed). A Seamly2D (.sm2d) or Valentina (.val) pattern is drafted with its measurement file (the one it names, next to it, or `measurements`) and becomes a garment that can be drafted again for other bodies and sizes (`pattern.import_parametric`); it returns the garment and panels, the pieces left out and the drafting steps not supported.";
+    const SUMMARY: &'static str = "Import the pieces of a pattern drawn elsewhere, from a DXF-AAMA (or plain DXF), SVG or PDF file inside the project folder: outlines (curves fitted back to editable edges), seam allowances, notches, grainlines, internal lines and names. A tiled PDF's pages are put back together. One undo step (`pattern.import`). Returns the new panels, what was left out, and the scale: `file`, `given` or `assumed` (check the size when assumed). A DXF with its grade rule table (`rules`, or the `.rul` of the same name next to it) comes with its sizes, which become the project's size range (`sizes`; `ungraded`: pieces no rule moves); when they cannot be read, or the project has a range already, it comes in one size and `rules_left_out` says why. A Seamly2D (.sm2d) or Valentina (.val) pattern is drafted with its measurement file (the one it names, next to it, or `measurements`) and becomes a garment that can be drafted again for other bodies and sizes (`pattern.import_parametric`); it returns the garment and panels, the pieces left out and the drafting steps not supported.";
 }
 
 impl ActionSpec for ImportPattern {
@@ -793,8 +846,13 @@ impl ActionSpec for ImportPattern {
             page: self.page.map(|p| p as usize),
             scale: self.scale,
         };
+        let mut left_out = None;
         let pattern = match ext.as_str() {
-            "dxf" => r3d_io::dxf::read(&bytes, &options)?,
+            "dxf" => {
+                let (pattern, why) = self.dxf(ws, &bytes, &options)?;
+                left_out = why;
+                pattern
+            }
             "svg" => r3d_io::import::svg::read(&bytes, &options)?,
             "pdf" => r3d_io::import::pdf::read(&bytes, &options)?,
             "json" => r3d_io::import::garmentcode::read(&bytes)?,
@@ -813,6 +871,10 @@ impl ActionSpec for ImportPattern {
                 .iter()
                 .map(crate::commands::ImportSeam::from_imported)
                 .collect(),
+            sizes: pattern
+                .sizes
+                .as_ref()
+                .map(crate::commands::ImportSizes::from_imported),
         });
         let out = ws.session_mut().execute(&cmd)?;
         let panels: Vec<String> = out
@@ -826,17 +888,54 @@ impl ActionSpec for ImportPattern {
             .iter()
             .filter(|id| matches!(id, AnyId::Seam(_)))
             .count();
-        Ok(json!({
+        let mut said = json!({
             "panels": panels,
             "seams": seams,
             "ignored": pattern.ignored,
             "mm_per_unit": pattern.mm_per_unit,
             "scale": pattern.scale.as_str(),
-        }))
+        });
+        if let Some(sizes) = &pattern.sizes {
+            said["sizes"] = json!(sizes.names);
+            said["ungraded"] = json!(pattern.pieces.iter().filter(|p| p.grade.is_none()).count());
+        }
+        if let Some(why) = left_out {
+            said["rules_left_out"] = json!(why);
+        }
+        Ok(said)
     }
 }
 
 impl ImportPattern {
+    /// A DXF, in its sizes when it has a grade rule table; without them,
+    /// why the table was left out.
+    fn dxf(
+        &self,
+        ws: &Workspace,
+        bytes: &[u8],
+        options: &r3d_io::import::ImportOptions,
+    ) -> Result<(r3d_io::import::ImportedPattern, Option<Message>), WorkspaceError> {
+        let table = match &self.rules {
+            Some(path) => Some(ws.read(path)?),
+            None => ws.read(&rules_beside(&self.path)).ok(),
+        };
+        let Some(table) = table else {
+            return Ok((r3d_io::dxf::read(bytes, options)?, None));
+        };
+        let table = if ws.session().project().grading().is_some() {
+            Err(CommandError::invalid("rules", Invalid::HasSizes).message())
+        } else {
+            r3d_io::rul::read(&table).map_err(|e| e.message())
+        };
+        match table {
+            Ok(table) => {
+                let (pattern, why) = r3d_io::dxf::read_with_rules(bytes, options, &table)?;
+                Ok((pattern, why.map(|w| w.message())))
+            }
+            Err(why) => Ok((r3d_io::dxf::read(bytes, options)?, Some(why))),
+        }
+    }
+
     /// A Seamly2D or Valentina pattern, with its measurement file.
     fn parametric(&self, ws: &mut Workspace, bytes: &[u8]) -> Result<Value, WorkspaceError> {
         let pattern = text(bytes)?;

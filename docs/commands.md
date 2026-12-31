@@ -10440,7 +10440,7 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
 
 ### `pattern.import`
 
-Add pattern pieces in one step: for each, its sewing line (as in panel.create_path), seam allowance, grainline angle, notches (points near the outline), internal lines and, optionally, its placement around the body (as panel.place); and seams between runs of the pieces' edges, by piece index and segment index as given (a piece stored the other way round is accounted for). Placed to the right of the existing pieces unless keep_position. `import.pattern` reads them from a DXF, SVG, PDF or GarmentCode file. Returns, for each piece, its panel, points and edges, then its notches and lines, then the seams.
+Add pattern pieces in one step: for each, its sewing line (as in panel.create_path), seam allowance, grainline angle, notches (points near the outline), internal lines and, optionally, its placement around the body (as panel.place); and seams between runs of the pieces' edges, by piece index and segment index as given (a piece stored the other way round is accounted for); and a size range, with how each piece's points move in every size. Placed to the right of the existing pieces unless keep_position. `import.pattern` reads them from a DXF, SVG, PDF or GarmentCode file. Returns, for each piece, its panel, points and edges, then its notches and lines, then the seams.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -10491,6 +10491,54 @@ Add pattern pieces in one step: for each, its sewing line (as in panel.create_pa
           "type": "string"
         }
       ]
+    },
+    "GradeSpec": {
+      "additionalProperties": false,
+      "description": "How an imported piece's outline moves in each size, in the order of\nthe pattern's `sizes`, from where it is in the base size (mm).",
+      "properties": {
+        "handles": {
+          "description": "For each segment, how the two handles of a curve move, one pair a\nsize; empty for a segment whose handles follow its ends.",
+          "items": {
+            "items": {
+              "items": {
+                "items": {
+                  "format": "double",
+                  "type": "number"
+                },
+                "maxItems": 2,
+                "minItems": 2,
+                "type": "array"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "points": {
+          "description": "For each segment as given, how its start moves: one [x, y] a size,\n[0, 0] in the base size.",
+          "items": {
+            "items": {
+              "items": {
+                "format": "double",
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "points",
+        "handles"
+      ],
+      "type": "object"
     },
     "ImportSeam": {
       "additionalProperties": false,
@@ -10543,6 +10591,28 @@ Add pattern pieces in one step: for each, its sewing line (as in panel.create_pa
       ],
       "type": "object"
     },
+    "ImportSizes": {
+      "additionalProperties": false,
+      "description": "The sizes of an imported pattern.",
+      "properties": {
+        "base": {
+          "description": "The size the pieces are drawn in (a name from `names`).",
+          "type": "string"
+        },
+        "names": {
+          "description": "From the smallest to the largest; at least two, names unique.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "names",
+        "base"
+      ],
+      "type": "object"
+    },
     "LineSpec": {
       "additionalProperties": false,
       "description": "An open path (mm).",
@@ -10574,6 +10644,17 @@ Add pattern pieces in one step: for each, its sewing line (as in panel.create_pa
       "additionalProperties": false,
       "description": "One piece of an imported pattern.",
       "properties": {
+        "grade": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GradeSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the piece grows, with the pattern's `sizes`. Omitted: the same\nin every size."
+        },
         "grain_angle_deg": {
           "default": 90.0,
           "description": "Grainline angle in degrees from +X (default 90, vertical).",
@@ -10778,6 +10859,17 @@ Add pattern pieces in one step: for each, its sewing line (as in panel.create_pa
         "$ref": "#/$defs/ImportSeam"
       },
       "type": "array"
+    },
+    "sizes": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ImportSizes"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The size range the pieces come in, which becomes the project's: it\nmust have none. Each size's body is the base size's until\n`grading.set_sizes` says otherwise."
     }
   },
   "required": [
@@ -13830,16 +13922,31 @@ Export the draped garment ready for a game engine as glTF 2.0 binary (GLB): per 
 
 ### `export.dxf`
 
-Export all panels as DXF-AAMA (ASTM D6673, ASCII DXF in mm), for pattern and cutting software: one block per piece with its cutting line, sewing line, turn points, notches, grainline, internal lines and name. With `sizes`, a graded nest: every piece once per size, with a `Size:` text. Returns the written path.
+Export all panels as DXF-AAMA (ASTM D6673, ASCII DXF in mm), for pattern and cutting software: one block per piece with its cutting line, sewing line, turn points, notches, grainline, internal lines and name. With `sizes`, a graded nest: every piece once per size, with a `Size:` text. With `grading: "rules"`, the base size only, each point naming its grade rule, and the rules of every size in a `.rul` file of the same name. Returns the written path, and the table's as `rules`.
 
 <details><summary>Parameters (JSON schema)</summary>
 
 ```json
 {
+  "$defs": {
+    "DxfGrading": {
+      "description": "How a DXF gives the sizes of a graded pattern.",
+      "enum": [
+        "nest",
+        "rules"
+      ],
+      "type": "string"
+    }
+  },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "additionalProperties": false,
   "description": "Export the pattern as DXF-AAMA.",
   "properties": {
+    "grading": {
+      "$ref": "#/$defs/DxfGrading",
+      "default": "nest",
+      "description": "How the sizes go out: `nest` (the default), those in `sizes` drawn;\nor `rules`, the base size drawn and every size in a grade rule\ntable beside it (`.rul`), for software that grades."
+    },
     "path": {
       "description": "Output path relative to the project folder. Defaults to\n`exports/<project name>.dxf`.",
       "type": [
@@ -13938,7 +14045,7 @@ Write a garment of the project as a pattern file (.r3dp) in the project folder (
 
 ### `import.pattern`
 
-Import the pieces of a pattern drawn elsewhere, from a DXF-AAMA (or plain DXF), SVG or PDF file inside the project folder: outlines (curves fitted back to editable edges), seam allowances, notches, grainlines, internal lines and names. A tiled PDF's pages are put back together. One undo step (`pattern.import`). Returns the new panels, what was left out, and the scale: `file`, `given` or `assumed` (check the size when assumed). A Seamly2D (.sm2d) or Valentina (.val) pattern is drafted with its measurement file (the one it names, next to it, or `measurements`) and becomes a garment that can be drafted again for other bodies and sizes (`pattern.import_parametric`); it returns the garment and panels, the pieces left out and the drafting steps not supported.
+Import the pieces of a pattern drawn elsewhere, from a DXF-AAMA (or plain DXF), SVG or PDF file inside the project folder: outlines (curves fitted back to editable edges), seam allowances, notches, grainlines, internal lines and names. A tiled PDF's pages are put back together. One undo step (`pattern.import`). Returns the new panels, what was left out, and the scale: `file`, `given` or `assumed` (check the size when assumed). A DXF with its grade rule table (`rules`, or the `.rul` of the same name next to it) comes with its sizes, which become the project's size range (`sizes`; `ungraded`: pieces no rule moves); when they cannot be read, or the project has a range already, it comes in one size and `rules_left_out` says why. A Seamly2D (.sm2d) or Valentina (.val) pattern is drafted with its measurement file (the one it names, next to it, or `measurements`) and becomes a garment that can be drafted again for other bodies and sizes (`pattern.import_parametric`); it returns the garment and panels, the pieces left out and the drafting steps not supported.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -13997,6 +14104,13 @@ Import the pieces of a pattern drawn elsewhere, from a DXF-AAMA (or plain DXF), 
     "path": {
       "description": "The file, relative to the project folder (`r3d import` and the app\ncopy files into `imports/`). Its extension gives the format:\n`.dxf`, `.svg`, `.pdf`, a GarmentCode pattern specification\n`.json` (pieces placed and sewn), or a parametric pattern `.sm2d`\n(Seamly2D) or `.val` (Valentina).",
       "type": "string"
+    },
+    "rules": {
+      "description": "DXF: the grade rule table with the pattern's sizes, relative to the\nproject folder. By default the `.rul` file of the same name next to\nit, if there is one.",
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "scale": {
       "description": "Size factor for a drawing at another scale (e.g. 2 for a pattern\ndrawn at half size). Default 1.",

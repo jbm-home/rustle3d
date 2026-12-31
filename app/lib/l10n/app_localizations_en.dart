@@ -6016,4 +6016,50 @@ class LEn extends L {
 
   @override
   String get errOtherPanel => 'Both edges must be on the same piece.';
+
+  @override
+  String get exportDxfRules => 'DXF-AAMA and rule table (grading software)';
+
+  @override
+  String exportedWithRules(String file) {
+    return 'Exported $file and its rule table (.rul).';
+  }
+
+  @override
+  String importSizes(int count) {
+    return '$count sizes.';
+  }
+
+  @override
+  String importOneSize(String reason) {
+    return 'In one size only: $reason';
+  }
+
+  @override
+  String get importRulesAlone =>
+      'Pick the DXF file too: a rule table (.rul) only holds its sizes.';
+
+  @override
+  String errRulesMalformed(String detail) {
+    return 'its rule table cannot be read ($detail).';
+  }
+
+  @override
+  String get errRulesOneSize => 'its rule table has a single size.';
+
+  @override
+  String errRulesOtherTable(String wanted, String found) {
+    return 'it goes with the rule table “$wanted”, not “$found”.';
+  }
+
+  @override
+  String errRulesMissingRule(String rule) {
+    return 'rule $rule is missing from its table.';
+  }
+
+  @override
+  String get errRulesUnused => 'no point of the pattern uses its rule table.';
+
+  @override
+  String get errHasSizes => 'the project already has a size range.';
 }

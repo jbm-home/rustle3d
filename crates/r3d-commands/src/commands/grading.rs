@@ -39,6 +39,20 @@ pub struct SizeSpec {
     pub age_years: f64,
 }
 
+impl SizeSpec {
+    /// A size whose body is the base size's.
+    pub(crate) fn named(name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            height_cm: 0.0,
+            bust_cm: 0.0,
+            waist_cm: 0.0,
+            hips_cm: 0.0,
+            age_years: 0.0,
+        }
+    }
+}
+
 /// A built-in size chart.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]

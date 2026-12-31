@@ -86,7 +86,7 @@ fn a_garmentcode_skirt_comes_in_placed_sewn_and_drapes() {
     .unwrap();
     let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/data/garmentcode/skirt_specification.json");
-    let (path, _) = ws.adopt_pattern(&source).unwrap();
+    let path = ws.adopt_pattern(&source).unwrap().pattern;
     let out = ws
         .run_step(&step(json!({"type": "import.pattern", "path": path})))
         .unwrap();

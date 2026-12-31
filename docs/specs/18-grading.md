@@ -19,7 +19,7 @@ Since 2026-11-20, a garment imported from a Seamly2D or Valentina pattern
 is graded by running that pattern for every size's body (spec 28).
 
 Not yet: grade rules read from imported files (they come in at the size
-drawn), an ASTM rule table (`.rul`) next to the DXF, notches graded on
+drawn, but for a DXF with its rule table, spec 86), notches graded on
 their own (they keep their distance from the edge's start), editing a
 graded curve's handles per size in the app.
 

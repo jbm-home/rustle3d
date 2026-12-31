@@ -1,14 +1,18 @@
-use r3d_core::{AnyId, EdgeId, PanelId, PathSegment, Placement, Transaction};
+use r3d_core::{AnyId, Edge, EdgeId, PanelId, PathSegment, Placement, Point, Transaction};
 use r3d_geom::DVec2;
-use r3d_io::import::{ImportedPiece, ImportedSeam, SeamRun, grain_angle_deg};
+use r3d_io::import::{
+    ImportedPiece, ImportedSeam, ImportedSizes, PieceGrade, SeamRun, grain_angle_deg,
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use super::grading::set_sizes;
 use super::{
     InternalLineAdd, NotchAdd, PanelCreatePath, PanelPlace, PanelSetSeamAllowance, SeamAdd,
-    SeamSideSpec, SegmentSpec, Vec2, v,
+    SeamSideSpec, SegmentSpec, SizeSpec, Vec2, v,
 };
 use crate::error::{CommandError, Invalid, finite};
+use crate::progress::Progress;
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
 /// Gap left between the pieces already on the board and imported ones (mm).
@@ -52,6 +56,81 @@ pub struct PieceSpec {
     /// it. Omitted: not placed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub placement: Option<Placement>,
+    /// How the piece grows, with the pattern's `sizes`. Omitted: the same
+    /// in every size.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grade: Option<GradeSpec>,
+}
+
+/// How an imported piece's outline moves in each size, in the order of
+/// the pattern's `sizes`, from where it is in the base size (mm).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GradeSpec {
+    /// For each segment as given, how its start moves: one [x, y] a size,
+    /// [0, 0] in the base size.
+    pub points: Vec<Vec<Vec2>>,
+    /// For each segment, how the two handles of a curve move, one pair a
+    /// size; empty for a segment whose handles follow its ends.
+    pub handles: Vec<Vec<[Vec2; 2]>>,
+}
+
+/// The sizes of an imported pattern.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ImportSizes {
+    /// From the smallest to the largest; at least two, names unique.
+    pub names: Vec<String>,
+    /// The size the pieces are drawn in (a name from `names`).
+    pub base: String,
+}
+
+impl ImportSizes {
+    /// Sizes as an import reader found them.
+    pub fn from_imported(s: &ImportedSizes) -> ImportSizes {
+        ImportSizes {
+            names: s.names.clone(),
+            base: s.names.get(s.base).cloned().unwrap_or_default(),
+        }
+    }
+}
+
+impl GradeSpec {
+    fn from_imported(g: &PieceGrade) -> GradeSpec {
+        let points = g.points.iter();
+        let handles = g.handles.iter();
+        GradeSpec {
+            points: points.map(|s| s.iter().map(|p| xy(*p)).collect()).collect(),
+            handles: handles
+                .map(|s| s.iter().map(|[a, b]| [xy(*a), xy(*b)]).collect())
+                .collect(),
+        }
+    }
+
+    /// Refuses what does not fit a piece of `segments` segments in `sizes`
+    /// sizes, drawn in size `base`.
+    fn check(&self, segments: usize, sizes: usize, base: usize) -> Result<(), CommandError> {
+        let shape = self.points.len() == segments
+            && self.handles.len() == segments
+            && self.points.iter().all(|p| p.len() == sizes)
+            && self
+                .handles
+                .iter()
+                .all(|h| h.is_empty() || h.len() == sizes);
+        if !shape {
+            return Err(CommandError::invalid("grade", Invalid::Format));
+        }
+        let handles = self.handles.iter().flatten().flatten();
+        for v in self.points.iter().flatten().chain(handles) {
+            finite("grade", v)?;
+        }
+        let at_base = self.points.iter().filter_map(|p| p.get(base));
+        let handles_at_base = self.handles.iter().filter_map(|h| h.get(base)).flatten();
+        if at_base.chain(handles_at_base).any(|v| *v != [0.0, 0.0]) {
+            return Err(CommandError::invalid("grade", Invalid::BaseOffset));
+        }
+        Ok(())
+    }
 }
 
 /// Edges of an imported piece: its segments `first` to `first + count -
@@ -119,6 +198,7 @@ impl PieceSpec {
                 })
                 .collect(),
             placement: p.placement,
+            grade: p.grade.as_ref().map(GradeSpec::from_imported),
         }
     }
 }
@@ -161,10 +241,15 @@ pub struct PatternImport {
     /// Seams between the pieces' edges.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub seams: Vec<ImportSeam>,
+    /// The size range the pieces come in, which becomes the project's: it
+    /// must have none. Each size's body is the base size's until
+    /// `grading.set_sizes` says otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sizes: Option<ImportSizes>,
 }
 
 impl Described for PatternImport {
-    const SUMMARY: &'static str = "Add pattern pieces in one step: for each, its sewing line (as in panel.create_path), seam allowance, grainline angle, notches (points near the outline), internal lines and, optionally, its placement around the body (as panel.place); and seams between runs of the pieces' edges, by piece index and segment index as given (a piece stored the other way round is accounted for). Placed to the right of the existing pieces unless keep_position. `import.pattern` reads them from a DXF, SVG, PDF or GarmentCode file. Returns, for each piece, its panel, points and edges, then its notches and lines, then the seams.";
+    const SUMMARY: &'static str = "Add pattern pieces in one step: for each, its sewing line (as in panel.create_path), seam allowance, grainline angle, notches (points near the outline), internal lines and, optionally, its placement around the body (as panel.place); and seams between runs of the pieces' edges, by piece index and segment index as given (a piece stored the other way round is accounted for); and a size range, with how each piece's points move in every size. Placed to the right of the existing pieces unless keep_position. `import.pattern` reads them from a DXF, SVG, PDF or GarmentCode file. Returns, for each piece, its panel, points and edges, then its notches and lines, then the seams.";
 }
 
 impl CommandSpec for PatternImport {
@@ -174,6 +259,24 @@ impl CommandSpec for PatternImport {
         }
         for p in &self.pieces {
             finite("start", &p.start)?;
+        }
+        let base = match &self.sizes {
+            Some(sizes) => {
+                if tx.project().grading().is_some() {
+                    return Err(CommandError::invalid("sizes", Invalid::HasSizes));
+                }
+                let specs: Vec<SizeSpec> = sizes.names.iter().map(|n| SizeSpec::named(n)).collect();
+                set_sizes(tx, &specs, &sizes.base, &Progress::default())?;
+                tx.project().grading().map(|g| (g.sizes.len(), g.base))
+            }
+            None => None,
+        };
+        for p in &self.pieces {
+            if let Some(grade) = &p.grade {
+                let (sizes, base) =
+                    base.ok_or_else(|| CommandError::invalid("grade", Invalid::NoSizes))?;
+                grade.check(p.segments.len(), sizes, base)?;
+            }
         }
         let shift = if self.keep_position {
             DVec2::ZERO
@@ -215,7 +318,11 @@ impl CommandSpec for PatternImport {
                 });
             };
             created.extend(out.created);
-            edges_of.push(given_edges(tx, panel, piece, shift));
+            let edges = given_edges(tx, panel, piece, shift);
+            if let Some(grade) = &piece.grade {
+                put_grade(tx, &edges, grade)?;
+            }
+            edges_of.push(edges);
             if let Some(pl) = piece.placement {
                 PanelPlace {
                     panel,
@@ -322,6 +429,54 @@ fn given_edges(
             found
         })
         .collect()
+}
+
+/// Give the piece's points and curves their moves from size to size;
+/// `edges` are its segments', in the order given.
+fn put_grade(
+    tx: &mut Transaction<'_>,
+    edges: &[(EdgeId, bool)],
+    grade: &GradeSpec,
+) -> Result<(), CommandError> {
+    if edges.len() != grade.points.len() {
+        return Err(CommandError::Internal {
+            detail: "an imported piece lost an edge".into(),
+        });
+    }
+    let moves = |m: &[Vec2]| -> Vec<DVec2> {
+        let still = m.iter().all(|p| *p == [0.0, 0.0]);
+        if still {
+            Vec::new()
+        } else {
+            m.iter().map(|p| v(*p)).collect()
+        }
+    };
+    for ((id, flipped), (start, handles)) in
+        edges.iter().zip(grade.points.iter().zip(&grade.handles))
+    {
+        let Some(edge) = tx.project().edge(*id).cloned() else {
+            continue;
+        };
+        let at = if *flipped { edge.end } else { edge.start };
+        if let Some(point) = tx.project().point(at).cloned() {
+            let grade = moves(start);
+            tx.put_point(at, Point { grade, ..point });
+        }
+        if !handles.is_empty() {
+            let grade = handles
+                .iter()
+                .map(|[a, b]| {
+                    if *flipped {
+                        [v(*b), v(*a)]
+                    } else {
+                        [v(*a), v(*b)]
+                    }
+                })
+                .collect();
+            tx.put_edge(*id, Edge { grade, ..edge });
+        }
+    }
+    Ok(())
 }
 
 /// The edges of a seam side, in their order around the piece, and

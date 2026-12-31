@@ -1677,5 +1677,16 @@
   "spreadHingedHint": "Ogni taglio si apre di questa misura su un bordo e ruota attorno all’altro, che mantiene la sua lunghezza: le sue cuciture combaciano ancora.",
   "spreadParallelHint": "Ogni taglio si apre di questa misura per tutta la lunghezza: i due bordi si allungano, da arricciare o pieghettare.",
   "errSameEdge": "Fai clic su un bordo diverso da quello che si apre.",
-  "errOtherPanel": "I due bordi devono essere sullo stesso pezzo."
+  "errOtherPanel": "I due bordi devono essere sullo stesso pezzo.",
+  "exportDxfRules": "DXF-AAMA e tabella delle regole (software di sviluppo taglie)",
+  "exportedWithRules": "Esportati: {file} e la sua tabella delle regole (.rul).",
+  "importSizes": "{count} taglie.",
+  "importOneSize": "In una sola taglia: {reason}",
+  "importRulesAlone": "Scegli anche il file DXF: una tabella delle regole (.rul) contiene solo le sue taglie.",
+  "errRulesMalformed": "la sua tabella delle regole non è leggibile ({detail}).",
+  "errRulesOneSize": "la sua tabella delle regole ha una sola taglia.",
+  "errRulesOtherTable": "va con la tabella delle regole «{wanted}», non con «{found}».",
+  "errRulesMissingRule": "la regola {rule} manca nella sua tabella.",
+  "errRulesUnused": "nessun punto del cartamodello usa la sua tabella delle regole.",
+  "errHasSizes": "il progetto ha già una gamma di taglie."
 }

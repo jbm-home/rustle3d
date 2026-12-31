@@ -7,6 +7,7 @@
 //! | 2 | turn points (corners of the boundary) |
 //! | 3 | curve points |
 //! | 4, 80–83 | notches |
+//! | 5 | grade reference line (the X axis of the piece's grade rules) |
 //! | 7 | grainline |
 //! | 8 | internal lines |
 //! | 11 | internal cutouts |
@@ -18,21 +19,27 @@
 //! `Units: METRIC|ENGLISH` text. A DXF without AAMA layers is read as a
 //! plain drawing ([`crate::import`]'s vector rules).
 
+mod grade;
+
 use std::fmt::Write;
 
 use r3d_core::measure::FLATTEN_TOLERANCE_MM;
-use r3d_core::{EdgeCurve, Project};
+use r3d_core::{EdgeCurve, PanelId, Project};
 use r3d_geom::fit::fit_polyline;
 use r3d_geom::{CubicBez, DVec2, polygon};
 
+use self::grade::{Reading, Row, Rules};
 use crate::import::vector::{Drawing, Shape, Text};
 use crate::import::{
-    ImportError, ImportOptions, ImportedPattern, ImportedPiece, Path, ScaleSource,
+    ImportError, ImportOptions, ImportedPattern, ImportedPiece, ImportedSizes, Path, ScaleSource,
     distance_to_polyline, finish, nearest_on, seam_allowance, simplify,
 };
+use crate::rul::{self, Created, RuleError, RuleTable};
 
 /// Max distance between an exported polyline and the curve (mm).
 const EXPORT_TOLERANCE_MM: f64 = 0.05;
+/// Two points this near are the same (mm).
+const SAME_MM: f64 = 1e-6;
 /// A point of the contour is a turn point when the outline turns there by
 /// more than this (degrees).
 const TURN_DEG: f64 = 1.0;
@@ -41,6 +48,7 @@ const BOUNDARY: &str = "1";
 const TURN: &str = "2";
 const CURVE: &str = "3";
 const NOTCH: &str = "4";
+const GRADE: &str = "5";
 const GRAIN: &str = "7";
 const INTERNAL: &str = "8";
 const CUTOUT: &str = "11";
@@ -117,12 +125,248 @@ impl Writer {
     }
 }
 
+impl Writer {
+    /// The lines of piece `id`, whose sewing line is `sew`: its outlines,
+    /// notches, holes and what is drawn inside.
+    fn lines(&mut self, project: &Project, id: PanelId, sew: &[(DVec2, Vertex)]) {
+        let Some(panel) = project.panel(id) else {
+            return;
+        };
+        let sa = panel.seam_allowance_mm;
+        let flat: Vec<DVec2> = sew.iter().map(|(p, _)| *p).collect();
+        if sa > 0.0 {
+            // At the drawing's tolerance when an edge is bound.
+            let cut = if project.has_bound_edge(id) {
+                project.cutting_line(id).unwrap_or_default()
+            } else {
+                polygon::offset_outward(&flat, sa)
+            };
+            self.polyline(BOUNDARY, &cut, true);
+            self.polyline(SEW, &flat, true);
+        } else {
+            self.polyline(BOUNDARY, &flat, true);
+            for (p, kind) in sew {
+                match kind {
+                    Vertex::Turn => self.point(TURN, *p),
+                    Vertex::Curve => self.point(CURVE, *p),
+                    Vertex::Between => {}
+                }
+            }
+        }
+        for p in notch_marks(project, id) {
+            self.point(NOTCH, p);
+        }
+        // Holes: internal cut-outs.
+        for hole in project.hole_outlines(id) {
+            self.polyline(CUTOUT, &hole, true);
+        }
+        for (lid, _) in project
+            .internal_lines()
+            .iter()
+            .filter(|(_, l)| l.panel == id)
+        {
+            if let Some(pts) = project.internal_line_polyline(*lid) {
+                self.polyline(INTERNAL, &thin(&pts), false);
+            }
+        }
+        for (_, bone) in project.bones() {
+            if project.side_panel(&bone.side) == Some(id) {
+                self.polyline(INTERNAL, &thin(&project.bone_line(bone)), false);
+            }
+        }
+        if let Some(line) = project.lapel_line(id) {
+            self.polyline(INTERNAL, &line, false);
+        }
+        for at in project.print_marks(id) {
+            for stroke in crate::drawing::cross(at) {
+                self.polyline(INTERNAL, &stroke, false);
+            }
+        }
+    }
+
+    /// The same lines with the same points in every size, each point
+    /// marked with its grade rule. `None`, and nothing drawn, for an
+    /// outline that is not the same in every size.
+    fn graded_lines(&mut self, g: &mut Graded<'_>, id: PanelId) -> Option<()> {
+        let base = g.rules.base;
+        let project = g.sizes.get(base)?;
+        let (panel, sew) = (project.panel(id)?, sewing_line(project, id)?);
+        let outline = grade::ring(g.sizes, &panel.contour)?;
+        let drawn = |rows: &[Row]| -> Vec<DVec2> {
+            rows.iter().filter_map(|r| r.get(base).copied()).collect()
+        };
+        let turns: Vec<DVec2> = sew
+            .iter()
+            .filter(|(_, kind)| *kind == Vertex::Turn)
+            .map(|(p, _)| *p)
+            .collect();
+        let points = drawn(&outline);
+        // A point of either outline turns where the sewing line does.
+        let kind = |p: DVec2| {
+            let near = points
+                .iter()
+                .min_by(|a, b| a.distance(p).total_cmp(&b.distance(p)));
+            let turn = near.is_some_and(|q| turns.iter().any(|t| t.distance(*q) < SAME_MM));
+            if turn { TURN } else { CURVE }
+        };
+
+        // The reference line: rules are along the drawing's X and Y.
+        if let Some(b) = polygon::bounding_box(&points) {
+            let y = (b.min.y + b.max.y) / 2.0;
+            self.line(GRADE, DVec2::new(b.min.x, y), DVec2::new(b.max.x, y));
+        }
+        let sa = panel.seam_allowance_mm;
+        if sa > 0.0 {
+            let cuts: Vec<Vec<DVec2>> = g
+                .sizes
+                .iter()
+                .enumerate()
+                .map(|(k, p)| {
+                    if p.has_bound_edge(id) {
+                        return p.cutting_line(id).unwrap_or_default();
+                    }
+                    let line: Vec<DVec2> =
+                        outline.iter().filter_map(|r| r.get(k).copied()).collect();
+                    polygon::offset_outward(&line, sa)
+                })
+                .collect();
+            let cut = grade::rows(&cuts, base, &outline);
+            self.polyline(BOUNDARY, &drawn(&cut), true);
+            self.ruled(g.rules, &cut, kind);
+            self.polyline(SEW, &points, true);
+        } else {
+            self.polyline(BOUNDARY, &points, true);
+        }
+        self.ruled(g.rules, &outline, kind);
+
+        let each = |of: &dyn Fn(&Project) -> Vec<DVec2>| -> Vec<Row> {
+            let lists: Vec<Vec<DVec2>> = g.sizes.iter().map(of).collect();
+            grade::rows(&lists, base, &outline)
+        };
+        let notches = each(&|p| notch_marks(p, id));
+        for p in drawn(&notches) {
+            self.point(NOTCH, p);
+        }
+        let mut open: Vec<Vec<Row>> = project
+            .internal_lines()
+            .iter()
+            .filter(|(_, l)| l.panel == id)
+            .filter_map(|(l, _)| grade::line(g.sizes, *l))
+            .collect();
+        for (bid, bone) in project.bones() {
+            if project.side_panel(&bone.side) == Some(id) {
+                open.push(each(&|p| {
+                    let bone = p.bones().find(|(b, _)| *b == bid);
+                    bone.map_or_else(Vec::new, |(_, b)| thin(&p.bone_line(b)))
+                }));
+            }
+        }
+        open.push(each(&|p| {
+            p.lapel_line(id).map_or_else(Vec::new, |l| l.to_vec())
+        }));
+        for k in 0..2 * project.print_marks(id).len() {
+            open.push(each(&|p| {
+                let strokes = p
+                    .print_marks(id)
+                    .into_iter()
+                    .flat_map(crate::drawing::cross);
+                strokes.skip(k).take(1).flatten().collect()
+            }));
+        }
+        let holes: Vec<Vec<Row>> = panel
+            .holes
+            .iter()
+            .filter_map(|h| grade::ring(g.sizes, h))
+            .collect();
+        self.rule_texts(g.rules, &notches, |_| NOTCH);
+        for hole in &holes {
+            self.polyline(CUTOUT, &drawn(hole), true);
+            self.ruled(g.rules, hole, |_| CURVE);
+        }
+        for line in open.iter().filter(|l| l.len() > 1) {
+            self.polyline(INTERNAL, &drawn(line), false);
+            self.ruled(g.rules, line, |_| CURVE);
+        }
+        Some(())
+    }
+
+    /// The points of a graded line, on the layer `on` gives each, with
+    /// their rules.
+    fn ruled(&mut self, rules: &mut Rules, line: &[Row], on: impl Fn(DVec2) -> &'static str) {
+        for p in line.iter().filter_map(|r| r.get(rules.base)) {
+            self.point(on(*p), *p);
+        }
+        self.rule_texts(rules, line, on);
+    }
+
+    /// The number of each point's rule, written where the point is, on its
+    /// layer.
+    fn rule_texts(&mut self, rules: &mut Rules, line: &[Row], on: impl Fn(DVec2) -> &'static str) {
+        for row in line {
+            if let Some(p) = row.get(rules.base).copied() {
+                let number = rules.number(row);
+                self.text(on(p), p, 2.0, &format!("# {number}"));
+            }
+        }
+    }
+}
+
+/// Where the notches of piece `id` are, on its cutting line.
+fn notch_marks(project: &Project, id: PanelId) -> Vec<DVec2> {
+    let Some(panel) = project.panel(id) else {
+        return Vec::new();
+    };
+    project
+        .notches()
+        .iter()
+        .filter(|(_, notch)| panel.contour.contains(&notch.edge))
+        .filter_map(|(nid, _)| {
+            let at = project.notch_placement(*nid)?;
+            let outward = DVec2::new(at.tangent.y, -at.tangent.x);
+            let sa = project
+                .notch_allowance(*nid)
+                .unwrap_or(panel.seam_allowance_mm);
+            Some(at.pos + outward * sa)
+        })
+        .collect()
+}
+
 /// The pattern as DXF-AAMA, in millimetres. Each panel is a block drawn
 /// where it is on the board: the boundary is the cutting line (the
 /// sewing line offset by the seam allowance), with the sewing line on its
 /// own layer when they differ.
 pub fn to_dxf(project: &Project) -> String {
-    write_dxf(project, &[(project.clone(), None)])
+    write_dxf(project, &[(project.clone(), None)], None)
+}
+
+/// The pattern in its base size, each of its points naming its grade rule,
+/// and the rule table with every size (`.rul`, docs/specs/86). `None` for
+/// a pattern without sizes.
+pub fn to_dxf_with_rules(project: &Project, created: &Created) -> Option<(String, String)> {
+    let g = project.grading()?;
+    let sizes: Vec<Project> = (0..g.sizes.len()).map(|k| project.at_size(k)).collect();
+    let names = rul::size_names(g.sizes.iter().map(|s| s.name.as_str()));
+    let table = project.name().replace(['\r', '\n'], " ");
+    let table = table.trim();
+    let mut rules = Rules::new(g.base);
+    let graded = Graded {
+        sizes: &sizes,
+        rules: &mut rules,
+        table,
+        sample: names.get(g.base)?,
+    };
+    let dxf = write_dxf(project, &[(project.clone(), None)], Some(graded));
+    let rul = rul::write(table, created, &names, g.base, &rules.list);
+    Some((dxf, rul))
+}
+
+/// What a pattern written with grade rules needs: itself in every size,
+/// the rules met so far, and the names of its table and of its size.
+struct Graded<'a> {
+    sizes: &'a [Project],
+    rules: &'a mut Rules,
+    table: &'a str,
+    sample: &'a str,
 }
 
 /// The pattern in sizes `sizes` of its range (indices), as a graded nest:
@@ -136,10 +380,14 @@ pub fn to_dxf_sizes(project: &Project, sizes: &[usize]) -> String {
         .iter()
         .filter_map(|k| Some((project.at_size(*k), Some(g.sizes.get(*k)?.name.clone()))))
         .collect();
-    write_dxf(project, &sized)
+    write_dxf(project, &sized, None)
 }
 
-fn write_dxf(project: &Project, sized: &[(Project, Option<String>)]) -> String {
+fn write_dxf(
+    project: &Project,
+    sized: &[(Project, Option<String>)],
+    mut graded: Option<Graded<'_>>,
+) -> String {
     let mut w = Writer(String::new());
     w.pair(0, "SECTION");
     w.pair(2, "HEADER");
@@ -155,7 +403,9 @@ fn write_dxf(project: &Project, sized: &[(Project, Option<String>)]) -> String {
     w.pair(2, "TABLES");
     w.pair(0, "TABLE");
     w.pair(2, "LAYER");
-    let layers = ["0", BOUNDARY, TURN, CURVE, NOTCH, GRAIN, INTERNAL, SEW];
+    let layers = [
+        "0", BOUNDARY, TURN, CURVE, NOTCH, GRADE, GRAIN, INTERNAL, CUTOUT, SEW,
+    ];
     w.pair(70, layers.len());
     for l in layers {
         w.pair(0, "LAYER");
@@ -187,41 +437,7 @@ fn write_dxf(project: &Project, sized: &[(Project, Option<String>)]) -> String {
             w.num(20, 0.0);
             w.num(30, 0.0);
             w.pair(3, &block);
-            let sa = panel.seam_allowance_mm;
             let flat: Vec<DVec2> = sew.iter().map(|(p, _)| *p).collect();
-            if sa > 0.0 {
-                // At the drawing's tolerance when an edge is bound.
-                let cut = if project.has_bound_edge(*id) {
-                    project.cutting_line(*id).unwrap_or_default()
-                } else {
-                    polygon::offset_outward(&flat, sa)
-                };
-                w.polyline(BOUNDARY, &cut, true);
-                w.polyline(SEW, &flat, true);
-            } else {
-                w.polyline(BOUNDARY, &flat, true);
-                for (p, kind) in &sew {
-                    match kind {
-                        Vertex::Turn => w.point(TURN, *p),
-                        Vertex::Curve => w.point(CURVE, *p),
-                        Vertex::Between => {}
-                    }
-                }
-            }
-            for (nid, notch) in project.notches() {
-                if !panel.contour.contains(&notch.edge) {
-                    continue;
-                }
-                if let Some(at) = project.notch_placement(*nid) {
-                    let outward = DVec2::new(at.tangent.y, -at.tangent.x);
-                    let sa = project.notch_allowance(*nid).unwrap_or(sa);
-                    w.point(NOTCH, at.pos + outward * sa);
-                }
-            }
-            // Holes: internal cut-outs.
-            for hole in project.hole_outlines(*id) {
-                w.polyline(CUTOUT, &hole, true);
-            }
             if let Some((a, b)) = crate::drawing::grainline(&flat, panel.grain_angle_deg) {
                 w.line(GRAIN, a, b);
                 let side = (a + b) * 0.5 + (b - a).normalize_or_zero().perp() * 15.0;
@@ -236,27 +452,9 @@ fn write_dxf(project: &Project, sized: &[(Project, Option<String>)]) -> String {
                     );
                 }
             }
-            for (lid, _) in project
-                .internal_lines()
-                .iter()
-                .filter(|(_, l)| l.panel == *id)
-            {
-                if let Some(pts) = project.internal_line_polyline(*lid) {
-                    w.polyline(INTERNAL, &thin(&pts), false);
-                }
-            }
-            for (_, bone) in project.bones() {
-                if project.side_panel(&bone.side) == Some(*id) {
-                    w.polyline(INTERNAL, &thin(&project.bone_line(bone)), false);
-                }
-            }
-            if let Some(line) = project.lapel_line(*id) {
-                w.polyline(INTERNAL, &line, false);
-            }
-            for at in project.print_marks(*id) {
-                for stroke in crate::drawing::cross(at) {
-                    w.polyline(INTERNAL, &stroke, false);
-                }
+            let ruled = graded.as_mut().and_then(|g| w.graded_lines(g, *id));
+            if ruled.is_none() {
+                w.lines(project, *id, &sew);
             }
             w.pair(0, "ENDBLK");
             w.pair(8, "0");
@@ -274,6 +472,12 @@ fn write_dxf(project: &Project, sized: &[(Project, Option<String>)]) -> String {
         &format!("Style Name: {}", project.name()),
     );
     w.text("1", DVec2::new(0.0, -8.0), 5.0, "Units: METRIC");
+    if let Some(g) = &graded {
+        let table = format!("Grade Rule Table: {}", g.table);
+        w.text("1", DVec2::new(0.0, -16.0), 5.0, &table);
+        let sample = format!("Sample Size: {}", g.sample);
+        w.text("1", DVec2::new(0.0, -24.0), 5.0, &sample);
+    }
     for block in names {
         w.pair(0, "INSERT");
         w.pair(8, "1");
@@ -298,7 +502,7 @@ enum Vertex {
 }
 
 /// The panel's sewing line as a polygon, each vertex marked.
-fn sewing_line(project: &Project, panel: r3d_core::PanelId) -> Option<Vec<(DVec2, Vertex)>> {
+fn sewing_line(project: &Project, panel: PanelId) -> Option<Vec<(DVec2, Vertex)>> {
     let contour = &project.panel(panel)?.contour;
     let n = contour.len();
     let mut out = Vec::new();
@@ -412,8 +616,85 @@ struct Block {
     entities: Vec<Entity>,
 }
 
+/// The entities of a drawing or of one of its blocks where it is inserted,
+/// and which way the block's X and Y then point.
+struct Group {
+    entities: Vec<Entity>,
+    axes: [DVec2; 2],
+}
+
 /// Read the pattern pieces of a DXF-AAMA file (or of a plain DXF drawing).
 pub fn read(bytes: &[u8], options: &ImportOptions) -> Result<ImportedPattern, ImportError> {
+    let (groups, units) = groups(bytes, options)?;
+    pattern(&groups, units, None)
+}
+
+/// [`read`], with the sizes the pattern's points have in `table`
+/// (docs/specs/86). When they cannot be told, the pattern comes in one
+/// size, with why.
+pub fn read_with_rules(
+    bytes: &[u8],
+    options: &ImportOptions,
+    table: &RuleTable,
+) -> Result<(ImportedPattern, Option<RuleError>), ImportError> {
+    let (groups, units) = groups(bytes, options)?;
+    if let Err(why) = matches_table(&groups, table) {
+        return Ok((pattern(&groups, units, None)?, Some(why)));
+    }
+    let scale = options.scale.unwrap_or(1.0);
+    let mut read = pattern(&groups, units, Some((table, scale)))?;
+    if read.pieces.iter().all(|p| p.grade.is_none()) {
+        return Ok((read, Some(RuleError::Unused)));
+    }
+    read.sizes = Some(ImportedSizes {
+        names: table.sizes.clone(),
+        base: table.sample,
+    });
+    Ok((read, None))
+}
+
+/// Whether `table` is the one the pattern asks for, with all its rules.
+fn matches_table(groups: &[Group], table: &RuleTable) -> Result<(), RuleError> {
+    let texts = || {
+        let entities = groups.iter().flat_map(|g| &g.entities);
+        entities.filter_map(|e| match &e.geometry {
+            Geometry::Text(_, _, t) => Some(t.as_str()),
+            _ => None,
+        })
+    };
+    let wanted = texts()
+        .filter_map(|t| labelled(t, "grade rule table:"))
+        .find(|n| !n.is_empty());
+    if let (Some(wanted), Some(found)) = (wanted, &table.name)
+        && !wanted.eq_ignore_ascii_case(found)
+    {
+        return Err(RuleError::OtherTable {
+            wanted: wanted.to_owned(),
+            found: found.clone(),
+        });
+    }
+    let mut used = texts().filter_map(grade::reference).peekable();
+    if used.peek().is_none() {
+        return Err(RuleError::Unused);
+    }
+    match used.find(|n| !table.rules.contains_key(n)) {
+        Some(rule) => Err(RuleError::MissingRule { rule }),
+        None => Ok(()),
+    }
+}
+
+/// What a text says after `label`, case aside.
+fn labelled<'a>(text: &'a str, label: &str) -> Option<&'a str> {
+    let head = text.get(..label.len())?;
+    head.eq_ignore_ascii_case(label)
+        .then(|| text.get(label.len()..).unwrap_or_default().trim())
+}
+
+/// A drawing's entities in millimetres, and what a unit of it is.
+fn groups(
+    bytes: &[u8],
+    options: &ImportOptions,
+) -> Result<(Vec<Group>, (f64, ScaleSource)), ImportError> {
     if bytes.starts_with(b"AutoCAD Binary DXF") {
         return Err(ImportError::BinaryDxf);
     }
@@ -560,39 +841,52 @@ pub fn read(bytes: &[u8], options: &ImportOptions) -> Result<ImportedPattern, Im
     });
 
     // Groups of entities: one per inserted block, plus the loose ones.
-    let mut groups: Vec<Vec<Entity>> = Vec::new();
+    let mut groups: Vec<Group> = Vec::new();
     for ins in &inserts {
         let Some((_, block)) = blocks.iter().find(|(n, _)| *n == ins.block) else {
             continue;
         };
         let rot = DVec2::from_angle(ins.rotation_deg.to_radians());
         let place = |p: DVec2| ins.at + rot.rotate((p - block.base) * ins.scale);
-        groups.push(
-            block
+        let along = |v: DVec2| rot.rotate(v * ins.scale).normalize_or_zero();
+        groups.push(Group {
+            entities: block
                 .entities
                 .iter()
                 .map(|e| transformed(e, &place))
                 .collect(),
-        );
+            axes: [along(DVec2::X), along(DVec2::Y)],
+        });
     }
     if !loose.is_empty() {
-        groups.push(loose);
+        groups.push(Group {
+            entities: loose,
+            axes: [DVec2::X, DVec2::Y],
+        });
     }
     let to_mm = |p: DVec2| p * mm_per_unit;
-    let groups: Vec<Vec<Entity>> = groups
-        .into_iter()
-        .map(|g| g.iter().map(|e| transformed(e, &to_mm)).collect())
-        .collect();
+    for g in &mut groups {
+        g.entities = g.entities.iter().map(|e| transformed(e, &to_mm)).collect();
+    }
+    Ok((groups, (mm_per_unit, scale)))
+}
 
+/// The pieces of a drawing; with a rule table (and by how much its shifts
+/// are enlarged), how they grow.
+fn pattern(
+    groups: &[Group],
+    (mm_per_unit, scale): (f64, ScaleSource),
+    table: Option<(&RuleTable, f64)>,
+) -> Result<ImportedPattern, ImportError> {
     let aama = groups
         .iter()
-        .flatten()
+        .flat_map(|g| &g.entities)
         .any(|e| e.layer == BOUNDARY && matches!(e.geometry, Geometry::Polyline(_, true)));
     let (raw, ignored) = if aama {
-        aama_pieces(&groups)
+        aama_pieces(groups, table)
     } else {
         let mut d = Drawing::default();
-        for e in groups.iter().flatten() {
+        for e in groups.iter().flat_map(|g| &g.entities) {
             match &e.geometry {
                 Geometry::Polyline(pts, closed) => {
                     if let Some(path) = Path::from_polyline(pts) {
@@ -754,10 +1048,17 @@ fn with_bulges(pts: &[(DVec2, f64)], closed: bool) -> Vec<DVec2> {
 
 /// Pieces from AAMA layers: each group (block) holds one piece per
 /// boundary; loose entities go to the boundary that holds them.
-fn aama_pieces(groups: &[Vec<Entity>]) -> (Vec<(ImportedPiece, Path)>, usize) {
+fn aama_pieces(
+    groups: &[Group],
+    table: Option<(&RuleTable, f64)>,
+) -> (Vec<(ImportedPiece, Path)>, usize) {
     let mut out = Vec::new();
     let mut ignored = 0;
-    for group in groups {
+    for Group {
+        entities: group,
+        axes,
+    } in groups
+    {
         let boundaries: Vec<&Vec<DVec2>> = group
             .iter()
             .filter(|e| e.layer == BOUNDARY)
@@ -787,13 +1088,46 @@ fn aama_pieces(groups: &[Vec<Entity>]) -> (Vec<(ImportedPiece, Path)>, usize) {
             }
         }
         for (cut, entities) in boundaries.iter().zip(drafts) {
-            out.push(aama_piece(cut, &entities));
+            let reading = table.map(|(table, scale)| Reading {
+                table,
+                axes: rule_axes(&entities, *axes),
+                scale,
+            });
+            out.push(aama_piece(cut, &entities, reading.as_ref()));
         }
     }
     (out, ignored)
 }
 
-fn aama_piece(cut: &[DVec2], entities: &[&Entity]) -> (ImportedPiece, Path) {
+/// Which way the rules of a piece move its points: X along its grade
+/// reference line (layer 5; one with a number is an alternate), else along
+/// its block's.
+fn rule_axes(entities: &[&Entity], block: [DVec2; 2]) -> [DVec2; 2] {
+    let numbered = |p: DVec2| {
+        entities.iter().any(|e| match &e.geometry {
+            Geometry::Text(at, _, t) => {
+                e.layer == GRADE && at.distance(p) < 1.0 && t.trim().parse::<i64>().is_ok()
+            }
+            _ => false,
+        })
+    };
+    let line = entities.iter().find_map(|e| match &e.geometry {
+        Geometry::Polyline(p, false) if e.layer == GRADE => {
+            let (a, b) = (*p.first()?, *p.last()?);
+            (b - a).try_normalize().filter(|_| !numbered(a))
+        }
+        _ => None,
+    });
+    // A block turned over keeps its Y on its own side.
+    let [x, y] = block;
+    line.map_or(block, |l| [l, l.perp() * x.perp_dot(y).signum()])
+}
+
+fn aama_piece(
+    cut: &[DVec2],
+    entities: &[&Entity],
+    reading: Option<&Reading<'_>>,
+) -> (ImportedPiece, Path) {
     let on = |layers: &[&str]| -> Vec<&Entity> {
         entities
             .iter()
@@ -805,21 +1139,19 @@ fn aama_piece(cut: &[DVec2], entities: &[&Entity]) -> (ImportedPiece, Path) {
         Geometry::Polyline(p, true) if p.len() >= 3 => Some(p.clone()),
         _ => None,
     });
-    let (outline_pts, sa, turns) = match sew
+    let turns: Vec<DVec2> = on(&[TURN])
+        .into_iter()
+        .filter_map(|e| match e.geometry {
+            Geometry::Point(p) => Some(p),
+            _ => None,
+        })
+        .collect();
+    let (outline_pts, sa) = match sew
         .as_ref()
         .and_then(|s| seam_allowance(cut, s).map(|sa| (s, sa)))
     {
-        Some((s, sa)) => (s.clone(), sa, Vec::new()),
-        None => {
-            let turns: Vec<DVec2> = on(&[TURN])
-                .into_iter()
-                .filter_map(|e| match e.geometry {
-                    Geometry::Point(p) => Some(p),
-                    _ => None,
-                })
-                .collect();
-            (cut.to_vec(), 0.0, turns)
-        }
+        Some((s, sa)) => (s.clone(), sa),
+        None => (cut.to_vec(), 0.0),
     };
     let mut raw_pts = outline_pts.clone();
     raw_pts.push(outline_pts[0]);
@@ -827,10 +1159,32 @@ fn aama_piece(cut: &[DVec2], entities: &[&Entity]) -> (ImportedPiece, Path) {
         start: outline_pts[0],
         segments: Vec::new(),
     });
-    let outline = fit_between_turns(&outline_pts, &turns).unwrap_or_else(|| simplify(&raw, true));
-
     let mut notch_layers = vec![NOTCH];
     notch_layers.extend(NOTCH_TYPES);
+    // The rules of the outlines' points, whatever layer names them (their
+    // own or the grade reference's); a notch's are its own.
+    let graded = reading.and_then(|r| {
+        let marks: Vec<(DVec2, i64)> = entities
+            .iter()
+            .filter(|e| !notch_layers.contains(&e.layer.as_str()))
+            .filter_map(|e| match &e.geometry {
+                Geometry::Text(at, _, t) => Some((*at, grade::reference(t)?)),
+                _ => None,
+            })
+            .collect();
+        r.outline(&outline_pts, cut, &turns, &marks)
+    });
+    let (outline, grade) = match graded {
+        Some((outline, grade)) => (outline, Some(grade)),
+        None => {
+            // Turn points are the cutting line's.
+            let turns: &[DVec2] = if sa > 0.0 { &[] } else { &turns };
+            let outline =
+                fit_between_turns(&outline_pts, turns).unwrap_or_else(|| simplify(&raw, true));
+            (outline, None)
+        }
+    };
+
     // Notches sit on the cutting line; they go on the sewing line.
     let notches = on(&notch_layers)
         .into_iter()
@@ -862,13 +1216,9 @@ fn aama_piece(cut: &[DVec2], entities: &[&Entity]) -> (ImportedPiece, Path) {
         })
         .collect();
     let name = entities.iter().find_map(|e| match &e.geometry {
-        Geometry::Text(_, _, t) => {
-            let label = "piece name:";
-            let head = t.get(..label.len())?;
-            head.eq_ignore_ascii_case(label)
-                .then(|| t.get(label.len()..).unwrap_or_default().trim().to_owned())
-                .filter(|n| !n.is_empty())
-        }
+        Geometry::Text(_, _, t) => labelled(t, "piece name:")
+            .filter(|n| !n.is_empty())
+            .map(str::to_owned),
         _ => None,
     });
     (
@@ -880,6 +1230,7 @@ fn aama_piece(cut: &[DVec2], entities: &[&Entity]) -> (ImportedPiece, Path) {
             notches,
             internal_lines,
             placement: None,
+            grade,
         },
         raw,
     )

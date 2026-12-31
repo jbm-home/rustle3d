@@ -2974,5 +2974,61 @@
   "spreadHingedHint": "Each slash opens by this much at one edge and turns about the other, which keeps its length: its seams still match.",
   "spreadParallelHint": "Each slash opens by this much all along: both edges get longer, to be gathered or pleated.",
   "errSameEdge": "Click another edge than the one that opens.",
-  "errOtherPanel": "Both edges must be on the same piece."
+  "errOtherPanel": "Both edges must be on the same piece.",
+  "exportDxfRules": "DXF-AAMA and rule table (grading software)",
+  "exportedWithRules": "Exported {file} and its rule table (.rul).",
+  "@exportedWithRules": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "importSizes": "{count} sizes.",
+  "@importSizes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importOneSize": "In one size only: {reason}",
+  "@importOneSize": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "importRulesAlone": "Pick the DXF file too: a rule table (.rul) only holds its sizes.",
+  "errRulesMalformed": "its rule table cannot be read ({detail}).",
+  "@errRulesMalformed": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "errRulesOneSize": "its rule table has a single size.",
+  "errRulesOtherTable": "it goes with the rule table “{wanted}”, not “{found}”.",
+  "@errRulesOtherTable": {
+    "placeholders": {
+      "wanted": {
+        "type": "String"
+      },
+      "found": {
+        "type": "String"
+      }
+    }
+  },
+  "errRulesMissingRule": "rule {rule} is missing from its table.",
+  "@errRulesMissingRule": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "errRulesUnused": "no point of the pattern uses its rule table.",
+  "errHasSizes": "the project already has a size range."
 }

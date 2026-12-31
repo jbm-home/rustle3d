@@ -286,6 +286,7 @@ abstract class RustLibApi extends BaseApi {
     required Engine that,
     required String path,
     String? units,
+    String? rules,
   });
 
   LengthReading crateApiEngineEngineLengthBetween({
@@ -2198,6 +2199,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required Engine that,
     required String path,
     String? units,
+    String? rules,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -2209,6 +2211,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
           sse_encode_String(path, serializer);
           sse_encode_opt_String(units, serializer);
+          sse_encode_opt_String(rules, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -2221,7 +2224,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_api_error,
         ),
         constMeta: kCrateApiEngineEngineImportPatternConstMeta,
-        argValues: [that, path, units],
+        argValues: [that, path, units, rules],
         apiImpl: this,
       ),
     );
@@ -2230,7 +2233,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiEngineEngineImportPatternConstMeta =>
       const TaskConstMeta(
         debugName: "Engine_import_pattern",
-        argNames: ["that", "path", "units"],
+        argNames: ["that", "path", "units", "rules"],
       );
 
   @override
@@ -8852,11 +8855,20 @@ class EngineImpl extends RustOpaque implements Engine {
   /// pattern `unsupported` (drafting steps left out). A Seamly2D or
   /// Valentina measurement file (.vit, .vst, .smis, .smms) gives the
   /// avatar's body instead (`import.measurements`: `body`, `sizes`,
-  /// `variables`). Off the UI thread (a big PDF takes a while).
-  Future<String> importPattern({required String path, String? units}) => RustLib
-      .instance
-      .api
-      .crateApiEngineEngineImportPattern(that: this, path: path, units: units);
+  /// `variables`). A DXF comes with its sizes when its grade rule table
+  /// (`.rul`) is next to it, or given as `rules`: `sizes`, or
+  /// `rules_left_out`, why it came in one (a message: `code`, `args`,
+  /// `text`). Off the UI thread (a big PDF takes a while).
+  Future<String> importPattern({
+    required String path,
+    String? units,
+    String? rules,
+  }) => RustLib.instance.api.crateApiEngineEngineImportPattern(
+    that: this,
+    path: path,
+    units: units,
+    rules: rules,
+  );
 
   /// The length between two points of the cloth (from
   /// [`Engine::cloth_point`]): straight, along the cloth and pulled taut

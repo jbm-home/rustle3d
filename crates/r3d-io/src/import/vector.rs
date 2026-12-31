@@ -225,6 +225,7 @@ pub fn pieces(d: &Drawing) -> (Vec<(ImportedPiece, Path)>, usize) {
             notches,
             internal_lines,
             placement: None,
+            grade: None,
         };
         out.push((piece, outline_raw));
     }

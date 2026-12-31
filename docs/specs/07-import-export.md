@@ -54,7 +54,8 @@ print and cut.
     in full, the others' cutting lines each in a colour, a legend beside
     the test square; in DXF every piece once per size, block `P<n>-<size>`
     with a `Size: …` text). The app exports a graded project's nest of
-    every size.
+    every size, or a DXF of the base size with its grade rule table
+    (`grading: rules`, a `.rul` beside it, spec 86).
 - **Parametric patterns** (Seamly2D `.sm2d`, Valentina `.val`, with their
   measurement files): drafted for the body and kept, so they can be
   graded and drafted again; see spec 28.
@@ -77,6 +78,8 @@ print and cut.
     (7); internal lines (8) and cutouts (11); `Piece Name:` text. Pieces
     that overlap (blocks all drawn at the origin) are laid out side by
     side. Bulges, arcs and circles are sampled. Binary DXF is refused.
+    With a grade rule table (`.rul`) beside it, the sizes come too (spec
+    86).
   - **SVG, PDF, and DXF without AAMA layers** are plain drawings, read with
     pattern-drawing rules: an outermost closed shape is a piece (its
     cutting line); a closed shape inside it at an even distance (80 % of

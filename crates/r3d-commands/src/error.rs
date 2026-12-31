@@ -68,6 +68,10 @@ pub enum Invalid {
     NoSizes,
     #[error("is not a size of the range")]
     UnknownSize,
+    #[error("cannot be added: the project has a size range already")]
+    HasSizes,
+    #[error("cannot be chosen: a rule table holds every size")]
+    EverySize,
     #[error("needs at least two sizes")]
     TooFewSizes,
     #[error("must not repeat a name")]
@@ -252,6 +256,8 @@ impl Invalid {
             Invalid::LastGarment => "invalid.last_garment",
             Invalid::NoSizes => "invalid.no_sizes",
             Invalid::UnknownSize => "invalid.unknown_size",
+            Invalid::HasSizes => "invalid.has_sizes",
+            Invalid::EverySize => "invalid.every_size",
             Invalid::TooFewSizes => "invalid.too_few_sizes",
             Invalid::DuplicateName => "invalid.duplicate_name",
             Invalid::BodyOutOfRange => "invalid.body_out_of_range",

@@ -4,7 +4,7 @@
 //! large page). Both render the same format-independent [`drawing::Drawing`],
 //! so they always agree. M9: draped garments as glTF (GLB), OBJ,
 //! STL and USD (M68), from the same format-independent [`scene3d::Scene3d`]. M13: patterns as DXF-AAMA
-//! ([`dxf`], both ways), and pattern import from DXF, SVG and PDF
+//! ([`dxf`], both ways, M80: with the sizes' rule table, [`rul`]), and pattern import from DXF, SVG and PDF
 //! ([`import`]). M30: the marker, pieces laid out on the fabric
 //! ([`marker`]) and the tech pack ([`techpack`]). M31: a body read from
 //! OBJ or glTF ([`model`]). M15: the game-ready GLB with skeleton,
@@ -23,6 +23,7 @@ pub mod model;
 pub mod obj;
 pub mod pdf;
 pub mod preview;
+pub mod rul;
 pub mod scene3d;
 pub mod stl;
 pub mod svg;

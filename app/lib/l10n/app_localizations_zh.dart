@@ -5710,4 +5710,49 @@ class LZh extends L {
 
   @override
   String get errOtherPanel => '两条边必须在同一衣片上。';
+
+  @override
+  String get exportDxfRules => 'DXF-AAMA 和放码规则表（放码软件）';
+
+  @override
+  String exportedWithRules(String file) {
+    return '已导出 $file 及其放码规则表（.rul）。';
+  }
+
+  @override
+  String importSizes(int count) {
+    return '$count 个尺码。';
+  }
+
+  @override
+  String importOneSize(String reason) {
+    return '仅导入一个尺码：$reason';
+  }
+
+  @override
+  String get importRulesAlone => '请同时选择 DXF 文件：放码规则表（.rul）只包含其尺码。';
+
+  @override
+  String errRulesMalformed(String detail) {
+    return '无法读取其放码规则表（$detail）。';
+  }
+
+  @override
+  String get errRulesOneSize => '其放码规则表只有一个尺码。';
+
+  @override
+  String errRulesOtherTable(String wanted, String found) {
+    return '它对应的放码规则表是“$wanted”，而不是“$found”。';
+  }
+
+  @override
+  String errRulesMissingRule(String rule) {
+    return '其规则表中缺少规则 $rule。';
+  }
+
+  @override
+  String get errRulesUnused => '纸样中没有任何点使用其放码规则表。';
+
+  @override
+  String get errHasSizes => '项目已有尺码范围。';
 }

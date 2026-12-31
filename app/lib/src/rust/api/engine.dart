@@ -298,8 +298,15 @@ abstract class Engine implements RustOpaqueInterface {
   /// pattern `unsupported` (drafting steps left out). A Seamly2D or
   /// Valentina measurement file (.vit, .vst, .smis, .smms) gives the
   /// avatar's body instead (`import.measurements`: `body`, `sizes`,
-  /// `variables`). Off the UI thread (a big PDF takes a while).
-  Future<String> importPattern({required String path, String? units});
+  /// `variables`). A DXF comes with its sizes when its grade rule table
+  /// (`.rul`) is next to it, or given as `rules`: `sizes`, or
+  /// `rules_left_out`, why it came in one (a message: `code`, `args`,
+  /// `text`). Off the UI thread (a big PDF takes a while).
+  Future<String> importPattern({
+    required String path,
+    String? units,
+    String? rules,
+  });
 
   /// The length between two points of the cloth (from
   /// [`Engine::cloth_point`]): straight, along the cloth and pulled taut
@@ -956,8 +963,13 @@ enum ExportFormat {
   /// Blender installed on this computer.
   fbx,
 
-  /// The pattern as DXF-AAMA, for pattern and cutting software.
+  /// The pattern as DXF-AAMA, for pattern and cutting software: every
+  /// size drawn.
   dxf,
+
+  /// The same in the base size, and its grade rule table beside it
+  /// (`.rul`), for software that grades.
+  dxfRules,
 }
 
 /// A fabric (`garment.set_fabric`'s `fabric`) and a PNG picture of it.

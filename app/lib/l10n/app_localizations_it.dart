@@ -6052,4 +6052,53 @@ class LIt extends L {
 
   @override
   String get errOtherPanel => 'I due bordi devono essere sullo stesso pezzo.';
+
+  @override
+  String get exportDxfRules =>
+      'DXF-AAMA e tabella delle regole (software di sviluppo taglie)';
+
+  @override
+  String exportedWithRules(String file) {
+    return 'Esportati: $file e la sua tabella delle regole (.rul).';
+  }
+
+  @override
+  String importSizes(int count) {
+    return '$count taglie.';
+  }
+
+  @override
+  String importOneSize(String reason) {
+    return 'In una sola taglia: $reason';
+  }
+
+  @override
+  String get importRulesAlone =>
+      'Scegli anche il file DXF: una tabella delle regole (.rul) contiene solo le sue taglie.';
+
+  @override
+  String errRulesMalformed(String detail) {
+    return 'la sua tabella delle regole non è leggibile ($detail).';
+  }
+
+  @override
+  String get errRulesOneSize =>
+      'la sua tabella delle regole ha una sola taglia.';
+
+  @override
+  String errRulesOtherTable(String wanted, String found) {
+    return 'va con la tabella delle regole «$wanted», non con «$found».';
+  }
+
+  @override
+  String errRulesMissingRule(String rule) {
+    return 'la regola $rule manca nella sua tabella.';
+  }
+
+  @override
+  String get errRulesUnused =>
+      'nessun punto del cartamodello usa la sua tabella delle regole.';
+
+  @override
+  String get errHasSizes => 'il progetto ha già una gamma di taglie.';
 }

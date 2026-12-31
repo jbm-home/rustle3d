@@ -2959,7 +2959,7 @@ class _ShellState extends State<Shell> {
       ExportFormat.obj => ['obj'],
       ExportFormat.stl => ['stl'],
       ExportFormat.fbx => ['fbx'],
-      ExportFormat.dxf => ['dxf'],
+      ExportFormat.dxf || ExportFormat.dxfRules => ['dxf'],
     };
     final name = (_summary['name'] as String?) ?? 'Rustle3D';
     final l = context.l;
@@ -2985,7 +2985,12 @@ class _ShellState extends State<Shell> {
         cancellable: movement != null,
       );
       if (mounted) {
-        _toast(l.exported(location.path.split(RegExp(r'[/\\]')).last));
+        final file = location.path.split(RegExp(r'[/\\]')).last;
+        _toast(
+          format == ExportFormat.dxfRules
+              ? l.exportedWithRules(file)
+              : l.exported(file),
+        );
       }
     } on ApiError catch (e) {
       if (mounted) _toast(context.error(e));
@@ -3093,17 +3098,19 @@ class _ShellState extends State<Shell> {
     );
   }
 
-  /// Ask for a pattern file and import its pieces. When the file does not
+  /// Ask for a pattern file and import its pieces; a DXF's grade rule
+  /// table may be picked with it (next to it, it comes along). When the file does not
   /// say how big its units are, ask which unit it was drawn in and import
   /// it again in that unit (the first import is undone).
   Future<void> _importPattern() async {
     final l = context.l;
-    final file = await openFile(
+    final files = await openFiles(
       acceptedTypeGroups: [
         XTypeGroup(
           label: l.importFiles,
           extensions: const [
             'dxf',
+            'rul',
             'svg',
             'pdf',
             'json',
@@ -3117,14 +3124,21 @@ class _ShellState extends State<Shell> {
         ),
       ],
     );
-    if (file == null || !mounted) return;
-    Map<String, dynamic>? result = await _importFile(file.path, null);
+    if (files.isEmpty || !mounted) return;
+    bool isTable(XFile f) => f.path.toLowerCase().endsWith('.rul');
+    final file = files.where((f) => !isTable(f)).firstOrNull;
+    final rules = files.where(isTable).firstOrNull?.path;
+    if (file == null) {
+      _toast(l.importRulesAlone);
+      return;
+    }
+    Map<String, dynamic>? result = await _importFile(file.path, null, rules);
     if (result == null || !mounted) return;
     if (result['scale'] == 'assumed') {
       final unit = await _askUnits();
       if (unit != null && mounted) {
         _run({'type': 'history.undo'});
-        result = await _importFile(file.path, unit) ?? result;
+        result = await _importFile(file.path, unit, rules) ?? result;
       }
     }
     if (!mounted) return;
@@ -3144,17 +3158,35 @@ class _ShellState extends State<Shell> {
           l.importUnsupported(unsupported)
         else if (ignored > 0)
           l.importIgnored(ignored),
+        if (result['sizes'] case final List<dynamic> sizes)
+          l.importSizes(sizes.length),
+        if (result['rules_left_out'] case final Map<String, dynamic> why)
+          l.importOneSize(
+            context.error(
+              ApiError(
+                code: why['code'] as String,
+                args: (why['args'] as Map<String, dynamic>)
+                    .cast<String, String>(),
+                text: why['text'] as String,
+              ),
+            ),
+          ),
       ].join(' '),
     );
   }
 
-  Future<Map<String, dynamic>?> _importFile(String path, String? units) async {
+  Future<Map<String, dynamic>?> _importFile(
+    String path,
+    String? units,
+    String? rules,
+  ) async {
     try {
       final out = await runBusy(
         context,
         widget.engine,
         context.l.importPattern,
-        () => widget.engine.importPattern(path: path, units: units),
+        () =>
+            widget.engine.importPattern(path: path, units: units, rules: rules),
       );
       return jsonDecode(out) as Map<String, dynamic>;
     } on ApiError catch (e) {
@@ -3487,6 +3519,7 @@ class _ShellState extends State<Shell> {
                   onRedo: _redo,
                   onGoTo: _goToStep,
                   onExport: _export,
+                  graded: _summary['grading'] != null,
                   onProduction: (what) => switch (what) {
                     'marker' => _openMarker(),
                     'techpack' => _exportTechpack(),
@@ -4248,6 +4281,7 @@ class _TopBar extends StatelessWidget {
     required this.onGoTo,
     required this.onRedo,
     required this.onExport,
+    required this.graded,
     required this.onProduction,
     required this.onImport,
     required this.onLibrary,
@@ -4275,6 +4309,9 @@ class _TopBar extends StatelessWidget {
 
   /// Export in a format (with the avatar, for 3D formats).
   final ValueChanged<ExportFormat> onExport;
+
+  /// Whether the project has a size range (a DXF can hold its rules).
+  final bool graded;
 
   /// A production export: `marker` (the pieces laid out on the fabric),
   /// `techpack` (the tech pack PDF) or `projector` (the pattern at 1:1 on
@@ -4442,6 +4479,7 @@ class _TopBar extends StatelessWidget {
               (ExportFormat.pdfSingle, l.exportPdfSingle),
               (ExportFormat.svg, l.exportSvg),
               (ExportFormat.dxf, l.exportDxf),
+              if (graded) (ExportFormat.dxfRules, l.exportDxfRules),
             ])
               PopupMenuItem(
                 height: 36,

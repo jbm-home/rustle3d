@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: c77fb57c5d5ecaf2
+source-sha256: 47a0a9255eb7a74b
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1641,6 +1641,10 @@ choisissez-en un, puis où enregistrer.
   l’industrie, lu par les logiciels de patronage, de gradation et de coupe,
   en millimètres : chaque pièce avec ses lignes de coupe et de couture, ses
   crans, son droit-fil, ses lignes internes et son nom.
+- **DXF-AAMA et table de règles (logiciels de gradation)**, quand le
+  patron a des tailles : la taille de base dans le DXF et, à côté, un
+  fichier `.rul` du même nom qui dit comment chaque point se déplace d’une
+  taille à l’autre. Envoyez les deux fichiers.
 
 **Vêtement en 3D** :
 - **Pour les logiciels 3D…** : le vêtement tel que le montre la vue 3D,
@@ -1753,7 +1757,8 @@ et mesurez le carré avant de couper.
 Un patron avec des tailles exporte toutes les tailles emboîtées : la taille
 de base en entier, les lignes de coupe des autres tailles en couleur,
 nommées dans une légende à côté du carré de contrôle ; en DXF-AAMA, chaque
-pièce une fois par taille, avec sa taille. Pour exporter une seule taille
+pièce une fois par taille, avec sa taille (ou, avec la table de règles, la
+taille de base et un fichier `.rul`). Pour exporter une seule taille
 ou quelques-unes, utilisez la ligne de commande
 (`r3d export My.r3d --format pdf --sizes 44`) ou un agent.
 
@@ -1866,6 +1871,13 @@ que chaque page montre une partie du même dessin).
   demande dans quelle unité il a été dessiné : millimètres, centimètres,
   pouces, points ou pixels. **Garder tel quel** conserve la première
   lecture.
+- Un DXF envoyé avec sa **table de règles** (`.rul`) arrive avec toutes ses
+  tailles : laissez les deux fichiers dans un même dossier, sous le même
+  nom, ou choisissez les deux ensemble. Le projet prend les tailles de la
+  table ; donnez le corps de chaque taille dans **Tailles**, car la table ne
+  le contient pas. Si la table n’est pas utilisable, ou si le projet a déjà
+  des tailles, le patron arrive en une seule taille et le message dit
+  pourquoi.
 - Une copie du fichier est gardée dans le projet, dans son dossier
   `imports`.
 
@@ -2114,6 +2126,6 @@ Blender ; le placement en SVG ou PDF et le dossier technique en PDF.
   (`project.json`, `versions`, `textures`…).
 - Import : un PDF dont chaque page contient une partie différente du patron
   (et non le même dessin décalé) ne peut pas être réassemblé ; les fichiers
-  DXF binaires et les PDF protégés ne peuvent pas être lus. Les règles de
-  gradation ne sont pas lues : les pièces arrivent à la taille où elles sont
-  dessinées.
+  DXF binaires et les PDF protégés ne peuvent pas être lus. Les tailles
+  ne sont lues que d’un DXF avec sa table de règles (`.rul`) ; les crans, les
+  trous et les lignes intérieures restent alors comme dans la taille de base.

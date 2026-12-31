@@ -27,8 +27,7 @@ Order chosen by the maintainer on 2026-12-31.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| ⬜ | M80 | Grade rule tables (`.rul`) | A graded shirt goes out as a DXF and its `.rul`, and comes back with the same sizes | [86](docs/specs/86-grade-rule-tables.md), proposed |
-| 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; next, after M80, make the shoes look better, then tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
+| 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; next, make the shoes look better, then tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
 | ⬜ | M104 | Turntable video of the photo render | The camera goes once round the draped garment, in photo quality, and the turn is saved as a video file | to write |
 | ⬜ | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned one: the pieces change so that the drape fits as it did | [54](docs/specs/54-pattern-refit.md), proposed, with a go/no-go gate |
 | ⬜ | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking | [88](docs/specs/88-volume-under-a-skirt.md), proposed |
@@ -49,6 +48,10 @@ Everything before M102 was tried by 2026-12-31.
   ([85](docs/specs/85-buttoned-faced-fronts.md)): a shirt in wool without its
   collar, **Facing** on a front's edge and neckline; then **Lapel** from the
   top button left closed; walk. Also on a shirt already draped.
+- [ ] M80, grade rule tables ([86](docs/specs/86-grade-rule-tables.md)): a
+  shirt with sizes, **Export** → **DXF-AAMA and rule table**, then **Import**
+  the DXF in a new project: same sizes. If a maker or a grading program is
+  at hand, open the pair there.
 
 ## Stopped, set aside, dropped
 
@@ -156,6 +159,7 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M100 | Facings and lapels in one piece | 2026-12-29 | [78](docs/specs/78-facings-and-lapels.md) |
 | ✅ | M103 | Leathers | 2026-12-31 | [87](docs/specs/87-leather.md) |
 | 👀 | M102 | Buttoned fronts with both facings | 2026-12-31 | [85](docs/specs/85-buttoned-faced-fronts.md) |
+| 👀 | M80 | Grade rule tables (`.rul`) | 2026-12-31 | [86](docs/specs/86-grade-rule-tables.md) |
 
 ## Open points
 
@@ -345,6 +349,8 @@ From the ball gown of 2026-12-15 (B-numbers are the report's):
   baked textures, engines' linear blend at elbows and shoulders (M15, M34,
   M36)
 - [ ] Choosing Blender's program in the app, for FBX (M68)
+- [ ] DXF rule tables: never opened in a grading program; notches, holes
+  and internal lines come in ungraded (M80)
 - [ ] DXF: seams (the format has none), binary files, pieces with holes;
   PDFs whose pages hold different parts of a pattern; the tiling preview
   (M13)
