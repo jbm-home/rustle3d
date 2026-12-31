@@ -22,7 +22,7 @@
 use glam::Vec3;
 use rayon::prelude::*;
 
-use crate::layers::recovery;
+use crate::layers::{Order, recovery};
 use crate::model::Model;
 use crate::selfcollide::SelfContact;
 use crate::solver::SEWING_TIME;
@@ -107,6 +107,7 @@ pub struct Untangler {
     /// at a seam is not a crossing.
     group: Vec<u32>,
     garment: Vec<u16>,
+    order: Order,
     /// Per particle: its mesh edges (neighbour, edge index).
     around: Vec<Vec<(u32, u32)>>,
     /// Per particle: the particles sewn to it.
@@ -127,6 +128,7 @@ impl Untangler {
         sewn: &[Vec<u32>],
         excluded: &[Vec<u32>],
         garment: &[u16],
+        order: &Order,
     ) -> Self {
         let group: Vec<u32> = (0..n)
             .map(|i| {
@@ -145,6 +147,7 @@ impl Untangler {
             triangles: triangles.to_vec(),
             group,
             garment: garment.to_vec(),
+            order: order.clone(),
             around,
             sewn: sewn.to_vec(),
             excluded: excluded.to_vec(),
@@ -263,7 +266,7 @@ impl Untangler {
                 tris.into_iter()
                     .filter(move |k| {
                         let t = self.triangles[*k as usize];
-                        self.garment[t[0] as usize] == g
+                        self.order.one_cloth(self.garment[t[0] as usize], g)
                             && !t.iter().any(|v| ends.contains(&self.group[*v as usize]))
                             && crosses(pp, qq, t.map(|v| x[v as usize]))
                             && !self.near(*p, t)
@@ -484,6 +487,7 @@ impl Untangling {
                 &layers.sewn,
                 &model.self_contact.excluded,
                 &layers.garment,
+                &layers.order,
             ),
             age: vec![0; model.edges.len()],
             until: UNTANGLE_TIME,
@@ -659,7 +663,15 @@ mod tests {
         let n = x.len();
         let nothing = vec![Vec::new(); n];
         let excluded: Vec<Vec<u32>> = (0..n as u32).map(|i| vec![i]).collect();
-        let u = Untangler::new(n, &edges, &tris, &nothing, &excluded, &vec![0; n]);
+        let u = Untangler::new(
+            n,
+            &edges,
+            &tris,
+            &nothing,
+            &excluded,
+            &vec![0; n],
+            &Order::default(),
+        );
         let t = u.analyse(&x, &mut vec![1; edges.len()], 1);
         assert!(t.crossings > 0, "{t:?}");
         // The standing sheet's row below goes back up through the lying

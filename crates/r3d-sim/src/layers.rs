@@ -43,6 +43,7 @@ use glam::{IVec3, Vec2, Vec3};
 use rayon::prelude::*;
 
 use crate::collide::BAND;
+use crate::scene::LayerPair;
 use crate::selfcollide::MARGIN;
 use crate::untangle::crossing;
 
@@ -172,12 +173,89 @@ pub struct Dressing<'a> {
     pub dressed: &'a mut [bool],
 }
 
+/// How the layers lie to each other: one of a higher number is worn over
+/// one of a lower, but for some pairs
+/// ([`SimScene::pairs`](crate::SimScene::pairs)).
+#[derive(Debug, Clone, Default)]
+pub struct Order {
+    /// Pairs of layers, the lower number first, sorted, with the side the
+    /// first lies on: 1 over the other, −1 under it, 0 beside it.
+    pairs: Vec<([u16; 2], i8)>,
+}
+
+impl Order {
+    pub fn new(pairs: &[LayerPair]) -> Self {
+        let mut pairs: Vec<([u16; 2], i8)> = pairs
+            .iter()
+            .map(|pair| match *pair {
+                LayerPair::Beside([a, b]) => ([a.min(b), a.max(b)], 0),
+                LayerPair::Under([a, b]) if a < b => ([a, b], -1),
+                LayerPair::Under([a, b]) => ([b, a], 1),
+            })
+            .collect();
+        pairs.sort_unstable();
+        pairs.dedup_by_key(|(layers, _)| *layers);
+        Self { pairs }
+    }
+
+    /// Whether the numbers alone say how the layers lie.
+    pub fn by_number(&self) -> bool {
+        self.pairs.is_empty()
+    }
+
+    /// The side of layer `b` that layer `a` lies on: 1 over it, −1 under
+    /// it, 0 when they are one cloth.
+    pub fn side(&self, a: u16, b: u16) -> i8 {
+        if a == b {
+            return 0;
+        }
+        let first = if a < b { 1 } else { -1 };
+        let said = self
+            .pairs
+            .binary_search_by_key(&[a.min(b), a.max(b)], |(layers, _)| *layers)
+            .ok()
+            .and_then(|k| self.pairs.get(k));
+        said.map_or(-first, |(_, side)| first * side)
+    }
+
+    /// Whether cloth of layers `a` and `b` is one cloth.
+    pub fn one_cloth(&self, a: u16, b: u16) -> bool {
+        self.side(a, b) == 0
+    }
+
+    /// Per particle, the lowest layer its own `layer` is one cloth with,
+    /// from one to the next.
+    pub fn joined(&self, layer: &[u16]) -> Vec<u16> {
+        let beside: Vec<[u16; 2]> = self
+            .pairs
+            .iter()
+            .filter(|(_, side)| *side == 0)
+            .map(|(layers, _)| *layers)
+            .collect();
+        let mut lowest: HashMap<u16, u16> = beside.iter().flatten().map(|l| (*l, *l)).collect();
+        // As many rounds as pairs reach from one end of a chain to the other.
+        for _ in &beside {
+            for [a, b] in &beside {
+                let of = |l: &u16| lowest.get(l).copied().unwrap_or(*l);
+                let least = of(a).min(of(b));
+                lowest.insert(*a, least);
+                lowest.insert(*b, least);
+            }
+        }
+        layer
+            .iter()
+            .map(|l| lowest.get(l).copied().unwrap_or(*l))
+            .collect()
+    }
+}
+
 /// What contacts between garments need to know of the cloth, fixed for a
 /// scene.
 #[derive(Debug, Clone, Default)]
 pub struct LayerContact {
     /// The garment of each particle.
     pub garment: Vec<u16>,
+    pub order: Order,
     /// The cloth's triangles and their garments, then the triangles
     /// bridging seams (contacts only).
     pub triangles: Vec<[u32; 3]>,
@@ -399,6 +477,7 @@ impl LayerContact {
         };
         Self {
             garment,
+            order: Order::default(),
             triangle_garment: garments,
             triangles: all,
             cloth,
@@ -541,7 +620,7 @@ impl LayerContact {
     /// +1 if particle `p` belongs on the side triangle `k` faces (its
     /// garment is worn over the triangle's), −1 if under it.
     fn side(&self, p: usize, k: usize) -> f32 {
-        if self.garment[p] > self.triangle_garment[k] {
+        if self.order.side(self.garment[p], self.triangle_garment[k]) > 0 {
             1.0
         } else {
             -1.0
@@ -635,7 +714,11 @@ impl LayerContact {
                                 .iter()
                                 .take_while(|(g, _)| *g == h)
                                 .map(|(_, k)| *k)
-                                .filter(|k| self.triangle_garment[*k as usize] != own),
+                                .filter(|k| {
+                                    !self
+                                        .order
+                                        .one_cloth(self.triangle_garment[*k as usize], own)
+                                }),
                         );
                     }
                 }
@@ -912,6 +995,23 @@ mod tests {
     /// The sheets' pattern: they lie flat.
     fn flat(x: &[Vec3]) -> Vec<Vec2> {
         x.iter().map(|p| Vec2::new(p.x, p.z)).collect()
+    }
+
+    #[test]
+    fn layers_lie_by_their_numbers_or_as_said() {
+        let by_number = Order::default();
+        assert_eq!([by_number.side(2, 1), by_number.side(1, 2)], [1, -1]);
+        assert!(by_number.one_cloth(1, 1));
+        // 0 over 1, against their numbers; 2 beside 0 and 3 beside 2.
+        let order = Order::new(&[
+            LayerPair::Under([1, 0]),
+            LayerPair::Beside([2, 0]),
+            LayerPair::Beside([2, 3]),
+        ]);
+        assert_eq!([order.side(0, 1), order.side(1, 0)], [1, -1]);
+        assert!(order.one_cloth(0, 2) && order.one_cloth(2, 0));
+        assert_eq!([order.side(1, 2), order.side(3, 0)], [-1, 1]);
+        assert_eq!(order.joined(&[0, 1, 2, 3, 4]), [0, 1, 0, 0, 4]);
     }
 
     #[test]

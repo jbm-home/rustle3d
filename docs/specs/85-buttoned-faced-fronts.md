@@ -9,15 +9,15 @@ front).
 
 ## Status
 
-Proposed 2026-12-29; the maintainer's choices of the same day are in. A study first: it may
-end at its gate.
+Done 2026-12-31, with the lapels: the first way below, an order between
+pairs of pieces, meets the gate on both solvers. To be tried in the app.
 
 ## User story
 
 As a designer, I button my jacket and it closes flat, faced on both sides,
 its lapels folded back above the top button.
 
-## Today
+## Before
 
 - Each layer of a garment has its own number, and contacts keep a piece on
   its side of another for good. The right order here is facing, front,
@@ -63,11 +63,37 @@ nothing ships and the figures go in docs/physics.md.
 - A lapel laid flat on a front left open no longer crosses the other front.
 - No new command: refusals go away. Projects made before are not changed.
 
+## As coded
+
+- Each front and what lies on it are layers of their own, and the rest of
+  the garment too. Where the numbers do not say how two layers lie, the
+  scene states it (`SimScene::pairs`): a front is under the one buttoned over
+  it with all it carries; else each piece lies as it does to the main cloth,
+  and two of the same rank are one cloth (the back beside both fronts).
+- That was half of it. The buttoned bands' stacks and buttons that hold
+  their two points at one place fought the layers: with them off, no
+  crossing. Faced fronts have no stacks, and their buttons a shank as long
+  as what lies between them (`Closure::length`).
+- The upper front starts that far out, so that its facing has room; also when
+  it is made on a garment already draped.
+- It applies to fronts of one garment, one buttoned over the other, where
+  one of them has a piece on it or a folded lapel; open buttons say the
+  order too. A facing between two pieces that each have buttonholes for the
+  other's buttons is still refused: nothing says which it goes with.
+- A lapel folds unless a closed button is on its flap.
+- Fronts without any button have no order: two flat lapels left open can
+  still cross each other.
+
+Figures: docs/physics.md, "Buttoned fronts, both faced". Past the criteria
+at one point: over a walk, one GPU start of 8 has a lapel open by 67° for
+a second and a half, then back to 24°.
+
 ## Also looked at
 
 On the CPU a facing sometimes comes through the front at the waist over a
-walk (2 starts of 8, spec 78), without a fold too: measured again with the
-pair order, as it may be the same fault.
+walk (2 starts of 8, spec 78), without a fold too. Buttoned, with the pair
+order, at most 7 crossings are left at the end of the walk (8 starts); on
+a front without buttons nothing changed.
 
 ## Not in this spec
 

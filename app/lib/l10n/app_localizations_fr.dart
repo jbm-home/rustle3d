@@ -523,7 +523,7 @@ class LFr extends L {
 
   @override
   String get errBetweenButtons =>
-      'Cette pièce se trouverait entre un bouton et sa boutonnière : des devants boutonnés ne peuvent pas encore avoir de parementure à cet endroit.';
+      'Cette pièce se trouverait entre deux pièces boutonnées l’une sur l’autre dans les deux sens : on ne sait pas à laquelle elle appartient. Gardez toutes les boutonnières sur une seule des deux.';
 
   @override
   String get errSharedLayer =>
@@ -5953,7 +5953,7 @@ class LFr extends L {
 
   @override
   String get errLapelButtoned =>
-      'Ce devant est boutonné : un revers ne se replie que sur un devant ouvert. Ouvrez les boutons, ou mettez le revers à plat.';
+      'Un bouton fermé retient ce revers. Faites-le commencer au premier bouton, ouvrez les boutons au-dessus, ou mettez-le à plat.';
 
   @override
   String get errNoLapel => 'Cette pièce n’a pas de revers.';

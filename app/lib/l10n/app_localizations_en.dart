@@ -517,7 +517,7 @@ class LEn extends L {
 
   @override
   String get errBetweenButtons =>
-      'This piece would lie between a button and its buttonhole: buttoned fronts cannot be faced there yet.';
+      'This piece would lie between two pieces that button onto each other both ways: which one it goes with is not known. Keep all the buttonholes on one of them.';
 
   @override
   String get errSharedLayer =>
@@ -5900,7 +5900,7 @@ class LEn extends L {
 
   @override
   String get errLapelButtoned =>
-      'This front is buttoned: a lapel folds back on an open front only. Open the buttons, or lay the lapel flat.';
+      'A closed button holds this lapel. Start the lapel at the top button, open the buttons above it, or lay it flat.';
 
   @override
   String get errNoLapel => 'This piece has no lapel.';

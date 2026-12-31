@@ -37,13 +37,26 @@ pub struct Triangle {
     /// Index into [`SimScene::fabrics`].
     pub fabric: u16,
     /// The garment it belongs to, numbered from the body out: a garment
-    /// is worn over those with lower numbers. Cloth of different
+    /// is worn over those with lower numbers, but for the
+    /// [`SimScene::pairs`]. Cloth of different
     /// garments touches through thin layer contacts ([`crate::layers`]),
     /// cloth of one garment through particle repulsion
     /// ([`crate::selfcollide`]).
     pub garment: u16,
     /// Warp (grainline) direction on the pattern, unit length.
     pub warp: Vec2,
+}
+
+/// How two layers ([`Triangle::garment`]) lie to each other, whatever their
+/// numbers. A buttoned front lies over the other one with a facing between
+/// them, and beside the back that both are sewn to: no numbering says all
+/// three (docs/physics.md, "Buttoned fronts, both faced").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LayerPair {
+    /// Side by side: one cloth, whose particles repel each other.
+    Beside([u16; 2]),
+    /// The first is worn under the second.
+    Under([u16; 2]),
 }
 
 /// Two points held together by a closure: a button through its
@@ -59,6 +72,10 @@ pub struct Closure {
     /// [`Stack`]ed instead): the two patches do not repel each other.
     /// 0: only the usual neighbourhood of a seam.
     pub overlap: f32,
+    /// The closure holds its two points no farther than this apart (m), as
+    /// a button's shank does over what lies under the buttonhole. 0: held
+    /// at one point.
+    pub length: f32,
 }
 
 /// A point of a buttoned band kept on its side of the band buttoned to
@@ -121,6 +138,8 @@ pub struct SimScene {
     /// Mesh edges where the cloth is folded over at rest, a lapel's roll
     /// line (docs/physics.md, "A folded lapel").
     pub folds: Vec<[u32; 2]>,
+    /// How layers lie where their numbers do not say it.
+    pub pairs: Vec<LayerPair>,
     /// The body, if any.
     pub collider: Option<StaticMesh>,
     /// How the body's parts move; `None`: it stands still. Needs a

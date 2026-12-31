@@ -49,13 +49,15 @@ use r3d_sim::{
 pub mod band;
 mod clearance;
 mod fold;
+mod fronts;
 mod pins;
 mod ring;
 mod seat;
 pub(crate) mod strap;
 
 pub use fold::Fold;
-pub(crate) use fold::{NoFold, folded, roll_line};
+pub(crate) use fold::{NoFold, folded, on_flap, roll_line};
+pub use fronts::{Fronts, Overlap};
 pub use pins::{BadPin, PinFault, Pinned, follows_body, pins_on_body_of};
 use ring::{Axis, Ring, Upright};
 pub use seat::Seat;
@@ -110,6 +112,8 @@ pub struct Drape {
     pub seats: BTreeMap<PanelId, Seat>,
     /// The pieces with a flap folded over (spec 78).
     pub folds: BTreeMap<PanelId, Fold>,
+    /// The buttoned fronts with pieces lying on them (spec 85).
+    pub fronts: Vec<Overlap>,
 }
 
 /// The [`Laid::layer`] of a piece that starts from others.
@@ -3722,26 +3726,29 @@ pub fn build(
     // What the contacts between garments tell apart: the garments, and in
     // each the pieces under and over the others.
     let folds = fold::folds(project, &seats);
-    let numbers: Vec<(GarmentId, Worn)> = garments
+    let buttoned = Fronts::of(project, &seats);
+    let front_of = |id: PanelId| fronts::front_of(&buttoned, &seats, id);
+    let numbers: Vec<fronts::Layer> = garments
         .iter()
         .flat_map(|g| {
-            let mut layers: BTreeSet<Worn> = tiers(*g, true).into_iter().map(Worn::Flat).collect();
-            layers.insert(Worn::Flat(0));
-            let of_garment = |id: &&PanelId| project.panel(**id).is_some_and(|p| p.garment == *g);
-            layers.extend(
-                folds
-                    .keys()
-                    .filter(of_garment)
-                    .map(|id| Worn::folded(tier_of(*id))),
-            );
-            layers.into_iter().map(|t| (*g, t))
+            let of_garment = |id: &PanelId| project.panel(*id).is_some_and(|p| p.garment == *g);
+            let flat = layers.iter().map(|(id, tier)| (*id, Worn::Flat(*tier)));
+            let folded = folds.keys().map(|id| (*id, Worn::folded(tier_of(*id))));
+            let mut worn: BTreeSet<(Option<PanelId>, Worn)> = flat
+                .chain(folded)
+                .filter(|(id, _)| of_garment(id))
+                .map(|(id, worn)| (front_of(id), worn))
+                .collect();
+            worn.insert((None, Worn::Flat(0)));
+            worn.into_iter().map(|(front, worn)| (*g, front, worn))
         })
         .collect();
     let number = |id: PanelId, worn: Worn| -> usize {
         let garment = project.panel(id).map(|p| p.garment);
+        let front = front_of(id);
         numbers
             .iter()
-            .position(|(g, w)| Some(*g) == garment && *w == worn)
+            .position(|(g, f, w)| Some(*g) == garment && *f == front && *w == worn)
             .unwrap_or(0)
     };
 
@@ -3753,6 +3760,7 @@ pub fn build(
         ground: object.is_none().then(|| form.map_or(0.0, Form::floor)),
         weightless: object.is_some(),
         pressure: object.map_or(0.0, |o| (o.stuffing * FULL_STUFFING_PA) as f32),
+        pairs: fronts::pairs(&buttoned, &numbers),
         ..SimScene::default()
     };
     let mut pieces = Vec::new();
@@ -4503,8 +4511,9 @@ pub fn build(
     // Closures: buttoned buttons, and zippers from their bottom stop up
     // to the slider (the stop always holds, as on a real zipper).
     // Bands that lie on each other point for point are kept apart by
-    // their stacks ([`stacks`]); a lone button's cloth by a patch.
-    let laps = laps(project);
+    // their stacks ([`stacks`]); a lone button's cloth by a patch; faced
+    // fronts by the contacts between layers.
+    let mut laps = laps(project);
     for (id, b) in project.buttons() {
         if let (true, Some(a), Some(h)) = (
             b.closed,
@@ -4512,9 +4521,16 @@ pub fn build(
             trim_particles.get(&(*id, 1)),
         ) {
             let stacked = laps.contains_key(&(b.hole.panel, b.panel));
+            let faced = buttoned.iter().find(|f| f.closed_by(b));
+            let length = faced.map_or(0.0, |f| f.length(project, &seats, &pieces, &scene, b));
             scene.closures.push(Closure {
+                length,
                 pair: [*a, *h],
-                overlap: if stacked { 0.0 } else { BUTTON_OVERLAP_M },
+                overlap: if stacked || faced.is_some() {
+                    0.0
+                } else {
+                    BUTTON_OVERLAP_M
+                },
             });
         }
     }
@@ -4531,12 +4547,32 @@ pub fn build(
                 .filter(|(k, _)| *k == 0 || *k as f64 / last <= closed + 1e-9)
                 .flat_map(|(_, pairs)| pairs)
                 .map(|pair| Closure {
+                    length: 0.0,
                     pair: *pair,
                     overlap: 0.0,
                 }),
         );
     }
 
+    let fronts: Vec<Overlap> = buttoned
+        .iter()
+        .filter_map(|f| {
+            let off = project
+                .buttons()
+                .values()
+                .filter(|b| f.closed_by(b))
+                .map(|b| f.length(project, &seats, &pieces, &scene, b))
+                .fold(0.0, f32::max);
+            Some(Overlap {
+                fronts: *f,
+                lap: laps.remove(&(f.over, f.under))?,
+                off,
+            })
+        })
+        .collect();
+    for on in &fronts {
+        on.lift(&pieces, &mut scene.particles);
+    }
     seat_pieces(&seats, &pieces, &mut scene.particles, |_| true);
     // Straps, once what they are sewn to is in place.
     for piece in &pieces {
@@ -4646,8 +4682,9 @@ pub fn build(
         puff,
         seats,
         folds,
+        fronts,
     };
-    drape.scene.stacks = stacks(&laps, &drape);
+    drape.scene.stacks = stacks(&laps, &drape.pieces, &Locator::new(&drape));
     Ok(drape)
 }
 
@@ -4728,36 +4765,49 @@ fn laps(project: &Project) -> BTreeMap<(PanelId, PanelId), Lap> {
 /// each buttonhole is on its button, the buttonhole's piece over the
 /// button's. Each particle there stays on its side of the other piece's
 /// cloth at the same pattern point, from the neck down to the hem.
-fn stacks(laps: &BTreeMap<(PanelId, PanelId), Lap>, drape: &Drape) -> Vec<Stack> {
-    let locator = Locator::new(drape);
-    let mut out = Vec::new();
-    for ((over, under), lap) in laps {
-        for (from, to, outside) in [(*over, *under, true), (*under, *over, false)] {
-            let Some(piece) = drape.pieces.iter().find(|p| p.panel == from) else {
-                continue;
-            };
-            for i in piece.particles.clone() {
-                let Some(rest) = drape.scene.particles.get(i).map(|p| p.rest) else {
-                    continue;
-                };
-                let mm = rest.as_dvec2() * 1000.0;
-                let on = if outside { lap.apply(mm) } else { lap.undo(mm) };
-                let Some((t, w)) = locator.locate(to, (on / 1000.0).as_vec2()) else {
-                    continue;
-                };
-                if w.min_element() < -1e-4 {
-                    continue;
-                }
-                out.push(Stack {
-                    particle: i as u32,
-                    triangle: t.map(|v| v as u32),
-                    bary: w.to_array(),
-                    outside,
-                });
-            }
-        }
-    }
-    out
+fn stacks(
+    laps: &BTreeMap<(PanelId, PanelId), Lap>,
+    pieces: &[Piece],
+    locator: &Locator,
+) -> Vec<Stack> {
+    laps.iter()
+        .flat_map(|((over, under), lap)| {
+            [(*over, *under, true), (*under, *over, false)]
+                .into_iter()
+                .flat_map(|(from, to, outside)| lying(from, to, lap, outside, pieces, locator))
+        })
+        .collect()
+}
+
+/// The points of piece `from` that lie on piece `to`, by the `lap` that takes
+/// the buttonholes' piece onto the buttons': `from` is the first when
+/// `outside`.
+fn lying(
+    from: PanelId,
+    to: PanelId,
+    lap: &Lap,
+    outside: bool,
+    pieces: &[Piece],
+    locator: &Locator,
+) -> Vec<Stack> {
+    let Some(piece) = pieces.iter().find(|p| p.panel == from) else {
+        return Vec::new();
+    };
+    piece
+        .particles
+        .clone()
+        .filter_map(|i| {
+            let mm = locator.rest.get(i)?.as_dvec2() * 1000.0;
+            let on = if outside { lap.apply(mm) } else { lap.undo(mm) };
+            let (t, w) = locator.locate(to, (on / 1000.0).as_vec2())?;
+            (w.min_element() >= -1e-4).then(|| Stack {
+                particle: i as u32,
+                triangle: t.map(|v| v as u32),
+                bary: w.to_array(),
+                outside,
+            })
+        })
+        .collect()
 }
 
 /// Where a piece lies on another: the rigid motion of the pattern taking
@@ -5352,7 +5402,30 @@ pub fn carry_over(old: &Drape, positions: &[Vec3], new: &mut Drape) {
     fold::unfold(&old.folds, &new.pieces, particles, |piece| {
         !folds.contains_key(&piece.panel)
     });
-    seat_pieces(&new.seats, &new.pieces, particles, new_place);
+    // What comes between two buttoned fronts needs room there.
+    let had = |on: &Overlap| old.fronts.iter().any(|o| o.fronts == on.fronts);
+    let between = |on: &Overlap| {
+        let Fronts { under, over } = on.fronts;
+        new.pieces.iter().filter(|p| new_place(p)).any(|p| {
+            let host = new.seats.get(&p.panel).map(|s| s.host);
+            (host == Some(over) && p.tier < 0) || (host == Some(under) && p.tier > 0)
+        })
+    };
+    let making_room: Vec<&Overlap> = new
+        .fronts
+        .iter()
+        .filter(|on| !had(on) || between(on))
+        .collect();
+    for on in &making_room {
+        on.lift(&new.pieces, particles);
+    }
+    let lifted = |piece: &Piece| {
+        let host = new.seats.get(&piece.panel).map(|s| s.host);
+        making_room.iter().any(|on| host == Some(on.fronts.over))
+    };
+    seat_pieces(&new.seats, &new.pieces, particles, |piece| {
+        new_place(piece) || lifted(piece)
+    });
     fold::fold_over(
         folds,
         &new.pieces,

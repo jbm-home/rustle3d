@@ -13,8 +13,8 @@ own specs 21, 31, 64 and 68.
 ## Status
 
 Approved 2026-12-28. Coded the same day: the facing, and the lapel of a
-front worn open; the app not yet tried by hand. A buttoned front with
-both facings is a milestone apart (M102). What changed on the way is
+front worn open. A buttoned front with both facings, its lapels folded
+above the top button, came with M102 (spec 85). What changed on the way is
 under "As coded".
 
 ## User story
@@ -141,8 +141,7 @@ its facing, on the body.
   size with the same number of curves.
 - Each front has a facing of its own, linked to it, rather than a mirror
   copy of the other's; `facing.set` changes both. `mirrored: false` makes
-  one side only: a front worn buttoned cannot be faced behind its
-  buttonholes yet (spec 68's limit).
+  one side only.
 - An edge with a zipper is refused, as for any second piece (spec 68).
 - The inner line is parallel to the run along it; past the run's ends it
   goes on straight to the piece's outline.
@@ -151,16 +150,15 @@ its facing, on the body.
 - **Trial of the lapel** (step 2; figures in docs/physics.md, "A folded
   lapel"): on a jacket worn open it stays folded over a walk, the gate is
   met. On a buttoned one, both fronts faced, the layers tangle: the
-  order facing, front, facing, front is still to be found (spec 68's
-  limit, M102).
+  order facing, front, facing, front came with M102 (spec 85).
 - **The lapel** (`Panel::lapel`, schema v49) is a straight line between
   two points of the outline, not an internal line: `lapel.add` adds the
   points where they are missing, so that the line follows edits and sizes,
   and the linked facing shares them. Without one of them the lapel is
   dropped. A linked mirror copy has the same lapel.
 - Refused, by `lapel.add` or by a later change: a line that leaves no
-  flap, a facing narrower than the flap, a folded lapel on a front
-  buttoned to another piece (`folded: false` is allowed). A symmetric
+  flap, a facing narrower than the flap, a folded lapel with
+  a closed button on it (`folded: false` is allowed). A symmetric
   piece has no lapel.
 - In the app the line's two ends are clicked on the outline, not dragged,
   and none is proposed. **Lapel folded back** and its removal are in the

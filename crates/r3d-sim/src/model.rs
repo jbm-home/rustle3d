@@ -10,7 +10,7 @@ use glam::{Vec2, Vec3};
 
 use crate::bone::Rod;
 use crate::collide::StaticMesh;
-use crate::layers::LayerContact;
+use crate::layers::{LayerContact, Order};
 use crate::motion::BodyMotion;
 use crate::reach::Reach;
 use crate::scene::{Follower, SimScene, Stack};
@@ -143,6 +143,8 @@ pub struct Model {
     pub closures: Vec<[u32; 2]>,
     /// How far apart each closure's pair starts (m).
     pub closure_gaps: Vec<f32>,
+    /// Each closure's length ([`crate::scene::Closure`]).
+    pub closure_lengths: Vec<f32>,
     /// Buttoned bands kept in order ([`SimScene::stacks`]).
     pub stacks: Vec<Stack>,
     pub elastics: Vec<ElasticLink>,
@@ -475,8 +477,21 @@ impl Model {
         } else {
             vec![false; corners.len()]
         };
-        let self_contact =
-            SelfContact::new(&rest_positions, &corners, &ties, &overlaps, &layers.garment);
+        layers.order = Order::new(&scene.pairs);
+        // Cloth held at a distance does not move as one.
+        let ties: Vec<[u32; 2]> = seams
+            .iter()
+            .copied()
+            .chain(closures.iter().filter(|c| c.length <= 0.0).map(|c| c.pair))
+            .collect();
+        let self_contact = SelfContact::new(
+            &rest_positions,
+            &corners,
+            &ties,
+            &overlaps,
+            &layers.garment,
+            &layers.order,
+        );
         layers.sewn = self_contact.sewn.clone();
         layers.folded = scene.folds.iter().flatten().copied().collect();
         layers.folded.sort_unstable();
@@ -503,6 +518,7 @@ impl Model {
                     a.distance(b)
                 })
                 .collect(),
+            closure_lengths: closures.iter().map(|c| c.length).collect(),
             stacks,
             elastics,
             bones,

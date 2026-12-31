@@ -63,8 +63,9 @@ pub const CLOSING_SPEED: f32 = 0.5;
 /// way made since, [`CLOSING_SPEED`] times the time gone by): a pair kept
 /// behind by friction is pulled harder and harder until it slips, where
 /// a step from `before` alone could be undone every substep, for ever.
-pub fn closure_target(before: f32, due: f32, h: f32) -> f32 {
-    (before.min(due) - CLOSING_SPEED * h).max(0.0)
+/// Down to its `length` ([`crate::scene::Closure`]) rather than zero.
+pub fn closure_target(before: f32, due: f32, length: f32, h: f32) -> f32 {
+    (before.min(due) - CLOSING_SPEED * h).max(length)
 }
 
 /// Cloth bends this many times stiffer while it is sewn: the seams pull

@@ -102,13 +102,14 @@ pub enum GpuSimError {
     Setup(String),
 }
 
-/// A closure: its two particles and how far apart they start (m).
+/// A closure: its two particles, how far apart they start and its length
+/// (m).
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
 struct GpuClosure {
     v: [u32; 2],
     gap: f32,
-    _pad: u32,
+    length: f32,
 }
 
 #[repr(C)]
@@ -1131,7 +1132,7 @@ impl GpuSolver {
                 Some(GpuClosure {
                     v: *model.closures.get(*k)?,
                     gap: *model.closure_gaps.get(*k)?,
-                    _pad: 0,
+                    length: *model.closure_lengths.get(*k)?,
                 })
             })
             .collect();
@@ -1294,6 +1295,12 @@ impl GpuSolver {
             })
             .collect();
         let incident_csr = csr(layers.incident.iter().map(Vec::as_slice));
+        // How each two layers lie (0: one cloth, 1: the first over the
+        // second, 2: under it); left out when their numbers say it.
+        let ranks = match layers.garment.iter().max() {
+            Some(most) if !layers.order.by_number() => most + 1,
+            _ => 0,
+        };
         let garment_of: Vec<u32> = layers
             .garment
             .iter()
@@ -1302,6 +1309,13 @@ impl GpuSolver {
             .chain((0..n32).map(|i| {
                 let group = layers.sewn.get(i as usize).into_iter().flatten();
                 group.copied().fold(i, u32::min)
+            }))
+            .chain((0..ranks).flat_map(|a| {
+                (0..ranks).map(move |b| match layers.order.side(a, b) {
+                    0 => 0,
+                    1 => 1,
+                    _ => 2,
+                })
             }))
             .collect();
         let rows = u64::from(MAX_TOUCHES + 1) * n as u64;
@@ -1318,7 +1332,7 @@ impl GpuSolver {
                 if layered { layers.reach } else { 0.0 },
                 layers.cloth as f32,
                 layers.triangles.len() as f32,
-                0.0,
+                f32::from(ranks),
             ],
         };
 

@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 293b94c8ace13f21
+source-sha256: c77fb57c5d5ecaf2
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -831,9 +831,9 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   La pièce se drape alors de son côté toute seule : vous n’avez pas à la
   placer autour du corps, et vous pouvez la dessiner n’importe où sur le
   plan, en miroir ou non. Pour doubler une robe, cousez la doublure à
-  l’autre bord de la parementure et mettez-la dessous aussi. Une
-  parementure ne peut pas encore aller derrière les boutonnières d’un
-  devant boutonné.
+  l’autre bord de la parementure et mettez-la dessous aussi. Les
+  deux devants d’une veste ou d’une chemise boutonnée peuvent avoir leur
+  parementure : chacun garde la sienne derrière lui une fois boutonné.
 - **Parementure** : cliquez un ou plusieurs bords à la suite d’une pièce (le
   bord d’un devant, puis son encolure) et choisissez **Parementure** dans la
   barre d’actions. Donnez sa largeur (2 à 20 cm), son tissu et son
@@ -858,8 +858,9 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   patron et suit la pièce dans toutes les tailles.
 
   Dans les réglages de la pièce, à droite, **Revers replié** le met à plat ou
-  le replie, et la croix le retire. Pour l’instant, un revers ne se replie que
-  sur un devant porté ouvert : ouvrez d’abord les boutons, ou mettez-le à plat.
+  le replie, et la croix le retire. Sur un devant boutonné, le revers se replie
+  au-dessus du premier bouton fermé : faites commencer la ligne de pliure à cet
+  endroit, ou ouvrez les boutons au-dessus.
 - **Plusieurs pièces dans une couture** (une parementure et une doublure
   sur une encolure ; une jupe, sa doublure et sa ceinture) : cousez la
   pièce suivante au bord déjà cousu. L’application demande si elle va

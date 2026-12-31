@@ -2181,7 +2181,7 @@ swings: on the CPU in 2 starts of 8 (3 and 172), and in 3 of 8 with the lapel
 laid flat (4 to 75), so without a fold too; once on the GPU (4). Laid flat and
 not buttoned, the two fronts' tops overlap in the middle and cross there (5 to
 186 on the CPU, 15 to 101 on the GPU in 4 starts): the order of two faced
-fronts again, M102.
+fronts again, unknown without buttons.
 
 Only the particles on the fold leave out the triangles they are a corner of.
 Applied to all, it also took away the contacts of the triangles that bridge
@@ -2194,6 +2194,58 @@ lapels open to 77°. With the buttonholes' front given layers past the
 other's wherever its facing reaches: 156 at 1 s, then more than 10 000, the
 fronts drawn into a knot. The same without any fold (2 254): the
 fault is the order of the two faced fronts, not the lapel.
+
+### Buttoned fronts, both faced (M102)
+
+From the body out: a facing, its front, the other facing, its front (spec
+85). In the solvers since 2026-12-31 (`layers::Order`, `Closure::length`,
+`r3d-commands/src/drape/fronts.rs`).
+
+- **An order between pairs.** Numbered as four layers, the fronts are also
+  under or over the back and the sleeves they are sewn to: along the side
+  seams two cloths that meet edge to edge, in one plane, were pushed apart by
+  the contacts. The two fronts lie one over the other, and both beside the
+  back: no numbering says it. `SimScene::pairs` states the pairs whose
+  numbers do not: beside (one cloth: particles repel, tangles are undone) or
+  under. On the GPU a small table after the particles' garments; without
+  pairs both solvers read the numbers as before, bit for bit.
+- **No stacks.** The bands' stacks hold the fronts across the cloth and at a
+  distance of their own; the layers' contacts hold another.
+- **A shank.** A button held its two points at one place, through the facing
+  between them. It now only pulls, down to the thickness of what it goes
+  through (the contacts' gaps, 6.9 mm in wool) times 1.75, and its two points
+  are not taken as one particle.
+
+The shirt's block in wool, no collar, both facings 6 cm, 5 s on the GPU,
+crossings between the fronts and their facings, and the speed 95 % of the
+points stay under:
+
+| | Crossings | Speed (m/s) |
+|---|---|---|
+| Layers by their numbers (1 start) | 129 | 0.90 |
+| By pairs (3 starts) | 69 to 160 | 0.58 to 0.87 |
+| By pairs, no stacks | 34 | 0.16 |
+| By pairs, no buttons | 8 | 0.52 |
+| By pairs, neither | 0 | 0.005 |
+| By pairs, no stacks, buttons with a shank | 0 | 0.005 |
+
+The shank's length over what it goes through (2 starts each): 1, 0.12 to
+0.16 m/s; 1.25, 0.06; 1.5, 0.03 and 2 crossings; 1.75, 0.007 and none; 2,
+0.005.
+
+As coded, 8 starts moved by up to 0.2 mm, crossings between any two layers
+after 5 s (walking from 1.5 s):
+
+| | Standing | Walking, at the end | Most during the walk | Lapels open, at most |
+|---|---|---|---|---|
+| Buttoned up, GPU | 0 | 0 to 2 | 10 | |
+| Buttoned up, CPU | 0 | 0 to 4 | 14 | |
+| Lapels folded, GPU | 0, once 4 | 0 to 5 | 10 | 58°, once 67° |
+| Lapels folded, CPU | 3 | 0 to 7 | 16 | 44° |
+
+On bodies of women's 38 and 48 and men's 50 (GPU, 2 starts, standing): 0
+buttoned up, 0 to 3 with the lapels folded, 34 to 44° open after the first
+second.
 
 ### Self-collision
 

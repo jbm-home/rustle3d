@@ -328,6 +328,7 @@ pub fn buttons_hold_two_bands_together(make: Make) {
                 let a = (j * n + 11) as u32;
                 let b = offset + (j * n + 1) as u32;
                 scene.closures.push(Closure {
+                    length: 0.0,
                     pair: [a, b],
                     overlap: 0.06,
                 });
@@ -367,6 +368,7 @@ pub fn a_zipper_closes_cloth_that_pulls_back(make: Make) {
     scene.collider = Some(cylinder(radius, 0.3, 0.9));
     for j in 0..n {
         scene.closures.push(Closure {
+            length: 0.0,
             pair: [(j * n) as u32, (j * n + n - 1) as u32],
             overlap: 0.0,
         });
@@ -438,6 +440,7 @@ pub fn stacked_bands_come_back_in_order(make: Make) {
         }
         for j in [1, 5, 9] {
             scene.closures.push(Closure {
+                length: 0.0,
                 pair: [(j * n + 11) as u32, offset + (j * n + 1) as u32],
                 overlap: if stacked { 0.0 } else { 0.08 },
             });

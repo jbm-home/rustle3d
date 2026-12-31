@@ -988,7 +988,7 @@ abstract class L {
   /// No description provided for @errBetweenButtons.
   ///
   /// In en, this message translates to:
-  /// **'This piece would lie between a button and its buttonhole: buttoned fronts cannot be faced there yet.'**
+  /// **'This piece would lie between two pieces that button onto each other both ways: which one it goes with is not known. Keep all the buttonholes on one of them.'**
   String get errBetweenButtons;
 
   /// No description provided for @errSharedLayer.
@@ -9970,7 +9970,7 @@ abstract class L {
   /// No description provided for @errLapelButtoned.
   ///
   /// In en, this message translates to:
-  /// **'This front is buttoned: a lapel folds back on an open front only. Open the buttons, or lay the lapel flat.'**
+  /// **'A closed button holds this lapel. Start the lapel at the top button, open the buttons above it, or lay it flat.'**
   String get errLapelButtoned;
 
   /// No description provided for @errNoLapel.

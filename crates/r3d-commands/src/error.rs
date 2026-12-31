@@ -44,7 +44,7 @@ pub enum Invalid {
     TooManyLayers,
     #[error("would lie on the layer of another piece sewn to the same edge")]
     SharedLayer,
-    #[error("cannot lie between a button and its buttonhole")]
+    #[error("cannot lie between a button and its buttonhole, on pieces buttoned both ways")]
     BetweenButtons,
     #[error("must be on the same panel")]
     OtherPanel,
@@ -202,7 +202,7 @@ pub enum Invalid {
     NoFlap,
     #[error("has a facing narrower than the lapel")]
     LapelPartlyFaced,
-    #[error("is buttoned: a lapel folds back on an open front only")]
+    #[error("has a closed button on its lapel: it folds back above the buttons only")]
     LapelButtoned,
     #[error("has no lapel")]
     NoLapel,

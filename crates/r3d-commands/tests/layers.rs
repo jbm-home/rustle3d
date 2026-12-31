@@ -418,32 +418,29 @@ fn agents_read_what_lies_under_what() {
     assert!(got.get("from_main").is_none() && got.get("under").is_none());
 }
 
-/// Where the facing's sewn edge starts.
-fn sewn_at(s: &Session, step: &Value) -> [f64; 2] {
-    let edge = step["b"]["edge"].as_str().unwrap().parse().unwrap();
-    let start = s.project().edge(edge).unwrap().start;
-    s.project().point(start).unwrap().pos.to_array()
-}
-
-/// Between a button and its buttonhole, a facing would have to lie over
-/// the other front: refused. On the button's front it drapes.
+/// Between two pieces that each have buttonholes for the other's buttons, a
+/// facing does not say which it goes with: refused. On the button's front it
+/// drapes.
 #[test]
-fn a_facing_between_buttoned_fronts_is_refused() {
+fn a_facing_between_fronts_buttoned_both_ways_is_refused() {
     let (mut s, step) = faced_shirt(true);
-    let seams = s.project().seams().len();
-    assert!(refused(&mut s, step.clone()).contains("buttonhole"));
-    assert_eq!(s.project().seams().len(), seams);
-
-    // Nor by a narrow facing, drawn wider afterwards.
-    let facing = common::piece(&s, "Facing");
-    let scaled = |x: f64| {
-        json!({"type": "panel.scale", "panel": facing.panel, "factor": [x, 1],
-               "centre": sewn_at(&s, &step)})
+    let [under, over] = {
+        let mut buttons = s.project().buttons().values();
+        let b = buttons.find(|b| b.panel != b.hole.panel).unwrap();
+        [b.panel, b.hole.panel]
     };
-    let (narrow, wide) = (scaled(0.08), scaled(12.5));
-    run(&mut s, narrow);
-    run(&mut s, step);
-    assert!(refused(&mut s, wide).contains("buttonhole"));
+    let middle = |s: &Session, id| {
+        let o = s.project().panel_outline(id).unwrap();
+        (o.iter().sum::<r3d_geom::DVec2>() / o.len() as f64).to_array()
+    };
+    let (at, hole) = (middle(&s, over), middle(&s, under));
+    run(
+        &mut s,
+        json!({"type": "button.add", "panel": over, "at": at, "hole_panel": under, "hole_at": hole}),
+    );
+    let seams = s.project().seams().len();
+    assert!(refused(&mut s, step).contains("buttonhole"));
+    assert_eq!(s.project().seams().len(), seams);
 
     let (mut s, step) = faced_shirt(false);
     run(&mut s, step);

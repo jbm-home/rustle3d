@@ -56,7 +56,7 @@ struct Scene {
     // x: how far the nearest probe of a triangle of another garment a
     // particle may touch can be (m), also the size of the triangles' hash
     // cells; y: the cloth's triangles (before the seams' bridges), z: all
-    // of them (exact as floats).
+    // of them (exact as floats); w: the layers `lies` has rows for.
     layers: vec4f,
 }
 
@@ -630,7 +630,11 @@ fn closure(@builtin(global_invocation_id) id: vec3u) {
     }
     let due = bitcast<f32>(s.z) - step.grab_target.w;
     let before = min(distance(prev[s.x].xyz, prev[s.y].xyz), due);
-    let goal = max(before - CLOSING_SPEED * step.gravity_h.w, 0.0);
+    let held = bitcast<f32>(s.w);
+    let goal = max(before - CLOSING_SPEED * step.gravity_h.w, held);
+    if held > 0.0 && len <= goal {
+        return;
+    }
     let n = d / len;
     let dl = (len - goal) / denom;
     x[s.x] = vec4f(pa + n * (dl * wa), 0.0);
@@ -1399,6 +1403,17 @@ fn is_excluded(i: u32, j: u32) -> bool {
     return false;
 }
 
+// How layers g and h lie (r3d-sim `layers::Order`): 0 one cloth, 1 g worn
+// over h, 2 under it. By their numbers, or as the `scene.layers.w` rows
+// after the particles' two words say.
+fn lies(g: u32, h: u32) -> u32 {
+    let ranks = u32(scene.layers.w);
+    if g < ranks && h < ranks {
+        return garment[2u * scene.counts.x + g * ranks + h];
+    }
+    return select(select(2u, 1u, g > h), 0u, g == h);
+}
+
 // The candidates of each particle, sorted by index (deterministic, and
 // a cell seen twice through a hash collision adds nothing); past
 // MAX_NEIGHBOURS the highest indices are dropped.
@@ -1421,7 +1436,7 @@ fn find_neighbours(@builtin(global_invocation_id) id: vec3u) {
                 let h = hash(c + vec3i(dx, dy, dz));
                 for (var k = cell_start[h]; k < cell_start[h + 1u]; k++) {
                     let j = sorted[k];
-                    if j == i || wi + pdata[j].x == 0.0 || garment[j] != garment[i] {
+                    if j == i || wi + pdata[j].x == 0.0 || lies(garment[j], garment[i]) != 0u {
                         continue;
                     }
                     let d = x[j].xyz - p;
@@ -1676,7 +1691,7 @@ fn untangle(@builtin(global_invocation_id) id: vec3u) {
 
 // +1 if particle i (of garment g) belongs on the side triangle t faces.
 fn layer_side(g: u32, t: LayerTri) -> f32 {
-    return select(-1.0, 1.0, g > (t.v.w & 0xffffu));
+    return select(-1.0, 1.0, lies(g, t.v.w & 0xffffu) == 1u);
 }
 
 // The push on cloth too close to other cloth or through it (r3d-sim's
@@ -1943,7 +1958,7 @@ fn layer_find(@builtin(global_invocation_id) id: vec3u) {
                 for (var k = cell_start[h]; k < cell_start[h + 1u]; k++) {
                     let tk = sorted[k];
                     let t = triangles[tk];
-                    if (t.v.w & 0xffffu) == own || joined(i, t) {
+                    if lies(own, t.v.w & 0xffffu) == 0u || joined(i, t) {
                         continue;
                     }
                     let free = free_bits(t);
@@ -2056,7 +2071,7 @@ const MOST_EDGES: u32 = 16u;
 // on (r3d-sim `LayerContact::goes_through`).
 fn goes_through(i: u32, g: u32) -> bool {
     let p = x[i].xyz;
-    let side = select(-1.0, 1.0, garment[i] > g);
+    let side = select(-1.0, 1.0, lies(garment[i], g) == 1u);
     var first: array<f32, MOST_EDGES>;
     let start = edge_csr[i];
     let count = min(edge_csr[i + 1u] - start, MOST_EDGES);

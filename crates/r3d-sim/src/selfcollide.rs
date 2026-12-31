@@ -24,6 +24,8 @@ use std::collections::{BinaryHeap, HashMap};
 
 use glam::{IVec3, Vec2, Vec3};
 
+use crate::layers::Order;
+
 /// Particle radius as a fraction of its garment's median rest edge length.
 const RADIUS_PER_SPACING: f32 = 0.4;
 /// Pairs closer than this many radii along the cloth do not collide.
@@ -64,6 +66,10 @@ pub struct SelfContact {
     /// The garment of each particle: particles of different garments do
     /// not repel each other here ([`crate::layers`] keeps them apart).
     pub garment: Vec<u16>,
+    order: Order,
+    /// Of each particle, the cloth its layer is part of
+    /// ([`Order::joined`]): its particles share a radius and a grid.
+    cloth: Vec<u16>,
 }
 
 /// The particles within `reach` of `start` along the cloth `graph`
@@ -128,13 +134,15 @@ impl SelfContact {
         seams: &[[u32; 2]],
         overlaps: &[([u32; 2], f32)],
         garment: &[u16],
+        order: &Order,
     ) -> Self {
         let n = rest.len();
+        let cloth = order.joined(garment);
         // Cloth graph: mesh edges (rest length) and seams (length 0).
         let mut graph: Vec<Vec<(u32, f32)>> = vec![Vec::new(); n];
         let mut lengths: HashMap<u16, Vec<f32>> = HashMap::new();
         for t in triangles {
-            let lengths = lengths.entry(garment[t[0] as usize]).or_default();
+            let lengths = lengths.entry(cloth[t[0] as usize]).or_default();
             for k in 0..3 {
                 let (a, b) = (t[k], t[(k + 1) % 3]);
                 let l = rest[a as usize].distance(rest[b as usize]);
@@ -155,7 +163,7 @@ impl SelfContact {
                 (g, RADIUS_PER_SPACING * spacing)
             })
             .collect();
-        let radius: Vec<f32> = garment
+        let radius: Vec<f32> = cloth
             .iter()
             .map(|g| radii.get(g).copied().unwrap_or(0.0))
             .collect();
@@ -235,6 +243,8 @@ impl SelfContact {
             excluded,
             sewn: seam_groups(n, seams),
             garment: garment.to_vec(),
+            order: order.clone(),
+            cloth,
         }
     }
 
@@ -290,11 +300,12 @@ impl SelfContact {
         let cell = |i: usize, p: Vec3| cell(p, reach(i)).to_array();
         let mut grid: HashMap<(u16, [i32; 3]), Vec<u32>> = HashMap::new();
         for (i, p) in x.iter().enumerate() {
-            let at = (self.garment[i], cell(i, *p));
+            let at = (self.cloth[i], cell(i, *p));
             grid.entry(at).or_default().push(i as u32);
         }
         for (i, p) in x.iter().enumerate() {
-            let (g, c, reach) = (self.garment[i], cell(i, *p), reach(i));
+            let (g, c, reach) = (self.cloth[i], cell(i, *p), reach(i));
+            let own = self.garment[i];
             for dz in -1..=1 {
                 for dy in -1..=1 {
                     for dx in -1..=1 {
@@ -304,6 +315,7 @@ impl SelfContact {
                         for &j in list {
                             let (iu, ju) = (i as u32, j);
                             if ju <= iu
+                                || !self.order.one_cloth(own, self.garment[j as usize])
                                 || w[i] + w[j as usize] == 0.0
                                 || x[j as usize].distance_squared(*p) > reach * reach
                                 || self.excluded[i].binary_search(&ju).is_ok()
@@ -404,14 +416,28 @@ mod tests {
     #[test]
     fn near_on_the_cloth_is_excluded_far_is_not() {
         let (rest, tris) = strip(20);
-        let s = SelfContact::new(&rest, &tris, &[], &[], &vec![0; rest.len()]);
+        let s = SelfContact::new(
+            &rest,
+            &tris,
+            &[],
+            &[],
+            &vec![0; rest.len()],
+            &Order::default(),
+        );
         assert!((s.radius[0] - 0.004).abs() < 1e-6);
         // Reach 4 radii = 16 mm: 1 cm and the 1.4 cm diagonal are in, 3 cm
         // along the strip is out.
         assert!(s.is_excluded(0, 2) && s.is_excluded(0, 3));
         assert!(!s.is_excluded(0, 6) && !s.is_excluded(0, 40));
         // A seam joining both ends makes them neighbours.
-        let s = SelfContact::new(&rest, &tris, &[[0, 40]], &[], &vec![0; rest.len()]);
+        let s = SelfContact::new(
+            &rest,
+            &tris,
+            &[[0, 40]],
+            &[],
+            &vec![0; rest.len()],
+            &Order::default(),
+        );
         assert!(s.is_excluded(0, 40) && s.is_excluded(2, 40));
     }
 
@@ -422,7 +448,7 @@ mod tests {
         rest.extend(fine.iter().map(|p| *p / 5.0));
         tris.extend(tris2.iter().map(|t| t.map(|v| v + 42)));
         let garment: Vec<u16> = (0..rest.len()).map(|i| u16::from(i >= 42)).collect();
-        let s = SelfContact::new(&rest, &tris, &[], &[], &garment);
+        let s = SelfContact::new(&rest, &tris, &[], &[], &garment, &Order::default());
         assert!((s.radius[0] - 0.004).abs() < 1e-6);
         assert!((s.radius[42] - 0.0008).abs() < 1e-6);
         // Two far points of the coarse strip, 6 mm apart, are pushed to
@@ -458,6 +484,7 @@ mod tests {
             &[[0, 42]],
             &[([0, 42], 0.02)],
             &vec![0; rest.len()],
+            &Order::default(),
         );
         assert!(s.is_excluded(2, 45) && s.is_excluded(45, 2));
         assert!(!s.is_excluded(8, 50));
@@ -471,7 +498,14 @@ mod tests {
         let (rest2, tris2) = strip(20);
         rest.extend(rest2);
         tris.extend(tris2.iter().map(|t| t.map(|v| v + 42)));
-        let s = SelfContact::new(&rest, &tris, &[[0, 42]], &[], &vec![0; rest.len()]);
+        let s = SelfContact::new(
+            &rest,
+            &tris,
+            &[[0, 42]],
+            &[],
+            &vec![0; rest.len()],
+            &Order::default(),
+        );
         let mut x: Vec<Vec3> = (0..84).map(|i| Vec3::new(i as f32, 1.0, 0.0)).collect();
         x[0] = Vec3::ZERO;
         x[42] = Vec3::new(0.0, 0.0, 0.0005);

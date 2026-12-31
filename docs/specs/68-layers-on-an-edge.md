@@ -117,9 +117,8 @@ the pieces on all its seams with it, and one cut is cut on all of them.
 
 - A buttoned front with facings: the right order is facing, front,
   facing, front, which layers of a whole garment cannot say (a shirt with
-  both its facings: 130 to 160 crossings). The buttonholes' facing, the
-  one between the fronts, is refused; the buttons' drapes. Refused with
-  a clear message; to be studied apart (M102).
+  both its facings: 130 to 160 crossings). Solved since by an order
+  between pairs of layers (M102, spec 85).
 - Walking, some of the lining comes through the dress (14 to 33 edges in
   the trial): contacts between garments do not undo it once dressed.
 - A facing at a hem, sewn along it only, hangs below it: nothing holds

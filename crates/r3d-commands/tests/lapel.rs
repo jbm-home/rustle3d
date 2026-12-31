@@ -6,7 +6,7 @@ mod common;
 mod faced;
 
 use common::piece;
-use faced::{add_lapel, face_fronts, lapel_opening, layer_crossings, open_jacket, run, unbuttoned};
+use faced::{Lapels, buttoned_jacket, lapel_opening, layer_crossings, open_jacket, run};
 use r3d_commands::drape::{DEFAULT_SPACING_MM, Form, build, carry_over};
 use r3d_commands::{Session, Step};
 use r3d_core::PanelId;
@@ -95,37 +95,107 @@ fn refused_where_it_cannot_fold() {
     assert!(why.contains("no_flap"), "{why}");
 }
 
+/// A lapel folds above the top button closed, not through one.
 #[test]
-fn a_buttoned_front_keeps_its_lapel_flat() {
-    let mut s = unbuttoned();
-    face_fronts(&mut s);
-    add_lapel(&mut s, true);
-    let [left, right] = ["Front left", "Front right"].map(|n| id(&s, n));
-    let middle = |s: &Session, id| {
-        let o = s.project().panel_outline(id).unwrap();
-        let n = o.len() as f64;
-        (o.iter().sum::<r3d_geom::DVec2>() / n).to_array()
+fn a_lapel_folds_above_the_buttons_closed() {
+    let mut s = buttoned_jacket(Lapels::Flat, None);
+    let front = id(&s, "Front left");
+    let fold = json!({"type": "lapel.set", "panel": front, "folded": true});
+    let why = refused(&mut s, fold.clone());
+    assert!(why.contains("lapel_buttoned"), "{why}");
+    let start = s.project().lapel_line(front).unwrap()[0];
+    let above: Vec<String> = s
+        .project()
+        .buttons()
+        .iter()
+        .filter(|(_, b)| b.panel != b.hole.panel && b.at.y > start.y)
+        .map(|(id, _)| id.to_string())
+        .collect();
+    assert!(!above.is_empty());
+    let closed = |yes: bool| json!({"type": "button.set_closed", "buttons": above, "closed": yes});
+    run(&mut s, closed(false));
+    run(&mut s, fold);
+    let why = refused(&mut s, closed(true));
+    assert!(why.contains("lapel_buttoned"), "{why}");
+}
+
+/// The order of the layers, from the body out: facing, front, facing, front;
+/// the back is one cloth with both fronts and lies over both facings.
+#[test]
+fn each_buttoned_front_has_its_layers() {
+    let s = buttoned_jacket(Lapels::None, None);
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+    let order = r3d_sim::layers::Order::new(&drape.scene.pairs);
+    let layer = |panel: PanelId| {
+        let at = drape.pieces.iter().find(|p| p.panel == panel).unwrap();
+        let in_piece =
+            |t: &&r3d_sim::scene::Triangle| at.particles.contains(&(t.vertices[0] as usize));
+        drape.scene.triangles.iter().find(in_piece).unwrap().garment
     };
-    let button = json!({"type": "button.add", "panel": left, "at": middle(&s, left),
-        "hole_panel": right, "hole_at": middle(&s, right)});
-    let step = Step::from_value(button.clone());
-    // The command's own field names are checked by the schema.
-    if step.is_ok() {
-        let why = refused(&mut s, button.clone());
-        assert!(why.contains("lapel_buttoned"), "{why}");
-        run(
-            &mut s,
-            json!({"type": "lapel.set", "panel": left, "folded": false}),
-        );
-        run(&mut s, button);
-        let why = refused(
-            &mut s,
-            json!({"type": "lapel.set", "panel": left, "folded": true}),
-        );
-        assert!(why.contains("lapel_buttoned"), "{why}");
-    } else {
-        panic!("{step:?}");
+    let mut buttons = s.project().buttons().values();
+    let button = buttons.find(|b| b.panel != b.hole.panel).unwrap();
+    let facing_of = |front: PanelId| {
+        let on = drape.seats.iter().find(|(_, seat)| seat.host == front);
+        *on.unwrap().0
+    };
+    let [under, over] = [button.panel, button.hole.panel];
+    let stack = [facing_of(under), under, facing_of(over), over].map(layer);
+    for (k, a) in stack.iter().enumerate() {
+        for b in &stack[k + 1..] {
+            assert_eq!(order.side(*a, *b), -1, "{a} under {b}");
+            assert_eq!(order.side(*b, *a), 1, "{b} over {a}");
+        }
     }
+    let back = layer(id(&s, "Back"));
+    assert_eq!(stack.map(|a| order.side(back, a)), [1, 0, 1, 0]);
+    assert!(drape.scene.stacks.is_empty());
+}
+
+fn seconds(drape: &r3d_commands::drape::Drape, s: f32) -> CpuSolver {
+    let mut solver = CpuSolver::new(drape.scene.clone());
+    for _ in 0..(s * 60.0) as usize {
+        solver.step(1.0 / 60.0).unwrap();
+    }
+    solver
+}
+
+/// Both fronts faced and buttoned, the lapels folded back: it drapes without
+/// a tangle, the lapels stay folded.
+#[test]
+fn a_buttoned_jacket_drapes_with_its_lapels_folded() {
+    let s = buttoned_jacket(Lapels::Folded, None);
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let drape = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+    let solver = seconds(&drape, 3.0);
+    let through = layer_crossings(&drape, solver.positions());
+    let opened = lapel_opening(&s, &drape, solver.positions());
+    eprintln!("{through} crossings, lapels {opened} degrees open");
+    assert!(through <= 10, "{through} crossings");
+    assert!(opened < 60.0, "{opened} degrees");
+}
+
+/// The facings made on a shirt already draped and buttoned come between its
+/// fronts, not through them.
+#[test]
+fn facings_made_on_a_buttoned_drape_find_room() {
+    let mut s = buttoned_jacket(Lapels::None, None);
+    let faced = s.project().clone();
+    s.undo().unwrap();
+    let form = Form::of_project(s.project()).unwrap().unwrap();
+    let before = build(s.project(), Some(&form), DEFAULT_SPACING_MM).unwrap();
+    let solver = seconds(&before, 1.5);
+    let mut after = build(&faced, Some(&form), DEFAULT_SPACING_MM).unwrap();
+    carry_over(&before, solver.positions(), &mut after);
+    let time = solver.time();
+    let mut solver = CpuSolver::new(after.scene.clone());
+    solver.continue_at(time);
+    for _ in 0..90 {
+        solver.step(1.0 / 60.0).unwrap();
+    }
+    let through = layer_crossings(&after, solver.positions());
+    eprintln!("{through} crossings");
+    assert!(through <= 10, "{through} crossings");
 }
 
 #[test]

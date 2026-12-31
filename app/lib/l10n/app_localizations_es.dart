@@ -521,7 +521,7 @@ class LEs extends L {
 
   @override
   String get errBetweenButtons =>
-      'Esta pieza quedaría entre un botón y su ojal: los delanteros abotonados aún no pueden llevar vista ahí.';
+      'Esta pieza quedaría entre dos piezas abotonadas una sobre otra en ambos sentidos: no se sabe a cuál pertenece. Deja todos los ojales en una sola de ellas.';
 
   @override
   String get errSharedLayer =>
@@ -5940,7 +5940,7 @@ class LEs extends L {
 
   @override
   String get errLapelButtoned =>
-      'Este delantero está abotonado: una solapa solo se dobla en un delantero abierto. Abre los botones o deja la solapa plana.';
+      'Un botón cerrado sujeta esta solapa. Empieza la solapa en el primer botón, abre los botones de encima o déjala plana.';
 
   @override
   String get errNoLapel => 'Esta pieza no tiene solapa.';

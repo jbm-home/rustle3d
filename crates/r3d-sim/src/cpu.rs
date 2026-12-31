@@ -239,13 +239,20 @@ impl CpuSolver {
             }
         }
         let made = CLOSING_SPEED * (self.time - self.closing_since);
-        for ([a, b], gap) in self.model.closures.iter().zip(&self.model.closure_gaps) {
+        let m = &self.model;
+        for (([a, b], gap), length) in m
+            .closures
+            .iter()
+            .zip(&m.closure_gaps)
+            .zip(&m.closure_lengths)
+        {
             close(
                 &mut self.x,
                 &self.prev,
                 joined,
                 [*a as usize, *b as usize],
                 gap - made,
+                *length,
                 h,
             );
         }
@@ -736,14 +743,23 @@ fn project_up_to(
 /// A closure between particles `a` and `b`: XPBD on the distance
 /// `|x_b − x_a| = target` (Macklin et al. 2016), the target shrinking to
 /// zero at the closing speed from where the pair was at the substep's
-/// start (`prev`), or should be by now (`due`).
-fn close(x: &mut [Vec3], prev: &[Vec3], w: &[f32], [a, b]: [usize; 2], due: f32, h: f32) {
+/// start (`prev`), or should be by now (`due`). One with a `length` only
+/// pulls, down to it.
+fn close(
+    x: &mut [Vec3],
+    prev: &[Vec3],
+    w: &[f32],
+    [a, b]: [usize; 2],
+    due: f32,
+    length: f32,
+    h: f32,
+) {
     let (wa, wb) = (w[a], w[b]);
-    let target = closure_target(prev[b].distance(prev[a]), due, h);
+    let target = closure_target(prev[b].distance(prev[a]), due, length, h);
     let d = x[b] - x[a];
     let len = d.length();
     let denom = wa + wb + CLOSURE_COMPLIANCE / (h * h);
-    if len <= 1e-9 || denom <= 1e-12 {
+    if len <= 1e-9 || denom <= 1e-12 || (length > 0.0 && len <= target) {
         return;
     }
     let n = d / len;

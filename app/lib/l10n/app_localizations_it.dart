@@ -519,7 +519,7 @@ class LIt extends L {
 
   @override
   String get errBetweenButtons =>
-      'Questo pezzo finirebbe tra un bottone e la sua asola: i davanti abbottonati non possono ancora avere una paramontura lì.';
+      'Questo pezzo finirebbe tra due pezzi abbottonati l’uno sull’altro in entrambi i sensi: non si sa a quale appartiene. Tieni tutte le asole su uno solo dei due.';
 
   @override
   String get errSharedLayer =>
@@ -5934,7 +5934,7 @@ class LIt extends L {
 
   @override
   String get errLapelButtoned =>
-      'Questo davanti è abbottonato: un revers si ripiega solo su un davanti aperto. Apri i bottoni o lascia il revers piatto.';
+      'Un bottone chiuso trattiene questo revers. Fallo iniziare al primo bottone, apri i bottoni sopra o lascialo piatto.';
 
   @override
   String get errNoLapel => 'Questo pezzo non ha revers.';

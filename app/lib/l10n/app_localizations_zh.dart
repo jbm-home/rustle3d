@@ -490,7 +490,7 @@ class LZh extends L {
   String get errTooManyLayers => '这里叠放的衣片太多。';
 
   @override
-  String get errBetweenButtons => '此衣片会夹在纽扣和扣眼之间：扣合的前片在此处暂时不能加贴边。';
+  String get errBetweenButtons => '此衣片会夹在两片互相扣合的衣片之间，无法判断它属于哪一片。请将所有扣眼放在同一片上。';
 
   @override
   String get errSharedLayer => '缝在同一条边上的另一衣片已在该层：请将此衣片放到其下层或上层。';
@@ -5602,7 +5602,7 @@ class LZh extends L {
   String get errLapelPartlyFaced => '贴边比驳头窄：请先加宽贴边。';
 
   @override
-  String get errLapelButtoned => '此前片已扣上：驳头只能在敞开的前片上翻折。请解开纽扣，或将驳头放平。';
+  String get errLapelButtoned => '有已扣上的纽扣固定着此驳头。请让驳头从最上面的纽扣开始，解开其上方的纽扣，或将驳头放平。';
 
   @override
   String get errNoLapel => '此衣片没有驳头。';

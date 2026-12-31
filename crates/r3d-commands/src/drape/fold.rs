@@ -123,6 +123,13 @@ pub(crate) fn roll_line(project: &Project, id: PanelId) -> Option<Result<[DVec2;
     Some(Ok(if area <= rest { [to, from] } else { [from, to] }))
 }
 
+/// Whether point `at` of piece `id` is on its lapel's flap.
+pub(crate) fn on_flap(project: &Project, id: PanelId, at: DVec2) -> bool {
+    roll_line(project, id)
+        .and_then(Result::ok)
+        .is_some_and(|line| past(line, at) > 0.0)
+}
+
 /// How piece `id` and those that lie on it fold, when its lapel is worn
 /// folded.
 pub(crate) fn folded(

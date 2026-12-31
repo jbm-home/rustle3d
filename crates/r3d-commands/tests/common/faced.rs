@@ -457,10 +457,84 @@ pub fn open_jacket(folded: bool) -> Session {
     s
 }
 
+/// How a jacket's lapels are worn.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Lapels {
+    None,
+    Flat,
+    Folded,
+}
+
+/// A buttoned jacket, from the shirt's block in wool: no collar, both
+/// fronts faced; with lapels, buttoned up to where they start. For a chart's
+/// `size`, or the women's M.
+pub fn buttoned_jacket(lapels: Lapels, size: Option<[&str; 2]>) -> Session {
+    let mut s = jacket(size);
+    if lapels == Lapels::None {
+        let front = piece(&s, "Front left");
+        run(
+            &mut s,
+            json!({"type": "facing.add", "edges": front.edges[4..]}),
+        );
+        return s;
+    }
+    let front = piece(&s, "Front left");
+    let edge = front.edges[6].as_str().unwrap().parse().unwrap();
+    let length = s.project().edge_length(edge).unwrap();
+    run(
+        &mut s,
+        json!({"type": "edge.split", "edge": front.edges[6], "at_mm": 0.38 * length}),
+    );
+    let front = piece(&s, "Front left");
+    let at = |s: &Session, k: usize| {
+        let id = front.points[k].as_str().unwrap().parse().unwrap();
+        s.project().point(id).unwrap().pos
+    };
+    let (top, start) = (at(&s, 6), at(&s, 7));
+    if lapels == Lapels::Folded {
+        remove_buttons(&mut s, |y| y > start.y);
+    }
+    run(
+        &mut s,
+        json!({"type": "point.move", "point": front.points[6], "to": [top.x - 50.0, top.y]}),
+    );
+    face_fronts(&mut s);
+    add_lapel(&mut s, lapels == Lapels::Folded);
+    s
+}
+
 /// The shirt in wool without its collar and front buttons.
 pub fn unbuttoned() -> Session {
+    let mut s = jacket(None);
+    remove_buttons(&mut s, |_| true);
+    s
+}
+
+/// Take off the front buttons at the heights (mm) `chosen`.
+fn remove_buttons(s: &mut Session, chosen: impl Fn(f64) -> bool) {
+    let buttons: Vec<String> = s
+        .project()
+        .buttons()
+        .iter()
+        .filter(|(_, b)| b.panel != b.hole.panel && chosen(b.at.y))
+        .map(|(id, _)| id.to_string())
+        .collect();
+    for button in buttons {
+        run(s, json!({"type": "button.remove", "button": button}));
+    }
+}
+
+/// The shirt in wool without its collar.
+fn jacket(size: Option<[&str; 2]>) -> Session {
     let mut s = Session::new(Project::new("Jacket"));
     women_m(&mut s);
+    if let Some([chart, size]) = size {
+        let body = run(
+            &mut s,
+            json!({"type": "avatar.size_body", "chart": chart, "size": size}),
+        );
+        run(&mut s, json!({"type": "avatar.set", "body": body}));
+    }
     run(
         &mut s,
         json!({"type": "template.apply", "template": "shirt"}),
@@ -474,16 +548,6 @@ pub fn unbuttoned() -> Session {
         &mut s,
         json!({"type": "panel.delete", "panel": collar, "confirm": true}),
     );
-    let on_fronts: Vec<String> = s
-        .project()
-        .buttons()
-        .iter()
-        .filter(|(_, b)| b.panel != b.hole.panel)
-        .map(|(id, _)| id.to_string())
-        .collect();
-    for button in on_fronts {
-        run(&mut s, json!({"type": "button.remove", "button": button}));
-    }
     s
 }
 

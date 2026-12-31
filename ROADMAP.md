@@ -27,7 +27,6 @@ Order chosen by the maintainer on 2026-12-31.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| ⬜ | M102 | Buttoned fronts with both facings | A jacket buttoned up, both fronts faced, drapes without a tangle, its lapels folded | [85](docs/specs/85-buttoned-faced-fronts.md), proposed |
 | ⬜ | M80 | Grade rule tables (`.rul`) | A graded shirt goes out as a DXF and its `.rul`, and comes back with the same sizes | [86](docs/specs/86-grade-rule-tables.md), proposed |
 | 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; next, after M80, make the shoes look better, then tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
 | ⬜ | M104 | Turntable video of the photo render | The camera goes once round the draped garment, in photo quality, and the turn is saved as a video file | to write |
@@ -44,7 +43,12 @@ Order chosen by the maintainer on 2026-12-31.
 
 ## To be tried by the maintainer
 
-Nothing: everything done was tried by 2026-12-31.
+Everything before M102 was tried by 2026-12-31.
+
+- [ ] M102, buttoned fronts with both facings
+  ([85](docs/specs/85-buttoned-faced-fronts.md)): a shirt in wool without its
+  collar, **Facing** on a front's edge and neckline; then **Lapel** from the
+  top button left closed; walk. Also on a shirt already draped.
 
 ## Stopped, set aside, dropped
 
@@ -151,6 +155,7 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M99 | Add ease | 2026-12-29 | [77](docs/specs/77-add-ease.md) |
 | ✅ | M100 | Facings and lapels in one piece | 2026-12-29 | [78](docs/specs/78-facings-and-lapels.md) |
 | ✅ | M103 | Leathers | 2026-12-31 | [87](docs/specs/87-leather.md) |
+| 👀 | M102 | Buttoned fronts with both facings | 2026-12-31 | [85](docs/specs/85-buttoned-faced-fronts.md) |
 
 ## Open points
 
@@ -171,7 +176,8 @@ it once settled.
   body: the cloth goes inside the body (M95, tried 2026-12-29)
 - [ ] An open front with a facing: the fronts cross, the garment creases
   and rides up to the waist, to the chest in a walk; without the facing
-  it hangs open (M100, seen 2026-12-29 on the shirt without its buttons)
+  it hangs open (M100, seen 2026-12-29 on the shirt without its buttons;
+  buttons, even open, now give the fronts their order (M102): recheck)
 - [ ] A silk hem caught by the leg while walking; seams left open at one
   point (M76)
 - [ ] The earlier compensations (×12 while sewn, untangling), each tried

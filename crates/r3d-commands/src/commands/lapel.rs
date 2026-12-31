@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use super::derived::split_followed;
 use super::{editable_panel, get_panel};
-use crate::drape::{NoFold, folded, roll_line, seats};
+use crate::drape::{NoFold, folded, on_flap, roll_line, seats};
 use crate::error::{CommandError, Invalid, finite};
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
@@ -40,7 +40,7 @@ pub struct LapelAdd {
 }
 
 impl Described for LapelAdd {
-    const SUMMARY: &'static str = "Give a front a lapel: along a straight roll line between two points of its outline (`from` on the front edge, `to` on the neckline or the shoulder), the smaller part folds back outwards when draped, with the facing sewn to it, which then shows. Face the front first (facing.add), at least as wide as the lapel; both ends get a point there, on the facing too. The line follows its two points in every size; a linked mirror copy folds too. Refused: `invalid.no_flap` when the line leaves the piece or cuts nothing off, `invalid.lapel_partly_faced` when a facing covers only a part of the lapel, `invalid.lapel_buttoned` when the front is buttoned to another piece (open the buttons, or `folded: false`: a lapel is worn on an open front only). A piece has one lapel: another replaces it. Returns the points added.";
+    const SUMMARY: &'static str = "Give a front a lapel: along a straight roll line between two points of its outline (`from` on the front edge, `to` on the neckline or the shoulder), the smaller part folds back outwards when draped, with the facing sewn to it, which then shows. Face the front first (facing.add), at least as wide as the lapel; both ends get a point there, on the facing too. The line follows its two points in every size; a linked mirror copy folds too. Refused: `invalid.no_flap` when the line leaves the piece or cuts nothing off, `invalid.lapel_partly_faced` when a facing covers only a part of the lapel, `invalid.lapel_buttoned` when a closed button holds the lapel itself to another piece (start the roll line at the top button closed, open the buttons above it, or `folded: false`). A piece has one lapel: another replaces it. Returns the points added.";
 }
 
 /// Which corner of its piece an end is, if it is near one.
@@ -211,7 +211,9 @@ fn fault_of(p: &Project, id: PanelId) -> Option<Invalid> {
     let buttoned = p
         .buttons()
         .values()
-        .any(|b| b.closed && b.panel != b.hole.panel && (b.panel == id || b.hole.panel == id));
+        .filter(|b| b.closed && b.panel != b.hole.panel)
+        .flat_map(|b| [(b.panel, b.at), (b.hole.panel, b.hole.at)])
+        .any(|(panel, at)| panel == id && on_flap(p, id, at));
     if buttoned {
         return Some(Invalid::LapelButtoned);
     }

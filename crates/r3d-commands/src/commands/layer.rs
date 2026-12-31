@@ -3,13 +3,13 @@
 
 use std::collections::BTreeSet;
 
-use r3d_core::{MAX_TIER, Panel, PanelId, Placement, Project, Transaction};
+use r3d_core::{Button, MAX_TIER, Panel, PanelId, Placement, Project, Transaction};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::seam::sharers;
 use super::{get_panel, mirror_family};
-use crate::drape::seats;
+use crate::drape::{Fronts, seats};
 use crate::error::{CommandError, Invalid};
 use crate::spec::{CommandOutput, CommandSpec, Described};
 
@@ -124,23 +124,30 @@ pub(super) fn sewn_to(p: &Project, id: PanelId) -> impl Iterator<Item = PanelId>
     })
 }
 
-/// A piece between a button and its buttonhole, if any: buttoned, the
-/// order would be facing, front, facing, front, which pieces under or over
-/// a whole garment do not say (spec 68, "Limits").
+/// A piece between a button and its buttonhole that nothing tells which of
+/// the two it goes with, if any: the pieces are of two garments, or each
+/// has buttonholes for the other's buttons ([`Fronts::of`]).
 pub(crate) fn between_buttons(p: &Project) -> Option<PanelId> {
     if p.buttons().is_empty() || p.panels().values().all(|x| x.tier == 0) {
         return None;
     }
-    seats(p).iter().find_map(|(id, seat)| {
+    let seats = seats(p);
+    let fronts = Fronts::of(p, &seats);
+    let buttoned: Vec<&Button> = p
+        .buttons()
+        .values()
+        .filter(|b| b.panel != b.hole.panel && !fronts.iter().any(|f| f.closed_by(b)))
+        .collect();
+    seats.iter().find_map(|(id, seat)| {
         let under = p.panel(*id)?.tier < 0;
-        let caught = p.buttons().values().any(|b| {
+        let caught = buttoned.iter().any(|b| {
             // The buttonhole's piece lies over the button's.
             let (host, at) = if under {
                 (b.hole.panel, b.hole.at)
             } else {
                 (b.panel, b.at)
             };
-            b.panel != b.hole.panel && host == seat.host && seat.covers(p, *id, at)
+            host == seat.host && seat.covers(p, *id, at)
         });
         caught.then_some(*id)
     })
