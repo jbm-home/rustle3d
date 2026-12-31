@@ -333,6 +333,9 @@ From the ball gown of 2026-12-15 (B-numbers are the report's):
 - [ ] Children: the bodysuit's envelope neckline, snaps, bound leg
   openings (M39)
 - [ ] The picked garment lit up in 3D (M84)
+- [ ] A single slash opened very wide leaves the hem short: 189 mm for 196
+  asked on a piece 400 mm high; `a_flare_opens_the_hem_only` is red when it
+  draws such a case (M83)
 
 ### Body and motion
 

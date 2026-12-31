@@ -2617,6 +2617,34 @@ Half of the 32 ms looks for the contacts between garments. Shirt and
 trousers over 2.5 s, averaged over 8 to 16 starts: 54 to 16 ms on the
 GPU, 259 to 105 ms on the CPU.
 
+### The view while the cloth drapes (M105, baseline 2026-12-31)
+
+`cargo bench -p r3d_ffi --bench views -- <ball gown>.r3d` runs the solver
+alone, then beside a 1080p view that turns at 60 frames a second at most,
+on one device, through the app's own `render_view`. RTX 2080, before any
+change of spec 90; milliseconds, median and 95th percentile. "Sewing" is
+the first 0.6 s, "after" from 1.2 to 2.6 s.
+
+| | T-shirt | Shirt and trousers | Ball gown (M69) |
+|---|---|---|---|
+| Particles | 1 833 | 5 370 | 29 194 |
+| Solver alone, sewing | 10.3 / 11.5 | 19.0 / 30.0 | 63.5 / 87.2 |
+| of which CPU before, GPU | 1.6, 8.7 | 4.2, 14.7 | 24.1, 41.7 |
+| Solver alone, after | 9.2 / 10.2 | 19.5 / 20.9 | 67.2 / 74.6 |
+| of which CPU before, GPU | 0.2, 9.0 | 0.3, 19.1 | 0.4, 66.7 |
+| View, drape paused | 1.1 / 1.4 | 1.2 / 1.6 | 25.6 / 28.0 |
+| View, sewing | 2.0 / 6.4 | 3.1 / 19.7 | 33.4 / 72.6 |
+| View, after | 1.9 / 6.2 | 4.9 / 13.8 | 65.5 / 75.5 |
+| of which meshes, sending, GPU | 0.2, 0.6, 1.1 | 0.4, 0.8, 3.8 | 1.2, 20.1, 44.8 |
+| Solver beside the view, after | 9.6 / 10.4 | 19.7 / 21.0 | 65.6 / 75.5 |
+
+- On the gown the view goes at the solver's pace: it waits 45 ms for it.
+- Even paused, the gown's view misses 16.7 ms, on the CPU. Its
+  45 814 sheer triangles, sorted across its layers, make 34 000 to
+  38 000 draw calls, one each time the next triangle is of another piece:
+  encoding and submitting them takes 16 ms, sorting 2 ms.
+- Building the meshes is 2 ms at most.
+
 ### Mesh size (M76, 2026-12-20)
 
 The spacing stays at **25 mm** for every fabric. A finer mesh gives finer,

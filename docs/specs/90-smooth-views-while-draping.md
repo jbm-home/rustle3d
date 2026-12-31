@@ -31,8 +31,9 @@ follows my hand, even when the cloth itself moves at 12 frames a second.
   on the CPU and uploads them, even when only the camera moved. With the
   cloth at 12 frames a second and the view at 60, that is four times in
   five for nothing.
-- What each of these costs in a view frame is **not known**: only the total
-  is.
+- Step 1 measured each (`docs/physics.md` §7). On the gown the view waits
+  45 ms for the solver, building the meshes takes 2 ms, and the sheer
+  cloth's 34 000 to 38 000 draw calls take 16 ms, even paused.
 
 ## Behavior
 
@@ -46,8 +47,9 @@ dispatches in the same order.
 
 ## Steps
 
-Each is a commit of its own, measured on its own. Steps 3 and 4 are done
-only if the measures after step 2 still miss the target.
+Each is a commit of its own, measured on its own, in this order: 1, 2, 5,
+4, 3. Steps 4 and 3 are done only if the measures before them still miss the
+target. Step 5 was added on 2026-12-31, from what step 1 measured.
 
 ### 1. Measure
 
@@ -93,6 +95,13 @@ CPU, the command line and agents:
 - `Load`, `Clear`, `Unload` and `Stop` also raise a flag the solver reads
   between two parts: it abandons the frame, and nothing of it is published.
 
+### 5. Sheer cloth in few draws
+
+Its triangles stay sorted from the farthest to the nearest across all the
+pieces, but a draw no longer ends each time the next triangle is of another
+piece: it goes on as long as the images bound (print, relief) are the same.
+The picture is the same as before.
+
 ## Risks
 
 - **The solver gets slower**, from more submissions and waits. Criterion 3.
@@ -129,5 +138,7 @@ On the reference machine (RTX 2080):
 5. If step 3 is done: a view that only turned builds no mesh, and each thing
    that changes the picture (a fabric, a selection, a hidden garment, the
    fit map, the tape) still shows at once.
-6. A device lost in the middle of a frame: the app carries on on the CPU
+6. Step 5: sheer outfits, printed and plain, give the same picture as
+   before, and the gown's paused view takes at most 16.7 ms.
+7. A device lost in the middle of a frame: the app carries on on the CPU
    from the last good positions, as today.

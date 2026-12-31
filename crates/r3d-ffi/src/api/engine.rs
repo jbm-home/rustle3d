@@ -38,6 +38,7 @@ use crate::framing::Framing;
 use crate::photo::{Kind, Look, OpenScene, PhotoJob, SCENE_SAMPLES, Subject};
 use crate::print_mark::{print_mark_at, slide_print_mark};
 use crate::sim::SimThread;
+use crate::timing::ViewTimes;
 use r3d_core::seam::Track;
 use r3d_core::{
     BodyPoint, ClothRef, EdgeId, Fabric, GarmentId, GuideId, InternalLineId, Localizable, Message,
@@ -2923,7 +2924,14 @@ impl Engine {
     /// stays shown). Asynchronous for the UI: the wait never blocks its
     /// thread.
     pub fn render_view(&self, view: u32) -> Result<Option<f64>, ApiError> {
+        Ok(self.render_timed(view)?.map(|t| t.total_ms()))
+    }
+
+    /// [`Engine::render_view`], with where the time went.
+    pub(crate) fn render_timed(&self, view: u32) -> Result<Option<ViewTimes>, ApiError> {
         let start = Instant::now();
+        // When what is drawn was ready for the renderer.
+        let built;
         self.recover_if_failed()?;
         self.resync_if_due()?;
         self.follow_agent_drape()?;
@@ -2995,6 +3003,7 @@ impl Engine {
                 if scene.bounds().is_some() {
                     v.framing.drew(board_view);
                 }
+                built = Instant::now();
                 g.board.render(&g.gpu, target, &scene, &board_view, &theme);
             }
             ViewKind::Garment => {
@@ -3010,11 +3019,12 @@ impl Engine {
                     let blit = g.blit.get_or_insert_with(|| {
                         ImageBlit::new(&g.gpu, wgpu::TextureFormat::Bgra8Unorm)
                     });
+                    built = Instant::now();
                     blit.draw(&g.gpu, target, &image, theme.sky_bottom);
                 } else {
                     drop(photo);
                     let revision = ws.session().revision();
-                    self.render_garment(g, project, revision, &looks, &picked, view)?;
+                    built = self.render_garment(g, project, revision, &looks, &picked, view)?;
                 }
             }
         }
@@ -3044,10 +3054,15 @@ impl Engine {
         let device = g.gpu.device.clone();
         drop(slot);
         drop(ws);
+        let sent = Instant::now();
         device
             .poll(wgpu::PollType::wait_indefinitely())
             .map_err(|e| ApiError::new("gpu", e.to_string()))?;
-        Ok(Some(start.elapsed().as_secs_f64() * 1000.0))
+        Ok(Some(ViewTimes {
+            build: built - start,
+            send: sent - built,
+            wait: sent.elapsed(),
+        }))
     }
 
     /// What `view`'s next frame would be drawn from; `None` when it
@@ -3370,7 +3385,8 @@ impl Engine {
         Ok(self.hidden.lock().map_err(|_| poisoned())?.contains(&id))
     }
 
-    /// Draw the live garment on the avatar into `view`.
+    /// Draw the live garment on the avatar into `view`. Returns when its
+    /// meshes were built.
     fn render_garment(
         &self,
         g: &mut Graphics,
@@ -3379,7 +3395,7 @@ impl Engine {
         looks: &Looks,
         picked: &Picked,
         view: u32,
-    ) -> Result<(), ApiError> {
+    ) -> Result<Instant, ApiError> {
         let theme = g.theme;
         let v = g
             .views
@@ -3543,8 +3559,9 @@ impl Engine {
             overlays: &[],
         }));
         g.garment.floor = r3d_render::avatar::floor(&avatar);
+        let built = Instant::now();
         g.garment.render(&g.gpu, target, &g.camera, &draws, &theme);
-        Ok(())
+        Ok(built)
     }
 
     /// The body's surface as it is at `time` of the drape (posed while it

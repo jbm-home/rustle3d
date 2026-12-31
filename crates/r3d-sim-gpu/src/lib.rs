@@ -29,6 +29,7 @@
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
@@ -681,8 +682,20 @@ struct Dispatch {
     groups: u32,
 }
 
+/// Where the time of a frame went.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct StepTimes {
+    /// On the CPU: uniforms, untangling, encoding.
+    pub before: Duration,
+    /// From the submission to the positions read back.
+    pub gpu: Duration,
+    /// On the CPU: the frame's statistics.
+    pub after: Duration,
+}
+
 /// The GPU cloth solver.
 pub struct GpuSolver {
+    times: StepTimes,
     context: GpuContext,
     /// Per kernel id: its group 1 on this solver's buffers.
     groups: Vec<wgpu::BindGroup>,
@@ -1874,6 +1887,7 @@ impl GpuSolver {
         };
         let untangling = Untangling::new(&model);
         Ok(Self {
+            times: StepTimes::default(),
             context: context.clone(),
             reach: model.reach,
             groups: bind_groups,
@@ -1919,6 +1933,11 @@ impl GpuSolver {
             closing_since: 0.0,
             stats: StepStats::default(),
         })
+    }
+
+    /// Where the time of the last frame went.
+    pub fn times(&self) -> StepTimes {
+        self.times
     }
 
     fn encode(&self, encoder: &mut wgpu::CommandEncoder, substeps: u32) {
@@ -2111,6 +2130,7 @@ impl Solver for GpuSolver {
             self.time += frame_dt;
             return Ok(());
         }
+        let start = Instant::now();
         if self
             .joins
             .welds
@@ -2203,7 +2223,9 @@ impl Solver for GpuSolver {
                     label: Some("cloth frame"),
                 });
         self.encode(&mut encoder, substeps);
+        let encoded = Instant::now();
         let result = self.run_frame(encoder, self.time + frame_dt);
+        let read = Instant::now();
         if let Some(e) = pollster::block_on(scope.pop()) {
             return Err(StepError::Device(e.to_string()));
         }
@@ -2212,6 +2234,11 @@ impl Solver for GpuSolver {
         self.last_dt = frame_dt;
         self.stats =
             StepStats::measure(&self.x, &self.start, frame_dt, &self.seams, &self.closures);
+        self.times = StepTimes {
+            before: encoded - start,
+            gpu: read - encoded,
+            after: read.elapsed(),
+        };
         Ok(())
     }
 

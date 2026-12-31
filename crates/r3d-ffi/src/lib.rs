@@ -20,6 +20,7 @@ mod snap;
 mod surface;
 mod swatch;
 mod techpack;
+pub mod timing;
 
 // Generated glue: raw FFI entry points (`unsafe`) and wire-format decoding
 // whose invariants the generator guarantees (`unwrap`). Our never-crash

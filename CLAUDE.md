@@ -110,6 +110,7 @@ cargo xtask gen-docs                         # regenerate docs/commands.md (a te
 UPDATE_GOLDEN=1 cargo test -p r3d-core       # regenerate current-version golden files
 cargo bench -p r3d-sim                       # CPU solver benchmarks (docs/physics.md §7)
 cargo bench -p r3d-sim-gpu                   # GPU vs CPU on the T-shirt and the dress
+cargo bench -p r3d_ffi --bench views [-- X.r3d]  # the 3D view while the cloth drapes
 cargo run -p r3d-cli -- simulate X.r3d       # headless drape (cached), then: render X.r3d --view 3d|photo --out a.png
 cargo run -p r3d-cli -- mcp --project X.r3d  # MCP server over stdio for agents
 (cd app && flutter run -d macos)             # desktop app (Flutter UI + Rust core)
