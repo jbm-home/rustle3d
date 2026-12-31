@@ -29,4 +29,4 @@ pub use cpu::CpuSolver;
 pub use fabric::{FabricParams, FabricPreset, InterfacingMake, InterfacingWeight};
 pub use model::Model;
 pub use scene::{BoneLine, Closure, ElasticLine, SimScene, Stack};
-pub use solver::{SUBSTEPS, Solver, StepError, StepStats};
+pub use solver::{SUBSTEPS, Solver, StepError, StepStats, Superseded};

@@ -2549,7 +2549,8 @@ kernel per stage:
   124 in the same trial, at 1.5), the over-relaxation kept at 1.5 (fewer
   crossings, 124, but three garments shook at rest: frames with a
   particle over 0.6 m/s 37 → 94 of 180) or lowered to 1 (357).
-- **Per frame**: one command buffer (the substeps' uniforms in 256-byte
+- **Per frame**: command buffers of about 4 ms, for the views to be drawn
+  between them (M105, §7) (the substeps' uniforms in 256-byte
   slots, dynamic offsets), then positions and velocities read back for
   the views and the statistics. Device or validation errors become a
   `StepError`; the app then carries on from the last positions on the
@@ -2658,6 +2659,24 @@ from 25 to 8.5 / 9.1 ms paused (sending: 20 to 5.6 ms) and from 39–42 to
 21 / 49 ms while sewn. After the sewing it stays at 67 / 73 ms, now 59 of
 them waiting for the solver. Same pictures: 9 views of 3 sheer outfits,
 plain and printed, one pixel off by one level in all.
+
+**Step 4, the solver's frame in parts** of about 4 ms, whole substeps, one
+at a time on the GPU, each encoded while the one before runs (two runs, the
+slower one here):
+
+| | T-shirt | Shirt and trousers | Ball gown |
+|---|---|---|---|
+| Solver alone, sewing | 9.6 / 10.9 | 15.5 / 28.2 | 62.4 / 85.3 |
+| Solver alone, after | 8.0 / 8.7 | 15.9 / 17.0 | 63.4 / 70.3 |
+| View, sewing | 1.9 / 3.5 | 2.7 / 4.4 | 9.2 / 23.8 |
+| View, after | 1.2 / 3.4 | 3.0 / 4.7 | 8.1 / 13.8 |
+| Solver beside the view, after | 8.4 / 9.2 | 16.2 / 17.2 | 63.8 / 73.7 |
+
+The gown's view keeps 60 frames a second while it drapes, and the solver
+is no slower: it gains 5 to 18 % after the sewing. The drape is the same to
+the bit in one part, in parts of one substep and in parts sized by time
+(`r3d-sim-gpu`, `tests/parts.rs`). Step 3, keeping the meshes, was not
+needed.
 
 ### Mesh size (M76, 2026-12-20)
 

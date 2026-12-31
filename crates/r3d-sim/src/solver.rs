@@ -8,6 +8,9 @@
 //! The CPU backend ([`crate::CpuSolver`]) is the reference; others must
 //! pass the same reference scenes.
 
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 use glam::Vec3;
 
 /// Substeps per frame. One constraint iteration per substep leaves a
@@ -366,6 +369,32 @@ pub enum StepError {
     /// `time` (simulated, s).
     #[error("the cloth blew up at particle {particle}, after {time} s")]
     BlewUp { particle: usize, time: f32 },
+    /// The step was given up ([`Solver::heed`]): the solver is only good to
+    /// be dropped.
+    #[error("the step was given up")]
+    GivenUp,
+}
+
+/// Counts the orders that replace a solver, from when they are sent until
+/// they are obeyed: the step under way is then for nothing.
+#[derive(Debug, Clone, Default)]
+pub struct Superseded(Arc<AtomicUsize>);
+
+impl Superseded {
+    /// An order is about to be sent.
+    pub fn sent(&self) {
+        self.0.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// It is obeyed.
+    pub fn obeyed(&self) {
+        self.0.fetch_sub(1, Ordering::SeqCst);
+    }
+
+    /// Whether an order waits.
+    pub fn waits(&self) -> bool {
+        self.0.load(Ordering::SeqCst) > 0
+    }
 }
 
 /// A cloth solver backend.
@@ -376,6 +405,10 @@ pub trait Solver: Send + std::fmt::Debug {
     /// Advance by `frame_dt` seconds. On error the positions stay those
     /// of the last good step.
     fn step(&mut self, frame_dt: f32) -> Result<(), StepError>;
+
+    /// Give a step up, with [`StepError::GivenUp`], as soon as an order
+    /// waits. A backend that cannot stop in the middle ends its step.
+    fn heed(&mut self, _orders: Superseded) {}
 
     /// Particle positions after the last step (m).
     fn positions(&self) -> &[Vec3];

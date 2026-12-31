@@ -9,7 +9,7 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use glam::Vec3;
-use r3d_sim::{Solver, StepError};
+use r3d_sim::{Solver, StepError, Superseded};
 
 /// Simulated time per step (s).
 const FRAME_DT: f32 = 1.0 / 60.0;
@@ -58,6 +58,8 @@ pub(crate) struct Published {
 pub(crate) struct SimThread {
     tx: Sender<Control>,
     published: Arc<Mutex<Published>>,
+    /// The orders sent that drop the solver: it gives its step up.
+    orders: Superseded,
     handle: Option<JoinHandle<()>>,
 }
 
@@ -66,12 +68,15 @@ impl SimThread {
         let (tx, rx) = mpsc::channel();
         let published = Arc::new(Mutex::new(Published::default()));
         let out = Arc::clone(&published);
+        let orders = Superseded::default();
+        let heeded = orders.clone();
         let handle = std::thread::Builder::new()
             .name("r3d-sim".into())
-            .spawn(move || run(&rx, &out))?;
+            .spawn(move || run(&rx, &out, &heeded))?;
         Ok(Self {
             tx,
             published,
+            orders,
             handle: Some(handle),
         })
     }
@@ -96,8 +101,16 @@ impl SimThread {
             .serial
     }
 
+    /// Send an order that drops the solver, whose step under way is given
+    /// up.
+    fn supersede(&self, order: Control) {
+        self.orders.sent();
+        let _ = self.tx.send(order);
+    }
+
     /// Load a new solver, paused, replacing the current one.
-    pub fn load(&self, solver: Box<dyn Solver>) {
+    pub fn load(&self, mut solver: Box<dyn Solver>) {
+        solver.heed(self.orders.clone());
         let positions = solver.positions().to_vec();
         let backend = solver.backend();
         let time = solver.time();
@@ -110,7 +123,7 @@ impl SimThread {
                 ..Published::default()
             }
         });
-        let _ = self.tx.send(Control::Load(solver));
+        self.supersede(Control::Load(solver));
     }
 
     pub fn set_running(&self, running: bool) {
@@ -144,13 +157,13 @@ impl SimThread {
 
     pub fn clear(&self) {
         self.publish_now(|p| *p = Published::default());
-        let _ = self.tx.send(Control::Clear);
+        self.supersede(Control::Clear);
     }
 
     /// Publish a cloth computed elsewhere from now on
     /// ([`Self::show_at`]), in place of the solver's.
     pub fn show_other(&self, positions: Vec<Vec3>) {
-        let _ = self.tx.send(Control::Unload);
+        self.supersede(Control::Unload);
         self.publish_now(|p| {
             *p = Published {
                 positions,
@@ -190,7 +203,7 @@ impl SimThread {
 
 impl Drop for SimThread {
     fn drop(&mut self) {
-        let _ = self.tx.send(Control::Stop);
+        self.supersede(Control::Stop);
         if let Some(h) = self.handle.take() {
             let _ = h.join();
         }
@@ -224,7 +237,7 @@ fn publish(
     p.serial = serial;
 }
 
-fn run(rx: &Receiver<Control>, out: &Mutex<Published>) {
+fn run(rx: &Receiver<Control>, out: &Mutex<Published>, orders: &Superseded) {
     let mut solver: Option<Box<dyn Solver>> = None;
     let mut failed: Option<StepError> = None;
     let mut running = false;
@@ -249,6 +262,12 @@ fn run(rx: &Receiver<Control>, out: &Mutex<Published>) {
         // Moving a grab changes nothing visible until the next step; a
         // due frame of a failed solver does not step.
         let mut changed = !matches!(message, Some(Control::GrabTo(_) | Control::Unload));
+        if matches!(
+            message,
+            Some(Control::Load(_) | Control::Clear | Control::Unload | Control::Stop)
+        ) {
+            orders.obeyed();
+        }
         match message {
             Some(Control::Load(s)) => {
                 solver = Some(s);
@@ -300,6 +319,8 @@ fn run(rx: &Receiver<Control>, out: &Mutex<Published>) {
                     let start = Instant::now();
                     match s.step(FRAME_DT) {
                         Ok(()) => step_ms = start.elapsed().as_secs_f64() * 1000.0,
+                        // The order that drops the solver comes next.
+                        Err(StepError::GivenUp) => changed = false,
                         Err(e) => failed = Some(e),
                     }
                 } else {
@@ -351,6 +372,74 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    /// A solver whose steps end only when they are given up.
+    #[derive(Debug, Default)]
+    struct Endless(Superseded);
+
+    impl Solver for Endless {
+        fn backend(&self) -> &'static str {
+            "cpu"
+        }
+        fn step(&mut self, _: f32) -> Result<(), StepError> {
+            let deadline = Instant::now() + Duration::from_secs(20);
+            while !self.0.waits() && Instant::now() < deadline {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            Err(StepError::GivenUp)
+        }
+        fn heed(&mut self, orders: Superseded) {
+            self.0 = orders;
+        }
+        fn positions(&self) -> &[Vec3] {
+            &[]
+        }
+        fn time(&self) -> f32 {
+            0.0
+        }
+        fn stats(&self) -> r3d_sim::StepStats {
+            r3d_sim::StepStats::default()
+        }
+        fn continue_at(&mut self, _: f32) {}
+        fn grab(&mut self, _: usize) {}
+        fn move_grab(&mut self, _: Vec3) {}
+        fn release(&mut self) {}
+        fn untangle(&mut self) {}
+        fn crossings(&self) -> usize {
+            0
+        }
+        fn untangling(&self) -> bool {
+            false
+        }
+    }
+
+    /// Loading, clearing and stopping do not wait for the end of a step,
+    /// and the step given up is no failure.
+    #[test]
+    fn a_step_under_way_is_given_up() {
+        let sim = SimThread::spawn().unwrap();
+        let start = Instant::now();
+        for _ in 0..3 {
+            sim.load(Box::new(Endless::default()));
+            sim.set_running(true);
+            std::thread::sleep(Duration::from_millis(30));
+        }
+        // The next one runs, and steps.
+        sim.load(triangle());
+        sim.set_running(true);
+        let p = wait_for(&sim, |p| p.time > 0.1);
+        assert!(p.running && p.time > 0.1 && p.failed.is_none(), "{p:?}");
+        sim.load(Box::new(Endless::default()));
+        sim.set_running(true);
+        std::thread::sleep(Duration::from_millis(30));
+        sim.clear();
+        assert!(!wait_for(&sim, |p| !p.loaded).loaded);
+        sim.load(Box::new(Endless::default()));
+        sim.set_running(true);
+        std::thread::sleep(Duration::from_millis(30));
+        drop(sim);
+        assert!(start.elapsed() < Duration::from_secs(10));
     }
 
     #[test]

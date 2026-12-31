@@ -28,6 +28,7 @@
 //! another.)
 
 use std::collections::HashMap;
+use std::ops::Range;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -48,7 +49,7 @@ use r3d_sim::solver::{
 };
 use r3d_sim::untangle::{Tangles, UNTANGLE_GAP, Untangling};
 use r3d_sim::weld::{Welds, all_welded};
-use r3d_sim::{SimScene, Solver};
+use r3d_sim::{SimScene, Solver, Superseded};
 
 /// Self-collision candidates kept per particle; past this the highest
 /// indices are dropped (a particle has about five on another layer).
@@ -685,17 +686,26 @@ struct Dispatch {
 /// Where the time of a frame went.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct StepTimes {
-    /// On the CPU: uniforms, untangling, encoding.
+    /// On the CPU: uniforms, untangling.
     pub before: Duration,
-    /// From the submission to the positions read back.
+    /// On the GPU, part after part, until the positions are read back.
     pub gpu: Duration,
     /// On the CPU: the frame's statistics.
     pub after: Duration,
 }
 
+/// How long a part of a frame aims to take on the GPU: a view drawn
+/// meanwhile waits for one part, not for the frame (spec 90).
+const PART_TIME: Duration = Duration::from_millis(4);
+
 /// The GPU cloth solver.
 pub struct GpuSolver {
     times: StepTimes,
+    /// The time of a substep on the GPU, over the last frame.
+    substep_time: Option<Duration>,
+    /// Substeps in each part, instead of as many as fit [`PART_TIME`].
+    part_substeps: Option<u32>,
+    orders: Superseded,
     context: GpuContext,
     /// Per kernel id: its group 1 on this solver's buffers.
     groups: Vec<wgpu::BindGroup>,
@@ -1888,6 +1898,9 @@ impl GpuSolver {
         let untangling = Untangling::new(&model);
         Ok(Self {
             times: StepTimes::default(),
+            substep_time: None,
+            part_substeps: None,
+            orders: Superseded::default(),
             context: context.clone(),
             reach: model.reach,
             groups: bind_groups,
@@ -1940,7 +1953,22 @@ impl GpuSolver {
         self.times
     }
 
-    fn encode(&self, encoder: &mut wgpu::CommandEncoder, substeps: u32) {
+    /// Send each frame in parts of `substeps` substeps, or as many as fit
+    /// a few milliseconds (`None`, the default). The drape is the same.
+    pub fn set_part_substeps(&mut self, substeps: Option<u32>) {
+        self.part_substeps = substeps;
+    }
+
+    fn substeps_a_part(&self) -> u32 {
+        let fit = self
+            .substep_time
+            .map_or(1.0, |t| PART_TIME.as_secs_f64() / t.as_secs_f64().max(1e-9));
+        // (A cast from a float saturates.)
+        self.part_substeps.unwrap_or(fit as u32).max(1)
+    }
+
+    /// Encode some of a frame's substeps, its own passes before the first.
+    fn encode(&self, encoder: &mut wgpu::CommandEncoder, substeps: Range<u32>) {
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
             label: Some("cloth frame"),
             timestamp_writes: None,
@@ -1964,8 +1992,10 @@ impl GpuSolver {
             pass.set_bind_group(1, group, &[]);
             pass.dispatch_workgroups(d.groups, 1, 1);
         };
-        for d in &self.frame_passes {
-            run(d, 0);
+        if substeps.start == 0 {
+            for d in &self.frame_passes {
+                run(d, 0);
+            }
         }
         let held = self.grab.is_some() && self.pull.groups > 0;
         let untangle = [
@@ -1999,7 +2029,7 @@ impl GpuSolver {
         } else {
             worn
         };
-        for s in 0..substeps {
+        for s in substeps {
             if s > 0 && s % every == 0 {
                 for d in &self.regather_passes {
                     run(d, s);
@@ -2019,27 +2049,57 @@ impl GpuSolver {
         }
     }
 
-    /// Copy the positions to the readback buffer, run the frame and read
-    /// them back (the previous ones kept in `start`); the frame ends at
-    /// `end` (s).
-    fn run_frame(&mut self, encoder: wgpu::CommandEncoder, end: f32) -> Result<(), StepError> {
-        let mut encoder = encoder;
+    /// Wait until `work` is done, and not a view's work sent after it.
+    fn wait(&self, work: wgpu::SubmissionIndex) -> Result<(), StepError> {
+        self.context
+            .device
+            .poll(wgpu::PollType::Wait {
+                submission_index: Some(work),
+                timeout: None,
+            })
+            .map(|_| ())
+            .map_err(|e| StepError::Device(e.to_string()))
+    }
+
+    /// Run the frame's substeps in parts, one at a time on the GPU so that
+    /// the views' work goes between them, and read the positions back (the
+    /// previous ones kept in `start`); the frame ends at `end` (s).
+    fn run_frame(&mut self, substeps: u32, end: f32) -> Result<(), StepError> {
         let n = self.x.len() as u64;
-        encoder.copy_buffer_to_buffer(&self.x_buffer, 0, &self.readback, 0, 16 * n);
-        let work = self.context.queue.submit([encoder.finish()]);
+        let part = self.substeps_a_part();
+        let mut running: Option<wgpu::SubmissionIndex> = None;
+        let mut next = 0;
+        while next < substeps {
+            let to = next.saturating_add(part).min(substeps);
+            let mut encoder =
+                self.context
+                    .device
+                    .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                        label: Some("cloth part"),
+                    });
+            self.encode(&mut encoder, next..to);
+            if to == substeps {
+                encoder.copy_buffer_to_buffer(&self.x_buffer, 0, &self.readback, 0, 16 * n);
+            }
+            let commands = encoder.finish();
+            // Encoded while the one before runs.
+            if let Some(work) = running.take() {
+                self.wait(work)?;
+                if self.orders.waits() {
+                    return Err(StepError::GivenUp);
+                }
+            }
+            running = Some(self.context.queue.submit([commands]));
+            next = to;
+        }
         let (tx, rx) = std::sync::mpsc::channel();
         let slice = self.readback.slice(..16 * n);
         slice.map_async(wgpu::MapMode::Read, move |r| {
             let _ = tx.send(r);
         });
-        self.context
-            .device
-            // Not for a view's work sent after it.
-            .poll(wgpu::PollType::Wait {
-                submission_index: Some(work),
-                timeout: None,
-            })
-            .map_err(|e| StepError::Device(e.to_string()))?;
+        if let Some(work) = running {
+            self.wait(work)?;
+        }
         rx.recv()
             .map_err(|e| StepError::Device(e.to_string()))?
             .map_err(|e| StepError::Device(e.to_string()))?;
@@ -2220,15 +2280,8 @@ impl Solver for GpuSolver {
             .context
             .device
             .push_error_scope(wgpu::ErrorFilter::Validation);
-        let mut encoder =
-            self.context
-                .device
-                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                    label: Some("cloth frame"),
-                });
-        self.encode(&mut encoder, substeps);
-        let encoded = Instant::now();
-        let result = self.run_frame(encoder, self.time + frame_dt);
+        let prepared = Instant::now();
+        let result = self.run_frame(substeps, self.time + frame_dt);
         let read = Instant::now();
         if let Some(e) = pollster::block_on(scope.pop()) {
             return Err(StepError::Device(e.to_string()));
@@ -2238,12 +2291,17 @@ impl Solver for GpuSolver {
         self.last_dt = frame_dt;
         self.stats =
             StepStats::measure(&self.x, &self.start, frame_dt, &self.seams, &self.closures);
+        self.substep_time = Some((read - prepared) / substeps.max(1));
         self.times = StepTimes {
-            before: encoded - start,
-            gpu: read - encoded,
+            before: prepared - start,
+            gpu: read - prepared,
             after: read.elapsed(),
         };
         Ok(())
+    }
+
+    fn heed(&mut self, orders: Superseded) {
+        self.orders = orders;
     }
 
     fn positions(&self) -> &[Vec3] {

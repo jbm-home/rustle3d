@@ -1404,7 +1404,7 @@ impl Engine {
     fn recover_if_failed(&self) -> Result<(), ApiError> {
         let failed = self.sim()?.as_ref().and_then(SimThread::failed);
         match failed {
-            None => {}
+            None | Some(StepError::GivenUp) => {}
             Some(StepError::Device(_)) => {
                 if !self.cpu_only.swap(true, Ordering::Relaxed) {
                     self.rebuild(true)?;

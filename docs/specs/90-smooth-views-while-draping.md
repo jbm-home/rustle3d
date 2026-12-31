@@ -8,7 +8,9 @@ new physics.
 
 ## Status
 
-Accepted 2026-12-31 (M105), first in the ROADMAP's order. Worth doing without the web
+Steps 1, 2, 5 and 4 done 2026-12-31 (M105); the target is met, so step 3 is
+not done. Still to do: a try in the app. Accepted the same day, first in the
+ROADMAP's order. Worth doing without the web
 (specs 91 to 93). Takes up M69's open points "the drawing" and, in part, "a
 weak GPU".
 

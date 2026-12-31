@@ -320,7 +320,7 @@ Validation lives at the start of `apply` rather than in a separate
 |---|---|---|
 | **UI / main** | `Session` (document, history, selection) | Executes commands synchronously, which is cheap. Reads sim frames without blocking. |
 | **Simulation** | `SimScene`, solver state | `crossbeam` channel in (`SimControl`: rebuild, start/pause, pin, grab target, params). Triple buffer out (latest positions plus stats). |
-| **Rayon pool** | n/a | Used by the CPU solver inside a step (contacts, per particle). The GPU solver records a frame and waits for its readback on the simulation thread. |
+| **Rayon pool** | n/a | Used by the CPU solver inside a step (contacts, per particle). The GPU solver sends a frame in parts of about 4 ms, one at a time so that the views are drawn between them, and waits for its readback on the simulation thread; an order that drops the solver ends the frame at the next part. |
 | **Remote/MCP** (app only, tokio) | MCP server on a local socket | Sends `(Command, reply_tx)` to the UI thread over a channel. The UI drains it each frame and calls `request_repaint`. |
 | **Background jobs** | SDF building, exports, triangulation of large panels | Job queue. Results come back as commands or events. |
 | **Long steps** (app, M26) | A step that takes seconds: a template or a size range drafted in every size, new measurements, opening (the body fitted), starting the drape, imports, exports | Called asynchronously over the bridge (a Rust worker thread). The engine records where the step is; the UI polls it (`Engine::progress`) for a card with a bar, and may `Engine::cancel`. The drape is prepared on a copy of the document, so the UI's calls never wait for a body fit. |
