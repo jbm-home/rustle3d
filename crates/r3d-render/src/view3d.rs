@@ -706,7 +706,7 @@ impl ViewRenderer3d {
         camera: &OrbitCamera,
         draws: &[Draw<'_>],
         theme: &Theme,
-    ) {
+    ) -> wgpu::SubmissionIndex {
         let Target {
             view: target,
             width,
@@ -990,13 +990,14 @@ impl ViewRenderer3d {
                 }
             }
         }
-        gpu.queue.submit([encoder.finish()]);
+        let work = gpu.queue.submit([encoder.finish()]);
         let used: Vec<u64> = prints.into_iter().flatten().collect();
         self.prints.retain(&used);
         let used: Vec<u64> = reliefs.into_iter().flatten().collect();
         self.reliefs.retain(&used);
         let used: Vec<u64> = laid.into_iter().map(|(_, key)| key).collect();
         self.overlays.retain(&used);
+        work
     }
 
     fn write_materials(&mut self, gpu: &Gpu, bytes: &[u8]) {

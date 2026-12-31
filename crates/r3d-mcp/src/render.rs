@@ -949,8 +949,9 @@ fn photo_png(
         })?;
     while !photo.is_done() {
         progress.check()?;
-        photo.sample(gpu, PHOTO_BATCH);
-        gpu.wait().map_err(gpu_failure)?;
+        if let Some(work) = photo.sample(gpu, PHOTO_BATCH) {
+            gpu.wait(work).map_err(gpu_failure)?;
+        }
         progress.report(&Status {
             task: "photo.samples",
             done: photo.samples_done(),
@@ -978,8 +979,9 @@ fn turntable_mp4(
         progress.check()?;
         let photo = turn.photo();
         if !photo.is_done() {
-            photo.sample(gpu, PHOTO_BATCH);
-            gpu.wait().map_err(gpu_failure)?;
+            if let Some(work) = photo.sample(gpu, PHOTO_BATCH) {
+                gpu.wait(work).map_err(gpu_failure)?;
+            }
             continue;
         }
         turn.keep(gpu)?;

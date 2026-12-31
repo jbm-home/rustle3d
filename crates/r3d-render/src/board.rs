@@ -898,7 +898,7 @@ impl BoardRenderer {
         scene: &BoardScene,
         view: &BoardView,
         theme: &Theme,
-    ) {
+    ) -> wgpu::SubmissionIndex {
         let Target {
             view: target,
             width,
@@ -1290,11 +1290,12 @@ impl BoardRenderer {
                 pass.draw(under..all, 0..1);
             }
         }
-        gpu.queue.submit([encoder.finish()]);
+        let work = gpu.queue.submit([encoder.finish()]);
         let used: Vec<u64> = runs.iter().map(|r| r.0).collect();
         self.prints.retain(&used);
         let used: Vec<u64> = laid.iter().map(|r| r.0).collect();
         self.images.retain(&used);
+        work
     }
 }
 

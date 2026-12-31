@@ -97,8 +97,15 @@ impl ImageBlit {
     }
 
     /// Clear `target` to `background` and draw `image` (made with
-    /// `TEXTURE_BINDING`) in it, as large as fits.
-    pub fn draw(&self, gpu: &Gpu, target: Target<'_>, image: &wgpu::Texture, background: Rgba) {
+    /// `TEXTURE_BINDING`) in it, as large as fits. Returns the work to wait
+    /// for.
+    pub fn draw(
+        &self,
+        gpu: &Gpu,
+        target: Target<'_>,
+        image: &wgpu::Texture,
+        background: Rgba,
+    ) -> wgpu::SubmissionIndex {
         let view = image.create_view(&wgpu::TextureViewDescriptor::default());
         let group = gpu.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("blit"),
@@ -145,7 +152,7 @@ impl ImageBlit {
                 pass.draw(0..3, 0..1);
             }
         }
-        gpu.queue.submit([encoder.finish()]);
+        gpu.queue.submit([encoder.finish()])
     }
 }
 

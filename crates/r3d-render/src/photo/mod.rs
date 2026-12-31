@@ -1299,9 +1299,10 @@ impl PhotoRenderer {
     }
 
     /// Queue up to `count` more samples per pixel (fewer near the end).
-    /// Does not wait for the GPU.
-    pub fn sample(&mut self, gpu: &Gpu, count: u32) {
+    /// Does not wait for the GPU: returns the work to wait for, if any.
+    pub fn sample(&mut self, gpu: &Gpu, count: u32) -> Option<wgpu::SubmissionIndex> {
         let count = count.min(self.settings.samples.saturating_sub(self.done));
+        let mut work = None;
         for _ in 0..count {
             self.params.sample_index = self.done;
             gpu.queue.write_buffer(
@@ -1327,14 +1328,15 @@ impl PhotoRenderer {
                     1,
                 );
             }
-            gpu.queue.submit([encoder.finish()]);
+            work = Some(gpu.queue.submit([encoder.finish()]));
             self.done += 1;
         }
+        work
     }
 
     /// Filter and tone-map the samples so far into [`Self::image`].
-    /// Does not wait for the GPU.
-    pub fn resolve(&self, gpu: &Gpu) {
+    /// Does not wait for the GPU: returns the work to wait for.
+    pub fn resolve(&self, gpu: &Gpu) -> wgpu::SubmissionIndex {
         let base = FilterParams {
             size: [self.width, self.height],
             samples: self.done.max(1),
@@ -1406,7 +1408,7 @@ impl PhotoRenderer {
             pass.set_bind_group(0, &self.pixels.present_groups[src], &[0]);
             pass.draw(0..3, 0..1);
         }
-        gpu.queue.submit([encoder.finish()]);
+        gpu.queue.submit([encoder.finish()])
     }
 
     /// The finished image ([`PHOTO_FORMAT`], as big as the photo).
@@ -1432,8 +1434,9 @@ pub fn render_png(
 ) -> Result<Vec<u8>, RenderError> {
     let mut photo = PhotoRenderer::new(gpu, scene, camera, settings, width, height)?;
     while !photo.is_done() {
-        photo.sample(gpu, 8);
-        gpu.wait()?;
+        if let Some(work) = photo.sample(gpu, 8) {
+            gpu.wait(work)?;
+        }
     }
     photo.resolve(gpu);
     photo.png(gpu)

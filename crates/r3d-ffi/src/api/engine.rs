@@ -2932,6 +2932,8 @@ impl Engine {
         let start = Instant::now();
         // When what is drawn was ready for the renderer.
         let built;
+        // The view's own work on the GPU.
+        let mut work;
         self.recover_if_failed()?;
         self.resync_if_due()?;
         self.follow_agent_drape()?;
@@ -3004,7 +3006,7 @@ impl Engine {
                     v.framing.drew(board_view);
                 }
                 built = Instant::now();
-                g.board.render(&g.gpu, target, &scene, &board_view, &theme);
+                work = g.board.render(&g.gpu, target, &scene, &board_view, &theme);
             }
             ViewKind::Garment => {
                 let photo = self.photo.lock().map_err(|_| poisoned())?;
@@ -3020,11 +3022,12 @@ impl Engine {
                         ImageBlit::new(&g.gpu, wgpu::TextureFormat::Bgra8Unorm)
                     });
                     built = Instant::now();
-                    blit.draw(&g.gpu, target, &image, theme.sky_bottom);
+                    work = blit.draw(&g.gpu, target, &image, theme.sky_bottom);
                 } else {
                     drop(photo);
                     let revision = ws.session().revision();
-                    built = self.render_garment(g, project, revision, &looks, &picked, view)?;
+                    (built, work) =
+                        self.render_garment(g, project, revision, &looks, &picked, view)?;
                 }
             }
         }
@@ -3046,17 +3049,16 @@ impl Engine {
                     state: wgpu::TextureUses::PRESENT,
                 }),
             );
-            g.gpu.queue.submit([encoder.finish()]);
+            work = g.gpu.queue.submit([encoder.finish()]);
         }
         // Wait without the locks: the GPU may be busy with the drape for a
         // while, and the UI thread (which also takes the clicks on Windows)
         // calls in synchronously for these.
-        let device = g.gpu.device.clone();
+        let gpu = g.gpu.clone();
         drop(slot);
         drop(ws);
         let sent = Instant::now();
-        device
-            .poll(wgpu::PollType::wait_indefinitely())
+        gpu.wait(work)
             .map_err(|e| ApiError::new("gpu", e.to_string()))?;
         Ok(Some(ViewTimes {
             build: built - start,
@@ -3386,7 +3388,7 @@ impl Engine {
     }
 
     /// Draw the live garment on the avatar into `view`. Returns when its
-    /// meshes were built.
+    /// meshes were built, and the work to wait for.
     fn render_garment(
         &self,
         g: &mut Graphics,
@@ -3395,7 +3397,7 @@ impl Engine {
         looks: &Looks,
         picked: &Picked,
         view: u32,
-    ) -> Result<Instant, ApiError> {
+    ) -> Result<(Instant, wgpu::SubmissionIndex), ApiError> {
         let theme = g.theme;
         let v = g
             .views
@@ -3560,8 +3562,8 @@ impl Engine {
         }));
         g.garment.floor = r3d_render::avatar::floor(&avatar);
         let built = Instant::now();
-        g.garment.render(&g.gpu, target, &g.camera, &draws, &theme);
-        Ok(built)
+        let work = g.garment.render(&g.gpu, target, &g.camera, &draws, &theme);
+        Ok((built, work))
     }
 
     /// The body's surface as it is at `time` of the drape (posed while it

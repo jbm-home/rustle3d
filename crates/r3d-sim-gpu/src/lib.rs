@@ -2026,7 +2026,7 @@ impl GpuSolver {
         let mut encoder = encoder;
         let n = self.x.len() as u64;
         encoder.copy_buffer_to_buffer(&self.x_buffer, 0, &self.readback, 0, 16 * n);
-        self.context.queue.submit([encoder.finish()]);
+        let work = self.context.queue.submit([encoder.finish()]);
         let (tx, rx) = std::sync::mpsc::channel();
         let slice = self.readback.slice(..16 * n);
         slice.map_async(wgpu::MapMode::Read, move |r| {
@@ -2034,7 +2034,11 @@ impl GpuSolver {
         });
         self.context
             .device
-            .poll(wgpu::PollType::wait_indefinitely())
+            // Not for a view's work sent after it.
+            .poll(wgpu::PollType::Wait {
+                submission_index: Some(work),
+                timeout: None,
+            })
             .map_err(|e| StepError::Device(e.to_string()))?;
         rx.recv()
             .map_err(|e| StepError::Device(e.to_string()))?

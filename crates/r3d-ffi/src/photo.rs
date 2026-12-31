@@ -278,13 +278,6 @@ impl Drop for PhotoJob {
     }
 }
 
-fn wait(gpu: &Gpu) -> Result<(), String> {
-    gpu.device
-        .poll(wgpu::PollType::wait_indefinitely())
-        .map(|_| ())
-        .map_err(|e| e.to_string())
-}
-
 /// Take one batch of samples, aimed at `target` GPU time; returns the
 /// next batch's size.
 fn refine(
@@ -295,11 +288,13 @@ fn refine(
     target: Duration,
 ) -> Result<u32, String> {
     let t = Instant::now();
-    photo.sample(gpu, batch);
+    let mut work = photo.sample(gpu, batch);
     if resolve {
-        photo.resolve(gpu);
+        work = Some(photo.resolve(gpu));
     }
-    wait(gpu)?;
+    if let Some(work) = work {
+        gpu.wait(work).map_err(|e| e.to_string())?;
+    }
     let per_sample = t.elapsed().as_secs_f64() / f64::from(batch);
     Ok(((target.as_secs_f64() / per_sample.max(1e-6)) as u32).clamp(1, 16))
 }
@@ -329,8 +324,7 @@ fn run(
         }
     }
     // The best image so far.
-    photo.resolve(gpu);
-    wait(gpu)
+    gpu.wait(photo.resolve(gpu)).map_err(|e| e.to_string())
 }
 
 /// Make the video of one turn: refine each picture, then keep it. `None`
@@ -436,8 +430,7 @@ fn run_live(
             shown = Instant::now();
         }
         if photo.is_done() {
-            photo.resolve(gpu);
-            wait(gpu)?;
+            gpu.wait(photo.resolve(gpu)).map_err(|e| e.to_string())?;
         }
         if new_image {
             *shared.image.lock().map_err(|e| e.to_string())? = Some(photo.image().clone());

@@ -2645,6 +2645,13 @@ the first 0.6 s, "after" from 1.2 to 2.6 s.
   encoding and submitting them takes 16 ms, sorting 2 ms.
 - Building the meshes is 2 ms at most.
 
+**Step 2, each waits for its own work** (the view, the solver, photos and
+readbacks no longer wait for what others sent after them; two runs): little
+gained. The shirt and trousers' view, while sewn, has its 95th percentile
+go from 19.7 to 11.2 and 12.4 ms; the rest is within the noise. The gown's
+view after the sewing stays at 67 / 78 ms: it still queues behind the
+solver's whole frame, which only a frame sent in parts (step 4) shortens.
+
 ### Mesh size (M76, 2026-12-20)
 
 The spacing stays at **25 mm** for every fabric. A finer mesh gives finer,

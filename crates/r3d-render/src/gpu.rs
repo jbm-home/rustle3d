@@ -52,10 +52,14 @@ impl Gpu {
         Ok(Self { device, queue })
     }
 
-    /// Wait until the work sent to it is done.
-    pub fn wait(&self) -> Result<(), RenderError> {
+    /// Wait until `work` is done, and not what others sent after it: the
+    /// cloth solver shares this device.
+    pub fn wait(&self, work: wgpu::SubmissionIndex) -> Result<(), RenderError> {
         self.device
-            .poll(wgpu::PollType::wait_indefinitely())
+            .poll(wgpu::PollType::Wait {
+                submission_index: Some(work),
+                timeout: None,
+            })
             .map(|_| ())
             .map_err(|e| RenderError::Readback(e.to_string()))
     }
