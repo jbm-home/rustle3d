@@ -188,24 +188,24 @@ pub struct Draw<'a> {
     pub overlays: &'a [Overlay],
 }
 
-/// Part of a draw: its indices, its mesh's first vertex in the packed
-/// buffer, and its place among the draws.
+/// What one call draws: its indices, the first vertex they count from in
+/// the packed buffer, and the draw whose images it binds. Its triangles are
+/// that draw's, or for sheer cloth any draws' with the same images.
 type Run = (std::ops::Range<u32>, i32, usize);
 
 /// A triangle of sheer cloth, to sort by distance.
 struct SheerTriangle {
     /// From the eye to its middle, squared.
     distance: f32,
+    /// In the packed buffer.
     corners: [u32; 3],
-    /// Its mesh's first vertex in the packed buffer, and its draw.
-    base_vertex: i32,
     draw: usize,
 }
 
 fn sheer_triangles(
     mesh: &Mesh,
     eye: Vec3,
-    base_vertex: i32,
+    base_vertex: u32,
     draw: usize,
 ) -> impl Iterator<Item = SheerTriangle> + '_ {
     mesh.indices
@@ -219,8 +219,7 @@ fn sheer_triangles(
             }
             Some(SheerTriangle {
                 distance: middle.distance_squared(eye),
-                corners: *corners,
-                base_vertex,
+                corners: corners.map(|c| c + base_vertex),
                 draw,
             })
         })
@@ -241,10 +240,6 @@ struct MaterialUniform {
     /// last number is 1 with an overlay.
     overlay: [[f32; 4]; 2],
 }
-
-/// Materials live in one buffer, one 256-byte slot per draw, then one
-/// per overlay (dynamic offsets must be aligned to this).
-const MATERIAL_STRIDE: u64 = 256;
 
 /// The material of `overlay` on a surface of `material` (`under` in the
 /// shader): the same but for its colours, the image's. Opaque: it hides
@@ -272,6 +267,8 @@ struct Vertex {
     uv: [f32; 2],
     /// Texture coordinates on the relief.
     relief_uv: [f32; 2],
+    /// Its draw's place among the materials.
+    material: u32,
 }
 
 /// A GPU buffer that grows when needed.
@@ -508,8 +505,8 @@ impl ViewRenderer3d {
                 binding: 0,
                 visibility: wgpu::ShaderStages::FRAGMENT,
                 ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Uniform,
-                    has_dynamic_offset: true,
+                    ty: wgpu::BufferBindingType::Storage { read_only: true },
+                    has_dynamic_offset: false,
                     min_binding_size: wgpu::BufferSize::new(
                         std::mem::size_of::<MaterialUniform>() as u64
                     ),
@@ -590,7 +587,7 @@ impl ViewRenderer3d {
             step_mode: wgpu::VertexStepMode::Vertex,
             attributes: &wgpu::vertex_attr_array![
                 0 => Float32x3, 1 => Float32x3, 2 => Float32x4, 3 => Float32x2,
-                4 => Float32x2
+                4 => Float32x2, 5 => Uint32
             ],
         };
         let shadow = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
@@ -730,7 +727,7 @@ impl ViewRenderer3d {
         let mut prints = Vec::with_capacity(draws.len());
         let mut reliefs = Vec::with_capacity(draws.len());
         for (i, d) in draws.iter().enumerate() {
-            let base_vertex = vertices.len() as i32;
+            let base_vertex = vertices.len() as u32;
             let painted = d.mesh.colors.len() == d.mesh.positions.len();
             let print = d
                 .print
@@ -764,6 +761,7 @@ impl ViewRenderer3d {
                             .unwrap_or_default(),
                         uv: d.mesh.uvs.get(k).copied().unwrap_or_default(),
                         relief_uv: d.mesh.relief_uvs.get(k).copied().unwrap_or_default(),
+                        material: i as u32,
                     }),
             );
             let opacity = if painted { 1.0 } else { d.material.opacity };
@@ -772,7 +770,7 @@ impl ViewRenderer3d {
             } else {
                 let first_index = indices.len() as u32;
                 indices.extend_from_slice(&d.mesh.indices);
-                let run = (first_index..indices.len() as u32, base_vertex, i);
+                let run = (first_index..indices.len() as u32, base_vertex as i32, i);
                 if d.material.shading == Shading::Hair {
                     hair.push(run);
                 } else {
@@ -821,29 +819,26 @@ impl ViewRenderer3d {
             laid_on.push(first..laid.len());
         }
         uniforms.extend(laid.iter().map(|(u, _)| *u));
-        let mut material_bytes = vec![0u8; uniforms.len() * MATERIAL_STRIDE as usize];
-        for (slot, u) in material_bytes
-            .as_chunks_mut::<{ MATERIAL_STRIDE as usize }>()
-            .0
-            .iter_mut()
-            .zip(&uniforms)
-        {
-            let bytes = bytemuck::bytes_of(u);
-            if let Some(start) = slot.get_mut(..bytes.len()) {
-                start.copy_from_slice(bytes);
-            }
-        }
         let hair_from = runs.len();
         runs.append(&mut hair);
         let sheer_from = runs.len();
         sheer.sort_by(|a, b| b.distance.total_cmp(&a.distance));
+        // A call goes on over another draw's triangles when it binds the
+        // same images; one with images over it is drawn on its own, for
+        // them to come right after it.
+        let images = |i: usize| {
+            let alone = laid_on.get(i).is_some_and(|over| !over.is_empty());
+            (!alone).then(|| (prints.get(i), reliefs.get(i)))
+        };
+        let together =
+            |a: usize, b: usize| a == b || images(a).is_some_and(|k| images(b) == Some(k));
         for t in &sheer {
             let first_index = indices.len() as u32;
             indices.extend_from_slice(&t.corners);
             let end = indices.len() as u32;
             match runs.get_mut(sheer_from..).and_then(|r| r.last_mut()) {
-                Some((range, _, draw)) if *draw == t.draw => range.end = end,
-                _ => runs.push((first_index..end, t.base_vertex, t.draw)),
+                Some((range, _, draw)) if together(*draw, t.draw) => range.end = end,
+                _ => runs.push((first_index..end, 0, t.draw)),
             }
         }
         if !indices.is_empty() {
@@ -859,7 +854,7 @@ impl ViewRenderer3d {
                 wgpu::BufferUsages::INDEX,
                 bytemuck::cast_slice(&indices),
             );
-            self.write_materials(gpu, &material_bytes);
+            self.write_materials(gpu, bytemuck::cast_slice(&uniforms));
         }
 
         let light = LightFrame::around(vertices.iter().map(|v| Vec3::from(v.pos)));
@@ -911,8 +906,8 @@ impl ViewRenderer3d {
             pass.set_bind_group(0, &self.bind_group, &[]);
             pass.set_vertex_buffer(0, v.buffer.slice(..));
             pass.set_index_buffer(i.buffer.slice(..), wgpu::IndexFormat::Uint32);
+            pass.set_bind_group(1, materials, &[]);
             for (range, base_vertex, n) in runs.iter().take(sheer_from) {
-                pass.set_bind_group(1, materials, &[(*n as u64 * MATERIAL_STRIDE) as u32]);
                 let print = prints.get(*n).copied().flatten();
                 pass.set_bind_group(2, self.prints.get(print), &[]);
                 pass.draw_indexed(range.clone(), *base_vertex, 0..1);
@@ -957,6 +952,7 @@ impl ViewRenderer3d {
                 pass.set_pipeline(&self.surface);
                 pass.set_vertex_buffer(0, v.buffer.slice(..));
                 pass.set_index_buffer(i.buffer.slice(..), wgpu::IndexFormat::Uint32);
+                pass.set_bind_group(1, materials, &[]);
                 for (k, (range, base_vertex, n)) in runs.into_iter().enumerate() {
                     if k == hair_from {
                         pass.set_pipeline(&self.hair);
@@ -964,7 +960,6 @@ impl ViewRenderer3d {
                     if k == sheer_from {
                         pass.set_pipeline(&self.sheer);
                     }
-                    pass.set_bind_group(1, materials, &[(n as u64 * MATERIAL_STRIDE) as u32]);
                     let print = prints.get(n).copied().flatten();
                     pass.set_bind_group(2, self.prints.get(print), &[]);
                     let relief = reliefs.get(n).copied().flatten();
@@ -976,11 +971,11 @@ impl ViewRenderer3d {
                     }
                     pass.set_pipeline(&self.overlay);
                     for o in over {
-                        let slot = (draws.len() + o) as u64 * MATERIAL_STRIDE;
-                        pass.set_bind_group(1, materials, &[slot as u32]);
+                        // From the surface's material to the image's.
+                        let layer = (draws.len() + o - n) as u32;
                         let key = laid.get(o).map(|(_, key)| *key);
                         pass.set_bind_group(2, self.overlays.get(key), &[]);
-                        pass.draw_indexed(range.clone(), base_vertex, 0..1);
+                        pass.draw_indexed(range.clone(), base_vertex, layer..layer + 1);
                     }
                     pass.set_pipeline(match k {
                         k if k >= sheer_from => &self.sheer,
@@ -1007,20 +1002,14 @@ impl ViewRenderer3d {
             .is_none_or(|(g, _)| g.capacity < bytes.len() as u64);
         if grows {
             let mut slot = None;
-            Growable::write(&mut slot, gpu, wgpu::BufferUsages::UNIFORM, bytes);
+            Growable::write(&mut slot, gpu, wgpu::BufferUsages::STORAGE, bytes);
             if let Some(buffer) = slot {
                 let bind_group = gpu.device.create_bind_group(&wgpu::BindGroupDescriptor {
                     label: Some("3d materials"),
                     layout: &self.material_layout,
                     entries: &[wgpu::BindGroupEntry {
                         binding: 0,
-                        resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding {
-                            buffer: &buffer.buffer,
-                            offset: 0,
-                            size: wgpu::BufferSize::new(
-                                std::mem::size_of::<MaterialUniform>() as u64
-                            ),
-                        }),
+                        resource: buffer.buffer.as_entire_binding(),
                     }],
                 });
                 self.materials = Some((buffer, bind_group));

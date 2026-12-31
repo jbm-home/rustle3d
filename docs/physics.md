@@ -2652,6 +2652,13 @@ go from 19.7 to 11.2 and 12.4 ms; the rest is within the noise. The gown's
 view after the sewing stays at 67 / 78 ms: it still queues behind the
 solver's whole frame, which only a frame sent in parts (step 4) shortens.
 
+**Step 5, sheer cloth in few draws**: each vertex names its material, so a
+call goes on across pieces that bind the same images. The gown's view goes
+from 25 to 8.5 / 9.1 ms paused (sending: 20 to 5.6 ms) and from 39–42 to
+21 / 49 ms while sewn. After the sewing it stays at 67 / 73 ms, now 59 of
+them waiting for the solver. Same pictures: 9 views of 3 sheer outfits,
+plain and printed, one pixel off by one level in all.
+
 ### Mesh size (M76, 2026-12-20)
 
 The spacing stays at **25 mm** for every fabric. A finer mesh gives finer,

@@ -41,7 +41,9 @@ struct Material {
     overlay_u: vec4<f32>,
     overlay_v: vec4<f32>,
 };
-@group(1) @binding(0) var<uniform> m: Material;
+@group(1) @binding(0) var<storage, read> materials: array<Material>;
+// The fragment's own, set first thing.
+var<private> m: Material;
 // The surface's print (white without one), repeating, mip-mapped; or the
 // image over it, whose edge carries on.
 @group(2) @binding(0) var print_texture: texture_2d<f32>;
@@ -123,6 +125,7 @@ struct SurfaceIn {
     @location(2) color: vec4<f32>,
     @location(3) uv: vec2<f32>,
     @location(4) relief_uv: vec2<f32>,
+    @location(5) material: u32,
 };
 
 struct SurfaceOut {
@@ -133,10 +136,12 @@ struct SurfaceOut {
     @location(2) color: vec4<f32>,
     @location(3) uv: vec2<f32>,
     @location(4) relief_uv: vec2<f32>,
+    @location(5) @interpolate(flat) material: u32,
 };
 
+// `layer`: from a surface's material to the one of an image over it.
 @vertex
-fn vs_surface(v: SurfaceIn) -> SurfaceOut {
+fn vs_surface(v: SurfaceIn, @builtin(instance_index) layer: u32) -> SurfaceOut {
     var o: SurfaceOut;
     o.clip = g.view_proj * vec4<f32>(v.pos, 1.0);
     o.world = v.pos;
@@ -144,6 +149,7 @@ fn vs_surface(v: SurfaceIn) -> SurfaceOut {
     o.color = v.color;
     o.uv = v.uv;
     o.relief_uv = v.relief_uv;
+    o.material = v.material + layer;
     return o;
 }
 
@@ -176,6 +182,7 @@ fn smith_g1(a2: f32, nx: f32) -> f32 {
 struct ShadowOut {
     @builtin(position) clip: vec4<f32>,
     @location(0) uv: vec2<f32>,
+    @location(1) @interpolate(flat) material: u32,
 };
 
 @vertex
@@ -183,11 +190,13 @@ fn vs_shadow(v: SurfaceIn) -> ShadowOut {
     var o: ShadowOut;
     o.clip = g.light_proj * vec4<f32>(v.pos, 1.0);
     o.uv = v.uv;
+    o.material = v.material;
     return o;
 }
 
 @fragment
 fn fs_shadow(i: ShadowOut) {
+    m = materials[i.material];
     let a = textureSample(print_texture, print_sampler, i.uv).a;
     if i32(m.params.w) == HAIR && a < 0.5 {
         discard;
@@ -289,6 +298,7 @@ fn pile_sheen(n: vec3<f32>, v: vec3<f32>, l: vec3<f32>, roughness: f32) -> f32 {
 
 @fragment
 fn fs_surface(i: SurfaceOut, @builtin(front_facing) front: bool) -> @location(0) vec4<f32> {
+    m = materials[i.material];
     // Sampled before any branch (derivatives need uniform control flow).
     let over = m.overlay_u.w > 0.5;
     let on_image = vec2<f32>(
