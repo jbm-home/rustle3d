@@ -22,6 +22,12 @@ const photoSizes = [
   (3840, 2160),
 ];
 
+/// The same for a video: landscape, square and upright.
+const videoSizes = [(1920, 1080), (1080, 1080), (1080, 1920)];
+
+/// How long a video's turn may last (s).
+const _videoSeconds = [6, 10, 15];
+
 /// The focal lengths offered (mm on a 24 × 36 frame).
 const _focalMin = 18.0;
 const _focalMax = 200.0;
@@ -40,11 +46,18 @@ const _focalDefault = 38.0;
 /// project's).
 class PhotoChoice {
   const PhotoChoice({
+    this.video = false,
+    this.seconds = 10,
     this.quality = 'good',
     this.samples,
     this.bounces,
     this.denoise = true,
   });
+
+  /// A video of the garment turning once on the spot, [seconds] long,
+  /// instead of a photo (docs/specs/89-turntable-video.md).
+  final bool video;
+  final int seconds;
 
   /// `quick`, `good` or `best`.
   final String quality;
@@ -54,8 +67,9 @@ class PhotoChoice {
   final int? bounces;
   final bool denoise;
 
-  /// The photo of `scene` refined this way.
-  PhotoRequest request(SceneSettings scene) {
+  /// The photo of `scene` refined this way, or its video, written to
+  /// `videoPath`.
+  PhotoRequest request(SceneSettings scene, {String? videoPath}) {
     final lit = scene.light == 'environment';
     return PhotoRequest(
       quality: quality,
@@ -69,9 +83,16 @@ class PhotoChoice {
       turnDeg: scene.turnDeg,
       brightness: scene.brightness,
       placeSizeM: scene.placeSizeM,
+      turn: videoPath == null
+          ? null
+          : TurnRequest(seconds: seconds, path: videoPath),
     );
   }
 }
+
+/// `scene` in another size.
+SceneSettings sceneSized(SceneSettings scene, (int, int) size) =>
+    _with(scene, size: size);
 
 SceneSettings _with(
   SceneSettings s, {
@@ -151,14 +172,17 @@ class _ScenePanelState extends State<ScenePanel> {
 
   void _scene(SceneSettings s) => widget.onScene(s);
 
-  void _choice({String? quality, bool? denoise}) => widget.onChoice(
-    PhotoChoice(
-      quality: quality ?? widget.choice.quality,
-      samples: int.tryParse(_samples.text),
-      bounces: int.tryParse(_bounces.text),
-      denoise: denoise ?? widget.choice.denoise,
-    ),
-  );
+  void _choice({bool? video, int? seconds, String? quality, bool? denoise}) =>
+      widget.onChoice(
+        PhotoChoice(
+          video: video ?? widget.choice.video,
+          seconds: seconds ?? widget.choice.seconds,
+          quality: quality ?? widget.choice.quality,
+          samples: int.tryParse(_samples.text),
+          bounces: int.tryParse(_bounces.text),
+          denoise: denoise ?? widget.choice.denoise,
+        ),
+      );
 
   void _light(String light) {
     final s = widget.scene;
@@ -199,11 +223,18 @@ class _ScenePanelState extends State<ScenePanel> {
     final p = Tokens.of(context);
     final s = widget.scene;
     final c = widget.choice;
-    final qualities = [
-      ('quick', l.photoQuick, l.photoQuickHint, '16'),
-      ('good', l.photoGood, l.photoGoodHint, '128'),
-      ('best', l.photoBest, l.photoBestHint, '512'),
-    ];
+    // With the samples per pixel of each: fewer in a video's pictures.
+    final qualities = c.video
+        ? [
+            ('quick', l.photoQuick, l.videoQuickHint, '16'),
+            ('good', l.photoGood, l.videoGoodHint, '48'),
+            ('best', l.photoBest, l.videoBestHint, '128'),
+          ]
+        : [
+            ('quick', l.photoQuick, l.photoQuickHint, '16'),
+            ('good', l.photoGood, l.photoGoodHint, '128'),
+            ('best', l.photoBest, l.photoBestHint, '512'),
+          ];
     final lightings = [
       ('studio', l.lightStudio, l.lightStudioHint),
       ('soft', l.lightSoft, l.lightSoftHint),
@@ -234,9 +265,10 @@ class _ScenePanelState extends State<ScenePanel> {
       orElse: () => lightings.first,
     );
     // A size set elsewhere (by an agent) is offered too.
+    final offered = c.video ? videoSizes : photoSizes;
     final sizes = [
-      ...photoSizes,
-      if (!photoSizes.contains((s.width, s.height))) (s.width, s.height),
+      ...offered,
+      if (!offered.contains((s.width, s.height))) (s.width, s.height),
     ];
     // The lens on a log scale: as many steps from 18 to 35 mm as from 100
     // to 200 mm.
@@ -302,8 +334,18 @@ class _ScenePanelState extends State<ScenePanel> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    SegmentedButton<bool>(
+                      key: const ValueKey('photoKind'),
+                      segments: [
+                        ButtonSegment(value: false, label: Text(l.photo)),
+                        ButtonSegment(value: true, label: Text(l.video)),
+                      ],
+                      selected: {c.video},
+                      onSelectionChanged: (v) => _choice(video: v.first),
+                    ),
+                    const SizedBox(height: Space.m),
                     Text(
-                      l.photoIntro,
+                      c.video ? l.videoIntro : l.photoIntro,
                       style: ts(fontSize: 12.5, color: p.text),
                     ),
                     label(l.photoLighting),
@@ -447,6 +489,18 @@ class _ScenePanelState extends State<ScenePanel> {
                         if (size != null) _scene(_with(s, size: size));
                       },
                     ),
+                    if (c.video) ...[
+                      label(l.videoLength),
+                      SegmentedButton<int>(
+                        key: const ValueKey('videoLength'),
+                        segments: [
+                          for (final n in _videoSeconds)
+                            ButtonSegment(value: n, label: Text('$n s')),
+                        ],
+                        selected: {c.seconds},
+                        onSelectionChanged: (n) => _choice(seconds: n.first),
+                      ),
+                    ],
                     label(l.photoQuality),
                     SegmentedButton<String>(
                       key: const ValueKey('photoQuality'),
@@ -497,8 +551,13 @@ class _ScenePanelState extends State<ScenePanel> {
                     FilledButton.icon(
                       key: const ValueKey('photoRender'),
                       onPressed: widget.onShoot,
-                      icon: const Icon(Icons.photo_camera_outlined, size: 18),
-                      label: Text(l.photoRender),
+                      icon: Icon(
+                        c.video
+                            ? Icons.videocam_outlined
+                            : Icons.photo_camera_outlined,
+                        size: 18,
+                      ),
+                      label: Text(c.video ? l.videoRender : l.photoRender),
                     ),
                   ],
                 ),
@@ -614,29 +673,57 @@ class _CountRow extends StatelessWidget {
   }
 }
 
-/// Progress of the photo over the 3D view, with Stop, Save and Close.
+/// Progress of the photo over the 3D view, with Stop, Save and Close; a
+/// video ([videoName] its file's) is saved by itself once finished.
 class PhotoBar extends StatelessWidget {
   const PhotoBar({
     super.key,
     required this.status,
+    this.videoName,
     required this.onStop,
     required this.onSave,
     required this.onClose,
   });
 
   final PhotoStatus status;
+  final String? videoName;
   final VoidCallback onStop;
   final VoidCallback onSave;
   final VoidCallback onClose;
+
+  /// How the video [file] is coming along.
+  String _videoText(BuildContext context, String file) {
+    final l = context.l;
+    final s = status;
+    final error = s.error;
+    if (error != null) return l.videoFailed(error);
+    final (done, all) = (s.pictures, s.allPictures);
+    int minutes(double seconds) => math.max(1, (seconds / 60).ceil());
+    if (done >= all && s.finished) {
+      return l.videoSaved(file, minutes(s.seconds));
+    }
+    if (s.finished) return l.videoStopped;
+    // The first pictures wait for the scene to be prepared: too early to
+    // tell how long the rest takes.
+    if (done < 5) return l.videoStarting(done, all);
+    return l.videoRendering(
+      done,
+      all,
+      minutes(s.seconds / done * (all - done)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l;
     final p = Tokens.of(context);
     final s = status;
+    final video = videoName;
     final seconds = context.number(s.seconds, s.seconds < 10 ? 1 : 0);
     final error = s.error;
-    final text = error != null
+    final text = video != null
+        ? _videoText(context, video)
+        : error != null
         ? l.photoFailed(error)
         : !s.finished
         ? l.photoRendering(s.samples, s.total, seconds)
@@ -670,7 +757,11 @@ class PhotoBar extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 LinearProgressIndicator(
-                  value: s.total == 0 ? 0 : s.samples / s.total,
+                  value: video != null
+                      ? s.pictures / math.max(1, s.allPictures)
+                      : s.total == 0
+                      ? 0
+                      : s.samples / s.total,
                   minHeight: 3,
                   borderRadius: BorderRadius.circular(2),
                 ),
@@ -680,23 +771,31 @@ class PhotoBar extends StatelessWidget {
           const SizedBox(width: Space.m),
           if (!s.finished)
             Tooltip(
-              message: l.photoStopTip,
-              child: TextButton(onPressed: onStop, child: Text(l.photoStop)),
+              message: video != null ? l.videoStopTip : l.photoStopTip,
+              child: TextButton(
+                key: const ValueKey('photoStop'),
+                onPressed: onStop,
+                child: Text(l.photoStop),
+              ),
             ),
-          FilledButton.tonal(
-            key: const ValueKey('photoSave'),
-            onPressed: s.samples > 0 && error == null ? onSave : null,
-            child: Text(l.photoSave),
-          ),
-          const SizedBox(width: 4),
-          Tooltip(
-            message: l.photoCloseTip,
-            child: IconButton(
-              key: const ValueKey('photoClose'),
-              onPressed: onClose,
-              icon: Icon(Icons.close_rounded, size: 19, color: p.textMuted),
+          if (video == null) ...[
+            FilledButton.tonal(
+              key: const ValueKey('photoSave'),
+              onPressed: s.samples > 0 && error == null ? onSave : null,
+              child: Text(l.photoSave),
             ),
-          ),
+            const SizedBox(width: 4),
+          ],
+          // A video takes minutes: only Stop gives it up.
+          if (video == null || s.finished)
+            Tooltip(
+              message: video != null ? l.photoClose : l.photoCloseTip,
+              child: IconButton(
+                key: const ValueKey('photoClose'),
+                onPressed: onClose,
+                icon: Icon(Icons.close_rounded, size: 19, color: p.textMuted),
+              ),
+            ),
         ],
       ),
     );

@@ -9,7 +9,8 @@
 //! ([`marker`]) and the tech pack ([`techpack`]). M31: a body read from
 //! OBJ or glTF ([`model`]). M15: the game-ready GLB with skeleton,
 //! animations and maps ([`game`]). M49: the picture of a pattern's
-//! pieces in a pattern file, drawn on the processor ([`preview`]). This crate does no file I/O: it takes
+//! pieces in a pattern file, drawn on the processor ([`preview`]). M104: videos as MP4
+//! ([`video`]). This crate does no file I/O: it takes
 //! and returns bytes, and the caller decides where they come from and go.
 
 pub mod drawing;
@@ -30,5 +31,6 @@ pub mod svg;
 pub mod techpack;
 pub mod texture;
 pub mod usd;
+pub mod video;
 
 pub use drawing::{Drawing, arranged_drawing, graded_drawing, pattern_drawing, pieces_drawing};

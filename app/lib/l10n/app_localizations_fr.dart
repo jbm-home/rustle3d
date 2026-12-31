@@ -1112,6 +1112,9 @@ class LFr extends L {
   String get agentPhoto => 'L’agent prend une photo';
 
   @override
+  String get agentVideo => 'L’agent crée une vidéo';
+
+  @override
   String get agentLooking => 'L’agent regarde le vêtement';
 
   @override
@@ -2413,6 +2416,56 @@ class LFr extends L {
   String photoSaved(String file) {
     return '$file enregistré.';
   }
+
+  @override
+  String get video => 'Vidéo';
+
+  @override
+  String get videoIntro =>
+      'Une vidéo du vêtement qui fait un tour sur lui-même, à partir de l’angle montré par la vue 3D. La lumière et le décor ne bougent pas.';
+
+  @override
+  String get videoLength => 'Durée';
+
+  @override
+  String get videoQuickHint => 'Pour vérifier le tour, en quelques minutes';
+
+  @override
+  String get videoGoodHint =>
+      'Assez nette pour être publiée : 10 s demandent environ un quart d’heure avec une carte graphique récente';
+
+  @override
+  String get videoBestHint =>
+      'La plus nette, deux à trois fois plus longue que Bonne';
+
+  @override
+  String get videoRender => 'Créer la vidéo…';
+
+  @override
+  String videoStarting(int done, int total) {
+    return 'Création de la vidéo… $done / $total images';
+  }
+
+  @override
+  String videoRendering(int done, int total, int minutes) {
+    return 'Création de la vidéo… $done / $total images · environ $minutes min restantes';
+  }
+
+  @override
+  String videoSaved(String file, int minutes) {
+    return '$file enregistré, créé en $minutes min';
+  }
+
+  @override
+  String get videoStopped => 'Arrêté : aucune vidéo n’a été enregistrée';
+
+  @override
+  String videoFailed(String reason) {
+    return 'La création de la vidéo a échoué : $reason';
+  }
+
+  @override
+  String get videoStopTip => 'Abandonner cette vidéo ; rien n’est enregistré';
 
   @override
   String get errPhotoTooLarge =>

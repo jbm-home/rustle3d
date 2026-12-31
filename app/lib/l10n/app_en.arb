@@ -597,6 +597,7 @@
   "agentsStateWaiting": "Waiting for an agent…",
   "agentSimulating": "The agent is simulating the garment",
   "agentPhoto": "The agent is taking a photo",
+  "agentVideo": "The agent is making a video",
   "agentLooking": "The agent is looking at the garment",
   "agentExporting": "The agent is exporting",
   "agentWorking": "The agent is working",
@@ -1181,6 +1182,59 @@
       }
     }
   },
+  "video": "Video",
+  "videoIntro": "A video of the garment turning once on the spot, starting from the angle the 3D view shows. The light and what is behind stay still.",
+  "videoLength": "Length",
+  "videoQuickHint": "To check the turn, in a few minutes",
+  "videoGoodHint": "Clean enough to publish: 10 s take about a quarter of an hour on a recent graphics card",
+  "videoBestHint": "The cleanest, two to three times longer than Good",
+  "videoRender": "Make the video…",
+  "videoStarting": "Making the video… {done} / {total} pictures",
+  "@videoStarting": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "videoRendering": "Making the video… {done} / {total} pictures · about {minutes} min left",
+  "@videoRendering": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "videoSaved": "{file} saved, made in {minutes} min",
+  "@videoSaved": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "videoStopped": "Stopped: no video was saved",
+  "videoFailed": "The video could not be made: {reason}",
+  "@videoFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "videoStopTip": "Give this video up; nothing is saved",
   "errPhotoTooLarge": "This image is too large. Choose a smaller size (at most 3840 × 2160).",
   "errNoPhoto": "There is no photo to save.",
   "learnPhoto": "Take a photo",

@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `adjust_by`, `board_scene`, `check`, `cloth_hit`, `cloth_ref`, `corner_at`, `corner_landing`, `dressed_now`, `edge_spot`, `edited`, `environment`, `err`, `export_moving`, `export_to`, `extend_stroke`, `field_of_view`, `follow_agent_drape`, `forget_missing`, `form_now`, `form_soon`, `frame_from`, `frame_key`, `frozen_board`, `garment_view_size`, `gpu_solver`, `graphics`, `hidden_particles`, `import_from`, `listed`, `live_body`, `long`, `look`, `looks_of`, `marker_spec`, `marks_of`, `motion_named`, `moving_avatar`, `new`, `new`, `offset_along`, `own_drape`, `parse_track`, `pick_cloth`, `piece_meshes`, `pins_allow`, `placed_image`, `poisoned`, `press_board`, `pull_board`, `rebuild`, `recover_if_failed`, `refresh_avatar`, `render_garment`, `report`, `resync_if_due`, `rgba`, `run_created`, `run_with`, `save_scene`, `selected`, `set_busy`, `show_agent_drape`, `shown_in_3d`, `sim`, `solver`, `standing`, `start_scene_photo`, `step_of`, `stroke_hit`, `subject`, `to_theme`, `top`, `unhalt`, `wire_name`, `workspace`, `write_failed`, `write_usd`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `Graphics`, `Halt`, `View`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// The GPU adapter the UI composites on (Windows: its LUID; Linux: the
 /// device number of its DRM render node), so the views render on it and
@@ -605,7 +605,8 @@ abstract class Engine implements RustOpaqueInterface {
   /// Start a photo of the garment as the 3D view shows it now (camera,
   /// drape), replacing any other; the 3D view shows it while it
   /// refines. A size of 0 takes the 3D view's size. In the photo scene,
-  /// the scene is saved in the project first.
+  /// the scene is saved in the project first (not for a video, whose size
+  /// is not the photo's).
   PhotoStatus startPhoto({required PhotoRequest request});
 
   /// What a step would do; nothing changes.
@@ -1229,6 +1230,9 @@ class PhotoRequest {
   /// Its radius around the model (3–100 m).
   final double placeSizeM;
 
+  /// A video of the garment turning once on the spot instead of a photo.
+  final TurnRequest? turn;
+
   const PhotoRequest({
     required this.quality,
     required this.lighting,
@@ -1241,6 +1245,7 @@ class PhotoRequest {
     required this.turnDeg,
     required this.brightness,
     required this.placeSizeM,
+    this.turn,
   });
 
   @override
@@ -1255,7 +1260,8 @@ class PhotoRequest {
       environment.hashCode ^
       turnDeg.hashCode ^
       brightness.hashCode ^
-      placeSizeM.hashCode;
+      placeSizeM.hashCode ^
+      turn.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1272,7 +1278,8 @@ class PhotoRequest {
           environment == other.environment &&
           turnDeg == other.turnDeg &&
           brightness == other.brightness &&
-          placeSizeM == other.placeSizeM;
+          placeSizeM == other.placeSizeM &&
+          turn == other.turn;
 }
 
 /// How far a photo has come.
@@ -1281,6 +1288,10 @@ class PhotoStatus {
   final int total;
   final int width;
   final int height;
+
+  /// The pictures of a video kept so far, and in all (0 for a photo).
+  final int pictures;
+  final int allPictures;
 
   /// No more samples will come: done, stopped or failed.
   final bool finished;
@@ -1294,6 +1305,8 @@ class PhotoStatus {
     required this.total,
     required this.width,
     required this.height,
+    required this.pictures,
+    required this.allPictures,
     required this.finished,
     required this.seconds,
     this.error,
@@ -1305,6 +1318,8 @@ class PhotoStatus {
       total.hashCode ^
       width.hashCode ^
       height.hashCode ^
+      pictures.hashCode ^
+      allPictures.hashCode ^
       finished.hashCode ^
       seconds.hashCode ^
       error.hashCode;
@@ -1318,6 +1333,8 @@ class PhotoStatus {
           total == other.total &&
           width == other.width &&
           height == other.height &&
+          pictures == other.pictures &&
+          allPictures == other.allPictures &&
           finished == other.finished &&
           seconds == other.seconds &&
           error == other.error;
@@ -1832,6 +1849,29 @@ class TapeReading {
           bodyCm == other.bodyCm &&
           easeCm == other.easeCm &&
           gapMm == other.gapMm;
+}
+
+/// A video of one turn (spec 89).
+class TurnRequest {
+  /// How long it lasts (2–60 s).
+  final int seconds;
+
+  /// The MP4 file written once it is finished (anywhere the user chose);
+  /// nothing is written when it is stopped before.
+  final String path;
+
+  const TurnRequest({required this.seconds, required this.path});
+
+  @override
+  int get hashCode => seconds.hashCode ^ path.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TurnRequest &&
+          runtimeType == other.runtimeType &&
+          seconds == other.seconds &&
+          path == other.path;
 }
 
 /// What a view shows.

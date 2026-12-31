@@ -98,3 +98,4 @@ descriptions, public papers, open standards, general garment-making knowledge.
 | 86 | [Grade rule tables](86-grade-rule-tables.md) | M80 |
 | 87 | [Leather and imitation leather](87-leather.md) | M103 |
 | 88 | [Volume under a skirt](88-volume-under-a-skirt.md) | M86 |
+| 89 | [Turntable video](89-turntable-video.md) | M104 |

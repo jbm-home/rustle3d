@@ -92,6 +92,7 @@ and look at the result, either headless or live in the user's open app.
   waiting for theirs take turns). Cancelling a call that waits still stops
   its drape, and `simulate_stop` one left going on. The server adds
   `wait_s` itself: the CLI's `simulate` waits to the end.
+  `render_turntable` (spec 89), which makes a video, works the same way.
 - **Visual feedback**: `render_board` and `render_3d` return PNG images
   (`width`, `height`; implemented in M4). `render_3d` shows the last
   `simulate` result if the document has not changed since, otherwise the

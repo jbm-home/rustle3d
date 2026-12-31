@@ -7,12 +7,17 @@
 //! turn and brightness and the size follow [`PhotoJob::aim`], and refining
 //! starts over at each change, at a quarter of the pixels until the
 //! changes settle.
+//!
+//! A video of one turn (spec 89) is made the same way, the view showing
+//! each picture as it is kept.
 
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use r3d_mcp::turntable::Turntable;
 use r3d_render::photo::{Cloth, Environment, PhotoRenderer, PhotoScene, Settings, Surface};
 use r3d_render::{Gpu, Mesh, OrbitCamera};
 
@@ -39,6 +44,8 @@ pub(crate) struct Progress {
     pub total: u32,
     pub width: u32,
     pub height: u32,
+    /// The pictures of a video kept so far, and in all (0 for a photo).
+    pub pictures: (u32, u32),
     /// No more samples will come (finished, stopped or failed).
     pub finished: bool,
     pub seconds: f64,
@@ -91,6 +98,19 @@ struct Shared {
     image: Mutex<Option<wgpu::Texture>>,
     /// What a live photo should show next.
     wanted: Mutex<Option<Look>>,
+}
+
+/// What to make of the subject.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Photo,
+    /// A photo that follows [`PhotoJob::aim`] (the photo scene's preview).
+    Live,
+    /// A video of one turn, this long, written there once finished.
+    Turn {
+        seconds: u32,
+        path: PathBuf,
+    },
 }
 
 /// One piece of cloth in a photo: its mesh, surface, print and relief,
@@ -152,52 +172,28 @@ impl Subject {
 pub(crate) struct PhotoJob {
     shared: Arc<Shared>,
     thread: Option<JoinHandle<()>>,
-    /// Follows [`Self::aim`] (the photo scene's preview).
+    /// Follows [`Self::aim`].
     live: bool,
 }
 
 impl PhotoJob {
-    /// Start rendering `subject` at `width × height` on `gpu`.
+    /// Start making `kind` of `subject`, as `look` says at first.
     pub fn start(
         gpu: Gpu,
         subject: Subject,
         settings: Settings,
-        width: u32,
-        height: u32,
-    ) -> std::io::Result<Self> {
-        let look = Look {
-            camera: subject.camera,
-            turn_deg: settings.turn_deg,
-            brightness: settings.brightness,
-            place_size_m: settings.place_size_m,
-            width,
-            height,
-        };
-        Self::spawn(gpu, subject, settings, look, false)
-    }
-
-    /// Start a live photo of `subject` as `look` says, then as
-    /// [`Self::aim`] says.
-    pub fn live(
-        gpu: Gpu,
-        subject: Subject,
-        settings: Settings,
         look: Look,
+        kind: Kind,
     ) -> std::io::Result<Self> {
-        Self::spawn(gpu, subject, settings, look, true)
-    }
-
-    fn spawn(
-        gpu: Gpu,
-        subject: Subject,
-        settings: Settings,
-        look: Look,
-        live: bool,
-    ) -> std::io::Result<Self> {
+        let live = kind == Kind::Live;
         let shared = Arc::new(Shared {
             stop: AtomicBool::new(false),
             progress: Mutex::new(Progress {
                 total: settings.samples,
+                pictures: match &kind {
+                    Kind::Turn { seconds, .. } => (0, seconds * r3d_mcp::turntable::FPS),
+                    Kind::Photo | Kind::Live => (0, 0),
+                },
                 width: look.width,
                 height: look.height,
                 ..Progress::default()
@@ -211,10 +207,17 @@ impl PhotoJob {
             .spawn(move || {
                 let started = Instant::now();
                 let scene = subject.scene();
-                let result = if live {
-                    run_live(&gpu, &scene, settings, look, &worker)
-                } else {
-                    run(&gpu, &scene, settings, look, &worker, started)
+                let result = match kind {
+                    Kind::Photo => run(&gpu, &scene, settings, look, &worker, started),
+                    Kind::Live => run_live(&gpu, &scene, settings, look, &worker),
+                    Kind::Turn { seconds, path } => run_turn(
+                        &gpu, scene, settings, look, seconds, &worker, started,
+                    )
+                    .and_then(|mp4| match mp4 {
+                        Some(mp4) => std::fs::write(&path, mp4)
+                            .map_err(|e| format!("{}: {e}", path.display())),
+                        None => Ok(()),
+                    }),
                 };
                 if let Ok(mut p) = worker.progress.lock() {
                     p.finished = true;
@@ -328,6 +331,41 @@ fn run(
     // The best image so far.
     photo.resolve(gpu);
     wait(gpu)
+}
+
+/// Make the video of one turn: refine each picture, then keep it. `None`
+/// when stopped.
+fn run_turn(
+    gpu: &Gpu,
+    scene: PhotoScene,
+    settings: Settings,
+    look: Look,
+    seconds: u32,
+    shared: &Shared,
+    started: Instant,
+) -> Result<Option<Vec<u8>>, String> {
+    let size = (look.width, look.height);
+    let mut turn = Turntable::new(gpu, scene, look.camera, settings, size, seconds)
+        .map_err(|e| e.to_string())?;
+    let mut batch = 1u32;
+    while !turn.is_done() && !shared.stop.load(Ordering::SeqCst) {
+        let photo = turn.photo();
+        if photo.is_done() {
+            turn.keep(gpu).map_err(|e| e.to_string())?;
+        } else {
+            batch = refine(gpu, photo, batch, false, BATCH)?;
+            continue;
+        }
+        *shared.image.lock().map_err(|e| e.to_string())? = Some(turn.photo().image().clone());
+        if let Ok(mut p) = shared.progress.lock() {
+            p.pictures = turn.progress();
+            p.seconds = started.elapsed().as_secs_f64();
+        }
+    }
+    if !turn.is_done() {
+        return Ok(None);
+    }
+    turn.finish().map(Some).map_err(|e| e.to_string())
 }
 
 /// The photo scene's preview: refine, and start over when the look

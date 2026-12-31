@@ -14,7 +14,7 @@ implementing code cites it too.
 |---|---|---|
 | Board | `board.rs`, `board.wgsl` | The 2D pattern (app, `render_board`). |
 | Interactive 3D | `view3d.rs`, `view3d.wgsl` | The 3D view and `render_3d`: raster, studio-like lights, a sheen term, MSAA. |
-| Photo | `photo/`, `photo_*.wgsl` | Path-traced studio images: the app's Photo button, `render_photo`, `r3d render --view photo`. |
+| Photo | `photo/`, `photo_*.wgsl` | Path-traced studio images: the app's Photo button, `render_photo`, `r3d render --view photo`, and the turntable video (spec 89), which aims the same tracer again for each picture. |
 
 All three render offscreen too (PNG for the CLI and MCP) with the same
 code as the app. A fabric's look comes from `r3d_core::Fabric::look`,

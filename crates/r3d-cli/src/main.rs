@@ -214,6 +214,8 @@ enum ViewArg {
     Garment,
     /// A path-traced photo of the garment on the avatar.
     Photo,
+    /// One turn around the garment in photo quality, as an MP4 video.
+    Turntable,
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -307,7 +309,8 @@ impl ViewFromArgs {
 /// Options of `render --view photo`.
 #[derive(clap::Args)]
 struct PhotoArgs {
-    /// Photo: samples per pixel and bounces (quick 16, good 128, best 512).
+    /// Photo: samples per pixel and bounces (quick 16, good 128, best 512;
+    /// for each picture of a turntable, 16, 48 and 128).
     #[arg(long, value_enum, default_value = "good")]
     quality: QualityArg,
     /// Photo: studio setup (default: the project's photo scene, else
@@ -341,6 +344,11 @@ struct PhotoArgs {
     /// floor level, in metres (1-100; default: the photo scene's, else 3).
     #[arg(long)]
     place_size: Option<f64>,
+
+    /// Turntable: how long the turn lasts, in seconds (2-60).
+    #[arg(long, default_value_t = r3d_mcp::turntable::SECONDS_DEFAULT,
+        value_parser = clap::value_parser!(u32).range(2..=60))]
+    seconds: u32,
 }
 
 impl PhotoArgs {
@@ -348,6 +356,7 @@ impl PhotoArgs {
         &self,
         view: &ViewFromArgs,
         scene: Option<&r3d_core::PhotoSetup>,
+        video: bool,
     ) -> Result<render::PhotoOptions, Failure> {
         // The MCP tool's names, so both front-ends parse the same way.
         let quality = match self.quality {
@@ -384,7 +393,11 @@ impl PhotoArgs {
         if let Some(r) = self.place_size {
             args.insert("place_size_m".into(), r.into());
         }
-        Ok(render::PhotoOptions::from_args(&args, scene)?)
+        Ok(if video {
+            render::PhotoOptions::for_video(&args, scene)?
+        } else {
+            render::PhotoOptions::from_args(&args, scene)?
+        })
     }
 }
 
@@ -593,16 +606,17 @@ enum Cmd {
         motion: Option<String>,
     },
     /// Render the pattern (`board`), the garment on the avatar (`3d`) or a
-    /// photorealistic studio image of it (`photo`) to a PNG file.
+    /// photorealistic studio image of it (`photo`) to a PNG file, or one
+    /// turn around it in photo quality (`turntable`) to an MP4 file.
     Render {
         project: PathBuf,
         #[arg(long, value_enum)]
         view: ViewArg,
-        /// Output PNG file.
+        /// Output PNG file (MP4 for a turntable).
         #[arg(long)]
         out: PathBuf,
         /// Image size, e.g. 1200x900 (default: a photo's scene size,
-        /// else 1200x900).
+        /// 1920x1080 for a turntable, else 1200x900).
         #[arg(long, value_parser = parse_size)]
         size: Option<(u32, u32)>,
         /// 3D: colour the cloth by how tight it is (a bar at the right
@@ -1164,6 +1178,7 @@ fn progress() -> Progress {
                 "template.sizes" => "drafting sizes",
                 "simulate.frames" => "draping, frames",
                 "photo.samples" => "tracing the photo, samples",
+                "turntable.frames" => "making the video, pictures",
                 other => other,
             };
             let item = if s.item.is_empty() {
@@ -1237,7 +1252,7 @@ fn cmd_render(
     if let (ViewArg::Board, Some(key)) = (view, from.args().keys().next()) {
         return Err(r3d_commands::CommandError::Malformed {
             name: key.clone(),
-            detail: "only with --view 3d or photo".into(),
+            detail: "only with --view 3d, photo or turntable".into(),
         }
         .into());
     }
@@ -1253,20 +1268,33 @@ fn cmd_render(
             size.unwrap_or(DEFAULT_SIZE),
         ),
         ViewArg::Photo => (
-            render::View::Photo(photo.options(from, ws.session().project().photo())?),
+            render::View::Photo(photo.options(from, ws.session().project().photo(), false)?),
             render::photo_size(&ws, size, DEFAULT_SIZE),
         ),
+        ViewArg::Turntable => (
+            render::View::Turntable {
+                photo: photo.options(from, ws.session().project().photo(), true)?,
+                seconds: photo.seconds,
+            },
+            size.unwrap_or(r3d_mcp::turntable::SIZE),
+        ),
     };
-    let gpu = render::headless_gpu()?;
-    let (png, mut info) = render::render(&gpu, &ws, view, size.0, size.1, &progress())?;
-    std::fs::write(out, &png).map_err(|e| Failure {
+    let unwritable = |detail: String| Failure {
         message: Message::new(
             "write_failed",
-            format!("cannot write {}: {e}", out.display()),
+            format!("cannot write {}: {detail}", out.display()),
         )
         .arg("path", out.display()),
         code: 1,
-    })?;
+    };
+    // Before rendering, which may take minutes.
+    let folder = out.parent().filter(|p| !p.as_os_str().is_empty());
+    if folder.is_some_and(|p| !p.is_dir()) || out.is_dir() {
+        return Err(unwritable("no such folder, or a folder itself".into()));
+    }
+    let gpu = render::headless_gpu()?;
+    let (bytes, mut info) = render::render(&gpu, &ws, view, size.0, size.1, &progress())?;
+    std::fs::write(out, &bytes).map_err(|e| unwritable(e.to_string()))?;
     info["out"] = Value::from(out.display().to_string());
     info["size"] = json!([size.0, size.1]);
     print_json(&info)

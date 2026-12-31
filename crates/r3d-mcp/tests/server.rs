@@ -29,7 +29,7 @@ fn tools_mirror_the_registries() {
     let (_tmp, s) = server();
     let names = s.tool_names();
     let expected =
-        Command::registry().len() + Query::registry().len() + Action::registry().len() + 10;
+        Command::registry().len() + Query::registry().len() + Action::registry().len() + 12;
     assert_eq!(names.len(), expected);
     for n in &names {
         assert!(
@@ -220,6 +220,39 @@ fn agents_simulate_and_look_at_the_garment() {
     assert_eq!(info["samples"], 2);
     assert_eq!(info["lighting"], "soft");
     assert_eq!(info["drape"], "simulated");
+
+    // A turn as a video: it goes on after the call, then is written in the
+    // project.
+    let film = json!({ "width": 64, "height": 48, "samples": 1, "seconds": 2 });
+    let with_wait = |seconds: u32| {
+        let mut args = film.clone();
+        args["wait_s"] = json!(seconds);
+        args
+    };
+    let (err, first) = call(&s, "render_turntable", with_wait(0));
+    assert!(!err, "{first}");
+    assert_eq!(first["running"], true);
+    let (err, video) = call(&s, "render_turntable", with_wait(600));
+    assert!(!err, "{video}");
+    assert_eq!(video["path"], "exports/P-turntable.mp4");
+    assert_eq!(video["view"], "turntable");
+    let mp4 = std::fs::read(tmp.path().join("P.r3d/exports/P-turntable.mp4")).unwrap();
+    assert_eq!(&mp4[4..8], b"ftyp");
+    assert_eq!(video["bytes"], mp4.len());
+    call(&s, "render_turntable", with_wait(0));
+    let stop = |s| call(s, "render_turntable_stop", json!({})).1["stopped"].clone();
+    assert_eq!((stop(&s), stop(&s)), (json!(true), json!(false)));
+    for (key, bad, code) in [
+        ("width", json!(63), "video.size"),
+        ("seconds", json!(1), "invalid.range"),
+        ("path", json!("../out.mp4"), "outside_project"),
+        ("fps", json!(60), "malformed"),
+    ] {
+        let mut args = with_wait(600);
+        args[key] = bad;
+        let (err, body) = call(&s, "render_turntable", args);
+        assert!(err && body["error"]["code"] == code, "{key}: {body}");
+    }
 
     // Lit by a built-in environment, turned.
     let photo = serde_json::to_value(s.call(

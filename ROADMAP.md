@@ -27,10 +27,9 @@ Order chosen by the maintainer on 2026-12-31.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; their looks redone 2026-12-31, to be tried; next, tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
-| ⬜ | M104 | Turntable video of the photo render | The camera goes once round the draped garment, in photo quality, and the turn is saved as a video file | to write |
 | ⬜ | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned one: the pieces change so that the drape fits as it did | [54](docs/specs/54-pattern-refit.md), proposed, with a go/no-go gate |
 | ⬜ | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking | [88](docs/specs/88-volume-under-a-skirt.md), proposed |
+| 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; their looks redone and tried 2026-12-31, slightly better: to be taken up again later, with tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
 
 ## Started, a part left
 
@@ -52,6 +51,10 @@ Everything before M102 was tried by 2026-12-31.
   shirt with sizes, **Export** → **DXF-AAMA and rule table**, then **Import**
   the DXF in a new project: same sizes. If a maker or a grading program is
   at hand, open the pair there.
+- [ ] M104, turntable video ([89](docs/specs/89-turntable-video.md)): on a
+  draped garment, **Photo** → **Video** → **Make the video…** in Quick, then
+  play the file, on a phone too; stop one halfway. Settle the H.264 patents
+  before a release.
 
 ## Stopped, set aside, dropped
 
@@ -160,6 +163,7 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M103 | Leathers | 2026-12-31 | [87](docs/specs/87-leather.md) |
 | 👀 | M102 | Buttoned fronts with both facings | 2026-12-31 | [85](docs/specs/85-buttoned-faced-fronts.md) |
 | 👀 | M80 | Grade rule tables (`.rul`) | 2026-12-31 | [86](docs/specs/86-grade-rule-tables.md) |
+| 👀 | M104 | Turntable video | 2026-12-31 | [89](docs/specs/89-turntable-video.md) |
 
 ## Open points
 

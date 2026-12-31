@@ -1064,6 +1064,9 @@ class LZh extends L {
   String get agentPhoto => '智能体正在拍摄照片';
 
   @override
+  String get agentVideo => '智能体正在制作视频';
+
+  @override
   String get agentLooking => '智能体正在查看服装';
 
   @override
@@ -2285,6 +2288,53 @@ class LZh extends L {
   String photoSaved(String file) {
     return '已保存 $file。';
   }
+
+  @override
+  String get video => '视频';
+
+  @override
+  String get videoIntro => '服装原地旋转一圈的视频，从 3D 视图显示的角度开始。灯光和背景保持不动。';
+
+  @override
+  String get videoLength => '时长';
+
+  @override
+  String get videoQuickHint => '用于检查旋转效果，只需几分钟';
+
+  @override
+  String get videoGoodHint => '足够干净，可以发布：使用较新的显卡，10 s 视频约需一刻钟';
+
+  @override
+  String get videoBestHint => '最干净，耗时为“良好”的两到三倍';
+
+  @override
+  String get videoRender => '制作视频…';
+
+  @override
+  String videoStarting(int done, int total) {
+    return '正在制作视频… $done / $total 帧';
+  }
+
+  @override
+  String videoRendering(int done, int total, int minutes) {
+    return '正在制作视频… $done / $total 帧 · 约剩 $minutes 分钟';
+  }
+
+  @override
+  String videoSaved(String file, int minutes) {
+    return '已保存 $file，用时 $minutes 分钟';
+  }
+
+  @override
+  String get videoStopped => '已停止：未保存视频';
+
+  @override
+  String videoFailed(String reason) {
+    return '无法制作视频：$reason';
+  }
+
+  @override
+  String get videoStopTip => '放弃此视频，不保存任何内容';
 
   @override
   String get errPhotoTooLarge => '此图像过大。请选择更小的尺寸（最大 3840 × 2160）。';

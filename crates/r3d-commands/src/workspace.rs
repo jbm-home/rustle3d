@@ -371,6 +371,26 @@ impl Workspace {
         self.write(relative, bytes)
     }
 
+    /// Where [`Self::export_video`] may write a video of the garment (MP4):
+    /// `path` in the project folder, or among its exports under the
+    /// project's name. To ask before making it, which takes minutes.
+    pub fn video_path(&self, path: Option<&str>) -> Result<String, WorkspaceError> {
+        let usual = || {
+            format!(
+                "exports/{}-turntable.mp4",
+                crate::actions::export_stem(self)
+            )
+        };
+        let path = path.map_or_else(usual, str::to_owned);
+        self.export_path(&path)?;
+        Ok(path)
+    }
+
+    /// Write a video at `path` ([`Self::video_path`]); where it was written.
+    pub fn export_video(&self, path: &str, mp4: &[u8]) -> Result<String, WorkspaceError> {
+        self.export(path, mp4)
+    }
+
     /// Where to write `relative` in the project folder, its folder made if
     /// needed; refuses anything that could leave the project
     /// ([`project_dir::inside`]).

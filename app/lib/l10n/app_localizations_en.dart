@@ -1106,6 +1106,9 @@ class LEn extends L {
   String get agentPhoto => 'The agent is taking a photo';
 
   @override
+  String get agentVideo => 'The agent is making a video';
+
+  @override
   String get agentLooking => 'The agent is looking at the garment';
 
   @override
@@ -2395,6 +2398,56 @@ class LEn extends L {
   String photoSaved(String file) {
     return 'Saved $file.';
   }
+
+  @override
+  String get video => 'Video';
+
+  @override
+  String get videoIntro =>
+      'A video of the garment turning once on the spot, starting from the angle the 3D view shows. The light and what is behind stay still.';
+
+  @override
+  String get videoLength => 'Length';
+
+  @override
+  String get videoQuickHint => 'To check the turn, in a few minutes';
+
+  @override
+  String get videoGoodHint =>
+      'Clean enough to publish: 10 s take about a quarter of an hour on a recent graphics card';
+
+  @override
+  String get videoBestHint =>
+      'The cleanest, two to three times longer than Good';
+
+  @override
+  String get videoRender => 'Make the video…';
+
+  @override
+  String videoStarting(int done, int total) {
+    return 'Making the video… $done / $total pictures';
+  }
+
+  @override
+  String videoRendering(int done, int total, int minutes) {
+    return 'Making the video… $done / $total pictures · about $minutes min left';
+  }
+
+  @override
+  String videoSaved(String file, int minutes) {
+    return '$file saved, made in $minutes min';
+  }
+
+  @override
+  String get videoStopped => 'Stopped: no video was saved';
+
+  @override
+  String videoFailed(String reason) {
+    return 'The video could not be made: $reason';
+  }
+
+  @override
+  String get videoStopTip => 'Give this video up; nothing is saved';
 
   @override
   String get errPhotoTooLarge =>

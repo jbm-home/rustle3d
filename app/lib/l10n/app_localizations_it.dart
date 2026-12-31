@@ -1109,6 +1109,9 @@ class LIt extends L {
   String get agentPhoto => 'L’agente sta scattando una foto';
 
   @override
+  String get agentVideo => 'L’agente sta creando un video';
+
+  @override
   String get agentLooking => 'L’agente sta guardando il capo';
 
   @override
@@ -2406,6 +2409,56 @@ class LIt extends L {
   String photoSaved(String file) {
     return 'Salvato $file.';
   }
+
+  @override
+  String get video => 'Video';
+
+  @override
+  String get videoIntro =>
+      'Un video del capo che fa un giro su se stesso, a partire dall’angolo mostrato dalla vista 3D. La luce e lo sfondo restano fermi.';
+
+  @override
+  String get videoLength => 'Durata';
+
+  @override
+  String get videoQuickHint => 'Per controllare il giro, in pochi minuti';
+
+  @override
+  String get videoGoodHint =>
+      'Abbastanza pulito da pubblicare: 10 s richiedono circa un quarto d’ora con una scheda grafica recente';
+
+  @override
+  String get videoBestHint =>
+      'Il più pulito, da due a tre volte più lento di Buona';
+
+  @override
+  String get videoRender => 'Crea il video…';
+
+  @override
+  String videoStarting(int done, int total) {
+    return 'Creazione del video… $done / $total immagini';
+  }
+
+  @override
+  String videoRendering(int done, int total, int minutes) {
+    return 'Creazione del video… $done / $total immagini · circa $minutes min rimanenti';
+  }
+
+  @override
+  String videoSaved(String file, int minutes) {
+    return '$file salvato, creato in $minutes min';
+  }
+
+  @override
+  String get videoStopped => 'Fermato: nessun video salvato';
+
+  @override
+  String videoFailed(String reason) {
+    return 'Impossibile creare il video: $reason';
+  }
+
+  @override
+  String get videoStopTip => 'Abbandona questo video; non viene salvato nulla';
 
   @override
   String get errPhotoTooLarge =>

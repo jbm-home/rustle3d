@@ -69,6 +69,7 @@ class _AgentActivityCardState extends State<AgentActivityCard> {
   String _title(L l, String tool) => switch (tool) {
     'simulate' => l.agentSimulating,
     'render_photo' => l.agentPhoto,
+    'render_turntable' => l.agentVideo,
     'render_board' || 'render_3d' => l.agentLooking,
     _ when tool.startsWith('export_') => l.agentExporting,
     _ => l.agentWorking,

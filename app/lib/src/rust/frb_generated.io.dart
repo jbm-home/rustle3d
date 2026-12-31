@@ -125,6 +125,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TapeReading dco_decode_box_autoadd_tape_reading(dynamic raw);
 
   @protected
+  TurnRequest dco_decode_box_autoadd_turn_request(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -263,6 +266,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TapeReading? dco_decode_opt_box_autoadd_tape_reading(dynamic raw);
 
   @protected
+  TurnRequest? dco_decode_opt_box_autoadd_turn_request(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -324,6 +330,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TapeReading dco_decode_tape_reading(dynamic raw);
+
+  @protected
+  TurnRequest dco_decode_turn_request(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -452,6 +461,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TapeReading sse_decode_box_autoadd_tape_reading(SseDeserializer deserializer);
+
+  @protected
+  TurnRequest sse_decode_box_autoadd_turn_request(SseDeserializer deserializer);
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
@@ -616,6 +628,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  TurnRequest? sse_decode_opt_box_autoadd_turn_request(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -681,6 +698,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TapeReading sse_decode_tape_reading(SseDeserializer deserializer);
+
+  @protected
+  TurnRequest sse_decode_turn_request(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -832,6 +852,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_tape_reading(
     TapeReading self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_turn_request(
+    TurnRequest self,
     SseSerializer serializer,
   );
 
@@ -1043,6 +1069,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_turn_request(
+    TurnRequest? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
@@ -1113,6 +1145,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tape_reading(TapeReading self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_turn_request(TurnRequest self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);

@@ -19,10 +19,13 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 pub mod activity;
 pub mod attach;
+mod background;
 pub mod bundle;
 mod draping;
+mod filming;
 pub mod relay;
 pub mod render;
+pub mod turntable;
 
 use activity::Activities;
 use base64::Engine as _;
@@ -58,7 +61,8 @@ then simulate (headless drape, cached; with `motion` the avatar walks, turns or 
 motion capture in the project folder, and the \
 cloth follows; a long one goes on in the background: call it again for the rest) and render_3d to see the result; render_board shows the pattern; \
 render_photo makes a photorealistic studio image of the draped garment (quality quick for a first look; \
-`environment` lights it with a built-in place or a .hdr file in the project folder instead of the studio). \
+`environment` lights it with a built-in place or a .hdr file in the project folder instead of the studio); \
+render_turntable makes a video of it turning once on the spot (minutes). \
 For production: marker_compute / export_marker lay the pieces out on the fabric (yardage, cost); \
 export_techpack writes the tech pack PDF (views, colourways, bill of materials, measurements, pattern, sewing notes). \
 `confirm`: true is needed by the few commands that say so and accepted by all. \
@@ -90,6 +94,9 @@ enum Target {
     /// `simulate`, which may outlive its call, and stopping it.
     Simulate,
     SimulateStop,
+    /// A video, which may outlive its call too, and stopping it.
+    Turntable,
+    TurntableStop,
 }
 
 /// The tech pack action, whose tool renders views first.
@@ -113,6 +120,8 @@ pub struct Server {
     turn: Arc<Mutex<()>>,
     /// The drapes under way.
     drapes: draping::Drapes,
+    /// The videos under way.
+    films: filming::Films,
     /// Created on the first render.
     gpu: Arc<Mutex<Option<Gpu>>>,
     tools: Arc<Vec<Tool>>,
@@ -184,7 +193,7 @@ fn catalog() -> (Vec<Tool>, BTreeMap<String, Target>) {
                     .push_str(" Front and back views of the garment are rendered first (`views`).");
                 Target::TechPack
             } else if info.name == draping::SIMULATE {
-                draping::add_wait(&mut schema);
+                background::add_wait(&mut schema);
                 description.push_str(draping::WAIT_SUMMARY);
                 Target::Simulate
             } else {
@@ -365,8 +374,20 @@ fn catalog() -> (Vec<Tool>, BTreeMap<String, Target>) {
          or bring it closer. Nothing changes in the project: the text result gives the camera \
          used (`photo_camera`), to keep with `photo_set_scene`."
             .into(),
-        photo_schema,
+        photo_schema.clone(),
         Target::Render(render::View::Photo(render::PhotoOptions::default())),
+    );
+    add(
+        filming::TURNTABLE.into(),
+        filming::SUMMARY.into(),
+        turntable_schema(photo_schema),
+        Target::Turntable,
+    );
+    add(
+        "render_turntable_stop".into(),
+        filming::STOP_SUMMARY.into(),
+        no_params(),
+        Target::TurntableStop,
     );
     (tools, targets)
 }
@@ -376,6 +397,36 @@ fn with_view(mut schema: Value, view: Map<String, Value>) -> Value {
     if let Some(properties) = schema.get_mut("properties").and_then(Value::as_object_mut) {
         properties.extend(view);
     }
+    schema
+}
+
+/// `render_photo`'s schema made `render_turntable`'s.
+fn turntable_schema(mut schema: Map<String, Value>) -> Map<String, Value> {
+    if let Some(Value::Object(props)) = schema.get_mut("properties") {
+        let (long, short) = r3d_io::video::MAX_SIDES;
+        let least = r3d_io::video::MIN_SIDE;
+        let sizes = format!(
+            "Even, at most {long} × {short} either way up. For social media: 1080 × 1920 or 1080 × 1080"
+        );
+        let own = json!({
+            "width": { "type": "integer", "minimum": least, "maximum": long, "default": turntable::SIZE.0, "description": sizes },
+            "height": { "type": "integer", "minimum": least, "maximum": long, "default": turntable::SIZE.1, "description": "See `width`" },
+            "quality": {
+                "enum": photo::Quality::ALL.map(photo::Quality::name),
+                "default": "good",
+                "description": format!(
+                    "Samples per pixel of each picture. {}",
+                    photo::Quality::ALL
+                        .map(|q| format!("{}: {}", q.name(), turntable::samples(q)))
+                        .join("; ")
+                )
+            },
+            "seconds": { "type": "integer", "minimum": turntable::SECONDS.start(), "maximum": turntable::SECONDS.end(), "default": turntable::SECONDS_DEFAULT, "description": "How long the turn lasts" },
+            "path": { "type": "string", "description": "Where to write the video in the project folder (default: exports/<name>-turntable.mp4)" }
+        });
+        props.extend(object(own));
+    }
+    background::add_wait(&mut schema);
     schema
 }
 
@@ -410,6 +461,7 @@ impl Server {
             activities: Activities::default(),
             turn: Arc::default(),
             drapes: draping::Drapes::default(),
+            films: filming::Films::default(),
             gpu: Arc::new(Mutex::new(None)),
             tools: Arc::new(tools),
             targets: Arc::new(targets),
@@ -461,6 +513,10 @@ impl Server {
             Some(Target::Simulate) => return answer(self.simulate(args, progress)),
             Some(Target::SimulateStop) => {
                 return answer(Ok(json!({ "stopped": self.drapes.stop() })));
+            }
+            Some(Target::Turntable) => return answer(self.turntable(args, progress)),
+            Some(Target::TurntableStop) => {
+                return answer(Ok(json!({ "stopped": self.films.stop() })));
             }
             Some(Target::Op(op)) => *op,
             Some(Target::Undo) => step::UNDO,
@@ -710,8 +766,9 @@ impl ServerHandler for Server {
             waiting.cancelled().await;
             flag.store(true, Ordering::Relaxed);
         });
-        // A drape, which may outlive this call, is an activity of its own.
-        let running = (request.name != draping::SIMULATE)
+        // A drape or a video, which may outlive this call, is an activity
+        // of its own.
+        let running = (![draping::SIMULATE, filming::TURNTABLE].contains(&request.name.as_ref()))
             .then(|| Arc::new(self.activities.start(&request.name, cancel.clone())));
         let shown = running.clone();
         let token = context.meta.get_progress_token();

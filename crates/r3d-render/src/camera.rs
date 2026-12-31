@@ -1,7 +1,7 @@
 //! Orbit camera for the 3D view (metres, Y up).
 
 use glam::camera::rh::{proj::directx, view};
-use glam::{Mat4, Vec2, Vec3};
+use glam::{Mat4, Quat, Vec2, Vec3};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OrbitCamera {
@@ -83,6 +83,18 @@ impl OrbitCamera {
             pitch: 0.12,
             distance: (radius * 1.08 / (defaults.fov_y * 0.5).sin()).clamp(0.3, 20.0),
             ..defaults
+        }
+    }
+
+    /// This view carried `turn` radians around the vertical through `axis`,
+    /// counter-clockwise seen from above: what stands there seems to turn
+    /// on a plate the other way, the framing kept.
+    pub fn turned(self, axis: Vec3, turn: f32) -> Self {
+        let axis = Vec3::new(axis.x, 0.0, axis.z);
+        Self {
+            target: axis + Quat::from_rotation_y(turn) * (self.target - axis),
+            yaw: self.yaw + turn,
+            ..self
         }
     }
 
@@ -285,6 +297,24 @@ mod tests {
             assert!(px.x > 0.0 && px.x < 800.0 && px.y > 0.0 && px.y < 600.0);
         }
         assert!(c.distance < OrbitCamera::default().distance);
+    }
+
+    #[test]
+    fn a_turn_keeps_the_axis_where_it_is_in_the_view() {
+        let mut c = OrbitCamera {
+            target: Vec3::new(0.2, 1.1, 0.1),
+            ..OrbitCamera::default()
+        };
+        c.pan(60.0, 25.0, 800, 600);
+        let axis = Vec3::new(0.05, 0.9, -0.02);
+        let (before, depth) = c.project(axis, 800, 600).unwrap();
+        for turn in [0.3, 2.0, 5.0] {
+            let (at, d) = c.turned(axis, turn).project(axis, 800, 600).unwrap();
+            assert!((at - before).length() < 0.01 && (d - depth).abs() < 1e-4);
+        }
+        // A quarter turn from the front looks at the left side.
+        let side = OrbitCamera::facing(0.0).turned(Vec3::ZERO, std::f32::consts::FRAC_PI_2);
+        assert!(side.eye().x > 3.0);
     }
 
     #[test]

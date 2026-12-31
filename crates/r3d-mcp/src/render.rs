@@ -13,6 +13,7 @@ use r3d_commands::{CommandError, Invalid, Progress, Status, Workspace};
 use r3d_core::photo::PITCH_DEG;
 use r3d_core::{Fabric, PanelId};
 use r3d_core::{Localizable, Message};
+use r3d_io::video::VideoError;
 use r3d_render::board::BoardView;
 use r3d_render::fitmap;
 use r3d_render::offscreen::{PNG_FORMAT, encode_png, render_pixels, render_png};
@@ -25,6 +26,8 @@ use r3d_render::{
 };
 use serde_json::{Map, Value, json};
 use std::sync::Arc;
+
+use crate::turntable::{self, Turntable};
 
 /// What to draw.
 #[derive(Clone, Debug, PartialEq)]
@@ -39,6 +42,8 @@ pub enum View {
     },
     /// A path-traced photo of the garment on the avatar.
     Photo(PhotoOptions),
+    /// One turn around it in photo quality, as a video (spec 89).
+    Turntable { photo: PhotoOptions, seconds: u32 },
 }
 
 /// A side the camera looks from.
@@ -339,6 +344,20 @@ impl PhotoOptions {
         })
     }
 
+    /// The same for a video, whose qualities take fewer samples
+    /// ([`turntable::samples`]).
+    pub fn for_video(
+        args: &Map<String, Value>,
+        scene: Option<&r3d_core::PhotoSetup>,
+    ) -> Result<Self, CommandError> {
+        let mut options = Self::from_args(args, scene)?;
+        if !args.contains_key("samples") {
+            let quality = text(args, "quality")?.and_then(Quality::from_name);
+            options.settings.samples = turntable::samples(quality.unwrap_or_default());
+        }
+        Ok(options)
+    }
+
     /// Keys [`Self::from_args`] reads, with [`ViewFrom::KEYS`].
     pub const KEYS: [&'static str; 9] = [
         "quality",
@@ -402,6 +421,8 @@ pub enum RenderError {
     Workspace(#[from] r3d_commands::WorkspaceError),
     #[error("cannot render: {0}")]
     Gpu(String),
+    #[error(transparent)]
+    Video(#[from] VideoError),
 }
 
 impl Localizable for RenderError {
@@ -410,11 +431,17 @@ impl Localizable for RenderError {
             Self::Command(e) => e.message(),
             Self::Workspace(e) => e.message(),
             Self::Gpu(detail) => Message::new("gpu", self.to_string()).arg("detail", detail),
+            Self::Video(VideoError::Size { width, height }) => {
+                Message::new("video.size", self.to_string())
+                    .arg("width", width)
+                    .arg("height", height)
+            }
+            Self::Video(e) => Message::new("video.failed", e.to_string()).arg("detail", e),
         }
     }
 }
 
-fn gpu_failure(e: impl std::fmt::Display) -> RenderError {
+pub(crate) fn gpu_failure(e: impl std::fmt::Display) -> RenderError {
     RenderError::Gpu(e.to_string())
 }
 
@@ -935,8 +962,40 @@ fn photo_png(
     photo.png(gpu).map_err(gpu_failure)
 }
 
-/// Render `view` as PNG bytes of `width × height`, plus facts about what
-/// was drawn. A photo reports to `progress` and stops when it asks.
+/// Make the video of a turn of `seconds`, reporting its pictures to
+/// `progress` and stopping when it asks.
+fn turntable_mp4(
+    gpu: &Gpu,
+    scene: PhotoScene,
+    camera: OrbitCamera,
+    settings: Settings,
+    size: (u32, u32),
+    seconds: u32,
+    progress: &Progress,
+) -> Result<Vec<u8>, RenderError> {
+    let mut turn = Turntable::new(gpu, scene, camera, settings, size, seconds)?;
+    while !turn.is_done() {
+        progress.check()?;
+        let photo = turn.photo();
+        if !photo.is_done() {
+            photo.sample(gpu, PHOTO_BATCH);
+            gpu.wait().map_err(gpu_failure)?;
+            continue;
+        }
+        turn.keep(gpu)?;
+        let (done, total) = turn.progress();
+        progress.report(&Status {
+            task: "turntable.frames",
+            done,
+            total,
+            item: String::new(),
+        });
+    }
+    turn.finish()
+}
+
+/// Render `view` as PNG bytes of `width × height` (MP4 bytes for a turn),
+/// plus facts about what was drawn. A photo or a turn reports to `progress` and stops when it asks.
 pub fn render(
     gpu: &Gpu,
     ws: &Workspace,
@@ -999,72 +1058,86 @@ pub fn render(
             }
             Ok((png, facts))
         }
-        View::Photo(options) => {
-            let start = std::time::Instant::now();
-            let dressed = Dressed::of(ws, None)?;
-            let cloth: Vec<Cloth<'_>> = dressed
-                .pieces
-                .iter()
-                .map(|p| Cloth {
-                    mesh: &p.mesh,
-                    surface: p.surface(),
-                    print: p.printed(),
-                    relief: p.relief_map(),
-                    overlays: &p.overlays,
-                })
-                .collect();
-            let extras: Vec<(&Mesh, Surface)> = dressed
-                .trims
-                .iter()
-                .map(|(mesh, material)| (mesh, Surface::plain(material.base)))
-                .collect();
-            let avatar = dressed.avatar_parts();
-            let mut scene = PhotoScene::new(&cloth, &extras, &avatar);
-            if let Some(name) = &options.environment {
-                scene = scene.with_environment(environment(ws, name)?);
-            }
-            let camera = options.view.camera(
-                ws.session().project(),
-                &dressed,
-                options.scene,
-                Frame::Garment,
-            )?;
-            let png = photo_png(
-                gpu,
-                &scene,
-                &camera,
-                options.settings,
-                (width, height),
-                progress,
-            )?;
-            let s = options.settings;
-            let mut facts = json!({
-                "view": "photo",
-                "drape": dressed.state,
-                "pieces": dressed.pieces.len(),
-                "avatar": dressed.avatar.is_some(),
-                "samples": s.samples,
-                "bounces": s.bounces,
-                "denoised": s.denoise,
-                "seconds": (start.elapsed().as_secs_f64() * 10.0).round() / 10.0,
-            });
-            match &options.environment {
-                Some(name) => facts["environment"] = json!(name),
-                None => facts["lighting"] = json!(s.lighting.name()),
-            }
-            facts["size"] = json!([width, height]);
-            facts["turn_deg"] = json!(s.turn_deg);
-            facts["brightness"] = json!(s.brightness);
-            if options.environment.is_some() {
-                facts["place_size_m"] = json!(s.place_size_m);
-            }
-            let v = options.view;
-            facts["camera"] = match options.scene {
-                Some(_) if v.side.is_none() && v.frame.is_none() => json!("scene"),
-                _ => json!(v.side.unwrap_or_default().name()),
-            };
-            facts["photo_camera"] = json!(camera.to_photo());
-            Ok((png, facts))
+        View::Photo(options) => photo(gpu, ws, &options, None, (width, height), progress),
+        View::Turntable { photo: p, seconds } => {
+            photo(gpu, ws, &p, Some(seconds), (width, height), progress)
         }
     }
+}
+
+/// The photo `options` ask for, or the video of a `turn` of so many
+/// seconds from there on.
+fn photo(
+    gpu: &Gpu,
+    ws: &Workspace,
+    options: &PhotoOptions,
+    turn: Option<u32>,
+    size: (u32, u32),
+    progress: &Progress,
+) -> Result<(Vec<u8>, Value), RenderError> {
+    let start = std::time::Instant::now();
+    let dressed = Dressed::of(ws, None)?;
+    let cloth: Vec<Cloth<'_>> = dressed
+        .pieces
+        .iter()
+        .map(|p| Cloth {
+            mesh: &p.mesh,
+            surface: p.surface(),
+            print: p.printed(),
+            relief: p.relief_map(),
+            overlays: &p.overlays,
+        })
+        .collect();
+    let extras: Vec<(&Mesh, Surface)> = dressed
+        .trims
+        .iter()
+        .map(|(mesh, material)| (mesh, Surface::plain(material.base)))
+        .collect();
+    let avatar = dressed.avatar_parts();
+    let mut scene = PhotoScene::new(&cloth, &extras, &avatar);
+    if let Some(name) = &options.environment {
+        scene = scene.with_environment(environment(ws, name)?);
+    }
+    let camera = options.view.camera(
+        ws.session().project(),
+        &dressed,
+        options.scene,
+        Frame::Garment,
+    )?;
+    let s = options.settings;
+    let bytes = match turn {
+        None => photo_png(gpu, &scene, &camera, s, size, progress)?,
+        Some(seconds) => turntable_mp4(gpu, scene, camera, s, size, seconds, progress)?,
+    };
+    let mut facts = json!({
+        "view": if turn.is_some() { "turntable" } else { "photo" },
+        "drape": dressed.state,
+        "pieces": dressed.pieces.len(),
+        "avatar": dressed.avatar.is_some(),
+        "samples": s.samples,
+        "bounces": s.bounces,
+        "denoised": s.denoise,
+        "seconds": (start.elapsed().as_secs_f64() * 10.0).round() / 10.0,
+    });
+    match &options.environment {
+        Some(name) => facts["environment"] = json!(name),
+        None => facts["lighting"] = json!(s.lighting.name()),
+    }
+    facts["size"] = json!([size.0, size.1]);
+    facts["turn_deg"] = json!(s.turn_deg);
+    facts["brightness"] = json!(s.brightness);
+    if options.environment.is_some() {
+        facts["place_size_m"] = json!(s.place_size_m);
+    }
+    let v = options.view;
+    facts["camera"] = match options.scene {
+        Some(_) if v.side.is_none() && v.frame.is_none() => json!("scene"),
+        _ => json!(v.side.unwrap_or_default().name()),
+    };
+    facts["photo_camera"] = json!(camera.to_photo());
+    if let Some(seconds) = turn {
+        facts["length_s"] = json!(seconds);
+        facts["fps"] = json!(turntable::FPS);
+    }
+    Ok((bytes, facts))
 }

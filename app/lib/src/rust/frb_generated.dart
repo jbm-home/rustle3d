@@ -5721,6 +5721,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TurnRequest dco_decode_box_autoadd_turn_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_turn_request(raw);
+  }
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -6070,6 +6076,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TurnRequest? dco_decode_opt_box_autoadd_turn_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_turn_request(raw);
+  }
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
@@ -6109,8 +6121,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PhotoRequest dco_decode_photo_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 11)
-      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return PhotoRequest(
       quality: dco_decode_String(arr[0]),
       lighting: dco_decode_String(arr[1]),
@@ -6123,6 +6135,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       turnDeg: dco_decode_f_64(arr[8]),
       brightness: dco_decode_f_64(arr[9]),
       placeSizeM: dco_decode_f_64(arr[10]),
+      turn: dco_decode_opt_box_autoadd_turn_request(arr[11]),
     );
   }
 
@@ -6130,16 +6143,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PhotoStatus dco_decode_photo_status(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 7)
-      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return PhotoStatus(
       samples: dco_decode_u_32(arr[0]),
       total: dco_decode_u_32(arr[1]),
       width: dco_decode_u_32(arr[2]),
       height: dco_decode_u_32(arr[3]),
-      finished: dco_decode_bool(arr[4]),
-      seconds: dco_decode_f_64(arr[5]),
-      error: dco_decode_opt_String(arr[6]),
+      pictures: dco_decode_u_32(arr[4]),
+      allPictures: dco_decode_u_32(arr[5]),
+      finished: dco_decode_bool(arr[6]),
+      seconds: dco_decode_f_64(arr[7]),
+      error: dco_decode_opt_String(arr[8]),
     );
   }
 
@@ -6340,6 +6355,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       bodyCm: dco_decode_opt_box_autoadd_f_64(arr[3]),
       easeCm: dco_decode_opt_box_autoadd_f_64(arr[4]),
       gapMm: dco_decode_opt_box_autoadd_f_64(arr[5]),
+    );
+  }
+
+  @protected
+  TurnRequest dco_decode_turn_request(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return TurnRequest(
+      seconds: dco_decode_u_32(arr[0]),
+      path: dco_decode_String(arr[1]),
     );
   }
 
@@ -6622,6 +6649,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_tape_reading(deserializer));
+  }
+
+  @protected
+  TurnRequest sse_decode_box_autoadd_turn_request(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_turn_request(deserializer));
   }
 
   @protected
@@ -7129,6 +7164,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  TurnRequest? sse_decode_opt_box_autoadd_turn_request(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_turn_request(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -7196,6 +7244,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_turnDeg = sse_decode_f_64(deserializer);
     var var_brightness = sse_decode_f_64(deserializer);
     var var_placeSizeM = sse_decode_f_64(deserializer);
+    var var_turn = sse_decode_opt_box_autoadd_turn_request(deserializer);
     return PhotoRequest(
       quality: var_quality,
       lighting: var_lighting,
@@ -7208,6 +7257,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       turnDeg: var_turnDeg,
       brightness: var_brightness,
       placeSizeM: var_placeSizeM,
+      turn: var_turn,
     );
   }
 
@@ -7218,6 +7268,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_total = sse_decode_u_32(deserializer);
     var var_width = sse_decode_u_32(deserializer);
     var var_height = sse_decode_u_32(deserializer);
+    var var_pictures = sse_decode_u_32(deserializer);
+    var var_allPictures = sse_decode_u_32(deserializer);
     var var_finished = sse_decode_bool(deserializer);
     var var_seconds = sse_decode_f_64(deserializer);
     var var_error = sse_decode_opt_String(deserializer);
@@ -7226,6 +7278,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       total: var_total,
       width: var_width,
       height: var_height,
+      pictures: var_pictures,
+      allPictures: var_allPictures,
       finished: var_finished,
       seconds: var_seconds,
       error: var_error,
@@ -7452,6 +7506,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       easeCm: var_easeCm,
       gapMm: var_gapMm,
     );
+  }
+
+  @protected
+  TurnRequest sse_decode_turn_request(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_seconds = sse_decode_u_32(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    return TurnRequest(seconds: var_seconds, path: var_path);
   }
 
   @protected
@@ -7742,6 +7804,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_tape_reading(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_turn_request(
+    TurnRequest self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_turn_request(self, serializer);
   }
 
   @protected
@@ -8212,6 +8283,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_turn_request(
+    TurnRequest? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_turn_request(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -8278,6 +8362,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_f_64(self.turnDeg, serializer);
     sse_encode_f_64(self.brightness, serializer);
     sse_encode_f_64(self.placeSizeM, serializer);
+    sse_encode_opt_box_autoadd_turn_request(self.turn, serializer);
   }
 
   @protected
@@ -8287,6 +8372,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.total, serializer);
     sse_encode_u_32(self.width, serializer);
     sse_encode_u_32(self.height, serializer);
+    sse_encode_u_32(self.pictures, serializer);
+    sse_encode_u_32(self.allPictures, serializer);
     sse_encode_bool(self.finished, serializer);
     sse_encode_f_64(self.seconds, serializer);
     sse_encode_opt_String(self.error, serializer);
@@ -8430,6 +8517,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.bodyCm, serializer);
     sse_encode_opt_box_autoadd_f_64(self.easeCm, serializer);
     sse_encode_opt_box_autoadd_f_64(self.gapMm, serializer);
+  }
+
+  @protected
+  void sse_encode_turn_request(TurnRequest self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.seconds, serializer);
+    sse_encode_String(self.path, serializer);
   }
 
   @protected
@@ -9277,7 +9371,8 @@ class EngineImpl extends RustOpaque implements Engine {
   /// Start a photo of the garment as the 3D view shows it now (camera,
   /// drape), replacing any other; the 3D view shows it while it
   /// refines. A size of 0 takes the 3D view's size. In the photo scene,
-  /// the scene is saved in the project first.
+  /// the scene is saved in the project first (not for a video, whose size
+  /// is not the photo's).
   PhotoStatus startPhoto({required PhotoRequest request}) => RustLib
       .instance
       .api

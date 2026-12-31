@@ -7201,6 +7201,17 @@ impl SseDecode for Option<crate::api::engine::TapeReading> {
     }
 }
 
+impl SseDecode for Option<crate::api::engine::TurnRequest> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::engine::TurnRequest>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<u32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -7271,6 +7282,7 @@ impl SseDecode for crate::api::engine::PhotoRequest {
         let mut var_turnDeg = <f64>::sse_decode(deserializer);
         let mut var_brightness = <f64>::sse_decode(deserializer);
         let mut var_placeSizeM = <f64>::sse_decode(deserializer);
+        let mut var_turn = <Option<crate::api::engine::TurnRequest>>::sse_decode(deserializer);
         return crate::api::engine::PhotoRequest {
             quality: var_quality,
             lighting: var_lighting,
@@ -7283,6 +7295,7 @@ impl SseDecode for crate::api::engine::PhotoRequest {
             turn_deg: var_turnDeg,
             brightness: var_brightness,
             place_size_m: var_placeSizeM,
+            turn: var_turn,
         };
     }
 }
@@ -7294,6 +7307,8 @@ impl SseDecode for crate::api::engine::PhotoStatus {
         let mut var_total = <u32>::sse_decode(deserializer);
         let mut var_width = <u32>::sse_decode(deserializer);
         let mut var_height = <u32>::sse_decode(deserializer);
+        let mut var_pictures = <u32>::sse_decode(deserializer);
+        let mut var_allPictures = <u32>::sse_decode(deserializer);
         let mut var_finished = <bool>::sse_decode(deserializer);
         let mut var_seconds = <f64>::sse_decode(deserializer);
         let mut var_error = <Option<String>>::sse_decode(deserializer);
@@ -7302,6 +7317,8 @@ impl SseDecode for crate::api::engine::PhotoStatus {
             total: var_total,
             width: var_width,
             height: var_height,
+            pictures: var_pictures,
+            all_pictures: var_allPictures,
             finished: var_finished,
             seconds: var_seconds,
             error: var_error,
@@ -7551,6 +7568,18 @@ impl SseDecode for crate::api::engine::TapeReading {
             body_cm: var_bodyCm,
             ease_cm: var_easeCm,
             gap_mm: var_gapMm,
+        };
+    }
+}
+
+impl SseDecode for crate::api::engine::TurnRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_seconds = <u32>::sse_decode(deserializer);
+        let mut var_path = <String>::sse_decode(deserializer);
+        return crate::api::engine::TurnRequest {
+            seconds: var_seconds,
+            path: var_path,
         };
     }
 }
@@ -8276,6 +8305,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::engine::PhotoRequest {
             self.turn_deg.into_into_dart().into_dart(),
             self.brightness.into_into_dart().into_dart(),
             self.place_size_m.into_into_dart().into_dart(),
+            self.turn.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -8299,6 +8329,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::engine::PhotoStatus {
             self.total.into_into_dart().into_dart(),
             self.width.into_into_dart().into_dart(),
             self.height.into_into_dart().into_dart(),
+            self.pictures.into_into_dart().into_dart(),
+            self.all_pictures.into_into_dart().into_dart(),
             self.finished.into_into_dart().into_dart(),
             self.seconds.into_into_dart().into_dart(),
             self.error.into_into_dart().into_dart(),
@@ -8601,6 +8633,27 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::engine::TapeReading>
     for crate::api::engine::TapeReading
 {
     fn into_into_dart(self) -> crate::api::engine::TapeReading {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::engine::TurnRequest {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.seconds.into_into_dart().into_dart(),
+            self.path.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::engine::TurnRequest
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::engine::TurnRequest>
+    for crate::api::engine::TurnRequest
+{
+    fn into_into_dart(self) -> crate::api::engine::TurnRequest {
         self
     }
 }
@@ -9170,6 +9223,16 @@ impl SseEncode for Option<crate::api::engine::TapeReading> {
     }
 }
 
+impl SseEncode for Option<crate::api::engine::TurnRequest> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::engine::TurnRequest>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<u32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -9232,6 +9295,7 @@ impl SseEncode for crate::api::engine::PhotoRequest {
         <f64>::sse_encode(self.turn_deg, serializer);
         <f64>::sse_encode(self.brightness, serializer);
         <f64>::sse_encode(self.place_size_m, serializer);
+        <Option<crate::api::engine::TurnRequest>>::sse_encode(self.turn, serializer);
     }
 }
 
@@ -9242,6 +9306,8 @@ impl SseEncode for crate::api::engine::PhotoStatus {
         <u32>::sse_encode(self.total, serializer);
         <u32>::sse_encode(self.width, serializer);
         <u32>::sse_encode(self.height, serializer);
+        <u32>::sse_encode(self.pictures, serializer);
+        <u32>::sse_encode(self.all_pictures, serializer);
         <bool>::sse_encode(self.finished, serializer);
         <f64>::sse_encode(self.seconds, serializer);
         <Option<String>>::sse_encode(self.error, serializer);
@@ -9406,6 +9472,14 @@ impl SseEncode for crate::api::engine::TapeReading {
         <Option<f64>>::sse_encode(self.body_cm, serializer);
         <Option<f64>>::sse_encode(self.ease_cm, serializer);
         <Option<f64>>::sse_encode(self.gap_mm, serializer);
+    }
+}
+
+impl SseEncode for crate::api::engine::TurnRequest {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.seconds, serializer);
+        <String>::sse_encode(self.path, serializer);
     }
 }
 

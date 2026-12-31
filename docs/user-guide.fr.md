@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: acd3fa5ce3d88dcd
+source-sha256: 0d5f753f4a31c614
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1610,6 +1610,24 @@ de l’appareil) est enregistrée avec le projet, pour les photos suivantes et
 pour les agents ; Annuler ramène la précédente. La couleur du vêtement sur
 la photo est sa vraie couleur sous une lumière neutre.
 
+**Vidéo**, en haut du panneau, crée un film du vêtement qui fait un tour sur
+lui-même, pour la page d’une boutique ou les réseaux sociaux. Il part de
+l’angle montré par la vue, avec les mêmes réglages qu’une photo ; la lumière
+et le décor ne bougent pas, et le film se lit en boucle sans à-coup.
+- **Durée** : 6, 10 ou 15 secondes.
+- **Taille** : 1920 × 1080, 1080 × 1080 (carré) ou 1080 × 1920 (vertical,
+  pour les téléphones).
+- **Qualité** : **Rapide** pour vérifier le tour, **Bonne** pour publier,
+  **Maximale** pour l’image la plus nette.
+
+**Créer la vidéo…** demande où l’enregistrer, puis travaille plusieurs
+minutes : avec une carte graphique récente, 10 secondes demandent environ
+5 minutes en Rapide, un quart d’heure en Bonne et une demi-heure ou plus en
+Maximale. La vue montre chaque image et le temps restant, et le fichier
+(MP4, sans son) est enregistré tout seul à la fin. Pendant ce temps, vous
+pouvez continuer le patron : la vidéo montre le vêtement tel qu’il était au
+départ. **Arrêter** abandonne la vidéo, et rien n’est enregistré.
+
 ## L’export
 **Exporter** dans la barre du haut range les exports en quatre groupes ;
 choisissez-en un, puis où enregistrer.
@@ -1997,6 +2015,11 @@ Rustle3D peut être piloté par un agent IA via MCP (Model Context Protocol) :
   l’identifiant d’une pièce) et `--zoom`. Un agent a les mêmes choix. La
   scène photo du projet reste telle quelle. Une photo a au
   plus 8 388 608 pixels en tout : 2508 × 3344, par exemple.
+- Une vidéo du vêtement qui fait un tour : `r3d render Mon.r3d --view
+  turntable --out tour.mp4`, avec `--seconds` (2 à 60), `--size`,
+  `--quality` et les autres options d’une photo. Un agent dispose de
+  `render_turntable`, qui continue en arrière-plan et écrit le fichier dans
+  le dossier `exports` du projet.
 Tout ce que fait l’application est une commande qu’un agent peut aussi
 lancer.
 

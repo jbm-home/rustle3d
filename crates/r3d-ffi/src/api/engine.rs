@@ -35,7 +35,7 @@ use crate::cloth::{
 use crate::forms::{FormKey, Forms};
 use crate::frame::{FrameKey, Picked, Shown};
 use crate::framing::Framing;
-use crate::photo::{Look, OpenScene, PhotoJob, SCENE_SAMPLES, Subject};
+use crate::photo::{Kind, Look, OpenScene, PhotoJob, SCENE_SAMPLES, Subject};
 use crate::print_mark::{print_mark_at, slide_print_mark};
 use crate::sim::SimThread;
 use r3d_core::seam::Track;
@@ -750,6 +750,18 @@ pub struct PhotoRequest {
     pub brightness: f64,
     /// Its radius around the model (3–100 m).
     pub place_size_m: f64,
+    /// A video of the garment turning once on the spot instead of a photo.
+    pub turn: Option<TurnRequest>,
+}
+
+/// A video of one turn (spec 89).
+#[derive(Debug, Clone)]
+pub struct TurnRequest {
+    /// How long it lasts (2–60 s).
+    pub seconds: u32,
+    /// The MP4 file written once it is finished (anywhere the user chose);
+    /// nothing is written when it is stopped before.
+    pub path: String,
 }
 
 /// The photo scene's settings (spec 35), as its panel shows them.
@@ -830,6 +842,9 @@ pub struct PhotoStatus {
     pub total: u32,
     pub width: u32,
     pub height: u32,
+    /// The pictures of a video kept so far, and in all (0 for a photo).
+    pub pictures: u32,
+    pub all_pictures: u32,
     /// No more samples will come: done, stopped or failed.
     pub finished: bool,
     pub seconds: f64,
@@ -844,6 +859,8 @@ impl From<crate::photo::Progress> for PhotoStatus {
             total: p.total,
             width: p.width,
             height: p.height,
+            pictures: p.pictures.0,
+            all_pictures: p.pictures.1,
             finished: p.finished,
             seconds: p.seconds,
             error: p.error,
@@ -3812,7 +3829,8 @@ impl Engine {
     /// Start a photo of the garment as the 3D view shows it now (camera,
     /// drape), replacing any other; the 3D view shows it while it
     /// refines. A size of 0 takes the 3D view's size. In the photo scene,
-    /// the scene is saved in the project first.
+    /// the scene is saved in the project first (not for a video, whose size
+    /// is not the photo's).
     #[frb(sync)]
     pub fn start_photo(&self, request: PhotoRequest) -> Result<PhotoStatus, ApiError> {
         let malformed = |name: &str, detail: &str| {
@@ -3827,6 +3845,9 @@ impl Engine {
         let lighting = Lighting::from_name(&request.lighting)
             .ok_or_else(|| malformed("lighting", "expected studio, soft or dramatic"))?;
         let mut settings = Settings::new(quality, lighting);
+        if request.turn.is_some() {
+            settings.samples = r3d_mcp::turntable::samples(quality);
+        }
         if let Some(n) = request.samples {
             settings.samples = n.clamp(1, r3d_render::photo::MAX_SAMPLES);
         }
@@ -3837,7 +3858,19 @@ impl Engine {
         settings.turn_deg = request.turn_deg as f32;
         settings.brightness = request.brightness as f32;
         settings.place_size_m = request.place_size_m as f32;
-        self.save_scene()?;
+        let kind = match &request.turn {
+            None => {
+                self.save_scene()?;
+                Kind::Photo
+            }
+            Some(turn) => {
+                let range = r3d_mcp::turntable::SECONDS;
+                Kind::Turn {
+                    seconds: turn.seconds.clamp(*range.start(), *range.end()),
+                    path: turn.path.clone().into(),
+                }
+            }
+        };
         // The previous photo goes first (its thread lets go of the GPU).
         self.photo.lock().map_err(|_| poisoned())?.take();
 
@@ -3872,7 +3905,15 @@ impl Engine {
             ));
         }
         let subject = self.subject(g, &ws, environment)?;
-        let job = PhotoJob::start(g.gpu.clone(), subject, settings, width, height)
+        let look = Look {
+            camera: subject.camera,
+            turn_deg: settings.turn_deg,
+            brightness: settings.brightness,
+            place_size_m: settings.place_size_m,
+            width,
+            height,
+        };
+        let job = PhotoJob::start(g.gpu.clone(), subject, settings, look, kind)
             .map_err(|e| ApiError::new("internal", e.to_string()))?;
         let status = PhotoStatus::from(job.progress());
         *self.photo.lock().map_err(|_| poisoned())? = Some(job);
@@ -4067,7 +4108,7 @@ impl Engine {
             samples: SCENE_SAMPLES,
             ..Settings::new(Quality::Good, lighting)
         };
-        let job = PhotoJob::live(g.gpu.clone(), subject, preview, look)
+        let job = PhotoJob::start(g.gpu.clone(), subject, preview, look, Kind::Live)
             .map_err(|e| ApiError::new("internal", e.to_string()))?;
         *self.photo.lock().map_err(|_| poisoned())? = Some(job);
         Ok(())

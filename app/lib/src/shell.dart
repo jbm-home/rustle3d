@@ -216,6 +216,15 @@ class _ShellState extends State<Shell> {
   /// How the last photo was refined.
   PhotoChoice _photoChoice = const PhotoChoice();
 
+  /// The file of the video shown in [_photo], when it is one.
+  String? _videoName;
+
+  /// The photo's size, given back when leaving the video.
+  (int, int)? _photoSize;
+
+  /// Whether a video is being made: the scene's panel waits for it.
+  bool get _filming => _videoName != null && !(_photo?.finished ?? true);
+
   /// The photo scene's settings, while it is open (its panel replaces
   /// the inspector and the 3D view shows the photo as it will be).
   SceneSettings? _scene;
@@ -944,6 +953,7 @@ class _ShellState extends State<Shell> {
       final now = _guard(widget.engine.photoStatus);
       if (now != null &&
           (now.samples != photo.samples ||
+              now.pictures != photo.pictures ||
               now.finished ||
               (now.seconds - photo.seconds).abs() >= 1)) {
         setState(() => _photo = now);
@@ -1183,24 +1193,71 @@ class _ShellState extends State<Shell> {
     _guard(() => widget.engine.setScene(settings: scene));
   }
 
-  /// Render the photo of the scene, refining in the 3D view.
-  void _shoot() {
+  /// A change in how the photo is made; a video has sizes of its own.
+  void _setPhotoChoice(PhotoChoice choice) {
+    final scene = _scene;
+    final turned = choice.video != _photoChoice.video;
+    setState(() => _photoChoice = choice);
+    if (!turned || scene == null) return;
+    if (choice.video) {
+      _photoSize = (scene.width, scene.height);
+      _setScene(sceneSized(scene, videoSizes.first));
+    } else {
+      _backToPhoto(scene);
+    }
+  }
+
+  /// Give the scene the photo's size back.
+  void _backToPhoto(SceneSettings scene) {
+    final size = _photoSize;
+    _photoSize = null;
+    if (size != null) _setScene(sceneSized(scene, size));
+  }
+
+  /// Render the photo of the scene, refining in the 3D view, or its video
+  /// into a file asked for first.
+  Future<void> _shoot() async {
+    String? path;
+    if (_photoChoice.video) {
+      path = await _askWhere('mp4', 'MP4');
+      if (path == null || !mounted) return;
+    }
     final scene = _scene;
     if (scene == null) return;
     final status = _guard(
-      () => widget.engine.startPhoto(request: _photoChoice.request(scene)),
+      () => widget.engine.startPhoto(
+        request: _photoChoice.request(scene, videoPath: path),
+      ),
     );
-    if (status != null) setState(() => _photo = status);
+    if (status != null) {
+      setState(() {
+        _photo = status;
+        _videoName = path?.split(RegExp(r'[/\\]')).last;
+      });
+    }
     _refresh();
   }
 
   /// Close the photo scene (saved in the project) and any photo.
   void _closeScene() {
+    final scene = _scene;
+    if (_photoChoice.video && scene != null) {
+      _setPhotoChoice(
+        PhotoChoice(
+          quality: _photoChoice.quality,
+          seconds: _photoChoice.seconds,
+          samples: _photoChoice.samples,
+          bounces: _photoChoice.bounces,
+          denoise: _photoChoice.denoise,
+        ),
+      );
+    }
     _guard(widget.engine.closeScene);
     _guard(widget.engine.closePhoto);
     setState(() {
       _scene = null;
       _photo = null;
+      _videoName = null;
     });
     _refresh();
   }
@@ -1209,24 +1266,33 @@ class _ShellState extends State<Shell> {
 
   void _closePhoto() {
     _guard(widget.engine.closePhoto);
-    setState(() => _photo = null);
+    setState(() {
+      _photo = null;
+      _videoName = null;
+    });
+  }
+
+  /// Ask where to save a picture or a video of the garment.
+  Future<String?> _askWhere(String extension, String label) async {
+    final name = (_summary['name'] as String?) ?? 'Rustle3D';
+    final location = await getSaveLocation(
+      suggestedName: '${fileStem(name)}.$extension',
+      acceptedTypeGroups: [
+        XTypeGroup(label: label, extensions: [extension]),
+      ],
+    );
+    return location?.path;
   }
 
   /// Ask where to save the photo as it is now, and save it there (PNG).
   Future<void> _savePhoto() async {
     final l = context.l;
-    final name = (_summary['name'] as String?) ?? 'Rustle3D';
-    final location = await getSaveLocation(
-      suggestedName: '${fileStem(name)}.png',
-      acceptedTypeGroups: [
-        const XTypeGroup(label: 'PNG', extensions: ['png']),
-      ],
-    );
-    if (location == null || !mounted) return;
+    final path = await _askWhere('png', 'PNG');
+    if (path == null || !mounted) return;
     try {
-      await widget.engine.savePhoto(path: location.path);
+      await widget.engine.savePhoto(path: path);
       if (!mounted) return;
-      _toast(l.photoSaved(location.path.split(RegExp(r'[/\\]')).last));
+      _toast(l.photoSaved(path.split(RegExp(r'[/\\]')).last));
     } on ApiError catch (e) {
       if (mounted) _toast(context.error(e));
     }
@@ -3926,6 +3992,7 @@ class _ShellState extends State<Shell> {
                                         ? null
                                         : PhotoBar(
                                             status: _photo!,
+                                            videoName: _videoName,
                                             onStop: _stopPhoto,
                                             onSave: _savePhoto,
                                             onClose: _closePhoto,
@@ -4024,14 +4091,13 @@ class _ShellState extends State<Shell> {
                           if (_scene case final scene?) ...[
                             const SizedBox(width: Space.m),
                             _Aside(
-                              on: asking,
+                              on: asking || _filming,
                               child: ScenePanel(
                                 engine: widget.engine,
                                 scene: scene,
                                 choice: _photoChoice,
                                 onScene: _setScene,
-                                onChoice: (c) =>
-                                    setState(() => _photoChoice = c),
+                                onChoice: _setPhotoChoice,
                                 onShoot: _shoot,
                                 onClose: _closeScene,
                               ),

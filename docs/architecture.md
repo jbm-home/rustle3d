@@ -58,10 +58,10 @@ the change log at the end. Sections marked **Open** are explicitly undecided.
 | `r3d-core` | `r3d-geom`, `serde`, `serde_json`, `schemars` | sim, GUI, GPU |
 | `r3d-sim` | `r3d-geom`, `glam`, `rayon`, `thiserror` | core, GUI, GPU |
 | `r3d-sim-gpu` | `r3d-sim`, `r3d-geom`, `wgpu`, `bytemuck`, `pollster`, `thiserror` | core, commands, render, GUI |
-| `r3d-io` | `r3d-core`, `r3d-geom`, `glam`, `pdf-writer`, `lopdf`, `roxmltree`, `svgtypes`, `png`, `tiny-skia`, `zune-jpeg`, `miniz_oxide`, `serde_json`, `thiserror` | sim, GUI, GPU; no file I/O (takes and returns bytes) |
+| `r3d-io` | `r3d-core`, `r3d-geom`, `glam`, `pdf-writer`, `lopdf`, `roxmltree`, `svgtypes`, `png`, `tiny-skia`, `zune-jpeg`, `miniz_oxide`, `openh264`, `serde_json`, `thiserror` | sim, GUI, GPU; no file I/O (takes and returns bytes) |
 | `r3d-commands` | core, geom, io (sim from M4), avatar, `rayon` | GUI, GPU |
 | `r3d-render` | core, geom, avatar (the body's look), `wgpu`, `image` | commands, GUI toolkit |
-| `r3d-mcp` | commands (render from M3), `rmcp`, `tokio` | GUI toolkit |
+| `r3d-mcp` | commands, io (videos), render, `rmcp`, `tokio` | GUI toolkit |
 | `r3d-cli` | commands, render, mcp, `clap` | GUI toolkit |
 | `r3d-ffi` | commands, render, sim-gpu (the app drapes on the GPU), avatar, io (exports), mcp (attached agents), `flutter_rust_bridge` (the Flutter app in `app/`, see 7.1) | |
 
@@ -459,7 +459,9 @@ Vertex Block Descent can come as a third without touching the callers.
   `[a-zA-Z0-9_-]`) and the same JSON schema. `history_undo`,
   `history_redo`, `batch` and `try` complete the set. `render_board`,
   `render_3d` and `render_photo` return PNG image content (module
-  `r3d_mcp::render`, shared with `r3d render`).
+  `r3d_mcp::render`, shared with `r3d render`); `render_turntable` writes a
+  video in the project. A drape or a video may outlive its call
+  (`r3d_mcp::background`).
 - Tool failures are returned as tool results with `isError` and the
   structured error (`code`, `args`, `text`), never as protocol errors, so
   the agent can read them and correct itself. Results are compact JSON.
@@ -745,3 +747,4 @@ in the app, remembered in their library folder). The code stays
 | 2026-12-31 | M102 buttoned fronts with both facings (spec 85): `SimScene::pairs` (`LayerPair`) says how two layers lie where their numbers do not, read by both solvers (`layers::Order`); `Closure::length`, a button's shank; `drape/fronts.rs` gives each faced front layers of its own. `invalid.between_buttons` only for pieces buttoned both ways, `invalid.lapel_buttoned` only for a closed button on the lapel; no schema change | One number per layer cannot put two fronts one over the other and both beside the back they are sewn to |
 | 2026-12-31 | M80 grade rule tables (spec 86): `r3d_io::rul` reads and writes the `.rul`, `r3d_io::dxf::grade` the rules' numbers on the points; `ImportedPattern::sizes` and `ImportedPiece::grade`, taken by `pattern.import` (`sizes`, `grade`). `Workspace::adopt_pattern` returns `Adopted`, with the table next to a DXF. No schema change | Grading was already a shift per point and size, as in the standard; only curves differ, whose handles are found from the points of every size |
 | 2026-12-31 | M101, the shoes' looks (spec 81): the importer lays each shoe as its author drew it by one affine map and spreads what moves it; a part of the avatar has a `relief` (`r3d_avatar::look::Part`), drawn as a fabric's; `r3d_render::avatar::Part::draw` replaces the same lines in the app, the previews and MCP | Points hung one by one from the skin took the shape of the toes: smoothing after that would have been a patch. The normal maps come from the same CC0 files |
+| 2026-12-31 | M104 turntable video (spec 89): `r3d_mcp::turntable::Turntable` for the app, the command line and agents; `r3d_io::video` writes the MP4; `render_turntable`, `r3d render --view turntable`, `PhotoRequest::turn`. New dependency of `r3d-io`: `openh264` (BSD-2-Clause, Cisco's encoder built from source; a C++ compiler, which Flutter needs already). `r3d-mcp` now depends on `r3d-io`. What let a drape outlive its call is taken out of `draping.rs` into `background.rs`, for videos too | H.264 is what every player and social network takes; the free alternative in Rust, AV1, is not. The systems' own encoders would need `unsafe` code for each, and Linux has none. No schema change: a video's settings are not the project's |

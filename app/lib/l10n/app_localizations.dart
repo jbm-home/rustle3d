@@ -2011,6 +2011,12 @@ abstract class L {
   /// **'The agent is taking a photo'**
   String get agentPhoto;
 
+  /// No description provided for @agentVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'The agent is making a video'**
+  String get agentVideo;
+
   /// No description provided for @agentLooking.
   ///
   /// In en, this message translates to:
@@ -4314,6 +4320,84 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Saved {file}.'**
   String photoSaved(String file);
+
+  /// No description provided for @video.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get video;
+
+  /// No description provided for @videoIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A video of the garment turning once on the spot, starting from the angle the 3D view shows. The light and what is behind stay still.'**
+  String get videoIntro;
+
+  /// No description provided for @videoLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get videoLength;
+
+  /// No description provided for @videoQuickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To check the turn, in a few minutes'**
+  String get videoQuickHint;
+
+  /// No description provided for @videoGoodHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Clean enough to publish: 10 s take about a quarter of an hour on a recent graphics card'**
+  String get videoGoodHint;
+
+  /// No description provided for @videoBestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The cleanest, two to three times longer than Good'**
+  String get videoBestHint;
+
+  /// No description provided for @videoRender.
+  ///
+  /// In en, this message translates to:
+  /// **'Make the video…'**
+  String get videoRender;
+
+  /// No description provided for @videoStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Making the video… {done} / {total} pictures'**
+  String videoStarting(int done, int total);
+
+  /// No description provided for @videoRendering.
+  ///
+  /// In en, this message translates to:
+  /// **'Making the video… {done} / {total} pictures · about {minutes} min left'**
+  String videoRendering(int done, int total, int minutes);
+
+  /// No description provided for @videoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} saved, made in {minutes} min'**
+  String videoSaved(String file, int minutes);
+
+  /// No description provided for @videoStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped: no video was saved'**
+  String get videoStopped;
+
+  /// No description provided for @videoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The video could not be made: {reason}'**
+  String videoFailed(String reason);
+
+  /// No description provided for @videoStopTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Give this video up; nothing is saved'**
+  String get videoStopTip;
 
   /// No description provided for @errPhotoTooLarge.
   ///

@@ -192,16 +192,54 @@ void main() {
       throwsA(isA<ApiError>()),
     );
 
+    // A video of one turn: written once finished, not when stopped.
+    PhotoStatus film(String name) => engine.startPhoto(
+      request: PhotoRequest(
+        quality: 'quick',
+        lighting: 'studio',
+        width: 64,
+        height: 48,
+        samples: 1,
+        denoise: true,
+        turnDeg: 0,
+        brightness: 1,
+        placeSizeM: 6,
+        turn: TurnRequest(seconds: 2, path: '$dir/$name'),
+      ),
+    );
+    expect(film('stopped.mp4').allPictures, 60);
+    engine.stopPhoto();
+    while (!engine.photoStatus()!.finished) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(File('$dir/stopped.mp4').existsSync(), isFalse);
+    film('turn.mp4');
+    while (!engine.photoStatus()!.finished) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(engine.photoStatus()!.error, isNull);
+    expect(engine.photoStatus()!.pictures, 60);
+    final mp4 = File('$dir/turn.mp4').readAsBytesSync();
+    expect(mp4.sublist(4, 8), 'ftyp'.codeUnits);
+
     // Putting the photo away goes back to the scene's live photo.
     await tester.tap(find.byKey(const ValueKey('photoClose')));
     await tester.pump();
     expect(find.byKey(const ValueKey('photoProgress')), findsNothing);
     expect(engine.photoStatus(), isNotNull);
+    // The panel's video has sizes of its own; the photo's comes back.
+    final kind = find.byKey(const ValueKey('photoKind'));
+    await tap(find.descendant(of: kind, matching: find.text('Video')));
+    await frames(2);
+    expect(find.text('1920 × 1080'), findsOneWidget);
+    expect(find.byKey(const ValueKey('videoLength')), findsOneWidget);
+    expect(find.text('Make the video…'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('sceneClose')));
     await tester.pump();
     expect(engine.photoStatus(), isNull);
     expect(find.byKey(const ValueKey('photoButton')), findsOneWidget);
     expect(engine.photoScene().light, 'soft');
+    expect(engine.photoScene().width, 0);
     await expectLater(
       engine.savePhoto(path: '$dir/none.png'),
       throwsA(isA<ApiError>()),
