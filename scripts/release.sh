@@ -44,6 +44,7 @@ case "$os" in
 esac
 mkdir -p dist
 work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
 stage="$work/Rustle3D-$version"
 legal="$work/legal"
 mkdir -p "$stage" "$legal"
