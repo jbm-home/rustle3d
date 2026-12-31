@@ -53,8 +53,7 @@ Everything before M102 was tried by 2026-12-31.
   at hand, open the pair there.
 - [ ] M104, turntable video ([89](docs/specs/89-turntable-video.md)): on a
   draped garment, **Photo** → **Video** → **Make the video…** in Quick, then
-  play the file, on a phone too; stop one halfway. Settle the H.264 patents
-  before a release.
+  play the file, on a phone too; stop one halfway.
 
 ## Stopped, set aside, dropped
 

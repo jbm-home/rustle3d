@@ -81,8 +81,8 @@ in Good and 30 to 40 in Best.
 **H.264 and patents.** Some patents on H.264 are still in force in some
 countries, the last ones expected to end around 2027. OpenH264's licence
 covers its code, not those patents; Cisco pays the fees only for the
-binaries it distributes itself, not for a build from source such as ours. To
-be settled by the maintainer before a release. If it has to change, only
+binaries it distributes itself, not for a build from source such as ours. The
+maintainer chose to keep it so (2026-12-31). If it ever has to change, only
 `r3d_io::video` does: Cisco's binary downloaded by the user, or AV1.
 
 ## Not in this spec
