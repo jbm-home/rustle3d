@@ -268,8 +268,8 @@ transparent texels are cut out: a ray hitting one passes through
 (`cut_out` in the trace shader, the nearest texel's alpha under 0.5),
 camera and shadow rays alike. No hair-specific shading (Marschner
 lobes): later if the cards look flat. Shoes (spec 81) are opaque, with a
-polished gloss (roughness 0.4, specular 1); the backdrop's floor is at
-their soles.
+polished gloss (roughness 0.4, specular 1) and, for some, a relief of their
+own, bent as a fabric's; the backdrop's floor is at their soles.
 
 ### Studio
 - A seamless backdrop: a floor curving up into a round wall (a

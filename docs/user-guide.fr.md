@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 47a0a9255eb7a74b
+source-sha256: acd3fa5ce3d88dcd
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -296,7 +296,7 @@ ne changent rien au drapé, et les photos, le dossier technique et les
 exports 3D les montrent comme la vue 3D. **Chaussures** chausse le corps :
 **Pieds nus**, **Ville**, **Simples**, **Baskets**, **Ballerines**,
 **Ballerines à nœud**, **Bottines** ou **Bottines à bout long**, chacune en image sur
-les pieds du corps lui-même, en six couleurs. Elles vont à tous les corps,
+les pieds du corps lui-même, en six couleurs ; les semelles gardent la leur. Elles vont à tous les corps,
 enfants compris, et posent sur le sol : un pantalon long casse dessus, et un
 ourlet au ras du sol tombe plus bas, de l’épaisseur de la semelle. Les
 hauteurs sur le corps restent mesurées pieds nus. Changer de modèle relance

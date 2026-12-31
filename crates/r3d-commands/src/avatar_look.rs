@@ -3,7 +3,7 @@
 //! pixels as PNG.
 
 use glam::Vec3;
-use r3d_avatar::look::{Appearance, Kind, Part, parts};
+use r3d_avatar::look::{Appearance, Keyed, Kind, Part, parts};
 use r3d_core::Project;
 use r3d_io::scene3d::TextureAlpha;
 
@@ -19,6 +19,8 @@ pub(crate) struct LookMaterial {
     pub alpha: TextureAlpha,
     /// The image, PNG.
     pub png: Option<Vec<u8>>,
+    /// Its normal map, PNG, at the image's coordinates.
+    pub relief: Option<Vec<u8>>,
 }
 
 /// The avatar `form` standing at `positions`, as the project says it
@@ -73,10 +75,7 @@ pub(crate) fn part_positions(
 }
 
 fn material(project: &Project, part: &Part) -> LookMaterial {
-    let png = part
-        .image
-        .as_ref()
-        .map(|(_, t)| r3d_io::texture::encode_png(t));
+    let png = |image: &Option<Keyed>| image.as_ref().map(|(_, t)| r3d_io::texture::encode_png(t));
     let (roughness, double_sided, alpha) = match part.kind {
         Kind::Plain(_) | Kind::Skin => (0.7, false, TextureAlpha::Unused),
         Kind::Eye => (0.15, false, TextureAlpha::Unused),
@@ -89,6 +88,7 @@ fn material(project: &Project, part: &Part) -> LookMaterial {
         roughness,
         double_sided,
         alpha,
-        png,
+        png: png(&part.image),
+        relief: png(&part.relief),
     }
 }

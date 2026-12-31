@@ -139,3 +139,23 @@ fn exports_stand_on_the_soles() {
     assert!(low("Shoes").abs() < 1e-4, "{}", low("Shoes"));
     assert!(low("Avatar") > 0.0);
 }
+
+/// The town shoes' bumps go into the exports, on coordinates of their own;
+/// the trainers have none.
+#[test]
+fn exports_carry_the_bumps_of_the_leather() {
+    for (style, bumpy) in [("town", true), ("trainers", false)] {
+        let s = shod::dressed("trousers", 104.0, style);
+        let drape = shod::drape(&s, &walk());
+        let form = Form::of_project(s.project()).unwrap().unwrap();
+        let x: Vec<Vec3> = drape.scene.particles.iter().map(|p| p.position).collect();
+        let looks = Looks::default();
+        let body = Some(&form.positions[..]);
+        let scene = scene3d(s.project(), &drape, &x, Some(&form), body, &looks);
+        let shoes = scene.avatar.iter().find(|m| m.name == "Shoes").unwrap();
+        let relief = &scene.materials[shoes.material].relief;
+        assert_eq!(relief.is_some(), bumpy, "{style}");
+        let uvs = if bumpy { shoes.positions.len() } else { 0 };
+        assert_eq!(shoes.relief_uvs.len(), uvs, "{style}");
+    }
+}

@@ -8,8 +8,9 @@ use r3d_core::Texture;
 
 use crate::mesh::Mesh;
 use crate::photo::Surface;
+use crate::print::{Printed, ReliefMap};
 use crate::theme::Theme;
-use crate::view3d::{Material, Shading};
+use crate::view3d::{Draw, Material, Shading};
 
 pub use r3d_avatar::look::{Appearance, Kind};
 
@@ -20,9 +21,35 @@ pub struct Part {
     pub kind: Kind,
     pub mesh: Mesh,
     pub image: Option<(u64, Arc<Texture>)>,
+    /// Its bumps, on the mesh's `relief_uvs`.
+    pub relief: Option<(u64, Arc<Texture>)>,
 }
 
 impl Part {
+    /// It as the 3D view draws it.
+    pub fn draw(&self, theme: &Theme) -> Draw<'_> {
+        Draw {
+            mesh: &self.mesh,
+            material: self.material(theme),
+            print: self.image.as_ref().map(|(key, texture)| Printed {
+                key: *key,
+                texture,
+                openwork: false,
+            }),
+            relief: self.relief_map(),
+            overlays: &[],
+        }
+    }
+
+    pub(crate) fn relief_map(&self) -> Option<ReliefMap<'_>> {
+        self.relief.as_ref().map(|(key, texture)| ReliefMap {
+            key: *key,
+            texture,
+            strength: 1.0,
+            roughness: self.surface().roughness,
+        })
+    }
+
     /// Its look in the 3D view.
     pub fn material(&self, theme: &Theme) -> Material {
         match self.kind {
@@ -109,10 +136,15 @@ pub fn parts(rest: Option<&[Vec3]>, body: &Mesh, appearance: Appearance) -> Vec<
                 positions: p.positions,
                 normals: p.normals,
                 indices: p.triangles.into_iter().flatten().collect(),
+                relief_uvs: match p.relief {
+                    Some(_) => p.uvs.clone(),
+                    None => Vec::new(),
+                },
                 uvs: p.uvs,
                 ..Default::default()
             },
             image: p.image,
+            relief: p.relief,
         })
         .collect()
 }

@@ -6051,6 +6051,10 @@ pub fn scene3d(
     if let Some((form, surface)) = form.zip(avatar) {
         let (parts, looks) = crate::avatar_look::export_look(project, form, surface);
         let first = materials.len();
+        let png = |bytes| Image3d {
+            bytes,
+            mime: "image/png",
+        };
         materials.extend(looks.into_iter().map(|m| Material3d {
             name: m.name.into(),
             rgb: m.rgb,
@@ -6061,19 +6065,23 @@ pub fn scene3d(
             double_sided: m.double_sided,
             alpha: m.alpha,
             opacity: 1.0,
-            texture: m.png.map(|bytes| Image3d {
-                bytes,
-                mime: "image/png",
+            texture: m.png.map(png),
+            relief: m.relief.map(|bytes| Relief3d {
+                normal: Some(png(bytes)),
+                roughness: None,
+                strength: 1.0,
             }),
-            relief: None,
         }));
         avatar_parts = parts
             .into_iter()
             .map(|(part, material)| Mesh3d {
                 name: part.name.into(),
                 positions: part.positions.iter().map(|p| p.to_array()).collect(),
+                relief_uvs: match part.relief {
+                    Some(_) => part.uvs.clone(),
+                    None => Vec::new(),
+                },
                 uvs: part.uvs,
-                relief_uvs: Vec::new(),
                 indices: part.triangles.into_iter().flatten().collect(),
                 material: first + material,
             })

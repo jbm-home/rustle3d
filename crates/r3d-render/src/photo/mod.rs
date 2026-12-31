@@ -392,6 +392,9 @@ impl PhotoScene {
                         let at = scene.image(*key, texture);
                         scene.print_of.push((scene.surfaces.len() as u32, at));
                     }
+                    if let Some(r) = part.relief_map() {
+                        scene.bump(&r);
+                    }
                     // Hair cards are flat: not curved between their
                     // corners.
                     let level = match part.kind {
@@ -417,13 +420,7 @@ impl PhotoScene {
                 .relief
                 .filter(|_| c.mesh.relief_uvs.len() == c.mesh.positions.len());
             if let Some(r) = relief {
-                let image = scene.image(r.key, r.texture);
-                scene.relief_of.push(SurfaceRelief {
-                    surface: scene.surfaces.len() as u32,
-                    image,
-                    strength: r.strength,
-                    roughness: r.roughness,
-                });
+                scene.bump(&r);
             }
             if c.mesh.uvs.len() == c.mesh.positions.len() {
                 for o in c.overlays {
@@ -441,6 +438,17 @@ impl PhotoScene {
             scene.add(mesh, *surface, 0);
         }
         scene
+    }
+
+    /// Gives the next surface the relief `r`.
+    fn bump(&mut self, r: &ReliefMap<'_>) {
+        let image = self.image(r.key, r.texture);
+        self.relief_of.push(SurfaceRelief {
+            surface: self.surfaces.len() as u32,
+            image,
+            strength: r.strength,
+            roughness: r.roughness,
+        });
     }
 
     /// The index of the image `key` among the scene's, added if new.

@@ -211,6 +211,10 @@ const HAIR_IMAGES: [(&str, &[u8]); 45] = [
     ),
 ];
 
+/// The shoes' normal maps; the two pairs of boots share theirs.
+const TOWN_RELIEF: &[u8] = include_bytes!("../../../assets/avatars/shoes/shoes-town-relief.jpg");
+const BOOTS_RELIEF: &[u8] = include_bytes!("../../../assets/avatars/shoes/shoes-boots-relief.jpg");
+
 /// The shoes' images: their brightness, and where they take the shoes'
 /// colour (the soles keep their grey).
 const SHOE_IMAGES: [(&str, &[u8]); 7] = [
@@ -308,6 +312,9 @@ pub struct Part {
     pub uvs: Vec<[f32; 2]>,
     pub triangles: Vec<[u32; 3]>,
     pub image: Option<Keyed>,
+    /// Its bumps at the same coordinates: a normal map in RGB (glTF's
+    /// convention), its alpha full.
+    pub relief: Option<Keyed>,
     /// Whose skin weights its points take, for exports that skin it.
     pub follows: Follows,
 }
@@ -341,6 +348,7 @@ pub fn parts(
             uvs: Vec::new(),
             triangles: triangles.to_vec(),
             image: None,
+            relief: None,
             follows: Follows::Body((0..body.len() as u32).collect()),
         }]
     };
@@ -439,6 +447,7 @@ fn shoes(rest: &[Vec3], posed: Option<&[Vec3]>, shoes: Shoes) -> Option<(Part, &
             uvs: worn.shoe.uvs.clone(),
             triangles: worn.shoe.triangles.clone(),
             image: Some(image),
+            relief: shoe_relief(shoes.style),
             follows: Follows::Body(worn.shoe.anchors.clone()),
         },
         &worn.shoe.hidden,
@@ -464,6 +473,7 @@ fn textured(body: &[Vec3], normals: &[Vec3], look: &Look, image: Keyed, hidden: 
         uvs: look.uvs.clone(),
         triangles: look.triangles.iter().filter(seen).copied().collect(),
         image: Some(image),
+        relief: None,
         follows: Follows::Body(look.vertices.clone()),
     }
 }
@@ -487,6 +497,7 @@ fn eyes(body: &[Vec3], look: &Look, image: Keyed, crown: u32) -> Vec<Part> {
                 uvs: eye.uvs.clone(),
                 triangles: eye.triangles.clone(),
                 image: Some(image.clone()),
+                relief: None,
                 follows: Follows::Head(crown),
             })
         })
@@ -516,6 +527,7 @@ fn worn_part(
         uvs: proxy.uvs.clone(),
         triangles: proxy.triangles.clone(),
         image: Some(image),
+        relief: None,
         // Each point the body vertex it hangs from: hair on the back
         // follows the back.
         follows: Follows::Body(proxy.anchors.iter().map(|a| a[0]).collect()),
@@ -559,6 +571,21 @@ pub fn shoe_image(shoes: Shoes) -> Option<Keyed> {
     let texture = Arc::new(dye(&decode_grey_alpha(SHOE_IMAGES.get(i)?.1)?, rgb));
     cache.lock().ok()?.insert(shoes, texture.clone());
     Some((key, texture))
+}
+
+/// The shoes' relief, decoded once; none for the kinds whose image alone
+/// shows their seams.
+fn shoe_relief(style: r3d_core::ShoeStyle) -> Option<Keyed> {
+    use r3d_core::ShoeStyle;
+    static TOWN: OnceLock<Option<Arc<Texture>>> = OnceLock::new();
+    static BOOTS: OnceLock<Option<Arc<Texture>>> = OnceLock::new();
+    let (key, made, bytes) = match style {
+        ShoeStyle::Town => (0, &TOWN, TOWN_RELIEF),
+        ShoeStyle::AnkleBoots | ShoeStyle::LongToeBoots => (1, &BOOTS, BOOTS_RELIEF),
+        _ => return None,
+    };
+    let texture = made.get_or_init(|| decode(bytes).map(Arc::new)).clone()?;
+    Some((0x54ef_0000_0000_0000 ^ key, texture))
 }
 
 /// Grey and alpha pixels as opaque RGBA, `rgb` where the alpha is full:

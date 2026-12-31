@@ -27,7 +27,7 @@ Order chosen by the maintainer on 2026-12-31.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; next, make the shoes look better, then tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
+| 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; their looks redone 2026-12-31, to be tried; next, tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
 | ⬜ | M104 | Turntable video of the photo render | The camera goes once round the draped garment, in photo quality, and the turn is saved as a video file | to write |
 | ⬜ | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned one: the pieces change so that the drape fits as it did | [54](docs/specs/54-pattern-refit.md), proposed, with a go/no-go gate |
 | ⬜ | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking | [88](docs/specs/88-volume-under-a-skirt.md), proposed |

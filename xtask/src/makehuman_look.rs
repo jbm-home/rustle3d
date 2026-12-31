@@ -376,7 +376,7 @@ impl Image {
     }
 
     /// The image averaged down to `side` pixels, as JPEG.
-    fn jpeg(&self, side: u32) -> Result<Vec<u8>, String> {
+    pub fn jpeg(&self, side: u32) -> Result<Vec<u8>, String> {
         let k = (self.side / side).max(1);
         let mut rgb = Vec::with_capacity((side * side * 3) as usize);
         for y in 0..side {

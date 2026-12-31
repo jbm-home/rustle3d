@@ -10,7 +10,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use glam::{Vec2, Vec3};
+use glam::{DMat3, DVec3, Vec2, Vec3};
 use r3d_avatar::pack::{Influences, Shoe};
 
 use crate::makehuman_head::{Body, closest_on_triangle, parse_obj, proxy_points};
@@ -28,6 +28,17 @@ struct Source {
     image: &'static str,
     /// It reaches over the ankle, and bends there.
     boot: bool,
+    sole: Sole,
+}
+
+/// How the sole of a pair is told from the rest, and its grey.
+#[derive(Clone, Copy)]
+enum Sole {
+    /// It has parts of the image to itself: those all low on the shoe.
+    Apart,
+    /// It shares its upper's: what is this low at the heel, and at the toe
+    /// (m); this grey.
+    Below { heel: f32, toe: f32, grey: f32 },
 }
 
 const fn system(name: &'static str, folder: &'static str, files: [&'static str; 2]) -> Source {
@@ -39,6 +50,7 @@ const fn system(name: &'static str, folder: &'static str, files: [&'static str; 
         mesh,
         image,
         boot: false,
+        sole: Sole::Apart,
     }
 }
 
@@ -56,21 +68,35 @@ const fn community(
 }
 
 const SHOES: [Source; 7] = [
-    system(
-        "shoes-town",
-        "shoes01",
-        ["shoes01.obj", "shoes01_diffuse.png"],
-    ),
+    Source {
+        sole: Sole::Below {
+            heel: 0.034,
+            toe: 0.026,
+            grey: SOLE_GREY,
+        },
+        ..system(
+            "shoes-town",
+            "shoes01",
+            ["shoes01.obj", "shoes01_diffuse.png"],
+        )
+    },
     system(
         "shoes-plain",
         "shoes03",
         ["shoes03.obj", "shoes03_diffuse.png"],
     ),
-    system(
-        "shoes-trainers",
-        "shoes02",
-        ["shoes02.obj", "shoes02_diffuse.png"],
-    ),
+    Source {
+        sole: Sole::Below {
+            heel: 0.034,
+            toe: 0.028,
+            grey: 215.0,
+        },
+        ..system(
+            "shoes-trainers",
+            "shoes02",
+            ["shoes02.obj", "shoes02_diffuse.png"],
+        )
+    },
     community(
         "shoes-flats",
         "toigo_ballet_flats",
@@ -97,6 +123,21 @@ const SHOES: [Source; 7] = [
     ),
 ];
 
+/// The normal maps shipped, `<name>.jpg`; the two pairs of boots have the
+/// same. The ballet flats' only holds a weave too fine to be seen.
+const RELIEFS: [(Pack, &str, &str); 2] = [
+    (
+        Pack::System,
+        "clothes/shoes01/shoes01_normal.png",
+        "shoes-town-relief",
+    ),
+    (
+        Pack::Shoes01,
+        "clothes/toigo_ankle_boots_female/BootsAnkle-norm.png",
+        "shoes-boots-relief",
+    ),
+];
+
 /// The images are at most this large (pixels a side).
 const IMAGE_SIDE: u32 = 1024;
 /// A boot's point goes with the skin's vertices nearest to it, this many.
@@ -114,15 +155,21 @@ const WARPED_BELOW: f32 = 0.012;
 /// The skin is left out from this far below the shoe's opening next to it
 /// (m), the bottom of its lining: the cut is not seen.
 const HIDDEN_BELOW: f32 = 0.004;
-/// The community's shoes stay this far out of the skin that shows at their
-/// opening (m), a boot further, the leg's skin being in larger triangles;
+/// The shoes stay this far out of the skin that shows at their opening
+/// (m), a boot further, the leg's skin being in larger triangles;
 /// and look for it this far.
 const CLEAR: f32 = 0.0025;
 const BOOT_CLEAR: f32 = 0.005;
 const CLEAR_WITHIN: f32 = 0.015;
+/// It goes there in this many moves, each spread this far around (m).
+const CLEAR_ROUNDS: usize = 30;
+const CLEAR_SPREAD: f32 = 0.02;
 /// The grey the median of what is tinted, and of the sole, becomes.
 const TINTED_GREY: f32 = 128.0;
 const SOLE_GREY: f32 = 70.0;
+/// The upper's brightness, from its 5th to its 95th percentile, spans this
+/// ratio at most: a black shoe's image, once light, would look stained.
+const CONTRAST: f32 = 2.5;
 
 /// Groups `n` things joined by `pairs`: each one's group.
 fn groups(n: usize, pairs: impl Iterator<Item = (u32, u32)>) -> Vec<usize> {
@@ -167,6 +214,57 @@ fn openings(triangles: &[[u32; 3]]) -> Vec<Vec<u32>> {
         loops.push(points);
     }
     loops
+}
+
+/// An OBJ's vertices.
+fn vertices(obj: &str) -> Result<Vec<Vec3>, String> {
+    obj.lines()
+        .filter_map(|l| l.strip_prefix("v "))
+        .map(|l| {
+            let c: Vec<f32> = l
+                .split_whitespace()
+                .filter_map(|c| c.parse().ok())
+                .collect();
+            match c[..] {
+                [x, y, z, ..] => Ok(Vec3::new(x, y, z)),
+                _ => Err(format!("obj: bad vertex {l}")),
+            }
+        })
+        .collect()
+}
+
+/// The pair as its author drew it, each shoe laid by one affine map, the
+/// nearest in least squares, where `hung` has it: hung from the skin point
+/// by point, it would take the shape of the toes.
+fn as_drawn(drawn: &[Vec3], hung: &[Vec3]) -> Option<Vec<Vec3>> {
+    if drawn.len() != hung.len() {
+        return None;
+    }
+    let map = |left: bool| -> Option<(DVec3, DMat3, DVec3)> {
+        let own: Vec<(DVec3, DVec3)> = drawn
+            .iter()
+            .zip(hung)
+            .filter(|(d, _)| (d.x > 0.0) == left)
+            .map(|(d, h)| (d.as_dvec3(), h.as_dvec3()))
+            .collect();
+        let n = own.len() as f64;
+        let from = own.iter().map(|p| p.0).sum::<DVec3>() / n;
+        let to = own.iter().map(|p| p.1).sum::<DVec3>() / n;
+        let (mut square, mut across) = (DMat3::ZERO, DMat3::ZERO);
+        for (d, h) in &own {
+            let (u, v) = (*d - from, *h - to);
+            square += DMat3::from_cols(u * u.x, u * u.y, u * u.z);
+            across += DMat3::from_cols(v * u.x, v * u.y, v * u.z);
+        }
+        let turn = across * square.inverse();
+        turn.is_finite().then_some((from, turn, to))
+    };
+    let (left, right) = (map(true)?, map(false)?);
+    let lay = |d: &Vec3| {
+        let (from, turn, to) = if d.x > 0.0 { left } else { right };
+        (to + turn * (d.as_dvec3() - from)).as_vec3()
+    };
+    Some(drawn.iter().map(lay).collect())
 }
 
 /// The plane `y = at + slope · (x, z)` a shoe rests on: fitted to the
@@ -257,7 +355,7 @@ pub fn shoes(
         let image = Image::png(&read(zip, &image_name)?, &image_name)?.at_most(IMAGE_SIDE)?;
         let (shoe, cloth) = shoe(&source, body, &clo, &obj)?;
         let path = out.join(format!("{name}.png"));
-        std::fs::write(&path, picture(&image, &shoe, &cloth)?)
+        std::fs::write(&path, picture(&image, &shoe, &cloth, source.sole)?)
             .map_err(|e| format!("{}: {e}", path.display()))?;
         eprintln!(
             "{name}: {} points, {} triangles, {} body vertices hidden",
@@ -268,13 +366,19 @@ pub fn shoes(
         made.push(shoe);
         files.extend([clo_name, obj_name, image_name]);
     }
+    for (pack, file, name) in RELIEFS {
+        let map = Image::png(&read(archives.get(pack)?, file)?, file)?;
+        let path = out.join(format!("{name}.jpg"));
+        std::fs::write(&path, map.jpeg(IMAGE_SIDE)?)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
+        files.push(file.to_owned());
+    }
     Ok((made, files))
 }
 
 /// Moves the shoe made of the points `shoe`, its upper the triangles `own`,
-/// `far` out of the skin that shows (the triangles `skin` of the body): the
-/// upper's points by what each lacks, the ones around them along, and what
-/// is sewn on it with the point under it.
+/// `far` out of the skin that shows (the triangles `skin` of the body), and
+/// what is sewn on it with the point under it.
 fn clear(points: &mut [Vec3], shoe: &[usize], own: &[[u32; 3]], skin: &[[Vec3; 3]], far: f32) {
     let mut beside: BTreeMap<u32, BTreeSet<u32>> = BTreeMap::new();
     for (a, b) in own.iter().flat_map(sides) {
@@ -297,32 +401,40 @@ fn clear(points: &mut [Vec3], shoe: &[usize], own: &[[u32; 3]], skin: &[[Vec3; 3
             _ => Vec3::ZERO,
         }
     };
-    let mut lacks: BTreeMap<u32, Vec3> = beside
-        .keys()
-        .map(|i| (*i, lack(points[*i as usize])))
-        .collect();
-    // The skin may bulge through the middle of a triangle.
-    for t in own {
-        let middle = t.iter().map(|i| points[*i as usize]).sum::<Vec3>() / 3.0;
-        let by = lack(middle);
-        for i in t {
-            let of = lacks.entry(*i).or_default();
-            if by.length_squared() > of.length_squared() {
-                *of = by;
+    // Averaging with the points around spreads a move, each time, by half
+    // the square of their distance.
+    let (sum, count) = own.iter().flat_map(sides).fold((0.0, 0), |(s, n), (a, b)| {
+        (s + points[a as usize].distance(points[b as usize]), n + 1)
+    });
+    let side = sum / count.max(1) as f32;
+    let spread = (2.0 * (CLEAR_SPREAD / side).powi(2)).ceil() as usize;
+    // Little by little, each move spread wide: the shoe stays smooth.
+    let mut push: BTreeMap<u32, Vec3> = beside.keys().map(|i| (*i, Vec3::ZERO)).collect();
+    for _ in 0..CLEAR_ROUNDS {
+        let at = |i: &u32| points[*i as usize] + push[i];
+        let mut lacks: BTreeMap<u32, Vec3> = beside.keys().map(|i| (*i, lack(at(i)))).collect();
+        // The skin may bulge through the middle of a triangle.
+        for t in own {
+            let by = lack(t.iter().map(at).sum::<Vec3>() / 3.0);
+            for i in t {
+                let of = lacks.entry(*i).or_default();
+                if by.length_squared() > of.length_squared() {
+                    *of = by;
+                }
             }
         }
-    }
-    let mut push = lacks.clone();
-    for _ in 0..8 {
-        push = beside
-            .iter()
-            .map(|(i, around)| {
-                let mean = around.iter().map(|j| push[j]).sum::<Vec3>() / around.len() as f32;
-                let own = lacks[i];
-                let far = mean.length_squared() > own.length_squared();
-                (*i, if far { mean } else { own })
-            })
-            .collect();
+        for _ in 0..spread {
+            lacks = beside
+                .iter()
+                .map(|(i, around)| {
+                    let mean = around.iter().map(|j| lacks[j]).sum::<Vec3>() / around.len() as f32;
+                    (*i, (lacks[i] + mean) * 0.5)
+                })
+                .collect();
+        }
+        for (i, by) in lacks {
+            *push.entry(i).or_default() += by;
+        }
     }
     let moved: Vec<(usize, Vec3)> = shoe
         .iter()
@@ -390,10 +502,12 @@ fn shoe(
 ) -> Result<(Shoe, Vec<Cloth>), String> {
     let name = source.name;
     let sock_above = if source.boot { f32::MAX } else { SOCK_ABOVE };
-    let mut points: Vec<Vec3> = proxy_points(body.all, body.floor, clo)?
+    let hung: Vec<Vec3> = proxy_points(body.all, body.floor, clo)?
         .iter()
         .map(|p| p.at)
         .collect();
+    let mut points =
+        as_drawn(&vertices(obj)?, &hung).ok_or(format!("{name}: does not fit its proxy"))?;
     let (texcoords, faces) = parse_obj(obj)?;
     // Triangles, by points and by texture coordinates.
     let (mut by_point, mut by_uv) = (Vec::new(), Vec::new());
@@ -499,22 +613,20 @@ fn shoe(
                 })
                 .map(|(i, _)| i as u32),
         );
-        if source.pack != Pack::System {
-            let left_out: BTreeSet<u32> = hidden.iter().copied().collect();
-            let top = rim.iter().map(|p| p.y).fold(0.0, f32::max);
-            let skin: Vec<[Vec3; 3]> = body
-                .triangles
-                .iter()
-                .filter(|t| !t.iter().all(|i| left_out.contains(i)))
-                .map(|t| t.map(|i| body.positions[i as usize]))
-                .filter(|t| {
-                    t.iter()
-                        .any(|p| (p.x > 0.0) == left && p.y < top + CLEAR_WITHIN)
-                })
-                .collect();
-            let far = if source.boot { BOOT_CLEAR } else { CLEAR };
-            clear(&mut points, &shoe, &own, &skin, far);
-        }
+        let left_out: BTreeSet<u32> = hidden.iter().copied().collect();
+        let top = rim.iter().map(|p| p.y).fold(0.0, f32::max);
+        let skin: Vec<[Vec3; 3]> = body
+            .triangles
+            .iter()
+            .filter(|t| !t.iter().all(|i| left_out.contains(i)))
+            .map(|t| t.map(|i| body.positions[i as usize]))
+            .filter(|t| {
+                t.iter()
+                    .any(|p| (p.x > 0.0) == left && p.y < top + CLEAR_WITHIN)
+            })
+            .collect();
+        let far = if source.boot { BOOT_CLEAR } else { CLEAR };
+        clear(&mut points, &shoe, &own, &skin, far);
         mains.insert(main);
     }
 
@@ -587,16 +699,61 @@ fn shoe(
     Ok((out, cloth))
 }
 
+fn bounds(points: &[Vec3]) -> (Vec3, Vec3) {
+    points.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| {
+        (lo.min(*p), hi.max(*p))
+    })
+}
+
+/// The part of a triangle of the image where the value its corners carry is
+/// below 0, as triangles.
+fn below(corners: [([f32; 2], f32); 3]) -> Vec<[[f32; 2]; 3]> {
+    let mut kept: Vec<[f32; 2]> = Vec::new();
+    for k in 0..3 {
+        let ((a, u), (b, v)) = (corners[k], corners[(k + 1) % 3]);
+        if u < 0.0 {
+            kept.push(a);
+        }
+        if (u < 0.0) != (v < 0.0) {
+            let s = u / (u - v);
+            kept.push([0, 1].map(|c| a[c] + (b[c] - a[c]) * s));
+        }
+    }
+    (2..kept.len())
+        .map(|k| [kept[0], kept[k - 1], kept[k]])
+        .collect()
+}
+
 /// The image as we ship it: brightness, and how much of the shoe's colour
 /// it takes (grey and alpha, PNG): all of it, but the soles, none. Each of
 /// its cloths is scaled in linear light, its highlights compressed, so that
 /// its median is a set grey.
-fn picture(image: &Image, shoe: &Shoe, cloth: &[Cloth]) -> Result<Vec<u8>, String> {
+fn picture(image: &Image, shoe: &Shoe, cloth: &[Cloth], how: Sole) -> Result<Vec<u8>, String> {
     let n = (image.side * image.side) as usize;
     let mut shown = [vec![false; n], vec![false; n], vec![false; n]];
     for (t, cloth) in shoe.triangles.iter().zip(cloth) {
         let uv = t.map(|i| shoe.uvs[i as usize]);
         cover(&mut shown[*cloth as usize], image.side, uv);
+    }
+    let mut sole_grey = SOLE_GREY;
+    if let Sole::Below { heel, toe, grey } = how {
+        sole_grey = grey;
+        let (lo, hi) = bounds(&shoe.points);
+        // How far over the sole's edge.
+        let over = |i: u32| {
+            let p = shoe.points[i as usize];
+            let along = (p.z - lo.z) / (hi.z - lo.z);
+            p.y - lo.y - (heel + (toe - heel) * along)
+        };
+        let [upper, sole, _] = &mut shown;
+        for t in &shoe.triangles {
+            for low in below(t.map(|i| (shoe.uvs[i as usize], over(i)))) {
+                cover(sole, image.side, low);
+            }
+        }
+        for (u, s) in upper.iter_mut().zip(sole.iter()) {
+            *u &= !s;
+        }
     }
     let linear = |v: f32| (v.max(0.5) / 255.0).powf(2.2);
     let light: Vec<f32> = image
@@ -606,6 +763,8 @@ fn picture(image: &Image, shoe: &Shoe, cloth: &[Cloth]) -> Result<Vec<u8>, Strin
             linear(0.2126 * f32::from(p[0]) + 0.7152 * f32::from(p[1]) + 0.0722 * f32::from(p[2]))
         })
         .collect();
+    // A cloth's median, the power that brings its contrast in bounds, and
+    // what its median is then scaled by.
     let gain = |shown: &[bool], grey: f32| {
         let mut lit: Vec<f32> = light
             .iter()
@@ -613,14 +772,16 @@ fn picture(image: &Image, shoe: &Shoe, cloth: &[Cloth]) -> Result<Vec<u8>, Strin
             .filter_map(|(v, s)| s.then_some(*v))
             .collect();
         lit.sort_by(f32::total_cmp);
-        let median = lit.get(lit.len() / 2).copied().unwrap_or(1.0);
+        let at = |share: usize| lit.get(lit.len() * share / 100).copied().unwrap_or(1.0);
+        let spread = (at(95) / at(5)).ln();
+        let power = (CONTRAST.ln() / spread.max(1e-6)).min(1.0);
         let mid = linear(grey);
-        mid / (median * (1.0 - mid))
+        (at(50), power, mid / (1.0 - mid))
     };
     let [upper, sole, trim] = &shown;
     let gains = [
         gain(upper, TINTED_GREY),
-        gain(sole, SOLE_GREY),
+        gain(sole, sole_grey),
         gain(trim, TINTED_GREY),
     ];
     let la: Vec<u8> = light
@@ -632,7 +793,8 @@ fn picture(image: &Image, shoe: &Shoe, cloth: &[Cloth]) -> Result<Vec<u8>, Strin
                 (_, true) => Cloth::Trim,
                 _ => Cloth::Upper,
             };
-            let s = v * gains[cloth as usize];
+            let (median, power, mid) = gains[cloth as usize];
+            let s = (v / median).powf(power) * mid;
             let grey = (s / (1.0 + s)).powf(1.0 / 2.2) * 255.0;
             [grey.round() as u8, if *sole { 0 } else { 255 }]
         })

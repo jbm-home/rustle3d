@@ -767,17 +767,7 @@ fn garment_png(
     let theme = Theme::LIGHT;
     let avatar = dressed.avatar_parts();
     let mut draws: Vec<Draw<'_>> = Vec::with_capacity(dressed.pieces.len() + avatar.len());
-    draws.extend(avatar.iter().map(|part| Draw {
-        mesh: &part.mesh,
-        material: part.material(&theme),
-        print: part.image.as_ref().map(|(key, texture)| Printed {
-            key: *key,
-            texture,
-            openwork: false,
-        }),
-        relief: None,
-        overlays: &[],
-    }));
+    draws.extend(avatar.iter().map(|part| part.draw(&theme)));
     draws.extend(dressed.pieces.iter().map(|p| {
         match p.mesh.colors.is_empty() {
             true => Draw {

@@ -36,9 +36,10 @@ const OVER_M: f32 = 0.02;
 const FOOT_M: f64 = 0.07;
 
 /// The side of the cells a foot's skin is gathered in, to follow its shape
-/// (m), and how close to one's middle that one alone counts.
+/// (m), and how far around a point they are blended: less, the toes show
+/// through the shoe's shape; more, a man's heel comes out of it.
 const CELL_M: f64 = 0.007;
-const NEAR_M: f64 = 0.003;
+const NEAR_M: f64 = 0.012;
 
 /// Where the skin of a foot, its middle at `from`, went: the map nearest in
 /// least squares.
@@ -490,7 +491,8 @@ mod tests {
                 }
                 // Skin still drawn well below the opening is in the shoe.
                 let top = shod.shoes().iter().map(|p| p.y).fold(0.0, f32::max);
-                if top > COLLAR_M {
+                let boot = drawn.shoe.on_foot.iter().any(|on| *on < 1.0);
+                if boot {
                     let mut out = 0.0f32;
                     for t in model.triangles() {
                         if t.iter().all(|v| hidden.contains(v)) {

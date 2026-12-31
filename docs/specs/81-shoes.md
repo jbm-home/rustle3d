@@ -13,8 +13,9 @@ Step 1 (flat shoes) done, tried in the app on 2026-12-29. Step 2: ballet
 flats and ankle boots done and tried in the app the same day; tall boots
 and sandals are left. Step 3 is not started.
 
-The maintainer finds that the shoes work but do not look good: to be taken
-up again later, before other kinds.
+The maintainer found that the shoes worked but did not look good. Their
+looks were redone on 2026-12-31 (see "Looks"), to be tried in the app;
+other kinds come after.
 
 ## User story
 
@@ -66,13 +67,27 @@ None in the system archive; the community's three packs have 59 pairs
   with the foot.
 - The body's skin is in large triangles there and came through at the
   opening: when the pack is made, the shoe is moved 2.5 mm out of the skin
-  that shows, a boot 5 mm.
+  that shows, a boot 5 mm. Since 2026-12-31 step 1's are too.
 - Left: tall boots (riding boots, CC-BY) and sandals (crossed flip-flops,
   CC-BY). A sandal is open between its straps, and has to be made a solid
   for the cloth.
 - Not used: about ten pairs whose file says AGPL3 where the pack says CC0
   or CC-BY (the strappy sandals among them); trainers that recall a brand;
   pairs of 15 000 to 150 000 faces; cloth shoes with a strap, too coarse.
+
+### Looks
+
+- A shoe keeps the shape its author drew: laid on the pack's body by one
+  affine map, not hung from the skin point by point, which printed the toes
+  in it and buckled the soles. What moves it out of the skin is spread over
+  2 cm, and what makes it follow another body's foot over 1.2 cm (less, the
+  toes show; more, a man's heel comes out).
+- Leather with its bumps: the packs' normal maps for the town shoes and the
+  boots, in the 3D view, photos and exports. The ballet flats' holds a weave
+  too fine to be seen; the plain shoes and the trainers have none.
+- The upper's image keeps a contrast of 2.5 at most, so that a pair drawn
+  black does not look stained in tan or white.
+- Every sole keeps its own colour: dark, off-white under the trainers.
 
 ### Step 3: heels
 

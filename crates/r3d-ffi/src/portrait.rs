@@ -7,7 +7,7 @@ use glam::Vec3;
 use r3d_core::{Face, Hair, Hairstyle, ShoeStyle, Shoes};
 use r3d_render::avatar::Appearance;
 use r3d_render::offscreen::{PNG_FORMAT, render_png};
-use r3d_render::{Draw, Gpu, Mesh, OrbitCamera, Printed, Target, Theme, ViewRenderer3d};
+use r3d_render::{Draw, Gpu, Mesh, OrbitCamera, Target, Theme, ViewRenderer3d};
 
 /// How a picture frames the head: how far below its top it reaches (m),
 /// the room above it (m), half its width at the head (m), and the
@@ -208,20 +208,7 @@ fn pictures(
             };
             let parts = r3d_render::avatar::parts(None, body, bare);
             renderer.floor = r3d_render::avatar::floor(&parts);
-            let draws: Vec<Draw<'_>> = parts
-                .iter()
-                .map(|part| Draw {
-                    mesh: &part.mesh,
-                    material: part.material(&theme),
-                    print: part.image.as_ref().map(|(key, texture)| Printed {
-                        key: *key,
-                        texture,
-                        openwork: false,
-                    }),
-                    relief: None,
-                    overlays: &[],
-                })
-                .collect();
+            let draws: Vec<Draw<'_>> = parts.iter().map(|part| part.draw(&theme)).collect();
             render_png(gpu, size, size, |view| {
                 let target = Target {
                     view,

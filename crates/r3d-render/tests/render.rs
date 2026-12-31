@@ -546,6 +546,7 @@ fn view3d_cuts_hair_out_and_keeps_the_picture_opaque() {
     let hair = r3d_render::avatar::Part {
         kind: r3d_render::avatar::Kind::Hair,
         mesh: card,
+        relief: None,
         image: None,
     };
     let draws = [Draw {

@@ -49,8 +49,8 @@ use r3d_render::fitmap;
 use r3d_render::photo::{Lighting, Quality, Settings};
 use r3d_render::theme::PIECE_COLORS;
 use r3d_render::{
-    BoardRenderer, BoardScene, Draw, Gpu, ImageBlit, Material, Mesh, OrbitCamera, Printed, Target,
-    Theme, ViewRenderer3d,
+    BoardRenderer, BoardScene, Draw, Gpu, ImageBlit, Material, Mesh, OrbitCamera, Target, Theme,
+    ViewRenderer3d,
 };
 
 /// A hairstyle (`avatar.set_hair`'s `style`) and a PNG picture of the
@@ -3485,17 +3485,7 @@ impl Engine {
             .map(|(rest, m)| r3d_render::avatar::parts(rest, m, Appearance::of(project)))
             .unwrap_or_default();
         let mut draws = Vec::with_capacity(pieces.len() + avatar.len());
-        draws.extend(avatar.iter().map(|part| Draw {
-            mesh: &part.mesh,
-            material: part.material(&theme),
-            print: part.image.as_ref().map(|(key, texture)| Printed {
-                key: *key,
-                texture,
-                openwork: false,
-            }),
-            relief: None,
-            overlays: &[],
-        }));
+        draws.extend(avatar.iter().map(|part| part.draw(&theme)));
         let paler = theme.pointed();
         draws.extend(pieces.iter().map(|piece| {
             let tint = if picked.panels.contains(&piece.panel) {
