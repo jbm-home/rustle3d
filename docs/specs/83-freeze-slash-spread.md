@@ -9,7 +9,7 @@ evenly, and the opened edge is redrawn smooth); our own specs 04, 13, 16,
 
 ## Status
 
-Slash and spread coded 2026-12-29, to be tried in the app. Freezing a piece,
+Slash and spread done 2026-12-29, tried in the app on 2026-12-31. Freezing a piece,
 the other half of the first brief, was measured and dropped the same day.
 
 ## User story

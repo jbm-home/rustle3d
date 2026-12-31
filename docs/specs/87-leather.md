@@ -12,8 +12,8 @@ woven backing, sold by the metre; both keep needle holes); our own specs 05,
 
 ## Status
 
-Done 2026-12-29: the five fabrics, their two grains and their finish. To be
-tried by the maintainer.
+Done 2026-12-29: the five fabrics, their two grains and their finish. Tried
+in the app on 2026-12-31.
 
 ## User story
 

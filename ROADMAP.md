@@ -23,14 +23,16 @@ docs. The order can change as we learn (see "Firm vs. flexible" in
 
 ## Next, in order
 
-Order chosen by the maintainer on 2026-12-29 (leather brought forward the
-same day).
+Order chosen by the maintainer on 2026-12-31.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; next make the shoes look better (later), then tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
 | ⬜ | M102 | Buttoned fronts with both facings | A jacket buttoned up, both fronts faced, drapes without a tangle, its lapels folded | [85](docs/specs/85-buttoned-faced-fronts.md), proposed |
 | ⬜ | M80 | Grade rule tables (`.rul`) | A graded shirt goes out as a DXF and its `.rul`, and comes back with the same sizes | [86](docs/specs/86-grade-rule-tables.md), proposed |
+| 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; next, after M80, make the shoes look better, then tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
+| ⬜ | M104 | Turntable video of the photo render | The camera goes once round the draped garment, in photo quality, and the turn is saved as a video file | to write |
+| ⬜ | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned one: the pieces change so that the drape fits as it did | [54](docs/specs/54-pattern-refit.md), proposed, with a go/no-go gate |
+| ⬜ | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking | [88](docs/specs/88-volume-under-a-skirt.md), proposed |
 
 ## Started, a part left
 
@@ -42,23 +44,7 @@ same day).
 
 ## To be tried by the maintainer
 
-Everything before M83 was tried by 2026-12-29, and what came back was dealt
-with.
-
-- [ ] M83, slash and spread ([83](docs/specs/83-freeze-slash-spread.md)): flare
-  a skirt panel with **Spread**, then give one fullness; drape both. Freezing a
-  piece was dropped: hardly faster (measured in the spec).
-- [ ] M89, lace ([84](docs/specs/84-lace.md)): a sleeve or a bodice in **Lace**,
-  in the 3D view, then in a photo; its colour, then a motif of your own.
-- [ ] M103, leathers ([87](docs/specs/87-leather.md)): a skirt or a jacket in each
-  of the five, how it hangs and shines, in the 3D view and in a photo.
-
-## To do, not scheduled
-
-| | # | Milestone | What it gives | Spec |
-|:-:|---|---|---|---|
-| ⬜ | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned one: the pieces change so that the drape fits as it did | [54](docs/specs/54-pattern-refit.md), proposed, with a go/no-go gate |
-| ⬜ | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking | [88](docs/specs/88-volume-under-a-skirt.md), proposed |
+Nothing: everything done was tried by 2026-12-31.
 
 ## Stopped, set aside, dropped
 
@@ -147,10 +133,12 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M79 | Several layers sewn on one edge | 2026-12-21 | [68](docs/specs/68-layers-on-an-edge.md) |
 | ✅ | M81 | An image placed on a piece | 2026-12-21 | [66](docs/specs/66-image-on-a-piece.md) |
 | ✅ | M82 | Small drafting tools | 2026-12-21 | [64](docs/specs/64-small-drafting-tools.md) |
+| ✅ | M83 | Slash and spread | 2026-12-31 | [83](docs/specs/83-freeze-slash-spread.md) |
 | ✅ | M84 | The right panel, redesigned | 2026-12-21 | [63](docs/specs/63-right-panel.md) |
 | ✅ | M85 | Bustier template, with boning | 2026-12-29 | [82](docs/specs/82-bustier.md) |
 | ✅ | M87 | Flounces, straps, bias bindings | 2026-12-22 | [69](docs/specs/69-flounces-straps-bindings.md) |
 | ✅ | M88 | Necklines in the templates | 2026-12-21 | [67](docs/specs/67-necklines.md) |
+| ✅ | M89 | Lace | 2026-12-31 | [84](docs/specs/84-lace.md) |
 | ✅ | M90 | Picking from a tool's dialog | 2026-12-29 | [71](docs/specs/71-picking-from-a-dialog.md) |
 | ✅ | M91 | Dialogs that can be moved | 2026-12-29 | [70](docs/specs/70-movable-dialogs.md) |
 | ✅ | M92 | Grading garments drawn by hand | 2026-12-29 | [72](docs/specs/72-grade-drawn-garments.md) |
@@ -162,6 +150,7 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M98 | A zipper across several pieces | 2026-12-29 | [76](docs/specs/76-zipper-across-pieces.md) |
 | ✅ | M99 | Add ease | 2026-12-29 | [77](docs/specs/77-add-ease.md) |
 | ✅ | M100 | Facings and lapels in one piece | 2026-12-29 | [78](docs/specs/78-facings-and-lapels.md) |
+| ✅ | M103 | Leathers | 2026-12-31 | [87](docs/specs/87-leather.md) |
 
 ## Open points
 
@@ -370,7 +359,7 @@ Ideas kept in mind, the architecture ready, nothing scheduled:
 
 - A community fabric library under CC0, from fabrics measured with M62
   (only data whose licence allows commercial use)
-- A turntable video of the photo render, or a runway walk
+- A video of a runway walk, after the turntable (M104)
 - Step-by-step sewing instructions made from the seams (needs a sewing
   order)
 - Bodies imported from OpenUSD (`.usda`; `.usdc` and `.usdz` need a binary

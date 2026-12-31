@@ -9,7 +9,7 @@ it is often laid over a lining or straight on the skin); our own specs 05,
 ## Status
 
 Done 2026-12-29: the `lace` fabric, its built-in motif and one's own image,
-in the views, photos and exports. To be tried by the maintainer.
+in the views, photos and exports. Tried in the app on 2026-12-31.
 
 ## User story
 
