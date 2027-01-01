@@ -402,3 +402,41 @@ proptest! {
         prop_assert!((grew - mm).abs() < 1.0, "{} for {}", grew, mm);
     }
 }
+
+/// Two levels in one batch, as an agent writes it: the front that mirrors
+/// the other keeps its seams, as with one command after the other.
+#[test]
+fn levels_changed_in_one_batch_keep_the_mirrored_front_sewn() {
+    let mut s = Session::new(Project::new("Untitled"));
+    common::women_m(&mut s);
+    let mut run = |v: serde_json::Value| s.run_step(&Step::from_value(v).unwrap()).unwrap();
+    run(json!({"type": "template.apply", "template": "shirt"}));
+    let garment = s.project().garments().keys().next().unwrap().to_string();
+    let drawn = s.project().clone();
+    let at = |level: &str, mm: f64| json!({"type": "garment.add_ease", "garment": garment, "at": level, "mm": mm});
+    let both = [at("chest", 15.0), at("hips", 20.0)];
+
+    let sewn = |p: &Project| {
+        let sides = p.seams().values().map(|x| p.side_length(&x.a).unwrap());
+        sides.sum::<f64>()
+    };
+    let mut apart = Session::new(drawn.clone());
+    for step in &both {
+        apart
+            .run_step(&Step::from_value(step.clone()).unwrap())
+            .unwrap();
+    }
+    let mut together = Session::new(drawn);
+    let batch = json!({"type": "batch", "label": "Ease", "commands": both});
+    together
+        .run_step(&Step::from_value(batch).unwrap())
+        .unwrap();
+    let (one, two) = (together.project(), apart.project());
+    assert_eq!(one.seams().len(), two.seams().len());
+    assert!(
+        (sewn(one) - sewn(two)).abs() < 0.1,
+        "{} {}",
+        sewn(one),
+        sewn(two)
+    );
+}

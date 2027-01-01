@@ -244,15 +244,23 @@ fn derived_ids(
 /// of the copy to come (copy edge `i` mirrors source edge `n-1-i`, copy
 /// point `i` the start of source edge `n-i`), the copy's existing entity
 /// mirroring the same source entity, if any. The copy mirrors the source
-/// as it was when the transaction began.
+/// as it was when its own outline was last made: when the transaction
+/// began, or since, after an earlier change of the same one.
 fn kept_ids(
     tx: &Transaction<'_>,
+    copy_id: PanelId,
     copy: &Panel,
     source: PanelId,
     contour: &[EdgeId],
 ) -> (Vec<Option<PointId>>, Vec<Option<EdgeId>>) {
     let n = contour.len();
-    let changes = tx.changes();
+    let all = tx.changes();
+    let contour_of = |p: &Option<Panel>| p.as_ref().map(|p| p.contour.clone());
+    let made = all.iter().rposition(|c| match c {
+        Change::Panel(c) => c.id == copy_id && contour_of(&c.before) != contour_of(&c.after),
+        _ => false,
+    });
+    let changes = all.get(made.map_or(0, |i| i + 1)..).unwrap_or_default();
     let p = tx.project();
     let old_contour = changes.iter().find_map(|c| match c {
         Change::Panel(c) if c.id == source => Some(c.before.as_ref().map(|s| s.contour.clone())),
@@ -386,7 +394,7 @@ fn sync_panel(tx: &mut Transaction<'_>, copy_id: PanelId) -> Result<(), CommandE
             .collect::<Result<_, _>>()?;
         (starts, copy.contour.clone())
     } else {
-        let (kept_points, kept_edges) = kept_ids(tx, &copy, link.source, &source.contour);
+        let (kept_points, kept_edges) = kept_ids(tx, copy_id, &copy, link.source, &source.contour);
         let p = tx.project();
         let gone = |e: &EdgeId| !kept_edges.contains(&Some(*e));
         let old_notches: Vec<NotchId> = p
