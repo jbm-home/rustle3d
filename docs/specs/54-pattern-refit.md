@@ -13,7 +13,10 @@ knowledge (a tailor alters a garment at its seams and darts).
 
 ## Status
 
-Proposed (2026-12-08): this spec and its go/no-go gate. Nothing built.
+Gate run on 2027-01-01 with a prototype: the method below (the pattern from
+the drape's strain) does not pass. A simpler one, found on the way, brings
+the ease back within about 1 cm; see "What the gate said". Whether to build
+that one is for the maintainer to decide. Nothing is in the app.
 
 ## User story
 
@@ -85,6 +88,64 @@ On the GPU of the reference machine (docs/physics.md §7), headless:
 
 If the cost or the fit fails, the milestone stops there, as M45 did,
 and the result is written up here.
+
+## What the gate said (2027-01-01)
+
+Prototype on the GPU (RTX 2080), 240 frames a drape, garments drafted from
+a template then stripped of it. Ten cases: the five above, the dress from
+Women M to XL and XS, and three bodies off the charts (a belly, wide hips).
+Draping the same pattern twice, the start nudged by 1 mm, moves the ease by
+less than 1 mm.
+
+**The method of this spec: no.**
+
+- The target drape is good: carried to the other body, the cloth keeps its
+  ease within 1 to 4 cm.
+- The pattern made from it is not. The A-line skirt ends 11 cm short of the
+  ease at the hips in XL and 7 cm over in XS, and more drapes do not change
+  that. The nearest points of a skirt's hem are on the legs, which hardly
+  move apart from one size to the next, so the hem is asked to stay while
+  the hips widen; and a straight side cannot do both. A tailor widens it all
+  the way down, as `garment.grade` (spec 72) does.
+- A loose garment hardly strains, so its strain says nothing of its ease.
+
+**Two criteria of the gate were wrong.** The template drafted for the
+target body, the best pattern we know, fails them too: its strain is within
+2 % on 86 to 94 % of the faces in five cases, 77 % in a sixth (95 % was
+asked), and its own ease differs by up to 5 cm from the first body's on a
+body with a belly. `garment.grade` lies 1 to 28 mm from it (1 cm was asked).
+
+**What works: grade, drape, correct.** `garment.grade` for the target body,
+a drape, the ease at chest, waist and hips read on it against the first
+drape's, the difference corrected, and again. Largest ease left at any of
+the levels (mm), after three corrections:
+
+| Case | Unchanged | Graded (today) | Corrected |
+|---|---|---|---|
+| T-shirt, XL | 156 | 49 | 10 |
+| T-shirt, XS | 82 | 13 | 12 |
+| A-line skirt, XL | 137 | 23 | 5 |
+| A-line skirt, XS | slides down | 18 | 1 |
+| Shirt, men's L | 80 | 16 | 8 |
+| Dress, XL | 151 | 8 | 2 |
+| Dress, XS | 113 | 25 | 9 |
+| Dress, wide hips | 128 | 25 | 2 |
+| Dress, belly | 164 | 70 | 2 (1) |
+| Shirt, belly | 199 | 157 | 47 (1) |
+
+The correction is made by grading again for a body changed by what was
+missing: no point is added, straight edges stay straight, seams match
+within 0.05 mm. (1) On a belly the waist must widen alone, which a side
+drawn as one straight edge cannot do: there the correction is
+`garment.add_ease` (spec 77), which bends the side seam at the waist and
+leaves the seams within 0.8 mm. The shirt was still closing in after three
+corrections.
+
+Cost: a drape takes 2 to 3 s alone; three corrections took under 30 s with
+four cases running at once.
+
+Not tried: an imported body (a scan) standing otherwise than ours or not
+symmetric, a pattern imported from a file, trousers.
 
 ## Not in M52
 
