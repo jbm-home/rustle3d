@@ -613,7 +613,7 @@ fn stretch(p: &Project, side: &SeamSide, from: f64, to: f64) -> Option<SeamSide>
 /// The elastics, topstitching, bones, bindings and zippers along a broken
 /// outline follow the half they lie on; an elastic, a topstitching or a
 /// bone across the break becomes one on each half (as the cut's two pieces each have
-/// theirs), a binding or a zipper goes on across it.
+/// theirs), a binding, a hoop or a zipper goes on across it.
 pub(super) fn break_details(tx: &mut Transaction<'_>, at: Break) {
     let p = tx.project();
     let run = |sides: &[SeamSide]| -> Vec<SeamSide> {
@@ -645,6 +645,10 @@ pub(super) fn break_details(tx: &mut Transaction<'_>, at: Break) {
             Detail::Binding(b) => vec![Detail::Binding(r3d_core::Binding {
                 sides: run(&b.sides),
                 ..b.clone()
+            })],
+            Detail::Hoop(h) => vec![Detail::Hoop(r3d_core::Hoop {
+                sides: run(&h.sides),
+                ..h.clone()
             })],
             _ => continue,
         };

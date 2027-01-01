@@ -6841,6 +6841,166 @@ Remove a bone.
 
 </details>
 
+### `hoop.add`
+
+Put a hoop around a garment, in a stitched channel: in `steel` (the default) it keeps its length and springs back to a circle, which holds a skirt open; a `tape`, limp, only keeps its length: around the waist, it carries a heavy skirt that would stretch its waistband and slide down. `sides` are, on each piece it crosses, a hem's edge or an internal line from one side seam to the other, in any order; each must end at outline points sewn to those the next one starts at (split the side seams' edges at the hoop's height, edge.split), and the last come back to the first (`invalid.not_a_ring`). The hoop_skirt template makes a whole skirt of them. Returns the hoop (a detail).
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "EdgeId": {
+      "description": "Identifier of a edge, e.g. `edge:1`.",
+      "pattern": "^edge:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "HoopMaterial": {
+      "description": "What a hoop is made of.",
+      "oneOf": [
+        {
+          "const": "steel",
+          "description": "A spring steel strip: it springs back to a circle.",
+          "type": "string"
+        },
+        {
+          "const": "tape",
+          "description": "A cotton tape: limp, it only keeps its length. Tied around the\nwaist, it carries what hangs from it.",
+          "type": "string"
+        }
+      ]
+    },
+    "InternalLineId": {
+      "description": "Identifier of a line, e.g. `line:1`.",
+      "pattern": "^line:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "SeamSideSpec": {
+      "additionalProperties": false,
+      "description": "One side of a new seam: a whole edge, a run of edges, or an internal\nline; all of it or part of it.",
+      "properties": {
+        "edge": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EdgeId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "One edge."
+        },
+        "edges": {
+          "description": "Or consecutive outline edges of one piece, in their order around it\n(e.g. a pocket's sides and bottom).",
+          "items": {
+            "$ref": "#/$defs/EdgeId"
+          },
+          "type": "array"
+        },
+        "from_mm": {
+          "description": "Only from here along the path (mm from its start). Omitted: its\nstart.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/InternalLineId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Or an internal line (a pocket's placement line, a tuck's line)."
+        },
+        "reversed": {
+          "description": "Walk the side from its end instead of its start. Omitted: `false`\nfor side `a`; for side `b`, an edge sewn to its linked mirror image\nmeets it mirrored point to mirrored point (a centre seam), other\nsides are walked both the same way on the pattern (what sewing two\npanels laid side by side needs).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "to_mm": {
+          "description": "Only to here (mm from the path's start). Omitted: its end.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Put a hoop around a garment.",
+  "properties": {
+    "material": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/HoopMaterial"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`steel` (default) or `tape`."
+    },
+    "sides": {
+      "description": "Where its channel runs, on each piece it crosses: an outline edge or\nan internal line from one side seam to the other, as a seam's side.",
+      "items": {
+        "$ref": "#/$defs/SeamSideSpec"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "sides"
+  ],
+  "title": "HoopAdd",
+  "type": "object"
+}
+```
+
+</details>
+
+### `hoop.remove`
+
+Remove a hoop; its channel's lines stay.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "DetailId": {
+      "description": "Identifier of a detail, e.g. `detail:1`.",
+      "pattern": "^detail:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Remove a hoop.",
+  "properties": {
+    "hoop": {
+      "$ref": "#/$defs/DetailId"
+    }
+  },
+  "required": [
+    "hoop"
+  ],
+  "title": "HoopRemove",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `interfacing.add`
 
 Fuse an interfacing on a piece: on the whole piece (default), in a band `width_mm` wide (up to 300) inside consecutive outline `edges` (a collar stand, a facing, a waistband), or inside a closed internal line. Its `fabric` (woven, non_woven, knit) and `weight` (light, medium, heavy) make the cloth there heavier, thicker and much stiffer to bend and stretch. Interfacings on one piece do not overlap. It is in the tech pack's bill of materials. Returns the interfacing (a detail).
@@ -10097,7 +10257,7 @@ Set how a contour point moves from size to size (its grade rule): either `step`,
 
 ### `template.apply`
 
-Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given; a bustier's `bodice` chooses its `shaping`, princess seams or a front in one piece with bust darts, and `off_shoulder`, a band around the top of each arm; a straight or A-line skirt may be cut in `tiers`, gathered flounces under a shorter top (see flounce.add), each `tier_ratio` times as long as the one above: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.
+Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, hoop_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given; a bustier's `bodice` chooses its `shaping`, princess seams or a front in one piece with bust darts, and `off_shoulder`, a band around the top of each arm; a hoop_skirt is a cone that `hoops` hold open, worn under the innermost skirt wide enough for it; a straight or A-line skirt may be cut in `tiers`, gathered flounces under a shorter top (see flounce.add), each `tier_ratio` times as long as the one above: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -10115,6 +10275,20 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
         "shaping": {
           "$ref": "#/$defs/Shaping",
           "default": "princess"
+        }
+      },
+      "type": "object"
+    },
+    "Hoops": {
+      "additionalProperties": false,
+      "description": "A hoop skirt's hoops (docs/specs/88).",
+      "properties": {
+        "count": {
+          "default": 4,
+          "description": "How many, the hem's included (3 to 6).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "type": "object"
@@ -10206,6 +10380,14 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
             "null"
           ]
         },
+        "hem_cm": {
+          "description": "How wide a hoop skirt's lowest hoop is, across (its diameter).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
         "hips_cm": {
           "description": "Body hips (skirts).",
           "format": "double",
@@ -10265,6 +10447,11 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
         {
           "const": "circle_skirt",
           "description": "A circle skirt: two half circles hanging from a waistband.",
+          "type": "string"
+        },
+        {
+          "const": "hoop_skirt",
+          "description": "A hoop skirt: gores with steel hoops through them, worn under a\nskirt to hold it open.",
           "type": "string"
         },
         {
@@ -10390,6 +10577,17 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
       ],
       "description": "How a `bustier` is cut. Omitted: with princess seams."
     },
+    "hoops": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Hoops"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "A `hoop_skirt`'s hoops. Omitted: four."
+    },
     "neckline": {
       "anyOf": [
         {
@@ -10408,7 +10606,7 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
     },
     "template": {
       "$ref": "#/$defs/Template",
-      "description": "`t_shirt`, `shirt`, `trousers`, `hoodie`, `joggers`, `jeans`,\n`leggings`, `shorts`, `dress`, `straight_skirt`, `a_line_skirt`,\n`circle_skirt`, `tote_bag`,\n`sweatshirt`, `bodysuit`, `pyjama`, `pyjama_top`, `pyjama_bottoms`\nor `jogging_suit`."
+      "description": "`t_shirt`, `shirt`, `trousers`, `hoodie`, `joggers`, `jeans`,\n`leggings`, `shorts`, `dress`, `straight_skirt`, `a_line_skirt`,\n`circle_skirt`, `hoop_skirt`, `tote_bag`,\n`sweatshirt`, `bodysuit`, `pyjama`, `pyjama_top`, `pyjama_bottoms`\nor `jogging_suit`."
     },
     "tier_ratio": {
       "description": "Each tier's length over the one above (1 to 3; default 1.5).",

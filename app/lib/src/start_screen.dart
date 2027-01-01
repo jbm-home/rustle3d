@@ -42,6 +42,7 @@ const _templates = [
   ('straight_skirt', Icons.straighten_rounded),
   ('a_line_skirt', Icons.change_history_rounded),
   ('circle_skirt', Icons.circle_outlined),
+  ('hoop_skirt', Icons.album_outlined),
   ('tote_bag', Icons.shopping_bag_outlined),
   ('cushion', Icons.weekend_outlined),
   ('choker', Icons.radio_button_unchecked),
@@ -76,6 +77,7 @@ const _startPreset = {
   'straight_skirt' => (l.templateStraightSkirt, l.templateStraightSkirtBlurb),
   'a_line_skirt' => (l.templateALineSkirt, l.templateALineSkirtBlurb),
   'circle_skirt' => (l.templateCircleSkirt, l.templateCircleSkirtBlurb),
+  'hoop_skirt' => (l.templateHoopSkirt, l.templateHoopSkirtBlurb),
   'tote_bag' => (l.templateToteBag, l.templateToteBagBlurb),
   'cushion' => (l.templateCushion, l.templateCushionBlurb),
   'choker' => (l.templateChoker, l.templateChokerBlurb),
@@ -100,6 +102,7 @@ const _startPreset = {
   'width_cm' => (l.sizeWidth, l.sizeWidthHint),
   'ease_cm' => (l.sizeEase, l.sizeEaseHint),
   'girth_cm' => (l.sizeGirth, l.sizeGirthHint),
+  'hem_cm' => (l.sizeHem, l.sizeHemHint),
   _ => (key, ''),
 };
 

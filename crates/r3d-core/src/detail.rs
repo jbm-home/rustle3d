@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use crate::binding::Binding;
 use crate::bone::Bone;
 use crate::cloth::Cloth;
+use crate::hoop::Hoop;
 use crate::id::{EdgeId, InternalLineId, PanelId};
 use crate::model::{Project, SeamSide};
 use crate::placed::PlacedImage;
@@ -53,6 +54,8 @@ pub enum Detail {
     Binding(Binding),
     /// A bone along a side, stiff to bending (spec 82).
     Bone(Bone),
+    /// A steel ring or a tape around the garment (spec 88).
+    Hoop(Hoop),
 }
 
 /// Quilting: the closest and widest spacing of its lines (mm).
@@ -478,6 +481,7 @@ impl Detail {
             Detail::Topstitch(t) => std::slice::from_ref(&t.side),
             Detail::Bone(b) => std::slice::from_ref(&b.side),
             Detail::Binding(b) => &b.sides,
+            Detail::Hoop(h) => &h.sides,
             Detail::Interfacing(_) | Detail::Quilting(_) | Detail::Image(_) => &[],
         }
     }
@@ -489,11 +493,12 @@ impl Detail {
             Detail::Topstitch(t) => std::slice::from_mut(&mut t.side),
             Detail::Bone(b) => std::slice::from_mut(&mut b.side),
             Detail::Binding(b) => &mut b.sides,
+            Detail::Hoop(h) => &mut h.sides,
             Detail::Interfacing(_) | Detail::Quilting(_) | Detail::Image(_) => &mut [],
         }
     }
 
-    /// The piece it is on (a binding: where it starts).
+    /// The piece it is on (a binding or a hoop: where it starts).
     pub fn panel(&self, p: &Project) -> Option<PanelId> {
         match self {
             Detail::Elastic(e) => p.side_panel(&e.side),
@@ -502,7 +507,9 @@ impl Detail {
             Detail::Interfacing(i) => Some(i.panel),
             Detail::Quilting(q) => Some(q.panel),
             Detail::Image(i) => Some(i.panel),
-            Detail::Binding(b) => p.side_panel(b.sides.first()?),
+            Detail::Binding(Binding { sides, .. }) | Detail::Hoop(Hoop { sides, .. }) => {
+                p.side_panel(sides.first()?)
+            }
         }
     }
 }

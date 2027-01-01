@@ -263,6 +263,14 @@ fn every_command_round_trips() {
     let bone = bone.created[0].to_string();
     h.round_trip(json!({"type": "bone.set", "bone": bone, "material": "steel", "end_mm": 5}));
     h.round_trip(json!({"type": "bone.remove", "bone": bone}));
+    // A piece whose sides are sewn to each other: a hoop on its hem.
+    let tube = h.round_trip(json!({"type": "panel.create_rect", "origin": [900, 0],
+        "width": 400, "height": 200}));
+    let tube: Vec<String> = tube.created.iter().map(|id| id.to_string()).collect();
+    h.round_trip(json!({"type": "seam.add", "a": {"edge": tube[6]},
+        "b": {"edge": tube[8], "reversed": true}}));
+    let hoop = h.round_trip(json!({"type": "hoop.add", "sides": [{"edge": tube[5]}]}));
+    h.round_trip(json!({"type": "hoop.remove", "hoop": hoop.created[0].to_string()}));
     let interfacing = h.round_trip(json!({"type": "interfacing.add", "panel": poly_panel,
         "area": {"kind": "band", "edges": [poly.created[7].to_string()], "width_mm": 30}}));
     let interfacing = interfacing.created[0].to_string();

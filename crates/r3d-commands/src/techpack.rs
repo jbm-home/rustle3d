@@ -123,6 +123,8 @@ pub const LABELS: &[(&str, &str)] = &[
     ("bone_material", "Material"),
     ("bone_plastic", "plastic"),
     ("bone_steel", "steel"),
+    ("hoops", "Hoops"),
+    ("hoop_tape", "cotton tape"),
     ("elastics", "Elastics"),
     ("ratio", "Relaxed length (%)"),
     ("elastic_width", "Width (mm)"),
@@ -550,7 +552,7 @@ impl Writer<'_> {
     }
 
     /// The construction details to sew: topstitching, quilting, elastics,
-    /// bones and the images on the pieces, each a table when there are any.
+    /// bones, hoops and the images on the pieces, each a table when there are any.
     fn details(&self) -> Vec<Block> {
         let p = self.project;
         let piece = |s: &r3d_core::SeamSide| {
@@ -682,6 +684,38 @@ impl Writer<'_> {
                     Column::number(self.t("elastic_width"), 1.1),
                 ],
                 rows: bones,
+            });
+        }
+        let hoops: Vec<Vec<String>> = p
+            .hoops()
+            .map(|(_, h)| {
+                let garment = h
+                    .sides
+                    .first()
+                    .and_then(|s| p.panel(p.side_panel(s)?))
+                    .and_then(|panel| p.garments().get(&panel.garment));
+                let round = p.hoop_length(h) / 10.0;
+                vec![
+                    garment.map(|g| g.name.clone()).unwrap_or_default(),
+                    self.t(match h.material {
+                        r3d_core::HoopMaterial::Steel => "bone_steel",
+                        r3d_core::HoopMaterial::Tape => "hoop_tape",
+                    }),
+                    self.num(round, 1),
+                    self.num(r3d_core::hoop::HOOP_WIDTH_MM, 0),
+                ]
+            })
+            .collect();
+        if !hoops.is_empty() {
+            blocks.push(Block::Subheading(self.t("hoops")));
+            blocks.push(Block::Table {
+                columns: vec![
+                    Column::text(self.t("garment"), 2.0),
+                    Column::text(self.t("bone_material"), 1.1),
+                    Column::number(self.t("length"), 1.1),
+                    Column::number(self.t("elastic_width"), 1.1),
+                ],
+                rows: hoops,
             });
         }
         let straps = self.straps();

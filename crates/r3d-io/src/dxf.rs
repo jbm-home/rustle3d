@@ -169,10 +169,8 @@ impl Writer {
                 self.polyline(INTERNAL, &thin(&pts), false);
             }
         }
-        for (_, bone) in project.bones() {
-            if project.side_panel(&bone.side) == Some(id) {
-                self.polyline(INTERNAL, &thin(&project.bone_line(bone)), false);
-            }
+        for line in project.strips_on(id) {
+            self.polyline(INTERNAL, &thin(&line), false);
         }
         if let Some(line) = project.lapel_line(id) {
             self.polyline(INTERNAL, &line, false);
@@ -253,13 +251,11 @@ impl Writer {
             .filter(|(_, l)| l.panel == id)
             .filter_map(|(l, _)| grade::line(g.sizes, *l))
             .collect();
-        for (bid, bone) in project.bones() {
-            if project.side_panel(&bone.side) == Some(id) {
-                open.push(each(&|p| {
-                    let bone = p.bones().find(|(b, _)| *b == bid);
-                    bone.map_or_else(Vec::new, |(_, b)| thin(&p.bone_line(b)))
-                }));
-            }
+        for k in 0..project.strips_on(id).len() {
+            open.push(each(&|p| {
+                let strips = p.strips_on(id);
+                strips.get(k).map_or_else(Vec::new, |line| thin(line))
+            }));
         }
         open.push(each(&|p| {
             p.lapel_line(id).map_or_else(Vec::new, |l| l.to_vec())

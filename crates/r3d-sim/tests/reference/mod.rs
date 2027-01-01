@@ -392,7 +392,10 @@ pub fn a_bone_bends_as_a_beam(make: Make) {
         if bending > 0.0 {
             scene.bones.push(BoneLine {
                 particles: (row..row + n as u32).collect(),
+                lengths: vec![step; n - 1],
                 bending,
+                closed: false,
+                kg_per_m: 0.0,
             });
         }
         let s = run(make, scene, 4.0);
@@ -406,6 +409,81 @@ pub fn a_bone_bends_as_a_beam(make: Make) {
             (sag / beam - 1.0).abs() < 0.2,
             "E·I {bending}: {sag} m, a beam's {beam}"
         );
+    }
+}
+
+/// A hoop sewn in the middle of a narrow band of cloth joined to itself,
+/// hung upright from its highest point: under the band's weight it gets
+/// taller and narrower, as a thin elastic ring of that stiffness does.
+pub fn a_hoop_gives_as_an_elastic_ring(make: Make) {
+    let (n, m, radius, width) = (72usize, 3usize, 0.3f32, 0.02f32);
+    let around = std::f32::consts::TAU * radius;
+    let hang = |bending: f32| {
+        // Column n lies on column 0, sewn to it.
+        let mut scene = SimScene {
+            fabrics: vec![FabricPreset::Cotton.params()],
+            ..SimScene::default()
+        };
+        for j in 0..m {
+            for i in 0..=n {
+                let rest = Vec2::new(
+                    around * i as f32 / n as f32,
+                    width * j as f32 / (m - 1) as f32,
+                );
+                let a = std::f32::consts::TAU * i as f32 / n as f32;
+                scene.particles.push(Particle {
+                    position: Vec3::new(radius * a.sin(), 1.0 + radius * a.cos(), rest.y),
+                    rest,
+                    pinned: i == 0 || i == n,
+                });
+            }
+        }
+        let at = |i: usize, j: usize| (j * (n + 1) + i) as u32;
+        for j in 0..m - 1 {
+            for i in 0..n {
+                for v in [
+                    [at(i, j), at(i + 1, j), at(i + 1, j + 1)],
+                    [at(i, j), at(i + 1, j + 1), at(i, j + 1)],
+                ] {
+                    scene.triangles.push(Triangle {
+                        vertices: v,
+                        fabric: 0,
+                        garment: 0,
+                        warp: Vec2::X,
+                    });
+                }
+            }
+        }
+        scene.seams = (0..m).map(|j| [at(0, j), at(n, j)]).collect();
+        scene.bones.push(BoneLine {
+            particles: (0..n).map(|i| at(i, 1)).collect(),
+            lengths: vec![around / n as f32; n],
+            bending,
+            closed: true,
+            kg_per_m: 0.0,
+        });
+        let s = run(make, scene, 6.0);
+        let x = |i: usize| s.positions()[at(i, 1) as usize];
+        let wide = x(n / 4).x - x(3 * n / 4).x;
+        (x(0).y - x(n / 2).y - 2.0 * radius, 2.0 * radius - wide)
+    };
+    // A ring hung from a point under its own weight `q` a metre: it gains
+    // (π²/4 − 2) q R⁴ / E I in height and loses (2 − π/2) q R⁴ / E I in
+    // width (Roark's formulas for circular rings).
+    let q = FabricPreset::Cotton.params().density * width * 9.81;
+    // Solved on 48 points a hoop's length apart along it, a ring is a
+    // polygon (π²/6·48² = 0.07 %) wider than its circle, whatever its
+    // stiffness: steel (0.1667), which hardly gives, is held to that.
+    let polygon = 1e-3 * 2.0 * radius;
+    for bending in [1.25e-2, 5e-2, 0.1667] {
+        let (taller, narrower) = hang(bending);
+        let unit = q * radius.powi(4) / bending;
+        for (got, ring) in [(taller, 0.4674 * unit), (narrower, 0.4292 * unit)] {
+            assert!(
+                (got - ring).abs() < (0.2 * ring).max(polygon),
+                "E·I {bending}: {got} m, a ring's {ring}"
+            );
+        }
     }
 }
 

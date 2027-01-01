@@ -227,6 +227,8 @@ command_registry! {
     "bone.add" => BoneAdd,
     "bone.set" => BoneSet,
     "bone.remove" => BoneRemove,
+    "hoop.add" => HoopAdd,
+    "hoop.remove" => HoopRemove,
     "interfacing.add" => InterfacingAdd,
     "interfacing.set" => InterfacingSet,
     "interfacing.remove" => InterfacingRemove,

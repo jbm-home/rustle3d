@@ -118,6 +118,13 @@ class LEn extends L {
       'Strapless, boned, princess seams or bust darts, zipped behind.';
 
   @override
+  String get templateHoopSkirt => 'Hoop skirt';
+
+  @override
+  String get templateHoopSkirtBlurb =>
+      'A light cone held open by steel hoops, worn under a wide skirt.';
+
+  @override
   String get templateStraightSkirt => 'Straight skirt';
 
   @override
@@ -391,6 +398,12 @@ class LEn extends L {
   @override
   String get sizeGirthHint =>
       'Around the neck, or the head with its hair, where it is worn';
+
+  @override
+  String get sizeHem => 'Hem';
+
+  @override
+  String get sizeHemHint => 'Its width across, from side to side';
 
   @override
   String get libraryAddPattern => 'Add to the project';
@@ -4863,6 +4876,24 @@ class LEn extends L {
       'There is already a bone there, on this piece or on the one sewn to it.';
 
   @override
+  String get hoopTape => 'Cotton tape';
+
+  @override
+  String get errNotARing =>
+      'The pieces chosen must go all the way around the garment, sewn to each other at the same height.';
+
+  @override
+  String get errHasHoop => 'There is already a hoop there, or a bone.';
+
+  @override
+  String get errNoHoops => 'Only a hoop skirt has hoops to choose.';
+
+  @override
+  String detailHoop(String material, String length) {
+    return '$material hoop · $length around';
+  }
+
+  @override
   String get errTooShortForBone =>
       'That is too short for a bone with this much free at each end.';
 
@@ -4921,6 +4952,9 @@ class LEn extends L {
 
   @override
   String get tpBones => 'Bones';
+
+  @override
+  String get tpHoops => 'Hoops';
 
   @override
   String get tpBoneMaterial => 'Material';

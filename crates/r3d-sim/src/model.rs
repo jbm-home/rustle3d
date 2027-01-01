@@ -8,7 +8,7 @@ use std::f32::consts::PI;
 
 use glam::{Vec2, Vec3};
 
-use crate::bone::Rod;
+use crate::bone::{LEAST_HOOP, Rod};
 use crate::collide::StaticMesh;
 use crate::layers::{LayerContact, Order};
 use crate::motion::BodyMotion;
@@ -225,19 +225,27 @@ impl Model {
         let bones: Vec<Rod> = scene
             .bones
             .iter()
-            .filter_map(|bone| {
-                let at = |i: &u32| scene.particles.get(*i as usize).map(|p| p.rest);
-                let lengths: Vec<f32> = bone
-                    .particles
-                    .windows(2)
-                    .map(|w| Some(at(w.first()?)?.distance(at(w.last()?)?)))
-                    .collect::<Option<_>>()?;
-                let sound = !lengths.is_empty() && lengths.iter().all(|l| *l > 1e-9);
-                sound.then(|| Rod {
-                    particles: bone.particles.clone(),
+            .filter(|bone| {
+                let (n, stretches) = (bone.particles.len(), bone.lengths.len());
+                let ends = if bone.closed {
+                    n >= LEAST_HOOP && stretches == n
+                } else {
+                    stretches > 0 && stretches + 1 == n
+                };
+                ends && valid(&bone.particles) && bone.lengths.iter().all(|l| *l > 1e-9)
+            })
+            .map(|bone| {
+                let (particles, lengths) = if bone.closed {
+                    crate::bone::hoop_nodes(&bone.particles, &bone.lengths)
+                } else {
+                    (bone.particles.clone(), bone.lengths.clone())
+                };
+                Rod {
+                    particles,
                     lengths,
                     bending: bone.bending,
-                })
+                    closed: bone.closed,
+                }
             })
             .collect();
         // The cloth near an elastic on the pattern gathers in folds finer
@@ -386,6 +394,20 @@ impl Model {
             }
             for d in &mut damping {
                 *d = d.max(WEIGHTLESS_DAMPING);
+            }
+        }
+        // Each of a hoop's stretches weighs on the nodes at its ends: a
+        // steel's weight on the points between them, which only the cloth
+        // holds, tipped the hoop over as the avatar walked.
+        for bone in scene.bones.iter().filter(|b| b.kg_per_m > 0.0) {
+            let (nodes, gaps) = crate::bone::hoop_nodes(&bone.particles, &bone.lengths);
+            let ends = nodes.iter().cycle().skip(1);
+            for ((a, b), l) in nodes.iter().zip(ends).zip(&gaps) {
+                for i in [a, b] {
+                    if let Some(m) = mass.get_mut(*i as usize) {
+                        *m += bone.kg_per_m * l / 2.0;
+                    }
+                }
             }
         }
         let inv_mass: Vec<f32> = scene

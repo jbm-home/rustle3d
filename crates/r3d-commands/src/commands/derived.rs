@@ -166,6 +166,7 @@ pub(super) fn follow_edges(
                 Detail::Topstitch(t) => t.side = along(&t.side),
                 Detail::Bone(b) => b.side = along(&b.side),
                 Detail::Binding(b) => b.sides = b.sides.iter().map(along).collect(),
+                Detail::Hoop(h) => h.sides = h.sides.iter().map(along).collect(),
                 _ => {}
             }
             (*id, d)

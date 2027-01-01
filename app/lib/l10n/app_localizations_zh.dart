@@ -112,6 +112,12 @@ class LZh extends L {
   String get templateBustierBlurb => '无肩带，有鱼骨，公主线或胸省，后背拉链。';
 
   @override
+  String get templateHoopSkirt => '裙撑';
+
+  @override
+  String get templateHoopSkirtBlurb => '由钢圈撑开的轻薄圆锥裙，穿在宽大的裙子里面。';
+
+  @override
   String get templateStraightSkirt => '直筒裙';
 
   @override
@@ -372,6 +378,12 @@ class LZh extends L {
 
   @override
   String get sizeGirthHint => '佩戴处的颈围，或连同头发的头围';
+
+  @override
+  String get sizeHem => '下摆';
+
+  @override
+  String get sizeHemHint => '从一侧到另一侧的宽度';
 
   @override
   String get libraryAddPattern => '添加到项目';
@@ -4610,6 +4622,23 @@ class LZh extends L {
   String get errHasBone => '此处已有鱼骨，在这片裁片或与它缝合的裁片上。';
 
   @override
+  String get hoopTape => '棉带';
+
+  @override
+  String get errNotARing => '所选裁片必须在同一高度彼此缝合，绕服装一整圈。';
+
+  @override
+  String get errHasHoop => '此处已有裙撑圈或鱼骨。';
+
+  @override
+  String get errNoHoops => '只有裙撑可以选择裙撑圈。';
+
+  @override
+  String detailHoop(String material, String length) {
+    return '$material圈 · 周长 $length';
+  }
+
+  @override
   String get errTooShortForBone => '两端留空这么多时，这里太短，放不下鱼骨。';
 
   @override
@@ -4667,6 +4696,9 @@ class LZh extends L {
 
   @override
   String get tpBones => '鱼骨';
+
+  @override
+  String get tpHoops => '裙撑圈';
 
   @override
   String get tpBoneMaterial => '材质';

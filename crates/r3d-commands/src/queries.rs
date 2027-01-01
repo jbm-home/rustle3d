@@ -1063,6 +1063,19 @@ impl QuerySpec for DetailList {
                 })
             })
             .collect();
+        let hoops: Vec<Value> = p
+            .hoops()
+            .map(|(id, h)| {
+                let panels: Vec<PanelId> = h.sides.iter().filter_map(|s| p.side_panel(s)).collect();
+                serde_json::json!({
+                    "id": id,
+                    "sides": h.sides,
+                    "material": h.material,
+                    "panels": panels,
+                    "length_mm": r3(p.hoop_length(h)),
+                })
+            })
+            .collect();
         let interfacings: Vec<Value> = p
             .interfacings()
             .map(|(id, i)| {
@@ -1127,6 +1140,7 @@ impl QuerySpec for DetailList {
             "elastics": elastics,
             "topstitches": topstitches,
             "bones": bones,
+            "hoops": hoops,
             "interfacings": interfacings,
             "quiltings": quiltings,
             "images": images,

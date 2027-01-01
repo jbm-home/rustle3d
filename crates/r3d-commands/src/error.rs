@@ -164,6 +164,14 @@ pub enum Invalid {
     HasBone,
     #[error("is shorter than what the bone leaves free at both ends")]
     TooShortForBone,
+    #[error(
+        "must go around the garment and come back to where they start: an outline edge or an internal line on each piece, each ending at the points where the next one, sewn to it, starts"
+    )]
+    NotARing,
+    #[error("already has a bone or a hoop there")]
+    HasHoop,
+    #[error("has no hoops: only a hoop skirt does")]
+    NoHoops,
     #[error("already has a bias binding there: remove it first (binding.remove)")]
     HasBinding,
     #[error(
@@ -302,6 +310,9 @@ impl Invalid {
             Invalid::HasElastic => "invalid.has_elastic",
             Invalid::HasBone => "invalid.has_bone",
             Invalid::TooShortForBone => "invalid.too_short_for_bone",
+            Invalid::NotARing => "invalid.not_a_ring",
+            Invalid::HasHoop => "invalid.has_hoop",
+            Invalid::NoHoops => "invalid.no_hoops",
             Invalid::HasBinding => "invalid.has_binding",
             Invalid::NotAContour => "invalid.not_a_contour",
             Invalid::OtherKind => "invalid.other_kind",

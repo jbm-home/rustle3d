@@ -630,6 +630,29 @@ pub struct TemplateRef {
     /// How a bustier was asked for; none: the template's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bodice: Option<Bodice>,
+    /// How a hoop skirt was asked for; none: the template's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hoops: Option<Hoops>,
+}
+
+/// A hoop skirt's hoops (docs/specs/88).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Hoops {
+    /// How many, the hem's included (3 to 6).
+    #[serde(default = "default_hoops")]
+    pub count: u32,
+}
+
+/// The hoops of a hoop skirt when not said.
+fn default_hoops() -> u32 {
+    Hoops::default().count
+}
+
+impl Default for Hoops {
+    fn default() -> Self {
+        Self { count: 4 }
+    }
 }
 
 /// How a bustier is cut (docs/specs/82).

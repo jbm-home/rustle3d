@@ -41,6 +41,11 @@ impl Detail {
             Detail::Elastic(e) => e.side = e.side.remapped(m)?,
             Detail::Topstitch(t) => t.side = t.side.remapped(m)?,
             Detail::Bone(b) => b.side = b.side.remapped(m)?,
+            // All around or not at all.
+            Detail::Hoop(h) => {
+                let sides = h.sides.iter().map(|s| s.remapped(m));
+                h.sides = sides.collect::<Option<_>>()?;
+            }
             Detail::Interfacing(i) => {
                 i.panel = m.panel(i.panel)?;
                 match &mut i.area {

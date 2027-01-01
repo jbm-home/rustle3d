@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: fea60efb827b30d0
+source-sha256: 6cd1bf2760add556
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -82,6 +82,7 @@ que le fichier est arrivé intact.
   derrière ; il est coupé un peu plus petit que le corps pour le serrer, et
   sa longueur se compte sous la taille), jupe
   droite, jupe trapèze, jupe cercle (deux demi-cercles sur une ceinture),
+  jupe à cerceaux (voir **Cerceaux**),
   sac cabas (le plus simple pour commencer) ou
   coussin, ras-de-cou (une bande de velours), béret et bob (coupés à la
   tête avec la coiffure qu’elle porte), ou un projet vierge. Les modèles
@@ -1089,6 +1090,22 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
   avec leur longueur ; retirez-en une avec son ×.
 - Le dossier technique liste chaque baleine avec sa matière, sa longueur et
   sa largeur, et les patrons exportés la dessinent en ligne intérieure.
+
+## Cerceaux
+- Le modèle **Jupe à cerceaux** donne son volume à une jupe ample, à
+  l’arrêt comme en marche : un cône de coton léger en huit pièces, avec
+  quatre cerceaux d’acier dans des coulisses, le dernier à l’ourlet, et un
+  ruban de coton autour de la taille qui porte le poids. Ses mesures sont la
+  taille, la longueur et l’**Ourlet**, sa largeur d’un côté à l’autre
+  (110 cm).
+- Ajoutée à un projet qui a une jupe au moins aussi large, elle se place
+  dessous toute seule. Une robe ajustée reste sous elle, ses voiles
+  par-dessus. Déplacez-la avec les flèches de sa fiche, et masquez-la dans la
+  vue 3D avec son œil : elle continue de tenir la jupe.
+- Le tissu posé sur les cerceaux demande plus de calcul, surtout en marche.
+- La fiche **Détails de montage** d’une pièce liste ses cerceaux avec leur
+  tour ; retirez-en un avec son ×. Le dossier technique les liste tous, et
+  les patrons exportés dessinent leurs coulisses.
 
 ## Surpiqûres
 - Ouvrez **Surpiqûre** dans la barre d’actions, cliquez un ou plusieurs

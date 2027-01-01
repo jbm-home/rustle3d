@@ -32,8 +32,8 @@ use r3d_avatar::skeleton::{Pose, Skeleton, skin};
 use r3d_core::binding::BINDING_STITCH_MM;
 use r3d_core::seam::{Span, Track};
 use r3d_core::{
-    Around, ButtonId, DetailId, EdgeId, Fabric, Face, GarmentId, PanelId, PointId, Project, SeamId,
-    SeamSide, Transaction,
+    Around, ButtonId, DetailId, EdgeId, Fabric, Face, GarmentId, HoopMaterial, PanelId, PointId,
+    Project, SeamId, SeamSide, Transaction,
 };
 use r3d_geom::DVec2;
 use r3d_geom::Rigid;
@@ -50,6 +50,7 @@ pub mod band;
 mod clearance;
 mod fold;
 mod fronts;
+mod hooped;
 mod pins;
 mod ring;
 mod seat;
@@ -58,6 +59,7 @@ pub(crate) mod strap;
 pub use fold::Fold;
 pub(crate) use fold::{NoFold, folded, on_flap, roll_line};
 pub use fronts::{Fronts, Overlap};
+use hooped::Hooped;
 pub use pins::{BadPin, PinFault, Pinned, follows_body, pins_on_body_of};
 use ring::{Axis, Ring, Upright};
 pub use seat::Seat;
@@ -1764,6 +1766,8 @@ struct Laid {
     top: f64,
     /// Around the body, a top that is an arc: the panel starts as a cone.
     flare: Option<Flare>,
+    /// Around the body, hoops run through it: it starts on them.
+    hooped: Option<Hooped>,
     /// Its sides sewn to each other (a one-piece sleeve's underarm seam, a
     /// belt's ends), as pattern polylines (mm): its rows close into a tube
     /// only where both their ends lie on them.
@@ -2216,6 +2220,15 @@ fn wrap_body(
         .vertices
         .iter()
         .map(|v| {
+            if let Some(at) = l.hooped.as_ref().and_then(|h| h.at(*v)) {
+                // Its turn is the hoops': pushed out over the hips, it is
+                // still closed.
+                let (y, theta) = (top_y - at.drop, angle0 + at.angle);
+                let near = (y + LEG_REACH_SPAN_M, 2.0 * LEG_REACH_SPAN_M);
+                let body = under.radius(near.0, near.1, theta) + gap;
+                let r = under.outside(body, near.0, near.1, theta).max(at.radius);
+                return Vec3::new(r * theta.sin(), y, r * theta.cos());
+            }
             // Down the pattern and along it (m), the radius the garment's
             // own width gives there and, on a cone opening wider than
             // `FLARE_MAX_SIN`, its fluted section's mean radius and length.
@@ -3406,30 +3419,50 @@ fn spans(project: &Project, side: &SeamSide) -> Option<Vec<Span>> {
 /// at 25 mm a beret's rim was a polygon and a choker one row of cells.
 const NECK_AND_HEAD_FINER: f64 = 0.5;
 
-/// What the distance between the vertices of a piece placed there is
-/// multiplied by.
-fn finer(placement: Option<r3d_core::Placement>) -> f64 {
-    match placement.map(|p| p.around) {
-        Some(Around::Neck | Around::Head) => NECK_AND_HEAD_FINER,
-        _ => 1.0,
-    }
+/// On a piece a hoop holds open, they are this much farther apart: it
+/// hangs smooth, under other skirts, and costs them fewer contacts.
+const HOOPED_COARSER: f64 = 2.0;
+
+/// How far apart the vertices of each placed piece are (mm), `spacing`
+/// apart in general.
+fn cells(project: &Project, spacing: f64) -> BTreeMap<PanelId, f64> {
+    let hooped: HashSet<PanelId> = project
+        .hoops()
+        .filter(|(_, h)| h.material == HoopMaterial::Steel && project.ring_of(&h.sides).is_some())
+        .flat_map(|(_, h)| h.sides.iter().filter_map(|s| project.side_panel(s)))
+        .collect();
+    project
+        .panels()
+        .iter()
+        .filter_map(|(id, panel)| {
+            let finer = match panel.placement?.around {
+                Around::Neck | Around::Head => NECK_AND_HEAD_FINER,
+                _ if hooped.contains(id) => HOOPED_COARSER,
+                _ => 1.0,
+            };
+            Some((*id, spacing * finer))
+        })
+        .collect()
 }
 
 /// Where each track of the placed panels is sampled for the mesh: arc
 /// lengths from its start, both ends included. The two sides of a seam get
 /// the same number of segments (the larger of what each needs), shared
-/// among their stretches by length; the rest is cut at about `spacing`.
+/// among their stretches by length; the rest is cut at about the piece's
+/// own distance in `cells`.
 /// Contour and hole edges are tracks; internal lines are when sewn or
 /// boned. A
 /// strap's ends get [`strap::CELLS_ACROSS`] segments at least.
 fn sample_tracks(
     project: &Project,
-    spacing: f64,
+    cells: &BTreeMap<PanelId, f64>,
     straps: &BTreeMap<PanelId, Strap>,
 ) -> BTreeMap<Track, Vec<f64>> {
     let cell = |track: Track| {
-        let panel = project.track_panel(track).and_then(|p| project.panel(p));
-        spacing * finer(panel.and_then(|p| p.placement))
+        let panel = project.track_panel(track);
+        panel
+            .and_then(|p| cells.get(&p).copied())
+            .unwrap_or(DEFAULT_SPACING_MM)
     };
     let count = |len: f64, cell: f64| ((len / cell).ceil() as usize).max(1);
     // The stretches elastics cover, sampled finer.
@@ -3556,9 +3589,10 @@ fn sample_tracks(
         }
     }
     tracks.extend(fixed.keys().filter(|t| matches!(t, Track::Line(_))));
-    tracks.extend(project.bones().filter_map(|(_, b)| {
-        let track = Track::Line(b.side.line?);
-        (placed(project.side_panel(&b.side)) && !fixed.contains_key(&track)).then_some(track)
+    tracks.extend(project.boned_lines().filter_map(|line| {
+        let track = Track::Line(line);
+        let on = project.internal_line(line).map(|l| l.panel);
+        (placed(on) && !fixed.contains_key(&track)).then_some(track)
     }));
     let mut out = BTreeMap::new();
     for track in tracks {
@@ -3693,7 +3727,8 @@ pub fn build(
         .filter(|id| !seats.contains_key(id))
         .filter_map(|id| Some((*id, Strap::of(project, *id)?)))
         .collect();
-    let samples = sample_tracks(project, spacing, &straps);
+    let cells = cells(project, spacing);
+    let samples = sample_tracks(project, &cells, &straps);
     // One fabric per cloth, and the garments simulated (those with a
     // placed panel) in their layers.
     let cloths = project.cloths();
@@ -3798,7 +3833,7 @@ pub fn build(
             }
             Ok((pts, starts))
         };
-        let spacing = spacing * finer(Some(place));
+        let spacing = cells.get(panel_id).copied().unwrap_or(spacing);
         let (boundary, starts) = sampled_loop(&panel.contour)?;
         let holes: Vec<(Vec<DVec2>, Vec<usize>)> = panel
             .holes
@@ -4011,6 +4046,11 @@ pub fn build(
         } else {
             None
         };
+        let hooped = if place.around == Around::Body && !seated {
+            Hooped::of(project, *panel_id, &boundary)
+        } else {
+            None
+        };
         laid.push(Laid {
             panel: *panel_id,
             layer: if seated {
@@ -4029,6 +4069,7 @@ pub fn build(
             puff,
             top,
             flare,
+            hooped,
             closing: Vec::new(),
             layered: false,
             lift: 0.0,
@@ -4114,7 +4155,8 @@ pub fn build(
     let around = |layer: usize, kind: Around, y: f32| {
         laid.iter()
             .filter(|l| {
-                l.layer == layer && l.place.around == kind && l.flare.is_none() && !l.layered
+                let held = l.flare.is_some() || l.hooped.is_some();
+                l.layer == layer && l.place.around == kind && !held && !l.layered
             })
             .map(|l| l.width_below(l.place.top_cm as f32 / 100.0 - y))
             .sum::<f32>()
@@ -4381,7 +4423,7 @@ pub fn build(
         let corners_of =
             |t: &[u32; 3]| t.map(|i| mesh.vertices.get(i as usize).copied().unwrap_or_default());
         let triangles: Vec<[DVec2; 3]> = mesh.triangles.iter().map(corners_of).collect();
-        let spacing = spacing * finer(Some(l.place));
+        let spacing = cells.get(&l.panel).copied().unwrap_or(spacing);
         let covers = PieceCovers::of(project, l.panel, &triangles, spacing);
         // The contacts between layers need every triangle facing out of
         // the garment, whichever side of the cloth is the right one.
@@ -4501,11 +4543,47 @@ pub fn build(
     for (_, b) in project.bones() {
         if let Some(particles) = particles_of(&b.side, nearest_index) {
             let rest = |i: &u32| scene.particles.get(*i as usize).map(|p| p.rest);
+            let particles = boned(&particles, rest, (b.end_mm / 1000.0) as f32);
+            let lengths = particles.windows(2).filter_map(|w| match w {
+                [a, b] => Some(rest(a)?.distance(rest(b)?)),
+                _ => None,
+            });
             scene.bones.push(BoneLine {
-                particles: boned(&particles, rest, (b.end_mm / 1000.0) as f32),
+                lengths: lengths.collect(),
+                particles,
                 bending: b.material.bending() as f32,
+                closed: false,
+                kg_per_m: 0.0,
             });
         }
+    }
+
+    // A hoop goes from each piece it crosses to the next by the point they
+    // are sewn at: the next one's own is left out. Open, it holds nothing.
+    for (_, h) in project.hoops() {
+        let Some(ring) = project.ring_of(&h.sides) else {
+            continue;
+        };
+        let Some(sides) = ring.iter().map(side_particles).collect::<Option<Vec<_>>>() else {
+            continue;
+        };
+        let rest = |i: &u32| scene.particles.get(*i as usize).map(|p| p.rest);
+        let (mut particles, mut lengths) = (Vec::new(), Vec::new());
+        for w in sides.iter().flat_map(|side| side.windows(2)) {
+            let &[a, b] = w else { continue };
+            let Some((pa, pb)) = rest(&a).zip(rest(&b)) else {
+                continue;
+            };
+            particles.push(a);
+            lengths.push(pa.distance(pb));
+        }
+        scene.bones.push(BoneLine {
+            particles,
+            lengths,
+            bending: h.material.bending() as f32,
+            closed: true,
+            kg_per_m: h.material.kg_per_m() as f32,
+        });
     }
 
     // Closures: buttoned buttons, and zippers from their bottom stop up
@@ -5190,7 +5268,7 @@ impl ClothMarks {
         let locator = Locator::new(drape);
         let anchor = |panel: PanelId, p: DVec2| locator.locate(panel, (p / 1000.0).as_vec2());
         // A boned line shows as its channel's stitches.
-        let boned: Vec<_> = project.bones().filter_map(|(_, b)| b.side.line).collect();
+        let boned: Vec<_> = project.boned_lines().collect();
         let lines = project
             .internal_lines()
             .iter()

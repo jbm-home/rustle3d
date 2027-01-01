@@ -2839,11 +2839,21 @@ class _DetailsCard extends StatelessWidget {
     String panel,
   ) => _of(d, 'elastics', panel);
 
+  /// The hoops that run through `panel`.
+  static List<Map<String, dynamic>> _hoops(
+    Map<String, dynamic> d,
+    String panel,
+  ) => [
+    for (final h in (d['hoops'] as List? ?? const []))
+      if ((h['panels'] as List).contains(panel)) h as Map<String, dynamic>,
+  ];
+
   /// Whether `panel` has any detail.
   static bool on(Map<String, dynamic> d, String panel) =>
       _elastics(d, panel).isNotEmpty ||
       _of(d, 'topstitches', panel).isNotEmpty ||
       _of(d, 'bones', panel).isNotEmpty ||
+      _hoops(d, panel).isNotEmpty ||
       _of(d, 'interfacings', panel).isNotEmpty ||
       _of(d, 'quiltings', panel).isNotEmpty;
 
@@ -2985,6 +2995,31 @@ class _DetailsCard extends StatelessWidget {
                   icon: const Icon(Icons.close_rounded, size: 16),
                   onPressed: () =>
                       run({'type': 'bone.remove', 'bone': b['id']}),
+                ),
+              ],
+            ),
+          for (final h in _hoops(details, panel))
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.detailHoop(
+                      h['material'] == 'tape' ? l.hoopTape : l.boneSteel,
+                      context.measure(
+                        Quantity.cm,
+                        (h['length_mm'] as num? ?? 0) / 10,
+                        1,
+                      ),
+                    ),
+                    style: label,
+                  ),
+                ),
+                IconButton(
+                  tooltip: l.trimRemove,
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close_rounded, size: 16),
+                  onPressed: () =>
+                      run({'type': 'hoop.remove', 'hoop': h['id']}),
                 ),
               ],
             ),

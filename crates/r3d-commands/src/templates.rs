@@ -16,7 +16,7 @@ use rayon::prelude::*;
 use r3d_core::detail::ELASTIC_RATIO;
 use r3d_core::{
     AnyId, Around, Avatar, Bodice, Body, Edge, EdgeCurve, EdgeId, Fabric, Garment, GarmentId,
-    InternalLineId, Measure, NeckShape, Neckline, Panel, PanelId, Point, Project, Shaping,
+    Hoops, InternalLineId, Measure, NeckShape, Neckline, Panel, PanelId, Point, Project, Shaping,
     TemplateRef, Transaction,
 };
 use r3d_geom::{CubicBez, DVec2};
@@ -37,6 +37,7 @@ use crate::spec::CommandSpec;
 
 mod bustier;
 mod headwear;
+mod hoopskirt;
 
 /// The starter garments.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -48,6 +49,9 @@ pub enum Template {
     ALineSkirt,
     /// A circle skirt: two half circles hanging from a waistband.
     CircleSkirt,
+    /// A hoop skirt: gores with steel hoops through them, worn under a
+    /// skirt to hold it open.
+    HoopSkirt,
     /// A T-shirt: front, back and two short sleeves.
     TShirt,
     /// A shirt: two fronts, a back, long sleeves with cuffs and a stand
@@ -108,7 +112,7 @@ pub enum Template {
 }
 
 impl Template {
-    pub const ALL: [Template; 24] = [
+    pub const ALL: [Template; 25] = [
         Template::TShirt,
         Template::Shirt,
         Template::Trousers,
@@ -122,6 +126,7 @@ impl Template {
         Template::StraightSkirt,
         Template::ALineSkirt,
         Template::CircleSkirt,
+        Template::HoopSkirt,
         Template::ToteBag,
         Template::Cushion,
         Template::Sweatshirt,
@@ -151,6 +156,7 @@ impl Template {
             Template::StraightSkirt => "straight_skirt",
             Template::ALineSkirt => "a_line_skirt",
             Template::CircleSkirt => "circle_skirt",
+            Template::HoopSkirt => "hoop_skirt",
             Template::ToteBag => "tote_bag",
             Template::Cushion => "cushion",
             Template::TShirt => "t_shirt",
@@ -191,7 +197,8 @@ impl Template {
             Template::Dress
             | Template::StraightSkirt
             | Template::ALineSkirt
-            | Template::CircleSkirt => PatternKind::DressesAndSkirts,
+            | Template::CircleSkirt
+            | Template::HoopSkirt => PatternKind::DressesAndSkirts,
             Template::ToteBag
             | Template::Cushion
             | Template::Choker
@@ -211,6 +218,7 @@ impl Template {
             Template::StraightSkirt => "Straight skirt",
             Template::ALineSkirt => "A-line skirt",
             Template::CircleSkirt => "Circle skirt",
+            Template::HoopSkirt => "Hoop skirt",
             Template::ToteBag => "Tote bag",
             Template::Cushion => "Cushion",
             Template::TShirt => "T-shirt",
@@ -286,6 +294,7 @@ impl Template {
             | Template::Shorts
             | Template::PyjamaBottoms => &["waist_cm", "hips_cm", "length_cm", "ease_cm"],
             Template::CircleSkirt => &["waist_cm", "length_cm"],
+            Template::HoopSkirt => &["waist_cm", "length_cm", "hem_cm"],
             Template::TShirt
             | Template::Shirt
             | Template::Hoodie
@@ -343,6 +352,9 @@ pub struct Sizes {
     /// (chokers and hats); the avatar's by default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub girth_cm: Option<f64>,
+    /// How wide a hoop skirt's lowest hoop is, across (its diameter).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hem_cm: Option<f64>,
 }
 
 /// The most tiers a skirt is cut in.
@@ -383,6 +395,8 @@ pub struct Recipe {
     pub neckline: Option<Neckline>,
     /// None: the template's own.
     pub bodice: Option<Bodice>,
+    /// None: the template's own.
+    pub hoops: Option<Hoops>,
 }
 
 /// Measurements used without an avatar: a standard women's M.
@@ -588,6 +602,10 @@ const SHORT_LEG_CM: f64 = 72.0;
 const BUSTIER_BELOW_WAIST_CM: f64 = 10.0;
 /// A bustier is cut this much smaller than the body around (cm): it grips.
 const BUSTIER_EASE_CM: f64 = -2.0;
+/// How much shorter than the waist is high a hoop skirt is, and how wide
+/// its hem (cm).
+const HOOP_SKIRT_UP_CM: f64 = 8.0;
+const HOOP_SKIRT_HEM_CM: f64 = 110.0;
 
 impl Sizes {
     /// Every size `template` reads, filled in from `avatar`, whose waist
@@ -603,6 +621,8 @@ impl Sizes {
             Template::StraightSkirt => (0.33 * h, 2.0),
             Template::ALineSkirt => (0.36 * h, 2.0),
             Template::CircleSkirt => (0.33 * h, 0.0),
+            // Down its slope, clear of the floor.
+            Template::HoopSkirt => (waist_height_cm - HOOP_SKIRT_UP_CM, 0.0),
             Template::Trousers => (waist_height_cm - TROUSER_HEM_CM, 4.0),
             Template::Joggers => (waist_height_cm - JOGGER_HEM_CM, 8.0),
             Template::Leggings => (
@@ -654,6 +674,7 @@ impl Sizes {
             sleeve_cm: Some(self.sleeve_cm.unwrap_or(round1(sleeve))),
             ease_cm: Some(self.ease_cm.unwrap_or(ease)),
             girth_cm: self.girth_cm,
+            hem_cm: Some(self.hem_cm.unwrap_or(HOOP_SKIRT_HEM_CM)),
         };
         let keep = |name: &str, v: Option<f64>| v.filter(|_| template.uses().contains(&name));
         Sizes {
@@ -665,6 +686,7 @@ impl Sizes {
             sleeve_cm: keep("sleeve_cm", all.sleeve_cm),
             ease_cm: keep("ease_cm", all.ease_cm),
             girth_cm: keep("girth_cm", all.girth_cm),
+            hem_cm: keep("hem_cm", all.hem_cm),
         }
     }
 }
@@ -1399,6 +1421,7 @@ fn template_ref(recipe: Recipe) -> TemplateRef {
         sizes,
         neckline: recipe.neckline,
         bodice: recipe.bodice,
+        hoops: recipe.hoops,
     }
 }
 
@@ -1452,6 +1475,7 @@ fn parse_ref(reference: &TemplateRef) -> Option<Recipe> {
         sizes: sizes.ok()?,
         neckline: reference.neckline,
         bodice: reference.bodice,
+        hoops: reference.hoops,
     })
 }
 
@@ -1793,7 +1817,11 @@ fn draft_in(
         sizes,
         neckline,
         bodice,
+        hoops,
     } = recipe;
+    if hoops.is_some() && template != Template::HoopSkirt {
+        return Err(CommandError::invalid("hoops", Invalid::NoHoops));
+    }
     if bodice.is_some() && template.shapings().is_empty() {
         return Err(CommandError::invalid("bodice", Invalid::NoBodice));
     }
@@ -1829,6 +1857,9 @@ fn draft_in(
         Template::StraightSkirt => skirt(&mut d, &sizes, &avatar.body, 0.0)?,
         Template::ALineSkirt => skirt(&mut d, &sizes, &avatar.body, 0.2)?,
         Template::CircleSkirt => circle_skirt(&mut d, &sizes)?,
+        Template::HoopSkirt => {
+            hoopskirt::hoop_skirt(&mut d, &sizes, hoops.unwrap_or_default())?;
+        }
         Template::TShirt => {
             t_shirt(&mut d, &sizes, &avatar, Top::TShirt, neckline)?;
         }

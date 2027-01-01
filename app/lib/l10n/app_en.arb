@@ -34,6 +34,8 @@
   "templateDressBlurb": "Sleeveless, gently shaped, knee length.",
   "templateBustier": "Bustier",
   "templateBustierBlurb": "Strapless, boned, princess seams or bust darts, zipped behind.",
+  "templateHoopSkirt": "Hoop skirt",
+  "templateHoopSkirtBlurb": "A light cone held open by steel hoops, worn under a wide skirt.",
   "templateStraightSkirt": "Straight skirt",
   "templateStraightSkirtBlurb": "Close-fitting over the hips, from the waist to the knee.",
   "templateALineSkirt": "A-line skirt",
@@ -212,6 +214,8 @@
   "sizeEaseHint": "Room added to the body; below 0, cut smaller than the body to stretch over it",
   "sizeGirth": "Girth",
   "sizeGirthHint": "Around the neck, or the head with its hair, where it is worn",
+  "sizeHem": "Hem",
+  "sizeHemHint": "Its width across, from side to side",
   "libraryAddPattern": "Add to the project",
   "neckline": "Neckline",
   "neckRound": "Round",
@@ -2370,6 +2374,17 @@
     }
   },
   "errHasBone": "There is already a bone there, on this piece or on the one sewn to it.",
+  "hoopTape": "Cotton tape",
+  "errNotARing": "The pieces chosen must go all the way around the garment, sewn to each other at the same height.",
+  "errHasHoop": "There is already a hoop there, or a bone.",
+  "errNoHoops": "Only a hoop skirt has hoops to choose.",
+  "detailHoop": "{material} hoop · {length} around",
+  "@detailHoop": {
+    "placeholders": {
+      "material": {"type": "String"},
+      "length": {"type": "String"}
+    }
+  },
   "errTooShortForBone": "That is too short for a bone with this much free at each end.",
   "detailTopstitch": "{rows, plural, =1{1 row} other{{rows} rows}} · {distance} from the edge, {stitch} stitches",
   "@detailTopstitch": {
@@ -2400,6 +2415,7 @@
   "tpElasticWidth": "Width (mm)",
   "tpRelaxed": "Relaxed (cm)",
   "tpBones": "Bones",
+  "tpHoops": "Hoops",
   "tpBoneMaterial": "Material",
   "tpStraps": "Straps",
   "tpStrapCut": "Cut width (mm)",

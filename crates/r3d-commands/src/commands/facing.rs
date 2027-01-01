@@ -430,6 +430,10 @@ fn leave(tx: &mut Transaction<'_>, gone: &BTreeSet<EdgeId>) {
                     b.sides = b.sides.iter().filter_map(left).collect();
                     !b.sides.is_empty()
                 }
+                Detail::Hoop(h) => {
+                    let sides = h.sides.iter().map(left).collect::<Option<_>>();
+                    sides.map(|sides| h.sides = sides).is_some()
+                }
                 Detail::Interfacing(i) => match &mut i.area {
                     InterfacingArea::Band { edges, .. } => {
                         edges.retain(|e| !gone.contains(e));

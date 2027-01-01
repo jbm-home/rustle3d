@@ -304,6 +304,18 @@ abstract class L {
   /// **'Strapless, boned, princess seams or bust darts, zipped behind.'**
   String get templateBustierBlurb;
 
+  /// No description provided for @templateHoopSkirt.
+  ///
+  /// In en, this message translates to:
+  /// **'Hoop skirt'**
+  String get templateHoopSkirt;
+
+  /// No description provided for @templateHoopSkirtBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A light cone held open by steel hoops, worn under a wide skirt.'**
+  String get templateHoopSkirtBlurb;
+
   /// No description provided for @templateStraightSkirt.
   ///
   /// In en, this message translates to:
@@ -771,6 +783,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Around the neck, or the head with its hair, where it is worn'**
   String get sizeGirthHint;
+
+  /// No description provided for @sizeHem.
+  ///
+  /// In en, this message translates to:
+  /// **'Hem'**
+  String get sizeHem;
+
+  /// No description provided for @sizeHemHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Its width across, from side to side'**
+  String get sizeHemHint;
 
   /// No description provided for @libraryAddPattern.
   ///
@@ -8242,6 +8266,36 @@ abstract class L {
   /// **'There is already a bone there, on this piece or on the one sewn to it.'**
   String get errHasBone;
 
+  /// No description provided for @hoopTape.
+  ///
+  /// In en, this message translates to:
+  /// **'Cotton tape'**
+  String get hoopTape;
+
+  /// No description provided for @errNotARing.
+  ///
+  /// In en, this message translates to:
+  /// **'The pieces chosen must go all the way around the garment, sewn to each other at the same height.'**
+  String get errNotARing;
+
+  /// No description provided for @errHasHoop.
+  ///
+  /// In en, this message translates to:
+  /// **'There is already a hoop there, or a bone.'**
+  String get errHasHoop;
+
+  /// No description provided for @errNoHoops.
+  ///
+  /// In en, this message translates to:
+  /// **'Only a hoop skirt has hoops to choose.'**
+  String get errNoHoops;
+
+  /// No description provided for @detailHoop.
+  ///
+  /// In en, this message translates to:
+  /// **'{material} hoop · {length} around'**
+  String detailHoop(String material, String length);
+
   /// No description provided for @errTooShortForBone.
   ///
   /// In en, this message translates to:
@@ -8343,6 +8397,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Bones'**
   String get tpBones;
+
+  /// No description provided for @tpHoops.
+  ///
+  /// In en, this message translates to:
+  /// **'Hoops'**
+  String get tpHoops;
 
   /// No description provided for @tpBoneMaterial.
   ///

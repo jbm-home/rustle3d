@@ -165,3 +165,8 @@ fn crossings_count_cloth_through_itself() {
     assert!(count(0.0) > 0);
     assert_eq!(count(0.1), 0);
 }
+
+#[test]
+fn a_hoop_gives_as_an_elastic_ring() {
+    reference::a_hoop_gives_as_an_elastic_ring(&cpu);
+}

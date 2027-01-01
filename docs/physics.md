@@ -1112,6 +1112,48 @@ without bones runs none of this.
 holds it is its grip on the waist and under the bust, and the bones that
 keep its height from folding. The measures are in the spec.
 
+### Hoops (M86)
+
+A hoop is a bone closed on itself (spec 88): steel 10 × 1 mm, `E I` =
+0.167 N·m², 79 g/m, straight at rest, which in its plane is the same as
+round, the closed ring's total turn being fixed.
+
+- **The same elimination**, the last two unknowns set apart: each row
+  carries what ties it to them, and a 2 × 2 system gives them at the end.
+- **At most 48 nodes** (`HOOP_NODES`), spread evenly, and the steel's weight
+  on them. As a polygon whose sides are the arcs' lengths, a hoop is 0.07 %
+  wider than its circle.
+- **Checked** against the formulas of a ring hung from a point
+  (`a_hoop_gives_as_an_elastic_ring`): within 20 %, or 0.1 % of the diameter
+  for steel, which hardly gives, on both solvers.
+- **A tape** is a hoop without bending: it only keeps its length. Under the
+  steel's weight the hoop skirt's waistband stretched by 13 % and slid
+  from 1.11 to 1.00 m in a 3 s walk; with a tape along its lower edge it
+  stays at 1.04–1.09 m over 10 s. The stretch of a band under load is still
+  not explained (one sweep of the membranes a substep is suspected).
+- **The start** lays the cloth on its hoops, each a level circle
+  (`drape/hooped.rs`), and its mesh is twice as coarse
+  (`HOOPED_COARSER`).
+
+**Cone, not bell.** Under a 98 cm circle skirt a bell, nearly flat over the
+hips, turned inside out like an umbrella from about 6 s of walk, on both
+solvers; halfway between bell and cone, one start in four did. A cone held
+from four starts. Without friction on the body the bell held too; without
+friction between the garments, or on the arms or the legs alone, it did not.
+
+GPU, RTX 2080, median per frame:
+
+| | At rest | Walking |
+|---|---|---|
+| Circle skirt | 11 ms | 35 ms |
+| The same over hoops | 31 ms | 51–54 ms |
+| Ball gown | 63 ms | 127 ms |
+| The same over hoops | 139 ms | 180 ms |
+
+The rods take 2 ms; the rest comes with the skirts held open and swaying,
+whose contacts are searched more often. A coarser mesh still (75 mm) gained
+nothing clear.
+
 ### Fabric parameters (our own documented model)
 
 | Parameter | Symbol | Unit | Meaning |

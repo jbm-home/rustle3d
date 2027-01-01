@@ -120,6 +120,13 @@ class LFr extends L {
       'Sans bretelles, baleiné, à découpes princesse ou à pinces, zippé derrière.';
 
   @override
+  String get templateHoopSkirt => 'Jupe à cerceaux';
+
+  @override
+  String get templateHoopSkirtBlurb =>
+      'Un cône léger tenu ouvert par des cerceaux d’acier, à porter sous une jupe ample.';
+
+  @override
   String get templateStraightSkirt => 'Jupe droite';
 
   @override
@@ -394,6 +401,12 @@ class LFr extends L {
   @override
   String get sizeGirthHint =>
       'Autour du cou, ou de la tête avec ses cheveux, là où il se porte';
+
+  @override
+  String get sizeHem => 'Ourlet';
+
+  @override
+  String get sizeHemHint => 'Sa largeur, d’un côté à l’autre';
 
   @override
   String get libraryAddPattern => 'Ajouter au projet';
@@ -4907,6 +4920,26 @@ class LFr extends L {
       'Il y a déjà une baleine à cet endroit, sur cette pièce ou sur celle qui y est cousue.';
 
   @override
+  String get hoopTape => 'Ruban de coton';
+
+  @override
+  String get errNotARing =>
+      'Les pièces choisies doivent faire tout le tour du vêtement, cousues entre elles à la même hauteur.';
+
+  @override
+  String get errHasHoop =>
+      'Il y a déjà un cerceau ou une baleine à cet endroit.';
+
+  @override
+  String get errNoHoops =>
+      'Seule une jupe à cerceaux a des cerceaux à choisir.';
+
+  @override
+  String detailHoop(String material, String length) {
+    return 'Cerceau · $material · $length de tour';
+  }
+
+  @override
   String get errTooShortForBone =>
       'C’est trop court pour une baleine avec autant de libre à chaque bout.';
 
@@ -4965,6 +4998,9 @@ class LFr extends L {
 
   @override
   String get tpBones => 'Baleines';
+
+  @override
+  String get tpHoops => 'Cerceaux';
 
   @override
   String get tpBoneMaterial => 'Matière';

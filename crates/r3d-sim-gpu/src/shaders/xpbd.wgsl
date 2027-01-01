@@ -187,11 +187,13 @@ struct Elastic {
 // particle's row here in v.x, how many in v.y, its bending stiffness in k.x.
 // A particle: v.x itself, k.x the length to the next (m); then, for the
 // constraint that starts there while the bone is solved, k.y its pivot,
-// k.zw the factors on the two rows before, y the right-hand side.
+// k.zw the factors on the two rows before, y the right-hand side, last.xy a
+// hoop's last two rows' factors on it. A bone's v.z: 1 if it is a hoop.
 struct Bone {
     v: vec4u,
     k: vec4f,
     y: vec4f,
+    last: vec4f,
 }
 @group(1) @binding(45) var<storage, read_write> bones: array<Bone>;
 // Per particle, read and cleared by `collide`: the elastics' pull on it
@@ -707,57 +709,174 @@ fn stack(@builtin(global_invocation_id) id: vec3u) {
 
 const BONE_STRETCH_N: f32 = 1.5e4;
 
-// Row k of the bone starting at row `first`: eliminated against the two
-// before it (r3d-sim `Band::push`).
-fn bone_row(first: u32, k: u32, diagonal: f32, one: f32, two: f32, b: vec3f) {
+// Of the bone being solved: its first particle's row, how many there are, and
+// whether its ends are joined.
+var<private> bone_first: u32;
+var<private> bone_count: u32;
+var<private> bone_closed: bool;
+
+// The row of its particle i, a hoop's first coming after its last.
+fn bone_at(i: u32) -> u32 {
+    return bone_first + select(i, i % bone_count, bone_closed);
+}
+
+// One equation of a bone (r3d-sim `bone::Equation`): its diagonal, what ties
+// it to the ones one and two before, and its right-hand side.
+struct Equation {
+    diagonal: f32,
+    one: f32,
+    two: f32,
+    b: vec3f,
+}
+
+// What the bend starting at particle i multiplies its three particles by.
+fn bone_bend(i: u32) -> vec3f {
+    let a = 1.0 / bones[bone_at(i)].k.x;
+    let c = 1.0 / bones[bone_at(i + 1u)].k.x;
+    return vec3f(a, -(a + c), c);
+}
+
+fn bone_bend_equation(i: u32, bending: f32) -> Equation {
+    let g = bone_bend(i);
+    let rows = vec3u(bone_at(i), bone_at(i + 1u), bone_at(i + 2u));
+    let v = vec3u(bones[rows.x].v.x, bones[rows.y].v.x, bones[rows.z].v.x);
+    let w = vec3f(joined_w(v.x), joined_w(v.y), joined_w(v.z));
+    let alpha = (bones[rows.x].k.x + bones[rows.y].k.x) / 2.0 / bending;
+    var e = Equation(dot(g * g, w) + alpha * step.params.z, 0.0, 0.0, vec3f(0.0));
+    if bone_closed || i >= 1u {
+        let before = bone_bend(select(i - 1u, i + bone_count - 1u, i < 1u));
+        e.one = before.y * g.x * w.x + before.z * g.y * w.y;
+    }
+    if bone_closed || i >= 2u {
+        e.two = bone_bend(select(i - 2u, i + bone_count - 2u, i < 2u)).z * g.x * w.x;
+    }
+    e.b = -(x[v.x].xyz * g.x + x[v.y].xyz * g.y + x[v.z].xyz * g.z);
+    return e;
+}
+
+fn bone_way(i: u32) -> vec4f {
+    let d = x[bones[bone_at(i + 1u)].v.x].xyz - x[bones[bone_at(i)].v.x].xyz;
+    let len = length(d);
+    return vec4f(d / max(len, 1e-9), len);
+}
+
+fn bone_stretch_equation(i: u32) -> Equation {
+    let way = bone_way(i);
+    let l = bones[bone_at(i)].k.x;
+    let wa = joined_w(bones[bone_at(i)].v.x);
+    let wb = joined_w(bones[bone_at(i + 1u)].v.x);
+    var e = Equation(wa + wb + l / BONE_STRETCH_N * step.params.z, 0.0, 0.0, vec3f(0.0));
+    if bone_closed || i >= 1u {
+        let before = bone_way(select(i - 1u, i + bone_count - 1u, i < 1u));
+        e.one = -dot(before.xyz, way.xyz) * wa;
+    }
+    e.b = vec3f(l - way.w, 0.0, 0.0);
+    return e;
+}
+
+fn bone_equation(i: u32, bending: f32) -> Equation {
+    if bending > 0.0 {
+        return bone_bend_equation(i, bending);
+    }
+    return bone_stretch_equation(i);
+}
+
+// Row k, eliminated against the two before it; `last`: what ties it to a
+// hoop's last two (r3d-sim `Band::push`).
+fn bone_row(k: u32, e: Equation, last: vec2f) {
     var r1 = vec3f(1.0, 0.0, 0.0);
     var r2 = r1;
     var y1 = vec3f(0.0);
     var y2 = y1;
+    var last1 = vec2f(0.0);
+    var last2 = last1;
     if k >= 1u {
-        r1 = bones[first + k - 1u].k.yzw;
-        y1 = bones[first + k - 1u].y.xyz;
+        let row = bones[bone_first + k - 1u];
+        r1 = row.k.yzw;
+        y1 = row.y.xyz;
+        last1 = row.last.xy;
     }
     if k >= 2u {
-        r2 = bones[first + k - 2u].k.yzw;
-        y2 = bones[first + k - 2u].y.xyz;
+        let row = bones[bone_first + k - 2u];
+        r2 = row.k.yzw;
+        y2 = row.y.xyz;
+        last2 = row.last.xy;
     }
-    let l2 = two / r2.x;
-    let l1 = (one - l2 * r2.x * r1.y) / r1.x;
-    let d = diagonal - l1 * l1 * r1.x - l2 * l2 * r2.x;
-    let at = first + k;
+    let l2 = e.two / r2.x;
+    let l1 = (e.one - l2 * r2.x * r1.y) / r1.x;
+    let d = e.diagonal - l1 * l1 * r1.x - l2 * l2 * r2.x;
+    let at = bone_first + k;
     bones[at].k = vec4f(bones[at].k.x, d, l1, l2);
-    bones[at].y = vec4f(b - y1 * l1 - y2 * l2, 0.0);
+    bones[at].y = vec4f(e.b - y1 * l1 - y2 * l2, 0.0);
+    bones[at].last = vec4f((last - last1 * (r1.x * l1) - last2 * (r2.x * l2)) / d, 0.0, 0.0);
 }
 
-// The unknowns of `count` rows, in their y.
-fn bone_solve(first: u32, count: u32) {
+// Solve `count` equations, its bends' if `bending` > 0, its stretches'
+// otherwise: the unknowns, in the rows' y (r3d-sim `Band::solve`).
+fn bone_solve(count: u32, bending: f32) {
+    var inner = count;
+    var end0 = vec3f(0.0);
+    var end1 = vec3f(0.0);
+    if bone_closed {
+        inner = count - 2u;
+    }
+    if !bone_closed {
+        for (var i = 0u; i < inner; i++) {
+            bone_row(i, bone_equation(i, bending), vec2f(0.0));
+        }
+    } else {
+        let low = bone_equation(inner, bending);
+        let high = bone_equation(inner + 1u, bending);
+        for (var i = 0u; i < inner; i++) {
+            var e = bone_equation(i, bending);
+            var last = vec2f(0.0);
+            if i == 0u {
+                last += vec2f(e.two, e.one);
+                e.one = 0.0;
+                e.two = 0.0;
+            }
+            if i == 1u {
+                last.y += e.two;
+                e.two = 0.0;
+            }
+            if i + 2u == inner {
+                last.x += low.two;
+            }
+            if i + 1u == inner {
+                last += vec2f(low.one, high.two);
+            }
+            bone_row(i, e, last);
+        }
+        var s = vec3f(low.diagonal, high.one, high.diagonal);
+        var y0 = low.b;
+        var y1 = high.b;
+        for (var i = 0u; i < inner; i++) {
+            let row = bones[bone_first + i];
+            let l = row.last.xy;
+            s -= vec3f(l.x * l.x, l.x * l.y, l.y * l.y) * row.k.y;
+            y0 -= row.y.xyz * l.x;
+            y1 -= row.y.xyz * l.y;
+        }
+        let f = s.y / s.x;
+        end1 = (y1 - y0 * f) / (s.z - s.y * f);
+        end0 = y0 / s.x - end1 * f;
+        bones[bone_first + inner].y = vec4f(end0, 0.0);
+        bones[bone_first + inner + 1u].y = vec4f(end1, 0.0);
+    }
     var one = vec3f(0.0);
     var two = vec3f(0.0);
     var l_one = vec2f(0.0);
     var l_two = vec2f(0.0);
-    for (var i = count; i > 0u; i--) {
-        let row = bones[first + i - 1u];
-        let y = row.y.xyz / row.k.y - one * l_one.x - two * l_two.y;
-        bones[first + i - 1u].y = vec4f(y, 0.0);
+    for (var i = inner; i > 0u; i--) {
+        let row = bones[bone_first + i - 1u];
+        var y = row.y.xyz / row.k.y - one * l_one.x - two * l_two.y;
+        y -= end0 * row.last.x + end1 * row.last.y;
+        bones[bone_first + i - 1u].y = vec4f(y, 0.0);
         two = one;
         l_two = l_one;
         one = y;
         l_one = row.k.zw;
     }
-}
-
-// What the bend starting at row `at` multiplies its three particles by.
-fn bone_bend(at: u32) -> vec3f {
-    let a = 1.0 / bones[at].k.x;
-    let c = 1.0 / bones[at + 1u].k.x;
-    return vec3f(a, -(a + c), c);
-}
-
-fn bone_way(at: u32) -> vec4f {
-    let d = x[bones[at + 1u].v.x].xyz - x[bones[at].v.x].xyz;
-    let len = length(d);
-    return vec4f(d / max(len, 1e-9), len);
 }
 
 @compute @workgroup_size(WG)
@@ -766,58 +885,35 @@ fn bone(@builtin(global_invocation_id) id: vec3u) {
         return;
     }
     let rod = bones[range.start + id.x];
-    let first = rod.v.x;
-    let stretches = rod.v.y - 1u;
+    bone_first = rod.v.x;
+    bone_count = rod.v.y;
+    bone_closed = rod.v.z == 1u;
+    let stretches = select(bone_count - 1u, bone_count, bone_closed);
     if rod.k.x > 0.0 && stretches > 1u {
-        let bends = stretches - 1u;
+        let bends = select(stretches - 1u, stretches, bone_closed);
+        bone_solve(bends, rod.k.x);
         for (var i = 0u; i < bends; i++) {
-            let g = bone_bend(first + i);
-            let v = vec3u(bones[first + i].v.x, bones[first + i + 1u].v.x, bones[first + i + 2u].v.x);
-            let w = vec3f(joined_w(v.x), joined_w(v.y), joined_w(v.z));
-            let alpha = (bones[first + i].k.x + bones[first + i + 1u].k.x) / 2.0 / rod.k.x;
-            var one = 0.0;
-            var two = 0.0;
-            if i >= 1u {
-                let before = bone_bend(first + i - 1u);
-                one = before.y * g.x * w.x + before.z * g.y * w.y;
-            }
-            if i >= 2u {
-                two = bone_bend(first + i - 2u).z * g.x * w.x;
-            }
-            let turn = x[v.x].xyz * g.x + x[v.y].xyz * g.y + x[v.z].xyz * g.z;
-            bone_row(first, i, dot(g * g, w) + alpha * step.params.z, one, two, -turn);
-        }
-        bone_solve(first, bends);
-        for (var i = 0u; i < bends; i++) {
-            let g = bone_bend(first + i);
-            let y = bones[first + i].y.xyz;
+            let g = bone_bend(i);
+            let y = bones[bone_first + i].y.xyz;
             for (var k = 0u; k < 3u; k++) {
-                let v = bones[first + i + k].v.x;
+                let v = bones[bone_at(i + k)].v.x;
                 x[v] = vec4f(x[v].xyz + y * (g[k] * joined_w(v)), 0.0);
             }
         }
     }
-    var before = vec3f(0.0);
+    bone_solve(stretches, 0.0);
+    // The directions are those of before any correction: a hoop's last
+    // stretch ends on its first particle.
+    let end = bone_way(stretches - 1u).xyz;
+    var n = bone_way(0u).xyz;
     for (var i = 0u; i < stretches; i++) {
-        let way = bone_way(first + i);
-        let l = bones[first + i].k.x;
-        let wa = joined_w(bones[first + i].v.x);
-        let wb = joined_w(bones[first + i + 1u].v.x);
-        let diagonal = wa + wb + l / BONE_STRETCH_N * step.params.z;
-        bone_row(first, i, diagonal, -dot(before, way.xyz) * wa, 0.0, vec3f(l - way.w, 0.0, 0.0));
-        before = way.xyz;
-    }
-    bone_solve(first, stretches);
-    // The directions are those of before any correction.
-    var n = bone_way(first).xyz;
-    for (var i = 0u; i < stretches; i++) {
-        var next = n;
-        if i + 1u < stretches {
-            next = bone_way(first + i + 1u).xyz;
+        var next = end;
+        if i + 2u < stretches {
+            next = bone_way(i + 1u).xyz;
         }
-        let push = n * bones[first + i].y.x;
-        let a = bones[first + i].v.x;
-        let b = bones[first + i + 1u].v.x;
+        let push = n * bones[bone_first + i].y.x;
+        let a = bones[bone_at(i)].v.x;
+        let b = bones[bone_at(i + 1u)].v.x;
         x[a] = vec4f(x[a].xyz - push * joined_w(a), 0.0);
         x[b] = vec4f(x[b].xyz + push * joined_w(b), 0.0);
         n = next;

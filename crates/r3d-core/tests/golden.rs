@@ -193,6 +193,7 @@ fn sample() -> Project {
             contrasts: Default::default(),
             layer: 1,
             template: Some(TemplateRef {
+                hoops: Some(r3d_core::Hoops { count: 5 }),
                 name: "shirt".into(),
                 sizes: [("length_cm".to_owned(), 70.0)].into(),
                 // v43.
@@ -575,6 +576,15 @@ fn sample() -> Project {
             stitch_mm: 3.0,
             color: Some("#FFFFFF".into()),
             thread: Thread::Heavy,
+        }),
+    );
+    // A tape along the hem (v57).
+    let hoop = tx.new_detail_id();
+    tx.put_detail(
+        hoop,
+        Detail::Hoop(r3d_core::Hoop {
+            sides: vec![SeamSide::edge(contour[0], false)],
+            material: r3d_core::HoopMaterial::Tape,
         }),
     );
     // A steel bone up the left side (v53).

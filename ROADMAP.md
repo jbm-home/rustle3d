@@ -27,7 +27,7 @@ Order chosen by the maintainer on 2026-12-31.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| ⬜ | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking | [88](docs/specs/88-volume-under-a-skirt.md), proposed |
+| 🔨 | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking: hoops built 2027-01-01, try pending; then the petticoat | [88](docs/specs/88-volume-under-a-skirt.md) |
 | 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; their looks redone and tried 2026-12-31, slightly better: to be taken up again later, with tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
 
 ## Towards a web version, in order

@@ -20,6 +20,7 @@ pub mod file;
 pub mod formula;
 pub mod grading;
 pub mod hair;
+pub mod hoop;
 pub mod id;
 pub mod imported;
 pub mod integrity;
@@ -54,6 +55,7 @@ pub use detail::{
 pub use edit::{ChangeSet, Transaction};
 pub use face::Face;
 pub use hair::{Hair, HairColour, HairGroup, Hairstyle};
+pub use hoop::{Hoop, HoopMaterial};
 pub use id::DetailId;
 pub use id::{
     AnyId, ButtonId, ClothId, ConstraintId, EdgeId, GarmentId, GuideId, InternalLineId, NotchId,
@@ -68,9 +70,9 @@ pub use message::{Localizable, Message};
 pub use model::{
     Along, Around, Avatar, Bodice, Body, Constraint, DisplayUnit, Edge, EdgeCurve, EdgeEnd, Fabric,
     FabricDetails, FabricFamily, FabricLook, FacingEdge, FacingLink, FacingPart, Garment, Grading,
-    Guide, InternalLine, Lapel, MAX_TIER, MirrorLink, NeckShape, Neckline, Notch, PIN_RADIUS_MM,
-    Panel, PathSegment, PatternSource, Pin, Placement, Point, Project, Seam, SeamSide, Shaping,
-    Size, SourcePiece, Symmetry, TemplateRef,
+    Guide, Hoops, InternalLine, Lapel, MAX_TIER, MirrorLink, NeckShape, Neckline, Notch,
+    PIN_RADIUS_MM, Panel, PathSegment, PatternSource, Pin, Placement, Point, Project, Seam,
+    SeamSide, Shaping, Size, SourcePiece, Symmetry, TemplateRef,
 };
 pub use object::ObjectSetup;
 pub use photo::{PhotoCamera, PhotoLight, PhotoSetup};

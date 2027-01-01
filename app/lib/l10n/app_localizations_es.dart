@@ -119,6 +119,13 @@ class LEs extends L {
       'Sin tirantes, con ballenas, costuras princesa o pinzas, cremallera detrás.';
 
   @override
+  String get templateHoopSkirt => 'Falda con aros';
+
+  @override
+  String get templateHoopSkirtBlurb =>
+      'Un cono ligero que unos aros de acero mantienen abierto, para llevar bajo una falda amplia.';
+
+  @override
   String get templateStraightSkirt => 'Falda recta';
 
   @override
@@ -392,6 +399,12 @@ class LEs extends L {
   @override
   String get sizeGirthHint =>
       'Alrededor del cuello, o de la cabeza con su pelo, donde se lleva';
+
+  @override
+  String get sizeHem => 'Bajo';
+
+  @override
+  String get sizeHemHint => 'Su anchura, de lado a lado';
 
   @override
   String get libraryAddPattern => 'Añadir al proyecto';
@@ -4899,6 +4912,24 @@ class LEs extends L {
       'Ya hay una ballena ahí, en esta pieza o en la que está cosida a ella.';
 
   @override
+  String get hoopTape => 'Cinta de algodón';
+
+  @override
+  String get errNotARing =>
+      'Las piezas elegidas deben dar toda la vuelta a la prenda, cosidas entre sí a la misma altura.';
+
+  @override
+  String get errHasHoop => 'Ya hay un aro o una ballena ahí.';
+
+  @override
+  String get errNoHoops => 'Solo una falda con aros tiene aros que elegir.';
+
+  @override
+  String detailHoop(String material, String length) {
+    return 'Aro · $material · $length de contorno';
+  }
+
+  @override
   String get errTooShortForBone =>
       'Es demasiado corto para una ballena con tanto espacio libre en cada extremo.';
 
@@ -4957,6 +4988,9 @@ class LEs extends L {
 
   @override
   String get tpBones => 'Ballenas';
+
+  @override
+  String get tpHoops => 'Aros';
 
   @override
   String get tpBoneMaterial => 'Material';

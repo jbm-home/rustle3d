@@ -233,6 +233,7 @@ fn line_in_use(p: &Project, line: InternalLineId) -> bool {
             Detail::Elastic(Elastic { side, .. })
             | Detail::Topstitch(Topstitch { side, .. })
             | Detail::Bone(Bone { side, .. }) => on(side),
+            Detail::Hoop(h) => h.sides.iter().any(on),
             Detail::Interfacing(i) => {
                 matches!(i.area, InterfacingArea::Inside { line: l } if l == line)
             }
@@ -478,6 +479,10 @@ pub(crate) fn settle_details(tx: &mut Transaction<'_>) {
             Detail::Elastic(Elastic { side, .. })
             | Detail::Topstitch(Topstitch { side, .. })
             | Detail::Bone(Bone { side, .. }) => !p.side_length(side).is_some_and(|len| len > 0.0),
+            Detail::Hoop(h) => {
+                let there = |s| p.side_length(s).is_some_and(|len| len > 0.0);
+                !h.sides.iter().all(there)
+            }
             Detail::Interfacing(i) => p.interfacing_outline(i).is_none(),
             Detail::Quilting(q) => p.quilting_outline(q).is_none(),
             Detail::Image(i) => p.panel(i.panel).is_none(),

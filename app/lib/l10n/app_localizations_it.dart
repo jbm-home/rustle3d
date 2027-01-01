@@ -119,6 +119,13 @@ class LIt extends L {
       'Senza spalline, steccato, cuciture a principessa o pinces, cerniera dietro.';
 
   @override
+  String get templateHoopSkirt => 'Gonna a cerchi';
+
+  @override
+  String get templateHoopSkirtBlurb =>
+      'Un cono leggero tenuto aperto da cerchi d’acciaio, da portare sotto una gonna ampia.';
+
+  @override
   String get templateStraightSkirt => 'Gonna dritta';
 
   @override
@@ -392,6 +399,12 @@ class LIt extends L {
   @override
   String get sizeGirthHint =>
       'Intorno al collo, o alla testa con i capelli, dove si porta';
+
+  @override
+  String get sizeHem => 'Orlo';
+
+  @override
+  String get sizeHemHint => 'La sua larghezza, da un lato all’altro';
 
   @override
   String get libraryAddPattern => 'Aggiungi al progetto';
@@ -4889,6 +4902,24 @@ class LIt extends L {
       'C’è già una stecca lì, su questo pezzo o su quello cucito a esso.';
 
   @override
+  String get hoopTape => 'Nastro di cotone';
+
+  @override
+  String get errNotARing =>
+      'I pezzi scelti devono fare tutto il giro del capo, cuciti tra loro alla stessa altezza.';
+
+  @override
+  String get errHasHoop => 'C’è già un cerchio o una stecca lì.';
+
+  @override
+  String get errNoHoops => 'Solo una gonna a cerchi ha cerchi da scegliere.';
+
+  @override
+  String detailHoop(String material, String length) {
+    return 'Cerchio · $material · $length di giro';
+  }
+
+  @override
   String get errTooShortForBone =>
       'È troppo corto per una stecca con tanto spazio libero a ogni estremità.';
 
@@ -4947,6 +4978,9 @@ class LIt extends L {
 
   @override
   String get tpBones => 'Stecche';
+
+  @override
+  String get tpHoops => 'Cerchi';
 
   @override
   String get tpBoneMaterial => 'Materiale';

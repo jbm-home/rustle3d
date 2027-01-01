@@ -37,7 +37,7 @@ fn checked(p: &Project, b: Bone) -> Result<Bone, CommandError> {
 }
 
 /// Whether two sides run along the same stretch.
-fn overlap(p: &Project, a: &SeamSide, b: &SeamSide) -> bool {
+pub(super) fn overlap(p: &Project, a: &SeamSide, b: &SeamSide) -> bool {
     let spans = |s: &SeamSide| p.side_spans(s).unwrap_or_default();
     let on = |a: &Span, b: &Span| a.track == b.track && a.from < b.to && b.from < a.to;
     let b = spans(b);

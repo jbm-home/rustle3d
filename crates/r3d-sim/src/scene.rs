@@ -111,8 +111,15 @@ pub struct ElasticLine {
 #[derive(Debug, Clone, PartialEq)]
 pub struct BoneLine {
     pub particles: Vec<u32>,
+    /// From each particle to the next on the pattern (m), a hoop's last one
+    /// to its first.
+    pub lengths: Vec<f32>,
     /// The strip's bending stiffness E·I (N·m²).
     pub bending: f32,
+    /// A hoop: its ends are joined.
+    pub closed: bool,
+    /// What it weighs a metre (kg); 0: too little to count.
+    pub kg_per_m: f32,
 }
 
 /// A complete scene.

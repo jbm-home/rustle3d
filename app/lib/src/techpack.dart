@@ -55,6 +55,8 @@ Map<String, String> techpackLabels(L l) {
     'bone_material': l.tpBoneMaterial,
     'bone_plastic': l.bonePlastic,
     'bone_steel': l.boneSteel,
+    'hoops': l.tpHoops,
+    'hoop_tape': l.hoopTape,
     'elastics': l.tpElastics,
     'ratio': l.tpRatio,
     'elastic_width': l.tpElasticWidth,

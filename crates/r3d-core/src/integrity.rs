@@ -282,6 +282,9 @@ impl Project {
                 crate::detail::Detail::Elastic(e) => self.side_ok(&e.side) && e.valid(),
                 crate::detail::Detail::Topstitch(t) => self.side_ok(&t.side) && t.valid(),
                 crate::detail::Detail::Bone(b) => self.side_ok(&b.side) && b.valid(),
+                crate::detail::Detail::Hoop(h) => {
+                    !h.sides.is_empty() && h.sides.iter().all(|s| self.side_ok(s))
+                }
                 crate::detail::Detail::Interfacing(i) => self.interfacing_outline(i).is_some(),
                 crate::detail::Detail::Quilting(q) => {
                     q.valid() && self.quilting_outline(q).is_some()

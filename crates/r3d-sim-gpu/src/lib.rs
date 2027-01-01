@@ -212,13 +212,14 @@ struct GpuElastic {
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]
 struct GpuBone {
-    /// A bone: where its particles start here, and how many it has. A
-    /// particle's: itself.
+    /// A bone: where its particles start here, how many it has, and 1 if it
+    /// is a hoop. A particle's: itself.
     v: [u32; 4],
     /// A bone: its bending stiffness. A particle's: the length to the next
     /// (m), then what the kernel solves with.
     k: [f32; 4],
     y: [f32; 4],
+    last: [f32; 4],
 }
 
 #[repr(C)]
@@ -1214,17 +1215,20 @@ impl GpuSolver {
                 v: [
                     (model.bones.len() + boned.len()) as u32,
                     b.particles.len() as u32,
-                    0,
+                    u32::from(b.closed),
                     0,
                 ],
                 k: [b.bending, 0.0, 0.0, 0.0],
                 y: [0.0; 4],
+                last: [0.0; 4],
             });
+            // An open bone's last particle has no stretch after it.
             let lengths = b.lengths.iter().copied().chain([0.0]);
             boned.extend(b.particles.iter().zip(lengths).map(|(v, length)| GpuBone {
                 v: [*v, 0, 0, 0],
                 k: [length, 0.0, 0.0, 0.0],
                 y: [0.0; 4],
+                last: [0.0; 4],
             }));
         }
         let bones: Vec<GpuBone> = rods.iter().chain(&boned).copied().collect();

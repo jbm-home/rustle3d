@@ -1,11 +1,12 @@
 //! Start a garment from a template.
 
-use r3d_core::{AnyId, Bodice, Neckline, Transaction};
+use r3d_core::{AnyId, Around, Bodice, GarmentId, Hoops, Neckline, Transaction};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::commands::{
-    DEFAULT_FLOUNCE_RATIO, FLOUNCE_RATIO, FlounceAdd, FlounceKind, hems, in_range,
+    DEFAULT_FLOUNCE_RATIO, FLOUNCE_RATIO, FlounceAdd, FlounceKind, GarmentSetLayer, hems, in_range,
+    waist_height_cm,
 };
 use crate::error::{CommandError, Invalid};
 use crate::progress::Progress;
@@ -18,7 +19,7 @@ use crate::templates::{MAX_TIERS, Recipe, Sizes, Template, draft, tiered};
 pub struct TemplateApply {
     /// `t_shirt`, `shirt`, `trousers`, `hoodie`, `joggers`, `jeans`,
     /// `leggings`, `shorts`, `dress`, `straight_skirt`, `a_line_skirt`,
-    /// `circle_skirt`, `tote_bag`,
+    /// `circle_skirt`, `hoop_skirt`, `tote_bag`,
     /// `sweatshirt`, `bodysuit`, `pyjama`, `pyjama_top`, `pyjama_bottoms`
     /// or `jogging_suit`.
     pub template: Template,
@@ -32,6 +33,9 @@ pub struct TemplateApply {
     /// How a `bustier` is cut. Omitted: with princess seams.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bodice: Option<Bodice>,
+    /// A `hoop_skirt`'s hoops. Omitted: four.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hoops: Option<Hoops>,
     /// A `straight_skirt` or an `a_line_skirt` cut in tiers (1 to 4;
     /// default 1, none): the skirt's length is shared between its top and
     /// gathered flounces under it, each the next tier.
@@ -43,7 +47,7 @@ pub struct TemplateApply {
 }
 
 impl Described for TemplateApply {
-    const SUMMARY: &'static str = "Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given; a bustier's `bodice` chooses its `shaping`, princess seams or a front in one piece with bust darts, and `off_shoulder`, a band around the top of each arm; a straight or A-line skirt may be cut in `tiers`, gathered flounces under a shorter top (see flounce.add), each `tier_ratio` times as long as the one above: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.";
+    const SUMMARY: &'static str = "Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, hoop_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given; a bustier's `bodice` chooses its `shaping`, princess seams or a front in one piece with bust darts, and `off_shoulder`, a band around the top of each arm; a hoop_skirt is a cone that `hoops` hold open, worn under the innermost skirt wide enough for it; a straight or A-line skirt may be cut in `tiers`, gathered flounces under a shorter top (see flounce.add), each `tier_ratio` times as long as the one above: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.";
 }
 
 impl CommandSpec for TemplateApply {
@@ -97,11 +101,74 @@ impl CommandSpec for TemplateApply {
                 sizes,
                 neckline: self.neckline,
                 bodice: self.bodice,
+                hoops: self.hoops,
             };
-            created.extend(draft(tx, recipe, progress)?);
+            let made = draft(tx, recipe, progress)?;
+            if part == Template::HoopSkirt {
+                wear_under_a_skirt(tx, &made)?;
+            }
+            created.extend(made);
         }
         Ok(CommandOutput::created(created))
     }
+}
+
+/// A garment around the body that hangs lower than this much of the
+/// waist's height is a skirt or a gown, not a top.
+const SKIRT_REACHES: f64 = 0.65;
+/// Pieces whose bottoms are this close to the lowest are its hem's (mm).
+const HEM_MM: f64 = 100.0;
+
+/// Wear the hoop skirt just drafted as `made` under the innermost skirt at
+/// least as wide at its hem as the hoops; over a narrower one (a fitted
+/// gown under its veils).
+fn wear_under_a_skirt(tx: &mut Transaction<'_>, made: &[AnyId]) -> Result<(), CommandError> {
+    let p = tx.project();
+    let Some(hoops) = made.iter().find_map(|id| match id {
+        AnyId::Panel(panel) => p.panel(*panel).map(|panel| panel.garment),
+        _ => None,
+    }) else {
+        return Ok(());
+    };
+    let widest = p
+        .hoops()
+        .filter(|(_, h)| {
+            let first = h.sides.first().and_then(|s| p.side_panel(s));
+            first
+                .and_then(|panel| p.panel(panel))
+                .map(|panel| panel.garment)
+                == Some(hoops)
+        })
+        .map(|(_, h)| p.hoop_length(h))
+        .fold(0.0, f64::max);
+    let reaches = waist_height_cm(p)? * SKIRT_REACHES * 10.0;
+    let covers = |garment: GarmentId| {
+        // Each piece around the body: how low it hangs and how wide it is.
+        let pieces: Vec<(f64, f64)> = p
+            .panels()
+            .iter()
+            .filter(|(_, panel)| panel.garment == garment)
+            .filter_map(|(id, panel)| {
+                let place = panel.placement.filter(|at| at.around == Around::Body)?;
+                let b = p.panel_bounding_box(*id)?;
+                let size = b.max - b.min;
+                Some((place.top_cm * 10.0 - size.y, size.x))
+            })
+            .collect();
+        let low = pieces.iter().map(|(y, _)| *y).fold(f64::MAX, f64::min);
+        let hem = pieces.iter().filter(|(y, _)| *y <= low + HEM_MM);
+        low < reaches && hem.map(|(_, width)| width).sum::<f64>() >= widest
+    };
+    let order = p.garments_by_layer();
+    let under = order.iter().position(|g| *g != hoops && covers(*g));
+    if let Some(layer) = under.and_then(|k| u32::try_from(k).ok()) {
+        GarmentSetLayer {
+            garment: hoops,
+            layer,
+        }
+        .apply(tx)?;
+    }
+    Ok(())
 }
 
 impl TemplateApply {
@@ -125,6 +192,7 @@ impl TemplateApply {
             },
             neckline: None,
             bodice: None,
+            hoops: None,
         };
         let mut created = draft(tx, recipe, progress)?;
         let mut above: Vec<_> = created

@@ -136,3 +136,8 @@ fn cloth_thrown_away_stops_and_pulled_away_does_not() {
 fn an_open_bag_is_not_stuffed() {
     on_gpu(reference::an_open_bag_is_not_stuffed);
 }
+
+#[test]
+fn a_hoop_gives_as_an_elastic_ring() {
+    on_gpu(reference::a_hoop_gives_as_an_elastic_ring);
+}
