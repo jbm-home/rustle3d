@@ -2682,6 +2682,7 @@ class LEn extends L {
       'grading_show_size': 'Show size',
       'garment_grade': 'Grade garment',
       'garment_add_ease': 'Add ease',
+      'garment_fit_to': 'Refit to a body',
       'point_set_grade': 'Grade point',
       'template_apply': 'Add template',
       'pattern_import': 'Import pattern',
@@ -5849,6 +5850,51 @@ class LEn extends L {
   @override
   String get easeNone =>
       'No piece of this garment goes around the body: place its pieces on the body first.';
+
+  @override
+  String get refitTitle => 'Refit to another body';
+
+  @override
+  String get refitButton => 'Refit…';
+
+  @override
+  String get refitHint =>
+      'Choose the body to alter this garment for: it becomes the project’s. The pattern keeps its ease at the chest, the waist, the hips and the upper arm.';
+
+  @override
+  String get refitFile => 'A body from a file…';
+
+  @override
+  String get refitApply => 'Refit';
+
+  @override
+  String get refitDone => 'Garment refitted';
+
+  @override
+  String get refitBefore => 'Before';
+
+  @override
+  String get refitAfter => 'After';
+
+  @override
+  String get refitRefused =>
+      'The pattern could not take back its ease everywhere: check the levels above.';
+
+  @override
+  String get refitNoLevel =>
+      'This garment goes around the body at no level that can be measured: it was graded only.';
+
+  @override
+  String get refitOthers => 'The other garments keep their shape.';
+
+  @override
+  String get refitCheck => 'Simulate it to check the fit.';
+
+  @override
+  String get busyRefit => 'Refitting the garment';
+
+  @override
+  String get errBodyOrFile => 'Give a body or a file, not both.';
 
   @override
   String get errNotAround => 'The garment does not go around the body there.';

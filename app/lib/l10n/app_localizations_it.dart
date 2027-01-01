@@ -2693,6 +2693,7 @@ class LIt extends L {
       'grading_show_size': 'Mostra taglia',
       'garment_grade': 'Sviluppa capo',
       'garment_add_ease': 'Aggiungi agio',
+      'garment_fit_to': 'Adatta a un corpo',
       'point_set_grade': 'Sviluppa punto',
       'template_apply': 'Aggiungi modello',
       'pattern_import': 'Importa cartamodello',
@@ -5881,6 +5882,51 @@ class LIt extends L {
   @override
   String get easeNone =>
       'Nessun pezzo di questo capo avvolge il corpo: prima posiziona i pezzi sul corpo.';
+
+  @override
+  String get refitTitle => 'Adatta a un altro corpo';
+
+  @override
+  String get refitButton => 'Adatta…';
+
+  @override
+  String get refitHint =>
+      'Scegli il corpo a cui adattare questo capo: diventa quello del progetto. Il cartamodello mantiene il suo agio al petto, alla vita, ai fianchi e alla parte alta del braccio.';
+
+  @override
+  String get refitFile => 'Un corpo da un file…';
+
+  @override
+  String get refitApply => 'Adatta';
+
+  @override
+  String get refitDone => 'Capo adattato';
+
+  @override
+  String get refitBefore => 'Prima';
+
+  @override
+  String get refitAfter => 'Dopo';
+
+  @override
+  String get refitRefused =>
+      'Il cartamodello non ha potuto ritrovare il suo agio ovunque: controlla i livelli qui sopra.';
+
+  @override
+  String get refitNoLevel =>
+      'Questo capo non avvolge il corpo a nessun livello misurabile: è stato solo sviluppato.';
+
+  @override
+  String get refitOthers => 'Gli altri capi mantengono la loro forma.';
+
+  @override
+  String get refitCheck => 'Simulalo per controllare la vestibilità.';
+
+  @override
+  String get busyRefit => 'Adattamento del capo';
+
+  @override
+  String get errBodyOrFile => 'Indica un corpo o un file, non entrambi.';
 
   @override
   String get errNotAround => 'Il capo non avvolge il corpo in quel punto.';

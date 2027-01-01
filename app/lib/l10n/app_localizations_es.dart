@@ -2697,6 +2697,7 @@ class LEs extends L {
       'grading_show_size': 'Mostrar talla',
       'garment_grade': 'Escalar prenda',
       'garment_add_ease': 'Añadir holgura',
+      'garment_fit_to': 'Adaptar a un cuerpo',
       'point_set_grade': 'Escalar punto',
       'template_apply': 'Añadir plantilla',
       'pattern_import': 'Importar patrón',
@@ -5888,6 +5889,51 @@ class LEs extends L {
   @override
   String get easeNone =>
       'Ninguna pieza de esta prenda rodea el cuerpo: coloca antes sus piezas sobre el cuerpo.';
+
+  @override
+  String get refitTitle => 'Adaptar a otro cuerpo';
+
+  @override
+  String get refitButton => 'Adaptar…';
+
+  @override
+  String get refitHint =>
+      'Elige el cuerpo al que adaptar esta prenda: pasa a ser el del proyecto. El patrón conserva su holgura en el pecho, la cintura, la cadera y la parte alta del brazo.';
+
+  @override
+  String get refitFile => 'Un cuerpo desde un archivo…';
+
+  @override
+  String get refitApply => 'Adaptar';
+
+  @override
+  String get refitDone => 'Prenda adaptada';
+
+  @override
+  String get refitBefore => 'Antes';
+
+  @override
+  String get refitAfter => 'Después';
+
+  @override
+  String get refitRefused =>
+      'El patrón no ha podido recuperar su holgura en todas partes: revisa los niveles de arriba.';
+
+  @override
+  String get refitNoLevel =>
+      'Esta prenda no rodea el cuerpo en ningún nivel medible: solo se ha escalado.';
+
+  @override
+  String get refitOthers => 'Las demás prendas conservan su forma.';
+
+  @override
+  String get refitCheck => 'Simúlala para comprobar el ajuste.';
+
+  @override
+  String get busyRefit => 'Adaptando la prenda';
+
+  @override
+  String get errBodyOrFile => 'Indica un cuerpo o un archivo, no ambos.';
 
   @override
   String get errNotAround => 'La prenda no rodea el cuerpo en ese punto.';

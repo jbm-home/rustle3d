@@ -27,7 +27,6 @@ Order chosen by the maintainer on 2026-12-31.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| 🔨 | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned one: the pieces change so that the drape fits as it did | [54](docs/specs/54-pattern-refit.md): method settled 2027-01-01 (grade, drape, add the missing ease); to build for garments drawn in the app: imported tops missed their bar |
 | ⬜ | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking | [88](docs/specs/88-volume-under-a-skirt.md), proposed |
 | 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; their looks redone and tried 2026-12-31, slightly better: to be taken up again later, with tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
 
@@ -55,7 +54,11 @@ with the same crates and files (the whole path: spec 91).
 
 ## To be tried by the maintainer
 
-Nothing: everything up to M105 was tried by 2027-01-01.
+| | # | Milestone | What to try | Spec |
+|:-:|---|---|---|---|
+| 👀 | M52 | Pattern refitting to a body | **Refit…** in a garment's settings: a drawn or changed garment altered for a size, measurements or a scan, its ease kept | [54](docs/specs/54-pattern-refit.md) |
+
+Everything up to M105 was tried by 2027-01-01.
 
 ## Stopped, set aside, dropped
 

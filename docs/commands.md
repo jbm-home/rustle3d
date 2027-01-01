@@ -11205,6 +11205,458 @@ Make a garment wider (or, with mm < 0, narrower) at one level of the body, the o
 
 </details>
 
+### `garment.fit_to`
+
+Alter a garment's own shape for another body, which becomes the project's (run `garment.refit`, which makes the `avatar` from measurements or a file and calls this). The pieces widen and lengthen as `garment.grade` would grade them from the present body to that one, then each level of `garment.ease` but the thigh gets its ease back where the grade lost some. The size range and its grades stay.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "Avatar": {
+      "additionalProperties": false,
+      "description": "The avatar of a project: measurements, the preset they came from, and\nthe body imported from a file, if any.",
+      "properties": {
+        "body": {
+          "$ref": "#/$defs/Body"
+        },
+        "face": {
+          "$ref": "#/$defs/Face",
+          "description": "The face of the built-in body (spec 62): its own, or another one\non an adult."
+        },
+        "hair": {
+          "$ref": "#/$defs/Hair",
+          "description": "The hair, and the eyebrows' colour, on the built-in body in a\nskin tone (spec 52)."
+        },
+        "measures": {
+          "additionalProperties": {
+            "format": "double",
+            "type": "number"
+          },
+          "description": "The other measurements the user typed (cm, spec 29): neck, arm\nlength… Those left out are estimated from `body`.",
+          "type": "object"
+        },
+        "mesh": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AvatarMesh"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A body imported from a file (spec 27), draped instead of the one\nfitted to `body`; `body` then holds measurements taken on it."
+        },
+        "preset": {
+          "description": "Name of the preset the measurements were taken from, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shoes": {
+          "$ref": "#/$defs/Shoes",
+          "description": "The shoes of the built-in body in a skin tone (spec 81)."
+        },
+        "skin": {
+          "$ref": "#/$defs/Skin",
+          "description": "How the body looks: the dress form, or a skin tone (spec 51)."
+        },
+        "underwear": {
+          "$ref": "#/$defs/Underwear",
+          "description": "The underwear painted on the built-in body in a skin tone (spec\n58)."
+        }
+      },
+      "required": [
+        "body"
+      ],
+      "type": "object"
+    },
+    "AvatarMesh": {
+      "additionalProperties": false,
+      "description": "A body mesh imported from an OBJ, glTF, GLB, PLY or STL file inside the project\nfolder, draped instead of the built-in body.",
+      "properties": {
+        "file": {
+          "description": "Relative path inside the project folder, forward slashes\n(`avatars/scan.glb`).",
+          "type": "string"
+        },
+        "hash": {
+          "description": "The file's content fingerprint (FNV-1a 64, 16 hex digits): a file\nchanged by hand is noticed.",
+          "type": "string"
+        },
+        "points": {
+          "additionalProperties": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "description": "The arrangement points (mm, in the avatar's frame: Y up, facing\n+Z, the body's left at +x, feet at y = 0).",
+          "type": "object"
+        },
+        "scale": {
+          "description": "Metres per file unit.",
+          "format": "double",
+          "type": "number"
+        },
+        "turn_deg": {
+          "description": "Turn about the vertical (degrees, counter-clockwise seen from\nabove) after the up axis, so that the body faces +Z.",
+          "format": "double",
+          "type": "number"
+        },
+        "up": {
+          "$ref": "#/$defs/UpAxis",
+          "description": "The file's axis that points up."
+        }
+      },
+      "required": [
+        "file",
+        "hash",
+        "scale",
+        "up",
+        "turn_deg",
+        "points"
+      ],
+      "type": "object"
+    },
+    "Body": {
+      "additionalProperties": false,
+      "description": "Body measurements (cm), the input of the avatar fitting.",
+      "properties": {
+        "age_years": {
+          "description": "A child's age in years ([`Body::AGE_RANGE`]); absent for an\nadult.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "bust_cm": {
+          "format": "double",
+          "type": "number"
+        },
+        "height_cm": {
+          "format": "double",
+          "type": "number"
+        },
+        "hips_cm": {
+          "format": "double",
+          "type": "number"
+        },
+        "masculinity": {
+          "description": "0 = feminine body, 1 = masculine body.",
+          "format": "double",
+          "type": "number"
+        },
+        "waist_cm": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "masculinity",
+        "height_cm",
+        "bust_cm",
+        "waist_cm",
+        "hips_cm"
+      ],
+      "type": "object"
+    },
+    "Face": {
+      "maximum": 13,
+      "minimum": 1,
+      "type": "integer"
+    },
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    },
+    "Hair": {
+      "description": "The avatar's hair.",
+      "properties": {
+        "colour": {
+          "$ref": "#/$defs/HairColour",
+          "default": "dark_brown"
+        },
+        "style": {
+          "$ref": "#/$defs/Hairstyle",
+          "default": "none"
+        }
+      },
+      "type": "object"
+    },
+    "HairColour": {
+      "description": "A hair colour.",
+      "enum": [
+        "black",
+        "dark_brown",
+        "brown",
+        "auburn",
+        "blonde",
+        "grey"
+      ],
+      "type": "string"
+    },
+    "Hairstyle": {
+      "description": "A hairstyle: MakeHuman's, from its system assets (CC0, numbered where\nit has several of a kind) or its community's hair packs (spec 61: CC0\nor CC-BY, their authors in assets/avatars/README.md); the names are\nour own.",
+      "oneOf": [
+        {
+          "enum": [
+            "short1",
+            "short2",
+            "short3",
+            "short4",
+            "afro",
+            "messy",
+            "crew",
+            "layered",
+            "side_part",
+            "bob1",
+            "bob2",
+            "bob_cut",
+            "blunt_bob",
+            "blunt_bob_fringe",
+            "curled_bob",
+            "curled_bob_fringe",
+            "inverted_bob",
+            "inverted_bob_fringe",
+            "asymmetric_bob",
+            "short_bob",
+            "shoulder_bob",
+            "long",
+            "long_straight",
+            "long_loose",
+            "long_side_part",
+            "long_fringe",
+            "shaggy",
+            "tousled",
+            "long_flower",
+            "feathered",
+            "ponytail",
+            "braid",
+            "double_braid",
+            "french_braid",
+            "braided_bun",
+            "loose_braid",
+            "bun",
+            "headband",
+            "updo",
+            "half_up",
+            "half_up_loose",
+            "bun_braids"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "No hair.",
+          "type": "string"
+        }
+      ]
+    },
+    "ShoeColour": {
+      "description": "The shoes' colour.",
+      "enum": [
+        "black",
+        "brown",
+        "tan",
+        "white",
+        "navy",
+        "red"
+      ],
+      "type": "string"
+    },
+    "ShoeStyle": {
+      "description": "A kind of shoes: MakeHuman's, from its system assets and its\ncommunity's shoe pack (CC0); the names\nare our own.",
+      "oneOf": [
+        {
+          "enum": [
+            "trainers",
+            "ballet_flats"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "Barefoot.",
+          "type": "string"
+        },
+        {
+          "const": "town",
+          "description": "Lace-up leather shoes with a square toe.",
+          "type": "string"
+        },
+        {
+          "const": "plain",
+          "description": "Plain derby shoes with a stitched welt.",
+          "type": "string"
+        },
+        {
+          "const": "bow_flats",
+          "description": "Ballet flats with a bow.",
+          "type": "string"
+        },
+        {
+          "const": "ankle_boots",
+          "description": "Ankle boots with a round toe and a low heel.",
+          "type": "string"
+        },
+        {
+          "const": "long_toe_boots",
+          "description": "Ankle boots with a long toe.",
+          "type": "string"
+        }
+      ]
+    },
+    "Shoes": {
+      "description": "The avatar's shoes.",
+      "properties": {
+        "colour": {
+          "$ref": "#/$defs/ShoeColour",
+          "default": "black"
+        },
+        "style": {
+          "$ref": "#/$defs/ShoeStyle",
+          "default": "none"
+        }
+      },
+      "type": "object"
+    },
+    "Skin": {
+      "description": "How the avatar's body looks: a dress form, or a skin tone.",
+      "oneOf": [
+        {
+          "enum": [
+            "medium",
+            "tan",
+            "brown",
+            "dark"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "mannequin",
+          "description": "The dress form's neutral colour, as the views draw it.",
+          "type": "string"
+        },
+        {
+          "const": "light",
+          "description": "Also read as `very_light`, a lighter tone dropped before any\nrelease.",
+          "type": "string"
+        }
+      ]
+    },
+    "Underwear": {
+      "description": "The avatar's underwear.",
+      "properties": {
+        "bottom": {
+          "$ref": "#/$defs/UnderwearBottom",
+          "default": "auto"
+        },
+        "colour": {
+          "$ref": "#/$defs/UnderwearColour",
+          "default": "charcoal"
+        },
+        "shown": {
+          "default": true,
+          "description": "False hides it, the choice kept.",
+          "type": "boolean"
+        },
+        "top": {
+          "$ref": "#/$defs/UnderwearTop",
+          "default": "auto"
+        }
+      },
+      "type": "object"
+    },
+    "UnderwearBottom": {
+      "description": "The bottom worn.",
+      "oneOf": [
+        {
+          "enum": [
+            "none",
+            "briefs",
+            "boxers"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "auto",
+          "description": "As the body goes: boxers for a man, briefs otherwise.",
+          "type": "string"
+        }
+      ]
+    },
+    "UnderwearColour": {
+      "description": "The underwear's colour.",
+      "enum": [
+        "charcoal",
+        "black",
+        "white",
+        "beige",
+        "navy",
+        "rose"
+      ],
+      "type": "string"
+    },
+    "UnderwearTop": {
+      "description": "The top worn.",
+      "oneOf": [
+        {
+          "enum": [
+            "none",
+            "bra"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "auto",
+          "description": "As the body goes: a bra for a woman or a girl of 11 or more.",
+          "type": "string"
+        }
+      ]
+    },
+    "UpAxis": {
+      "description": "An axis of a model file.",
+      "enum": [
+        "y",
+        "z",
+        "x",
+        "-y",
+        "-z",
+        "-x"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Alter a garment for another body.",
+  "properties": {
+    "avatar": {
+      "$ref": "#/$defs/Avatar",
+      "description": "The body it is altered for, which becomes the project's."
+    },
+    "garment": {
+      "$ref": "#/$defs/GarmentId"
+    }
+  },
+  "required": [
+    "garment",
+    "avatar"
+  ],
+  "title": "GarmentFitTo",
+  "type": "object"
+}
+```
+
+</details>
+
 ### `pattern.add`
 
 Add the garments of a saved pattern (a project document, as library patterns are kept; library.add reads one from the library) to this project: each one with its pieces, seams, notches, internal lines, pins, construction details, buttons, zippers, constraints and variables (a variable the project already has keeps the project's formula), its fabric, colour, print and notes, worn over the garments already there. Pieces drafted from the body are drafted again for this project's avatar, keeping what was done to them since: from a template (the template's body measurements follow the body; lengths and ease stay), from a Seamly2D/Valentina pattern, and dimensions given by formulas; the others come as drawn. In a size range they are graded. Returns the garments, then the panels and seams.
@@ -14231,6 +14683,107 @@ Drape on a body imported from an OBJ, glTF, GLB, PLY or STL file inside the proj
     "path"
   ],
   "title": "AvatarImport",
+  "type": "object"
+}
+```
+
+</details>
+
+### `garment.refit`
+
+Alter a garment that fits the project's body for another one, which becomes the project's, keeping the ease of its flat pattern at the chest, waist, hips and upper arm: a dress validated on one body, cut for a client. Give `body` (with `preset`, its name) or `path`, a scan in the project folder. One undo step (`garment.fit_to`). Made for garments drawn by hand or changed after drafting; a template or a parametric pattern left as drafted is better drafted again (`avatar.set`, `garment.redraft`). Patterns imported from a file may need corrections: short tops and bodices with large darts come out less well. Returns `levels`: at each, the ease before, by the grade alone and after (mm; null where the garment no longer goes around), and whether adding ease was `refused`; `differences`: the seams whose sides now differ (mm); `others`: the project's other garments, left as they were. Drape it (`simulate`) and read `fit.report` to check.
+
+<details><summary>Parameters (JSON schema)</summary>
+
+```json
+{
+  "$defs": {
+    "Body": {
+      "additionalProperties": false,
+      "description": "Body measurements (cm), the input of the avatar fitting.",
+      "properties": {
+        "age_years": {
+          "description": "A child's age in years ([`Body::AGE_RANGE`]); absent for an\nadult.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "bust_cm": {
+          "format": "double",
+          "type": "number"
+        },
+        "height_cm": {
+          "format": "double",
+          "type": "number"
+        },
+        "hips_cm": {
+          "format": "double",
+          "type": "number"
+        },
+        "masculinity": {
+          "description": "0 = feminine body, 1 = masculine body.",
+          "format": "double",
+          "type": "number"
+        },
+        "waist_cm": {
+          "format": "double",
+          "type": "number"
+        }
+      },
+      "required": [
+        "masculinity",
+        "height_cm",
+        "bust_cm",
+        "waist_cm",
+        "hips_cm"
+      ],
+      "type": "object"
+    },
+    "GarmentId": {
+      "description": "Identifier of a garment, e.g. `garment:1`.",
+      "pattern": "^garment:[1-9][0-9]*$",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Alter a garment for another body.",
+  "properties": {
+    "body": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Body"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The body to alter it for, as in `avatar.set`."
+    },
+    "garment": {
+      "$ref": "#/$defs/GarmentId"
+    },
+    "path": {
+      "description": "Instead of `body`: a body in a file of the project folder, as in\n`avatar.import`.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "preset": {
+      "description": "Name of the preset `body` comes from, if any.",
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "garment"
+  ],
+  "title": "GarmentRefit",
   "type": "object"
 }
 ```

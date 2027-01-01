@@ -375,19 +375,28 @@ impl Described for AvatarImport {
     const SUMMARY: &'static str = "Drape on a body imported from an OBJ, glTF, GLB, PLY or STL file inside the project folder (a scan, a game character; you own its licence). Units, up axis and facing are detected unless given (correct them with avatar.orient); the arrangement points are guessed (move them with avatar.set_point) and the measurements taken on the body. One undo step (`avatar.import_mesh`). Returns the measurements and the check (as avatar.check). Imported bodies move with the motions.";
 }
 
-impl ActionSpec for AvatarImport {
-    fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
+impl AvatarImport {
+    /// The command to run, the file read.
+    pub(crate) fn command(&self, ws: &Workspace) -> Result<Command, WorkspaceError> {
         let format = r3d_io::model::ModelFormat::of_name(&self.path)
             .ok_or_else(|| CommandError::invalid("path", Invalid::Format))?;
         let bytes = ws.read(&self.path)?;
         let loaded = crate::bodies::register(&bytes, format)?;
-        let cmd = Command::AvatarImportMesh(crate::commands::AvatarImportMesh {
-            file: self.path.clone(),
-            hash: loaded.hash.clone(),
-            scale: self.scale,
-            up: self.up,
-            turn_deg: self.turn_deg,
-        });
+        Ok(Command::AvatarImportMesh(
+            crate::commands::AvatarImportMesh {
+                file: self.path.clone(),
+                hash: loaded.hash.clone(),
+                scale: self.scale,
+                up: self.up,
+                turn_deg: self.turn_deg,
+            },
+        ))
+    }
+}
+
+impl ActionSpec for AvatarImport {
+    fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
+        let cmd = self.command(ws)?;
         ws.session_mut().execute(&cmd)?;
         let avatar = ws.session().project().avatar();
         Ok(json!({

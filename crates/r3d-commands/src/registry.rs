@@ -21,6 +21,7 @@ use crate::online::{LibraryDownload, LibraryOnline};
 use crate::production::*;
 use crate::progress::Progress;
 use crate::queries::*;
+use crate::refit::GarmentRefit;
 use crate::spec::{CommandOutput, CommandSpec, Info, Named, QuerySpec, schema_value};
 use crate::techpack::ExportTechPack;
 use crate::versions::{VersionList, VersionRestore, VersionSave};
@@ -273,6 +274,7 @@ command_registry! {
     "garment.redraft" => GarmentRedraft,
     "garment.grade" => GarmentGrade,
     "garment.add_ease" => GarmentAddEase,
+    "garment.fit_to" => GarmentFitTo,
     "pattern.add" => PatternAdd,
     "pattern.arrange" => PatternArrange,
     "avatar.use_measurements" => AvatarUseMeasurements,
@@ -339,6 +341,7 @@ action_registry! {
     "import.pattern" => ImportPattern,
     "import.measurements" => ImportMeasurements,
     "avatar.import" => AvatarImport,
+    "garment.refit" => GarmentRefit,
     "export.marker" => ExportMarker,
     "export.techpack" => ExportTechPack,
     "fit.report" => FitReport,

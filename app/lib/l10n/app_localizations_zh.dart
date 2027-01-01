@@ -2553,6 +2553,7 @@ class LZh extends L {
       'grading_show_size': '显示尺码',
       'garment_grade': '服装放码',
       'garment_add_ease': '添加松量',
+      'garment_fit_to': '改合人体',
       'point_set_grade': '设置点档差',
       'template_apply': '添加模板',
       'pattern_import': '导入纸样',
@@ -5558,6 +5559,48 @@ class LZh extends L {
 
   @override
   String get easeNone => '此服装没有环绕身体的衣片：请先将衣片放置到身体上。';
+
+  @override
+  String get refitTitle => '改合另一个人体';
+
+  @override
+  String get refitButton => '改合…';
+
+  @override
+  String get refitHint => '选择要让此服装改合的人体：它将成为项目的人体。纸样在胸部、腰部、臀部和上臂保持原有松量。';
+
+  @override
+  String get refitFile => '来自文件的人体…';
+
+  @override
+  String get refitApply => '改合';
+
+  @override
+  String get refitDone => '服装已改合';
+
+  @override
+  String get refitBefore => '之前';
+
+  @override
+  String get refitAfter => '之后';
+
+  @override
+  String get refitRefused => '纸样未能在所有部位恢复松量：请检查上面的各部位。';
+
+  @override
+  String get refitNoLevel => '此服装在任何可测量的部位都没有环绕人体：仅进行了放码。';
+
+  @override
+  String get refitOthers => '其他服装保持原形。';
+
+  @override
+  String get refitCheck => '请模拟以检查合身度。';
+
+  @override
+  String get busyRefit => '正在改合服装';
+
+  @override
+  String get errBodyOrFile => '请提供人体或文件，不能同时提供。';
 
   @override
   String get errNotAround => '服装在该处没有环绕身体。';

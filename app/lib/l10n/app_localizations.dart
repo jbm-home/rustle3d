@@ -4639,7 +4639,7 @@ abstract class L {
   /// A step of the undo history, by its command name with dots as underscores.
   ///
   /// In en, this message translates to:
-  /// **'{step, select, pattern_add{Add pattern} project_rename{Rename project} project_set_display_unit{Change units} avatar_set{Change body} avatar_set_skin{Change skin} avatar_set_hair{Change hair} avatar_set_underwear{Change underwear} avatar_set_shoes{Change shoes} avatar_remove{Remove body} panel_create_rect{Add rectangle} panel_create_polygon{Add polygon} panel_create_path{Add curved piece} panel_rename{Rename piece} panel_translate{Move piece} panel_rotate{Rotate piece} panel_scale{Scale piece} panel_set_grain{Set grainline} panel_set_seam_allowance{Set seam allowance} panel_mirror{Mirror piece} panel_unlink{Unlink copy} panel_place{Place piece} panel_delete{Delete piece} panel_cut{Cut piece} panel_paste{Paste} point_move{Move point} point_set_distance{Set distance} point_remove{Remove point} edge_set_curve{Bend edge} edge_split{Add point} edge_move{Move edge} notch_add{Add notch} notch_move{Move notch} notch_remove{Remove notch} internal_line_add{Draw line} internal_line_remove{Remove line} seam_add{Sew} seam_remove{Unsew} seam_flip{Flip seam} seam_set_gathered{Gather seam} edge_lengthen{Lengthen} edge_set_length{Set length} seam_take_in{Take in} seam_match_length{Match lengths} pin_add{Pin} pin_remove{Unpin} garment_set_fabric{Change fabric} garment_arrange{Arrange pieces} garment_set_color{Change colour} garment_add{Add garment} garment_rename{Rename garment} garment_remove{Remove garment} garment_add_cloth{Add fabric} garment_rename_cloth{Rename fabric} garment_remove_cloth{Remove fabric} panel_set_cloth{Change fabric of pieces} garment_set_layer{Change layer} panel_set_garment{Move to garment} grading_set_sizes{Set sizes} grading_use_chart{Use size chart} grading_clear{Remove sizes} grading_show_size{Show size} garment_grade{Grade garment} garment_add_ease{Add ease} point_set_grade{Grade point} template_apply{Add template} pattern_import{Import pattern} batch{Several changes} constraint_add{Add constraint} constraint_remove{Remove constraint} constraint_set_value{Change dimension} point_set_smooth{Smooth point} panel_unfold{Unfold piece} guide_add{Add construction line} guide_move{Move construction line} guide_remove{Remove construction line} panel_create_ellipse{Add ellipse} panel_create_sector{Add circle skirt} edge_set_arc{Make arc} constraint_set_formula{Set formula} variable_set{Set variable} variable_remove{Remove variable} seam_set_ease{Set ease} dart_add{Add dart} pleat_add{Add pleat} panel_add_hole{Cut hole} panel_remove_hole{Fill hole} panel_boolean{Join or cut pieces} object_set{Make an object} object_clear{Wear on a body} other{{step}}}'**
+  /// **'{step, select, pattern_add{Add pattern} project_rename{Rename project} project_set_display_unit{Change units} avatar_set{Change body} avatar_set_skin{Change skin} avatar_set_hair{Change hair} avatar_set_underwear{Change underwear} avatar_set_shoes{Change shoes} avatar_remove{Remove body} panel_create_rect{Add rectangle} panel_create_polygon{Add polygon} panel_create_path{Add curved piece} panel_rename{Rename piece} panel_translate{Move piece} panel_rotate{Rotate piece} panel_scale{Scale piece} panel_set_grain{Set grainline} panel_set_seam_allowance{Set seam allowance} panel_mirror{Mirror piece} panel_unlink{Unlink copy} panel_place{Place piece} panel_delete{Delete piece} panel_cut{Cut piece} panel_paste{Paste} point_move{Move point} point_set_distance{Set distance} point_remove{Remove point} edge_set_curve{Bend edge} edge_split{Add point} edge_move{Move edge} notch_add{Add notch} notch_move{Move notch} notch_remove{Remove notch} internal_line_add{Draw line} internal_line_remove{Remove line} seam_add{Sew} seam_remove{Unsew} seam_flip{Flip seam} seam_set_gathered{Gather seam} edge_lengthen{Lengthen} edge_set_length{Set length} seam_take_in{Take in} seam_match_length{Match lengths} pin_add{Pin} pin_remove{Unpin} garment_set_fabric{Change fabric} garment_arrange{Arrange pieces} garment_set_color{Change colour} garment_add{Add garment} garment_rename{Rename garment} garment_remove{Remove garment} garment_add_cloth{Add fabric} garment_rename_cloth{Rename fabric} garment_remove_cloth{Remove fabric} panel_set_cloth{Change fabric of pieces} garment_set_layer{Change layer} panel_set_garment{Move to garment} grading_set_sizes{Set sizes} grading_use_chart{Use size chart} grading_clear{Remove sizes} grading_show_size{Show size} garment_grade{Grade garment} garment_add_ease{Add ease} garment_fit_to{Refit to a body} point_set_grade{Grade point} template_apply{Add template} pattern_import{Import pattern} batch{Several changes} constraint_add{Add constraint} constraint_remove{Remove constraint} constraint_set_value{Change dimension} point_set_smooth{Smooth point} panel_unfold{Unfold piece} guide_add{Add construction line} guide_move{Move construction line} guide_remove{Remove construction line} panel_create_ellipse{Add ellipse} panel_create_sector{Add circle skirt} edge_set_arc{Make arc} constraint_set_formula{Set formula} variable_set{Set variable} variable_remove{Remove variable} seam_set_ease{Set ease} dart_add{Add dart} pleat_add{Add pleat} panel_add_hole{Cut hole} panel_remove_hole{Fill hole} panel_boolean{Join or cut pieces} object_set{Make an object} object_clear{Wear on a body} other{{step}}}'**
   String stepName(String step);
 
   /// No description provided for @undoStep.
@@ -9879,6 +9879,90 @@ abstract class L {
   /// In en, this message translates to:
   /// **'No piece of this garment goes around the body: place its pieces on the body first.'**
   String get easeNone;
+
+  /// No description provided for @refitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Refit to another body'**
+  String get refitTitle;
+
+  /// No description provided for @refitButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Refit…'**
+  String get refitButton;
+
+  /// No description provided for @refitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the body to alter this garment for: it becomes the project’s. The pattern keeps its ease at the chest, the waist, the hips and the upper arm.'**
+  String get refitHint;
+
+  /// No description provided for @refitFile.
+  ///
+  /// In en, this message translates to:
+  /// **'A body from a file…'**
+  String get refitFile;
+
+  /// No description provided for @refitApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Refit'**
+  String get refitApply;
+
+  /// No description provided for @refitDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Garment refitted'**
+  String get refitDone;
+
+  /// No description provided for @refitBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get refitBefore;
+
+  /// No description provided for @refitAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get refitAfter;
+
+  /// No description provided for @refitRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'The pattern could not take back its ease everywhere: check the levels above.'**
+  String get refitRefused;
+
+  /// No description provided for @refitNoLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'This garment goes around the body at no level that can be measured: it was graded only.'**
+  String get refitNoLevel;
+
+  /// No description provided for @refitOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'The other garments keep their shape.'**
+  String get refitOthers;
+
+  /// No description provided for @refitCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Simulate it to check the fit.'**
+  String get refitCheck;
+
+  /// No description provided for @busyRefit.
+  ///
+  /// In en, this message translates to:
+  /// **'Refitting the garment'**
+  String get busyRefit;
+
+  /// No description provided for @errBodyOrFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Give a body or a file, not both.'**
+  String get errBodyOrFile;
 
   /// No description provided for @errNotAround.
   ///

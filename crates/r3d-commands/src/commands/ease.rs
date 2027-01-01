@@ -73,13 +73,6 @@ fn known(p: &Project, garment: GarmentId) -> Result<(), CommandError> {
 impl GarmentAddEase {
     fn request(&self, p: &Project, avatar: &Avatar) -> Result<Request, CommandError> {
         known(p, self.garment)?;
-        finite("mm", &[self.mm])?;
-        if !(RANGE_MM.0..=RANGE_MM.1).contains(&self.mm) || self.mm == 0.0 {
-            return Err(CommandError::invalid(
-                "mm",
-                Invalid::Range(RANGE_MM.0, RANGE_MM.1),
-            ));
-        }
         if self.keep.as_ref().is_some_and(|k| k.contains(&self.at)) {
             return Err(CommandError::invalid("keep", Invalid::KeptLevel));
         }
@@ -246,8 +239,16 @@ pub(super) fn take(tx: &mut Transaction<'_>, moved: &Project, panels: &BTreeSet<
     }
 }
 
-impl CommandSpec for GarmentAddEase {
-    fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
+/// What [`GarmentAddEase::add`] did.
+pub(super) struct Added {
+    pub output: CommandOutput,
+    /// The seams whose sides differ more than before, by how much (mm).
+    pub differences: Vec<(SeamId, f64)>,
+}
+
+impl GarmentAddEase {
+    /// Add it, whatever the amount.
+    pub(super) fn add(&self, tx: &mut Transaction<'_>) -> Result<Added, CommandError> {
         let avatar = avatar(tx.project())?;
         let mut request = self.request(tx.project(), &avatar)?;
         let bends = Plan::new(tx.project(), &avatar, &request)
@@ -297,11 +298,28 @@ impl CommandSpec for GarmentAddEase {
                 report["inside_leg"] = json!(more);
             }
         }
-        Ok(CommandOutput {
-            created: points.into_iter().map(AnyId::from).collect(),
-            report: Some(report),
-            ..CommandOutput::default()
+        Ok(Added {
+            output: CommandOutput {
+                created: points.into_iter().map(AnyId::from).collect(),
+                report: Some(report),
+                ..CommandOutput::default()
+            },
+            differences: moved.differences,
         })
+    }
+}
+
+impl CommandSpec for GarmentAddEase {
+    fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
+        known(tx.project(), self.garment)?;
+        finite("mm", &[self.mm])?;
+        if !(RANGE_MM.0..=RANGE_MM.1).contains(&self.mm) || self.mm == 0.0 {
+            return Err(CommandError::invalid(
+                "mm",
+                Invalid::Range(RANGE_MM.0, RANGE_MM.1),
+            ));
+        }
+        Ok(self.add(tx)?.output)
     }
 }
 

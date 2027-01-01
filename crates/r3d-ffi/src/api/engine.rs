@@ -2570,6 +2570,13 @@ impl Engine {
         })
     }
 
+    /// Copy a body's file the user chose into the project's `avatars/`
+    /// folder; returns its path in the project, for `garment.refit`.
+    pub fn adopt_body(&self, path: String) -> Result<String, ApiError> {
+        let ws = self.workspace()?;
+        ws.adopt_body(Path::new(&path)).map_err(err)
+    }
+
     /// Copy the BVH motion capture at `path` into the project's `motions/`
     /// folder after checking that the avatar can play it; returns its
     /// path in the project, the name [`Engine::set_motion`] takes.

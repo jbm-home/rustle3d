@@ -2701,6 +2701,7 @@ class LFr extends L {
       'grading_show_size': 'Afficher la taille',
       'garment_grade': 'Grader le vêtement',
       'garment_add_ease': 'Ajouter de l’aisance',
+      'garment_fit_to': 'Adapter à un corps',
       'point_set_grade': 'Grader le point',
       'template_apply': 'Ajouter un modèle',
       'pattern_import': 'Importer un patron',
@@ -5899,6 +5900,51 @@ class LFr extends L {
   @override
   String get easeNone =>
       'Aucune pièce de ce vêtement n’entoure le corps : placez d’abord ses pièces sur le corps.';
+
+  @override
+  String get refitTitle => 'Adapter à un autre corps';
+
+  @override
+  String get refitButton => 'Adapter…';
+
+  @override
+  String get refitHint =>
+      'Choisissez le corps auquel adapter ce vêtement : il devient celui du projet. Le patron garde son aisance à la poitrine, à la taille, aux hanches et en haut du bras.';
+
+  @override
+  String get refitFile => 'Un corps depuis un fichier…';
+
+  @override
+  String get refitApply => 'Adapter';
+
+  @override
+  String get refitDone => 'Vêtement adapté';
+
+  @override
+  String get refitBefore => 'Avant';
+
+  @override
+  String get refitAfter => 'Après';
+
+  @override
+  String get refitRefused =>
+      'Le patron n’a pas pu retrouver son aisance partout : vérifiez les niveaux ci-dessus.';
+
+  @override
+  String get refitNoLevel =>
+      'Ce vêtement n’entoure le corps à aucun niveau mesurable : il a seulement été gradé.';
+
+  @override
+  String get refitOthers => 'Les autres vêtements gardent leur forme.';
+
+  @override
+  String get refitCheck => 'Simulez-le pour vérifier le tombé.';
+
+  @override
+  String get busyRefit => 'Adaptation du vêtement';
+
+  @override
+  String get errBodyOrFile => 'Donnez un corps ou un fichier, pas les deux.';
 
   @override
   String get errNotAround =>

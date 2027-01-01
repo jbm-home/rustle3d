@@ -550,6 +550,12 @@ fn every_command_round_trips() {
     h.round_trip(json!({"type": "panel.match_print", "panel": first["panel"],
         "to": first["to"]}));
 
+    // The shirt altered for a larger body (spec 54).
+    let refitted = h.round_trip(json!({"type": "garment.fit_to", "garment": shirt,
+        "avatar": {"body": {"masculinity": 0, "height_cm": 170, "bust_cm": 106,
+            "waist_cm": 89, "hips_cm": 114}, "preset": null}}));
+    assert!(refitted.report.is_some());
+
     // An object (spec 36): the body goes, then the project is a garment
     // again.
     h.round_trip(json!({"type": "object.set"}));

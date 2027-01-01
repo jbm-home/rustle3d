@@ -19,7 +19,7 @@ import 'agent_activity.dart';
 import 'agents.dart';
 import 'body_check.dart';
 import 'body_panel.dart';
-import 'body_picker.dart' show nearestSizeName;
+import 'body_picker.dart';
 import 'busy.dart';
 import 'design/tokens.dart';
 import 'fabric_picker.dart';
@@ -45,6 +45,7 @@ part 'marker.dart';
 part 'game_export.dart';
 part 'model_export.dart';
 part 'ease.dart';
+part 'refit.dart';
 part 'facing.dart';
 part 'spread.dart';
 part 'lapel.dart';
@@ -589,14 +590,7 @@ class _ShellState extends State<Shell> {
   /// Ask for a body file (OBJ, glTF, GLB, PLY, STL), import it, show its check.
   Future<void> _importBody() async {
     final l = context.l;
-    final file = await openFile(
-      acceptedTypeGroups: [
-        XTypeGroup(
-          label: l.bodyFiles,
-          extensions: const ['obj', 'gltf', 'glb', 'ply', 'stl'],
-        ),
-      ],
-    );
+    final file = await _askBodyFile();
     if (file == null || !mounted) return;
     try {
       await runBusy(
@@ -614,6 +608,15 @@ class _ShellState extends State<Shell> {
     _toast(l.bodyImported);
     _showBody('check');
   }
+
+  Future<XFile?> _askBodyFile() => openFile(
+    acceptedTypeGroups: [
+      XTypeGroup(
+        label: context.l.bodyFiles,
+        extensions: const ['obj', 'gltf', 'glb', 'ply', 'stl'],
+      ),
+    ],
+  );
 
   /// Drape on the built-in body again.
   Future<void> _builtinBody() async {
@@ -718,6 +721,7 @@ class _ShellState extends State<Shell> {
       'library.add' => l.busyLibraryAdd,
       'avatar.set' => l.busyBodyTitle,
       'garment.redraft' => l.busyRedraft,
+      'garment.refit' => l.busyRefit,
       _ => l.busySizesTitle,
     };
     try {
@@ -4157,6 +4161,7 @@ class _ShellState extends State<Shell> {
                                   onBlank: _addBlankGarment,
                                   onKeys: _keys.requestFocus,
                                   onEase: _openEase,
+                                  onRefit: _openRefit,
                                   points: _points,
                                   edges: _edges,
                                   constraints: _constraints,

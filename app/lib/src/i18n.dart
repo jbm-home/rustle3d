@@ -187,6 +187,7 @@ extension Messages on BuildContext {
       'invalid.duplicate' => l.errDuplicate,
       'invalid.graded_by_formula' => l.errGradedByFormula,
       'invalid.graded_by_template' => l.errGradedByTemplate,
+      'invalid.body_or_file' => l.errBodyOrFile,
       'invalid.already_graded' => l.errAlreadyGraded,
       'invalid.nothing_placed' => l.errNothingPlaced,
       'invalid.overlaps' => l.errOverlaps,

@@ -49,6 +49,10 @@ abstract class Engine implements RustOpaqueInterface {
     required double maxMm,
   });
 
+  /// Copy a body's file the user chose into the project's `avatars/`
+  /// folder; returns its path in the project, for `garment.refit`.
+  Future<String> adoptBody({required String path});
+
   /// Copy a `.hdr` environment the user picked into the project's
   /// `environments/` folder; returns its path in the project.
   Future<String> adoptEnvironment({required String path});

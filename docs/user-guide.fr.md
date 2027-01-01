@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 0d5f753f4a31c614
+source-sha256: fea60efb827b30d0
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -649,6 +649,26 @@ le patron à plat.
 Un niveau à la fois : rouvrez **Aisance…** pour un autre. Un vêtement issu
 d’un modèle et retracé pour un autre corps repart de son patron d’origine,
 sans le changement.
+
+### Le même vêtement pour un autre corps
+Un vêtement va à un corps et vous le voulez pour un autre, celui d’une
+cliente par exemple ? Cliquez le vêtement dans la liste de droite, puis
+**Adapter…**. Choisissez une taille, saisissez des mesures, prenez un de vos
+corps, ou ouvrez **Un corps depuis un fichier…** (un scan). Ce corps devient
+celui du projet.
+- Les pièces s’élargissent et s’allongent pour le nouveau corps, et le patron
+  garde l’aisance qu’il avait à la poitrine, à la taille, aux hanches et en
+  haut du bras. Les coutures s’accordent toujours. C’est une seule étape
+  d’annulation.
+- Une fenêtre affiche ensuite l’aisance avant et après, et dit où le patron
+  n’a pas pu la retrouver. **Simulez** pour vérifier le tombé : sur un ventre
+  fort, le tissu peut rester plus près de la taille qu’avant.
+- Les autres vêtements du projet gardent leur forme : un seul vêtement est
+  adapté.
+- C’est fait pour les vêtements que vous avez dessinés ou modifiés à la main.
+  Un modèle resté tel quel gagne à être retracé pour le nouveau corps. Les
+  patrons importés d’un fichier peuvent demander des corrections à la main,
+  les hauts courts surtout.
 
 ### Contraintes et cotes
 Les contraintes gardent une pièce comme vous la voulez pendant que vous

@@ -13,11 +13,11 @@ knowledge (a tailor alters a garment at its seams and darts).
 
 ## Status
 
-Decided 2027-01-01, after a gate, a contrary review and four trials: built
-smaller than first planned, by grading, draping and adding the ease that is
-missing. The first method (the pattern read from the drape's strain) is
-dropped. The tops imported from files then missed their bar (below): M52 is
-for garments drawn in the app. Nothing is in the app yet.
+Built 2027-01-01, for garments drawn in the app, by grading and giving back
+the ease of the flat pattern. No drape: the trials below led to grading,
+draping and correcting, then the flat pattern proved to follow the drape
+closely enough (see "Without a drape"). The first method (the pattern read
+from the drape's strain) is dropped.
 
 ## User story
 
@@ -39,32 +39,51 @@ centimetres, and I can undo it.
 
 ## Behavior
 
-`pattern.refit` (for the UI, the CLI and agents): a garment draped on its
-body, and a target body (measurements, a size of the chart or an imported
-body).
+`garment.refit` (the app's **Refit…**, the CLI, agents): a garment that fits
+the project's body, and the body to alter it for (`body`, or `path`, a file
+of the project). It reads the file if any, then runs one command,
+`garment.fit_to`, one undo step:
 
-1. **Read.** The ease of the source drape at chest, waist and hips.
-2. **Grade.** The garment graded for the target's measurements
-   (`garment.grade`, spec 72); an imported body's are those measured on it
-   (spec 27).
-3. **Drape** it on the target body and read the ease again.
-4. **Correct.** What is missing at each level is summed over the tries and
-   added once to the graded pattern (`garment.add_ease`, spec 77), not on top
-   of the last correction. Again from 3, until every level is within 5 mm or
-   after 4 corrections; the best try is kept.
-5. **Result.** The altered garment, as one undo step, and a report: the ease
-   before and after at each level, the widths that changed, the seams that
-   differ, and the levels that could not be reached. Never silent about them.
+1. **Grade.** The garment graded for the target's measurements
+   (`garment.grade`, spec 72) on a copy, and its outlines taken; an imported
+   body's measurements are those taken on it (spec 27). The size range and
+   its grades stay.
+2. **Ease.** The grade loses ease where no point moves (a dress without one
+   at the waist). At the chest, waist, hips and upper arm, what the flat
+   pattern lost (`garment.ease`, spec 77) is added to the graded pattern
+   (`garment.add_ease`), again until each level is within 1 mm, 4 rounds at
+   most. The thigh is left out: what is added there does not settle with the
+   hips and the knee.
+3. **Result.** The body becomes the project's. The report gives the ease
+   before, by the grade alone and after at each level, the levels where
+   adding was refused, and the seams whose sides now differ. Never silent
+   about them. The project's other garments are left as they were, and named.
 
-## Before the command
+The user simulates to check the fit.
 
-- Three tops imported from files (the corpus, spec 43): 2 of 3 within 15 mm,
-  or M52 is for garments drawn in the app. **Tried 2027-01-01: 1 of 3**, see
-  "Tops imported from files".
-- `garment.add_ease` adds at most 300 mm; a shirt on a large belly asks for
-  more at the waist.
-- The bench reads a tape over the folds, `fit.girth` the cloth's own length:
-  one reading for both.
+## Without a drape
+
+The same bench, 2027-01-01: the garment refitted on its flat pattern, then
+draped once to measure. Ease off at chest / waist / hips (mm):
+
+| Case | Graded | Refitted |
+|---|---|---|
+| T-shirt, XL | -46 / -32 | -28 / -15 |
+| T-shirt, XS | +4 / +13 | -14 / -8 |
+| A-line skirt, XL / XS (hips) | -23 / +18 | -3 / +1 |
+| Shirt, men's L | -15 / -16 / -1 | +5 / -5 / +1 |
+| Shirt, belly | -9 / -157 / -7 | +10 / -94 / -2 |
+| Dress, XL | -5 / -8 / -7 | 0 / +15 / +9 |
+| Dress, XS | +9 / +26 / +8 | +15 / +9 / -6 |
+| Dress, belly | +29 / -70 / +7 | +10 / -8 / -3 |
+| Dress, wide hips | +2 / +7 / -25 | +1 / -12 / +7 |
+| Trousers, XL / wide hips (hips) | -8 / -9 | +1 / +3 |
+
+Correcting from drapes gets closer on some (T-shirt XL: 3 and 8 mm) but costs
+25 to 47 s, asks the T-shirt for 95 mm at the chest to win 25, and leaves the
+shirt on a belly 42 mm short after adding 364 mm at the waist. A loose top's
+ease in a drape is not finer than 2 cm anyway (below). The shirt on a belly
+stays the weak case: its flat ease is right, its drape 9 cm closer.
 
 ## Go/no-go gate (of the first method)
 
@@ -102,7 +121,7 @@ them too: its strain is within 2 % on 77 to 94 % of the faces in six cases of
 ten (95 % was asked). `garment.grade` lies 1 to 28 mm from it (1 cm was
 asked).
 
-**The method kept.** Largest ease left at any level (mm), the same after three
+**The method then kept**, correcting from drapes. Largest ease left at any level (mm), the same after three
 corrections as after six:
 
 | Case | Graded (today) | Corrected |
@@ -155,9 +174,10 @@ What fails:
 
 - **Refused**: `garment.add_ease` finds no chest or waist on a short top whose
   hem is near the waist, though the drape has an ease there.
-- **Grade broken**: matching the seams, `garment.grade` moves the two ends of
-  a 0.75 mm edge 2.6 mm differently, and the outline crosses itself. A fault
-  of M92, whatever becomes of M52.
+- **Grade broken**: matching the seams, `garment.grade` moved the two ends of
+  a 0.75 mm edge 2.6 mm differently, and the outline crossed itself. Fixed
+  since (spec 72): 09NG then grades, 34 mm off on the belly, where adding ease
+  is refused. The verdict stays.
 - **Very wide tops**: draping 0FSD twice, 1 mm apart, already moves its ease
   by 34 mm.
 

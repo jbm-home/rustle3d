@@ -50,6 +50,7 @@ class _RightPanel extends StatelessWidget {
     required this.onBlank,
     required this.onKeys,
     required this.onEase,
+    required this.onRefit,
   });
 
   /// For the prints' previews and images.
@@ -75,6 +76,9 @@ class _RightPanel extends StatelessWidget {
 
   /// Opens the ease of a garment.
   final ValueChanged<String> onEase;
+
+  /// Alters a garment for another body.
+  final ValueChanged<String> onRefit;
   final List<String> selection;
 
   /// The garment picked in the list, or [_bodyLine]; none while a piece is
@@ -232,6 +236,7 @@ class _RightPanel extends StatelessWidget {
         run: run,
         runLive: runLive,
         onEase: onEase,
+        onRefit: onRefit,
         tab: tabs['garment'],
         onTab: (t) => onTab('garment', t),
       ),
@@ -1631,6 +1636,7 @@ class _GarmentSettings extends StatefulWidget {
     required this.run,
     required this.runLive,
     required this.onEase,
+    required this.onRefit,
     required this.tab,
     required this.onTab,
   });
@@ -1643,6 +1649,9 @@ class _GarmentSettings extends StatefulWidget {
   final ValueChanged<Map<String, Object?>> run;
   final _RunLive runLive;
   final ValueChanged<String> onEase;
+
+  /// Alters a garment for another body.
+  final ValueChanged<String> onRefit;
   final String? tab;
   final ValueChanged<String> onTab;
 
@@ -1696,6 +1705,16 @@ class _GarmentSettingsState extends State<_GarmentSettings> {
               onPressed: () => widget.onEase(id),
               icon: const Icon(Icons.swap_horiz_rounded, size: 18),
               label: Text(l.easeButton),
+            ),
+          ),
+          const SizedBox(height: Space.xs),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const Key('garment-refit'),
+              onPressed: () => widget.onRefit(id),
+              icon: const Icon(Icons.accessibility_new_rounded, size: 18),
+              label: Text(l.refitButton),
             ),
           ),
         ],

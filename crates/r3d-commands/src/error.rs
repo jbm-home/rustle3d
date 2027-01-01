@@ -146,6 +146,8 @@ pub enum Invalid {
     TextureSize,
     #[error("cannot be given with `motion`")]
     WithMotion,
+    #[error("or `path` must be given, and not both")]
+    BodyOrFile,
     #[error("needs a body: set the avatar first (avatar.set)")]
     NoBody,
     #[error("is not in the drape: place the piece, and leave its garment in the drape")]
@@ -292,6 +294,7 @@ impl Invalid {
             Invalid::Lods => "invalid.lods",
             Invalid::TextureSize => "invalid.texture_size",
             Invalid::WithMotion => "invalid.with_motion",
+            Invalid::BodyOrFile => "invalid.body_or_file",
             Invalid::NoBody => "invalid.no_body",
             Invalid::NotInDrape => "invalid.not_in_drape",
             Invalid::Object => "invalid.object",
