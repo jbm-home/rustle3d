@@ -39,6 +39,8 @@ Builds the Rustle3D native core (crates/r3d-ffi).
     'DEFINES_MODULE' => 'YES',
     # Flutter.framework does not contain a i386 slice.
     'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => 'i386',
-    'OTHER_LDFLAGS' => '-force_load ${BUILT_PRODUCTS_DIR}/libr3d_ffi.a',
+    # The H.264 encoder in the Rust library is C++, and no C++ source here
+    # makes Xcode link its runtime.
+    'OTHER_LDFLAGS' => '-force_load ${BUILT_PRODUCTS_DIR}/libr3d_ffi.a -lc++',
   }
 end
