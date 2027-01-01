@@ -27,7 +27,7 @@ Order chosen by the maintainer on 2026-12-31.
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| 🔨 | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned one: the pieces change so that the drape fits as it did | [54](docs/specs/54-pattern-refit.md): gate run 2027-01-01, the method planned fails, a simpler one (grade, drape, correct) keeps the ease within about 1 cm; to be decided |
+| 🔨 | M52 | Pattern refitting to a body | A pattern made for one body is altered for a scanned one: the pieces change so that the drape fits as it did | [54](docs/specs/54-pattern-refit.md): method settled 2027-01-01 (grade, drape, add the missing ease); to build, imported tops tried first |
 | ⬜ | M86 | Volume under a skirt | A petticoat or a hoop holds a ball gown's skirt off the legs, at rest and walking | [88](docs/specs/88-volume-under-a-skirt.md), proposed |
 | 🔨 | M101 | Shoes on the avatar | Flat shoes tried 2026-12-29; ballet flats and ankle boots from the MakeHuman community's pack tried the same day; their looks redone and tried 2026-12-31, slightly better: to be taken up again later, with tall boots, sandals and heels | [81](docs/specs/81-shoes.md) |
 
