@@ -11,7 +11,8 @@ other program's documentation is used, nor a copy of the standard itself.
 ## Status
 
 Done 2026-12-31. The gate (a public description of the layout good enough to
-write from) was met by the document named above. Not tried with any maker's
+write from) was met by the document named above. Tried in the app by
+2027-01-01. Not tried with any maker's
 software: we have none, nor files from one.
 
 ## User story

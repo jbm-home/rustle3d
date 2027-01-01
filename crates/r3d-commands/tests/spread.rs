@@ -331,7 +331,7 @@ proptest! {
             "stay": {"edge": e[2]}, "mm": mm, "count": count}));
         let p = s.project();
         let (open, stay) = (length(p, &e[0]) - hem, length(p, &e[2]) - waist);
-        prop_assert!((open - whole * h).abs() < 0.02 * whole * h + 1.0, "{} for {}", open, whole * h);
+        prop_assert!((open - whole * h).abs() < 0.1, "{} for {}", open, whole * h);
         prop_assert!(stay.abs() < 0.1, "{}", stay);
         prop_assert!(sound(p, &panel));
     }

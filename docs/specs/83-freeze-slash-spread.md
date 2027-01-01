@@ -44,7 +44,8 @@ The maintainer's decision: little gained, regressions risked, so not done.
   gathers or pleats).
 - The two edges are redrawn as one smooth curve each, with the directions
   they had at their ends, and keep their seams, notches and details. Hinged,
-  the edge that stays keeps its length, so its seam still matches. For a
+  the edge that stays keeps its length, so its seam still matches, and the
+  edge that opens gets longer by the openings, whatever their width. For a
   parallel opening both get longer: the seams that no longer match are
   counted, with the largest difference.
 - The other edges, and what lies on the piece (lines, pins, buttons, holes),

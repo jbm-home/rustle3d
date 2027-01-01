@@ -8,7 +8,7 @@ general knowledge of product videos.
 
 ## Status
 
-Coded 2026-12-31, to be tried by the maintainer.
+Done 2026-12-31, tried by the maintainer by 2027-01-01.
 
 ## User story
 

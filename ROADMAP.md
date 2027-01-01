@@ -55,19 +55,7 @@ with the same crates and files (the whole path: spec 91).
 
 ## To be tried by the maintainer
 
-Everything before M102 was tried by 2026-12-31.
-
-- [ ] M102, buttoned fronts with both facings
-  ([85](docs/specs/85-buttoned-faced-fronts.md)): a shirt in wool without its
-  collar, **Facing** on a front's edge and neckline; then **Lapel** from the
-  top button left closed; walk. Also on a shirt already draped.
-- [ ] M80, grade rule tables ([86](docs/specs/86-grade-rule-tables.md)): a
-  shirt with sizes, **Export** → **DXF-AAMA and rule table**, then **Import**
-  the DXF in a new project: same sizes. If a maker or a grading program is
-  at hand, open the pair there.
-- [ ] M104, turntable video ([89](docs/specs/89-turntable-video.md)): on a
-  draped garment, **Photo** → **Video** → **Make the video…** in Quick, then
-  play the file, on a phone too; stop one halfway.
+Nothing: everything up to M105 was tried by 2027-01-01.
 
 ## Stopped, set aside, dropped
 
@@ -174,10 +162,10 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M99 | Add ease | 2026-12-29 | [77](docs/specs/77-add-ease.md) |
 | ✅ | M100 | Facings and lapels in one piece | 2026-12-29 | [78](docs/specs/78-facings-and-lapels.md) |
 | ✅ | M103 | Leathers | 2026-12-31 | [87](docs/specs/87-leather.md) |
-| 👀 | M102 | Buttoned fronts with both facings | 2026-12-31 | [85](docs/specs/85-buttoned-faced-fronts.md) |
-| 👀 | M80 | Grade rule tables (`.rul`) | 2026-12-31 | [86](docs/specs/86-grade-rule-tables.md) |
-| 👀 | M104 | Turntable video | 2026-12-31 | [89](docs/specs/89-turntable-video.md) |
-| 👀 | M105 | Smooth views while the cloth drapes | 2026-12-31 | [90](docs/specs/90-smooth-views-while-draping.md) |
+| ✅ | M102 | Buttoned fronts with both facings | 2026-12-31 | [85](docs/specs/85-buttoned-faced-fronts.md) |
+| ✅ | M80 | Grade rule tables (`.rul`) | 2026-12-31 | [86](docs/specs/86-grade-rule-tables.md) |
+| ✅ | M104 | Turntable video | 2026-12-31 | [89](docs/specs/89-turntable-video.md) |
+| ✅ | M105 | Smooth views while the cloth drapes | 2026-12-31 | [90](docs/specs/90-smooth-views-while-draping.md) |
 
 ## Open points
 
@@ -333,9 +321,6 @@ From the ball gown of 2026-12-15 (B-numbers are the report's):
 - [ ] Children: the bodysuit's envelope neckline, snaps, bound leg
   openings (M39)
 - [ ] The picked garment lit up in 3D (M84)
-- [ ] A single slash opened very wide leaves the hem short: 189 mm for 196
-  asked on a piece 400 mm high; `a_flare_opens_the_hem_only` is red when it
-  draws such a case (M83)
 
 ### Body and motion
 

@@ -10,7 +10,7 @@ front).
 ## Status
 
 Done 2026-12-31, with the lapels: the first way below, an order between
-pairs of pieces, meets the gate on both solvers. To be tried in the app.
+pairs of pieces, meets the gate on both solvers. Tried in the app by 2027-01-01.
 
 ## User story
 

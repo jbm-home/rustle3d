@@ -233,9 +233,9 @@ pub(crate) fn spread(p: &Project, request: &Request) -> Result<Spread, NoSpread>
     // The two edges, drawn again; the others go with their part.
     let mut curves = BTreeMap::new();
     let mut straight = Vec::new();
-    let mut redraw = |edge: EdgeId, whole: &CubicBez, at: Vec<f64>, by: Vec<Motion>, keep| {
+    let mut redraw = |edge: EdgeId, whole: &CubicBez, at: Vec<f64>, by: Vec<Motion>| {
         let was_line = matches!(p.edge_geometry(edge), Some(EdgeGeometry::Line(..)));
-        let c = redrawn(whole, &at, &by, keep);
+        let c = redrawn(whole, &at, &by, !request.parallel);
         if was_line && is_straight(&c) {
             straight.push(edge);
         }
@@ -246,14 +246,12 @@ pub(crate) fn spread(p: &Project, request: &Request) -> Result<Spread, NoSpread>
         &open,
         cuts.iter().map(|c| c.0).collect(),
         parts.clone(),
-        None,
     );
     redraw(
         request.stay,
         &stay,
         cuts.iter().rev().map(|c| c.1).collect(),
         parts.iter().rev().copied().collect(),
-        (!request.parallel).then(|| stay.arc_length(LENGTH_TOLERANCE_MM)),
     );
     for (edges, motion) in [(&last, parts[n]), (&first, parts[0])] {
         for e in edges {
@@ -300,14 +298,16 @@ fn is_straight(c: &CubicBez) -> bool {
 }
 
 /// `c` cut at the parameters `at`, its parts moved by `by`, as one smooth
-/// curve through them and what opened between them; `length`: as long as
-/// that, exactly.
-fn redrawn(c: &CubicBez, at: &[f64], by: &[Motion], length: Option<f64>) -> CubicBez {
+/// curve through them and what opened between them; `exact`: as long as the
+/// parts and the openings together, which a smooth curve cuts short.
+fn redrawn(c: &CubicBez, at: &[f64], by: &[Motion], exact: bool) -> CubicBez {
     let mut line: Vec<DVec2> = Vec::new();
+    let mut opened = 0.0;
     let mut lo = 0.0;
     for (k, motion) in by.iter().enumerate() {
         let hi = at.get(k).copied().unwrap_or(1.0);
         let part = motion.curve(&c.sub(lo, hi));
+        opened += line.last().map_or(0.0, |q| q.distance(part.p0));
         line.push(part.p0);
         part.flatten_into(0.01, &mut line);
         lo = hi;
@@ -321,10 +321,10 @@ fn redrawn(c: &CubicBez, at: &[f64], by: &[Motion], length: Option<f64>) -> Cubi
     let start = first.turn.rotate(c.tangent(0.0));
     let end = -last.turn.rotate(c.tangent(1.0));
     let fitted = fitted(&evenly(&line), start, end);
-    match length {
-        Some(l) => as_long(&fitted, l),
-        None => fitted,
+    if !exact {
+        return fitted;
     }
+    as_long(&fitted, c.arc_length(LENGTH_TOLERANCE_MM) + opened)
 }
 
 /// [`SAMPLES`] + 1 places evenly along a line.
