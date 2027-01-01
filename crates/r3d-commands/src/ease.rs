@@ -23,7 +23,7 @@ use crate::commands::{mirrored_source, sync_derived};
 use crate::error::CommandError;
 use crate::grade_drawn::{
     BUST_UP, Garment, KNEE_UP, Laid, Matching, SHOULDER_UP, UPPER_ARM, between, followed, joins,
-    least_moves, run_of,
+    run_of,
 };
 
 /// A waist or a hip seam this near the body's own level is the garment's
@@ -1290,12 +1290,8 @@ impl<'a> Plan<'a> {
             .map(|(id, _)| *id)
             .collect();
         let on = |s: &SeamSide| p.side_panel(s).is_some_and(|id| grown.contains(&id));
-        let matching = Matching {
-            base: p,
-            free,
-            followed: followed(p),
-            joins: joins(p).filter(|(a, b, _)| on(a) || on(b)).collect(),
-        };
+        let touched = joins(p).filter(|(a, b, _)| on(a) || on(b)).collect();
+        let matching = Matching::new(p, free, touched);
         // Little by little: the way back goes through the same shapes.
         let whole = std::mem::take(&mut offsets);
         for _ in 0..STAGES {
@@ -1309,7 +1305,7 @@ impl<'a> Plan<'a> {
                 if worst < MATCHED_MM {
                     break;
                 }
-                for (id, d) in least_moves(&rows) {
+                for (id, d) in matching.least_moves(&rows) {
                     *offsets.entry(id).or_default() += d;
                 }
             }

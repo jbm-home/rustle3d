@@ -304,8 +304,6 @@ From the ball gown of 2026-12-15 (B-numbers are the report's):
   (M11, M12, M32)
 - [ ] A waistband and darts on the trousers; darts on the shirt; an
   elastic-cuff shirt (M18, M34)
-- [ ] Grading a piece with an edge under 1 mm in a sewn side can cross its
-  outline: GarmentCode top 09NGC3517U, 99.8 to 112 cm of bust (M92)
 - [ ] Notches graded on their own (M22)
 - [ ] Seamly2D and Valentina: `parallelCurve`, `graduatedCurve`,
   `ellipticalArcWithLength`, the union of pieces, their measurement files

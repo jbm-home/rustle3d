@@ -50,6 +50,11 @@ const NEAR_MIDDLE_DEG: f64 = 60.0;
 /// Seams are matched to this (mm), in at most this many steps.
 const MATCHED_MM: f64 = 0.05;
 const STEPS: usize = 8;
+/// How far along the outline a point moved to match a seam takes its
+/// neighbours with it (mm).
+const CARRIED_MM: f64 = 20.0;
+/// Points nearer than this are carried as if this far (mm).
+const LEAST_EDGE_MM: f64 = 0.01;
 /// Heights a ring's width is read at, from the hips down.
 const RING_ROWS: usize = 24;
 
@@ -639,9 +644,144 @@ pub(crate) struct Matching<'a> {
     pub free: BTreeSet<PointId>,
     pub followed: BTreeMap<PointId, Followed>,
     pub joins: Vec<Join<'a>>,
+    /// What a free point is tied to by its edges, and how strongly.
+    ties: BTreeMap<PointId, Vec<(PointId, f64)>>,
 }
 
-impl Matching<'_> {
+impl<'a> Matching<'a> {
+    pub fn new(base: &'a Project, free: BTreeSet<PointId>, joins: Vec<Join<'a>>) -> Self {
+        let mut ties: BTreeMap<PointId, Vec<(PointId, f64)>> = BTreeMap::new();
+        for (id, edge) in base.edges() {
+            let Some(length) = base.edge_length(*id) else {
+                continue;
+            };
+            let tie = (CARRIED_MM / length.max(LEAST_EDGE_MM)).powi(2);
+            for (a, b) in [(edge.start, edge.end), (edge.end, edge.start)] {
+                if free.contains(&a) {
+                    ties.entry(a).or_default().push((b, tie));
+                }
+            }
+        }
+        Self {
+            base,
+            free,
+            followed: followed(base),
+            joins,
+            ties,
+        }
+    }
+
+    /// `v` with what the ties add: for moves x, the size to keep small is
+    /// Σ|xᵢ|² + Σ tie·|xᵢ − xⱼ|², a point that is not free not moving.
+    fn tied(&self, v: &BTreeMap<PointId, DVec2>) -> BTreeMap<PointId, DVec2> {
+        let mut out = v.clone();
+        for (id, x) in v {
+            for (other, tie) in self.ties.get(id).into_iter().flatten() {
+                *out.entry(*id).or_default() += *x * *tie;
+                if self.free.contains(other) {
+                    *out.entry(*other).or_default() -= *x * *tie;
+                }
+            }
+        }
+        out
+    }
+
+    /// The moves `pull` gives once the ties share them: `tied` undone, by
+    /// conjugate gradients scaled by the diagonal.
+    fn shared(&self, pull: &BTreeMap<PointId, DVec2>) -> BTreeMap<PointId, DVec2> {
+        let dot = |a: &BTreeMap<PointId, DVec2>, b: &BTreeMap<PointId, DVec2>| -> f64 {
+            a.iter()
+                .filter_map(|(id, d)| Some(d.dot(*b.get(id)?)))
+                .sum()
+        };
+        let add = |to: &mut BTreeMap<PointId, DVec2>, d: &BTreeMap<PointId, DVec2>, by: f64| {
+            for (id, d) in d {
+                *to.entry(*id).or_default() += *d * by;
+            }
+        };
+        let scaled = |r: &BTreeMap<PointId, DVec2>| -> BTreeMap<PointId, DVec2> {
+            r.iter()
+                .map(|(id, d)| {
+                    let ties = self.ties.get(id).into_iter().flatten();
+                    (*id, *d / (1.0 + ties.map(|(_, tie)| tie).sum::<f64>()))
+                })
+                .collect()
+        };
+        let mut out = BTreeMap::new();
+        let mut left = pull.clone();
+        let mut along = scaled(&left);
+        let mut size = dot(&left, &along);
+        let enough = size * 1e-16;
+        for _ in 0..2 * self.free.len() {
+            if size <= enough {
+                break;
+            }
+            let image = self.tied(&along);
+            let step = size / dot(&along, &image);
+            add(&mut out, &along, step);
+            add(&mut left, &image, -step);
+            let next = scaled(&left);
+            let was = std::mem::replace(&mut size, dot(&left, &next));
+            let mut turned = next;
+            add(&mut turned, &along, size / was);
+            along = turned;
+        }
+        out
+    }
+
+    /// The smallest moves that bring every row to zero, neighbours moving
+    /// alike: x = −WJᵀ(JWJᵀ)⁻¹r with W the inverse of `tied`, a trace of
+    /// damping for seams that say the same thing twice.
+    pub fn least_moves(&self, rows: &[Row]) -> BTreeMap<PointId, DVec2> {
+        let moves: Vec<BTreeMap<PointId, DVec2>> =
+            rows.iter().map(|r| self.shared(&r.pull)).collect();
+        let n = rows.len();
+        // Gaussian elimination on [JWJᵀ | r]; symmetric positive definite,
+        // so without pivoting.
+        let mut m: Vec<Vec<f64>> = rows
+            .iter()
+            .enumerate()
+            .map(|(i, a)| {
+                let mut line: Vec<f64> = moves
+                    .iter()
+                    .map(|b| {
+                        let both = a.pull.iter();
+                        both.filter_map(|(id, d)| Some(d.dot(*b.get(id)?))).sum()
+                    })
+                    .collect();
+                if let Some(d) = line.get_mut(i) {
+                    *d += 1e-6;
+                }
+                line.push(a.off);
+                line
+            })
+            .collect();
+        for i in 0..n {
+            let Some((top, below)) = m.split_at_mut_checked(i + 1) else {
+                continue;
+            };
+            let Some(pivot) = top.last() else { continue };
+            for line in below {
+                let k = line[i] / pivot[i];
+                for (v, u) in line.iter_mut().zip(pivot).skip(i) {
+                    *v -= k * u;
+                }
+            }
+        }
+        let mut x = vec![0.0; n];
+        for i in (0..n).rev() {
+            let known: f64 = (i + 1..n).map(|j| m[i][j] * x[j]).sum();
+            x[i] = (m[i][n] - known) / m[i][i];
+        }
+        let mut out: BTreeMap<PointId, DVec2> = BTreeMap::new();
+        for (moves, x) in moves.iter().zip(x) {
+            for (id, d) in moves {
+                *out.entry(*id).or_default() -= *d * x;
+            }
+        }
+        out
+    }
+
     /// Add `by` times how a side's length in `sized` changes with the
     /// free points.
     fn pull(&self, sized: &Project, side: &SeamSide, by: f64, out: &mut BTreeMap<PointId, DVec2>) {
@@ -715,56 +855,6 @@ impl Matching<'_> {
         }
         out
     }
-}
-
-/// The smallest moves that bring every row to zero: x = −Jᵀ(JJᵀ)⁻¹r, a
-/// trace of damping for seams that say the same thing twice.
-pub(crate) fn least_moves(rows: &[Row]) -> BTreeMap<PointId, DVec2> {
-    let n = rows.len();
-    let dot = |a: &Row, b: &Row| -> f64 {
-        a.pull
-            .iter()
-            .filter_map(|(id, d)| Some(d.dot(*b.pull.get(id)?)))
-            .sum()
-    };
-    // Gaussian elimination on [JJᵀ | r]; symmetric positive definite, so
-    // without pivoting.
-    let mut m: Vec<Vec<f64>> = rows
-        .iter()
-        .enumerate()
-        .map(|(i, a)| {
-            let mut line: Vec<f64> = rows.iter().map(|b| dot(a, b)).collect();
-            if let Some(d) = line.get_mut(i) {
-                *d += 1e-6;
-            }
-            line.push(a.off);
-            line
-        })
-        .collect();
-    for i in 0..n {
-        let Some((top, below)) = m.split_at_mut_checked(i + 1) else {
-            continue;
-        };
-        let Some(pivot) = top.last() else { continue };
-        for line in below {
-            let k = line[i] / pivot[i];
-            for (v, u) in line.iter_mut().zip(pivot).skip(i) {
-                *v -= k * u;
-            }
-        }
-    }
-    let mut x = vec![0.0; n];
-    for i in (0..n).rev() {
-        let known: f64 = (i + 1..n).map(|j| m[i][j] * x[j]).sum();
-        x[i] = (m[i][n] - known) / m[i][i];
-    }
-    let mut out: BTreeMap<PointId, DVec2> = BTreeMap::new();
-    for (row, x) in rows.iter().zip(x) {
-        for (id, d) in &row.pull {
-            *out.entry(*id).or_default() -= *d * x;
-        }
-    }
-    out
 }
 
 /// Write `grades` on the points of `p` and what follows them, the graded
@@ -865,18 +955,15 @@ pub(crate) fn grades(p: &Project, request: &Request) -> Result<Grades, CommandEr
         .filter_map(|pn| pn.symmetry.as_ref())
         .flat_map(|s| [s.start, s.end])
         .collect();
-    let matching = Matching {
-        base: p,
-        free: drawn
-            .iter()
-            .filter(|(id, panel, _)| widens(panel).is_some() && !on_axis.contains(id))
-            .map(|(id, ..)| *id)
-            .collect(),
-        followed: followed(p),
-        joins: joins(p)
-            .filter(|(a, b, _)| sized_piece(a) && sized_piece(b))
-            .collect(),
-    };
+    let free = drawn
+        .iter()
+        .filter(|(id, panel, _)| widens(panel).is_some() && !on_axis.contains(id))
+        .map(|(id, ..)| *id)
+        .collect();
+    let flat = joins(p)
+        .filter(|(a, b, _)| sized_piece(a) && sized_piece(b))
+        .collect();
+    let matching = Matching::new(p, free, flat);
     let mut scratch = p.clone();
     for _ in 0..STEPS {
         let mut tx = Transaction::begin(&mut scratch);
@@ -886,7 +973,7 @@ pub(crate) fn grades(p: &Project, request: &Request) -> Result<Grades, CommandEr
         for i in (0..n).filter(|i| *i != g.base) {
             let rows = matching.rows(&scratch.at_size(i));
             worst = rows.iter().map(|r| r.off.abs()).fold(worst, f64::max);
-            for (id, d) in least_moves(&rows) {
+            for (id, d) in matching.least_moves(&rows) {
                 if let Some(at) = out.get_mut(&id).and_then(|v| v.get_mut(i)) {
                     *at += d;
                 }

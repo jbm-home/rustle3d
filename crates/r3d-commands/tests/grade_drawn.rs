@@ -306,3 +306,38 @@ fn a_button_follows_the_curve_beside_it() {
         "the edge rose {rise} mm, the button {followed} mm"
     );
 }
+
+/// Two points that nearly touch stay so when the seams are matched: an
+/// edge of under a millimetre, as in files made by programs, neither
+/// stretches nor turns round, which crossed the outline.
+#[test]
+fn points_that_nearly_touch_move_together() {
+    for template in ["shirt", "dress"] {
+        let (_, mut s) = drawn(template);
+        let edges: Vec<_> = s.project().edges().keys().copied().collect();
+        let mut short = Vec::new();
+        for id in edges {
+            let split = json!({"type": "edge.split", "edge": id.to_string(), "at_mm": 0.75});
+            if run(&mut s, split).is_ok() {
+                short.push(id);
+            }
+        }
+        assert!(short.len() >= 5, "{template}: {} edges split", short.len());
+        grade(&mut s);
+        let along = |p: &Project, id| {
+            let e = p.edge(id).unwrap();
+            p.point(e.end).unwrap().pos - p.point(e.start).unwrap().pos
+        };
+        for i in 0..s.project().grading().unwrap().sizes.len() {
+            let q = s.project().at_size(i);
+            for id in &short {
+                let (was, now) = (along(s.project(), *id), along(&q, *id));
+                let moved = (now - was).length();
+                assert!(
+                    moved < 0.2,
+                    "{template}, size {i}, {id}: {was} became {now}"
+                );
+            }
+        }
+    }
+}

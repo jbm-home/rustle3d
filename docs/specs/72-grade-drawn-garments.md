@@ -45,7 +45,9 @@ any others. No change to the project file. Per piece:
 - **Collars.** A piece around the neck follows the neck, not the bust.
 - **Seams.** The points are then adjusted, as little as possible (least
   squares), so that the two sides of each flat seam grow by the same
-  length. What cannot be matched is reported, never hidden.
+  length. Points near each other along the outline move alike (since
+  2027-01-01), so a very short edge neither stretches nor turns round.
+  What cannot be matched is reported, never hidden.
 - **Left alone.** Linked mirror copies follow their source; points graded
   by formulas stay so; a garment from a template or a parametric pattern
   is refused, it has a better grade already. A piece not placed on the
