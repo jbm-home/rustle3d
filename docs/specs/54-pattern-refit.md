@@ -16,7 +16,8 @@ knowledge (a tailor alters a garment at its seams and darts).
 Decided 2027-01-01, after a gate, a contrary review and four trials: built
 smaller than first planned, by grading, draping and adding the ease that is
 missing. The first method (the pattern read from the drape's strain) is
-dropped. Nothing is in the app yet.
+dropped. The tops imported from files then missed their bar (below): M52 is
+for garments drawn in the app. Nothing is in the app yet.
 
 ## User story
 
@@ -58,7 +59,8 @@ body).
 ## Before the command
 
 - Three tops imported from files (the corpus, spec 43): 2 of 3 within 15 mm,
-  or M52 is for garments drawn in the app.
+  or M52 is for garments drawn in the app. **Tried 2027-01-01: 1 of 3**, see
+  "Tops imported from files".
 - `garment.add_ease` adds at most 300 mm; a shirt on a large belly asks for
   more at the waist.
 - The bench reads a tape over the folds, `fit.girth` the cloth's own length:
@@ -128,8 +130,36 @@ corrections as after six:
   weaker: 39 mm left on the dress with a belly.
 - Cost: a drape takes 2 to 3 s alone, so four corrections 10 to 15 s.
 
-Not tried: a real scan, tops imported from files, the fit of the sleeves.
-The prototype is on a branch of its own, `m52-refit`.
+Not tried: a real scan, the fit of the sleeves. The prototype is on a branch
+of its own, `m52-refit`.
+
+### Tops imported from files
+
+GarmentCode tops (spec 43), 18 draped on the body they are made for, 16 of
+them without a fault. The first four with sleeves and the first two without,
+in the order of their names, were refitted to three bodies: larger (bust 112,
+waist 97, hips 116), smaller (90, 74, 94) and a belly (103, 102, 107).
+Largest ease left at the levels that could be read (mm), graded → best try:
+
+| Top | Larger | Smaller | Belly |
+|---|---|---|---|
+| 07Q8, short and wide | 53 → 23 | 18, refused | 74, refused |
+| 09NG, darts | grade broken | 0 (chest alone) | grade broken |
+| 0BNN | 5 | 34 → 2 (chest alone) | 11 → 7 |
+| 0DWX, hood | 5 → 3 | 2 (chest alone) | 33 → 9 |
+| 0FSD, short, 45 cm of ease | 60 → 33 | 19 → 14 | 123 → 29 |
+| 0I09, short, strapless | 6 → 1 | 24, refused | 52 → 2 |
+
+Of the first three, one is within 15 mm on every body. None reaches the hips.
+What fails:
+
+- **Refused**: `garment.add_ease` finds no chest or waist on a short top whose
+  hem is near the waist, though the drape has an ease there.
+- **Grade broken**: matching the seams, `garment.grade` moves the two ends of
+  a 0.75 mm edge 2.6 mm differently, and the outline crosses itself. A fault
+  of M92, whatever becomes of M52.
+- **Very wide tops**: draping 0FSD twice, 1 mm apart, already moves its ease
+  by 34 mm.
 
 ## Not in M52
 
