@@ -109,6 +109,18 @@ struct Hinge {
 @group(1) @binding(8) var<storage, read_write> delta: array<vec4f>;
 // Compressed rows: row i is csr[csr[i]] .. csr[csr[i + 1]].
 @group(1) @binding(9) var<storage, read> edge_csr: array<u32>;
+// The cloth's edges: their two particles; and per particle (compressed
+// rows), the edges it ends.
+@group(1) @binding(46) var<storage, read> edge_ends: array<vec2u>;
+@group(1) @binding(48) var<storage, read> edges_of: array<u32>;
+// What an edge's middle touches of the body: xyz the way out, w how far
+// each end goes for its inverse mass; then how far the body moved there, w
+// 1 (all 0: it touches nothing).
+struct EdgeTouch {
+    push: vec4f,
+    moved: vec4f,
+}
+@group(1) @binding(47) var<storage, read_write> edge_touches: array<EdgeTouch>;
 @group(1) @binding(10) var<storage, read> sewn_csr: array<u32>;
 @group(1) @binding(11) var<storage, read> excluded_csr: array<u32>;
 @group(1) @binding(12) var<storage, read> sdf_slots: array<u32>;
@@ -1298,41 +1310,55 @@ fn collide(@builtin(global_invocation_id) id: vec3u) {
     x[i] = vec4f(p, 0.0);
 }
 
-// Edges between two particles near the body keep their middle out of it,
-// pushing both ends by their inverse masses; a particle's pushes from its
-// edges are averaged (constraint averaging, Macklin et al. 2014 §4.2).
+// Edges between two particles near the body keep their middle out of it:
+// what each edge's middle touches there, asked once per edge, for `edges`.
+@compute @workgroup_size(WG)
+fn edge_touch(@builtin(global_invocation_id) id: vec3u) {
+    let e = id.x;
+    if e >= arrayLength(&edge_ends) {
+        return;
+    }
+    edge_touches[e] = EdgeTouch(vec4f(0.0), vec4f(0.0));
+    let a = edge_ends[e].x;
+    let b = edge_ends[e].y;
+    let w = pdata[a].x + pdata[b].x;
+    if near[a] <= 0.0 || near[b] <= 0.0 || w <= 0.0 {
+        return;
+    }
+    let distance = (pdata[a].y + pdata[b].y) * 0.5 + SKIN;
+    let t = touch((x[a].xyz + x[b].xyz) * 0.5);
+    if t.c.w < BAND && t.c.w < distance {
+        edge_touches[e] = EdgeTouch(
+            vec4f(t.c.xyz, 2.0 * (distance - t.c.w) / w),
+            vec4f(t.moved, 1.0),
+        );
+    }
+}
+
+// Each edge pushes both its ends by their inverse masses; a particle's
+// pushes from its edges are averaged (constraint averaging, Macklin et al.
+// 2014 §4.2).
 @compute @workgroup_size(WG)
 fn edges(@builtin(global_invocation_id) id: vec3u) {
-    let a = id.x;
-    if a >= scene.counts.x {
+    let i = id.x;
+    if i >= scene.counts.x {
         return;
     }
     var sum = vec3f(0.0);
     var carried = vec3f(0.0);
-    var count = 0u;
-    let wa = pdata[a].x;
-    if near[a] > 0.0 && wa > 0.0 {
-        let xa = x[a].xyz;
-        for (var k = edge_csr[a]; k < edge_csr[a + 1u]; k++) {
-            let b = edge_csr[k];
-            if near[b] <= 0.0 {
-                continue;
-            }
-            let wb = pdata[b].x;
-            let middle = (xa + x[b].xyz) * 0.5;
-            let distance = (pdata[a].y + pdata[b].y) * 0.5 + SKIN;
-            let t = touch(middle);
-            let c = t.c;
-            if c.w < BAND && c.w < distance {
-                carried += t.moved;
-                sum += c.xyz * (2.0 * (distance - c.w) / (wa + wb) * wa);
-                count += 1u;
-            }
+    var count = 0.0;
+    let w = pdata[i].x;
+    if w > 0.0 {
+        for (var k = edges_of[i]; k < edges_of[i + 1u]; k++) {
+            let t = edge_touches[edges_of[k]];
+            sum += t.push.xyz * (t.push.w * w);
+            carried += t.moved.xyz;
+            count += t.moved.w;
         }
     }
-    let n = f32(max(count, 1u));
-    delta[a] = vec4f(sum / n, 0.0);
-    delta[scene.counts.x + a] = vec4f(carried / n, 0.0);
+    let n = max(count, 1.0);
+    delta[i] = vec4f(sum / n, 0.0);
+    delta[scene.counts.x + i] = vec4f(carried / n, 0.0);
 }
 
 // Those pushes, without the speed away from the body they would give

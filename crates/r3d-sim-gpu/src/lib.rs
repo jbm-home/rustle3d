@@ -298,11 +298,17 @@ mod bind {
     pub const CARRIED: u32 = 44;
     /// Bones, then their particles.
     pub const BONES: u32 = 45;
+    /// The cloth's edges: their two particles.
+    pub const EDGE_ENDS: u32 = 46;
+    /// Per edge, what its middle touches of the body (see `edge_touch`).
+    pub const EDGE_TOUCHES: u32 = 47;
+    /// Per particle, the edges it ends.
+    pub const EDGES_OF: u32 = 48;
     /// Bindings the kernels only read.
-    pub const READ_ONLY: [u32; 24] = [
+    pub const READ_ONLY: [u32; 26] = [
         PDATA, MEMBRANES, HINGES, SEAMS, EDGE_ROWS, SEWN, EXCLUDED, SDF_SLOTS, SDF_VALUES, GRAB,
         BODY, CLOSURES, GARMENT, INCIDENT, TRIANGLES, ELASTICS, PARTNER, LOOSE, FIXES, STACKS,
-        WELDS, PROBES, HINGE_ROWS, CARRIED,
+        WELDS, PROBES, HINGE_ROWS, CARRIED, EDGE_ENDS, EDGES_OF,
     ];
 }
 
@@ -356,6 +362,7 @@ mod kernel {
     pub const LAYER_APPLY: usize = 41;
     pub const CARRY: usize = 42;
     pub const BONE: usize = 43;
+    pub const EDGE_TOUCH: usize = 44;
 
     /// The kernels whose hash is the triangles'.
     pub const OF_TRIANGLES: [usize; 6] = [
@@ -367,7 +374,7 @@ mod kernel {
         LAYER_THROUGH,
     ];
 
-    pub const ALL: [(&str, &[u32]); 44] = [
+    pub const ALL: [(&str, &[u32]); 45] = [
         ("predict", &[X, PREV, VEL, PDATA]),
         ("membrane", &[X, MEMBRANES, WELDS]),
         ("hinge", &[X, HINGES, WELDS]),
@@ -377,12 +384,7 @@ mod kernel {
             "collide",
             &[X, PREV, PDATA, NEARBY, SDF_SLOTS, SDF_VALUES, BODY, PRESS],
         ),
-        (
-            "edges",
-            &[
-                X, PDATA, NEARBY, DELTA, EDGE_ROWS, SDF_SLOTS, SDF_VALUES, BODY,
-            ],
-        ),
+        ("edges", &[PDATA, DELTA, EDGE_TOUCHES, EDGES_OF]),
         ("apply", &[X, PREV, PDATA, DELTA]),
         ("velocity", &[X, PREV, VEL, PDATA]),
         ("hash_clear", &[CELL_COUNT, NEIGHBOUR_COUNT]),
@@ -478,6 +480,19 @@ mod kernel {
         ("layer_apply", &[X, PREV, DELTA, SEWN, LAYER_SUMS]),
         ("carry", &[X, CARRIED]),
         ("bone", &[X, BONES, WELDS]),
+        (
+            "edge_touch",
+            &[
+                X,
+                PDATA,
+                NEARBY,
+                EDGE_ENDS,
+                EDGE_TOUCHES,
+                SDF_SLOTS,
+                SDF_VALUES,
+                BODY,
+            ],
+        ),
     ];
 }
 
@@ -1235,11 +1250,15 @@ impl GpuSolver {
 
         // Per-particle rows.
         let mut adjacent: Vec<Vec<u32>> = vec![Vec::new(); n];
-        for [a, b] in &model.edges {
+        let mut edges_of: Vec<Vec<u32>> = vec![Vec::new(); n];
+        for (k, [a, b]) in (0u32..).zip(&model.edges) {
             adjacent[*a as usize].push(*b);
             adjacent[*b as usize].push(*a);
+            edges_of[*a as usize].push(k);
+            edges_of[*b as usize].push(k);
         }
         let edge_csr = csr(adjacent.iter().map(Vec::as_slice));
+        let edges_of = csr(edges_of.iter().map(Vec::as_slice));
         let contact = &model.self_contact;
         let sewn_csr = csr(contact.sewn.iter().map(Vec::as_slice));
         let excluded_csr = csr(contact.excluded.iter().map(Vec::as_slice));
@@ -1475,6 +1494,26 @@ impl GpuSolver {
             (
                 bind::EDGE_ROWS,
                 storage("cloth edges", bytemuck::cast_slice(&edge_csr), U::empty()),
+            ),
+            (
+                bind::EDGE_ENDS,
+                storage(
+                    "cloth edge ends",
+                    bytemuck::cast_slice(&model.edges),
+                    U::empty(),
+                ),
+            ),
+            (
+                bind::EDGE_TOUCHES,
+                zeroed("cloth edge touches", 32 * model.edges.len() as u64),
+            ),
+            (
+                bind::EDGES_OF,
+                storage(
+                    "cloth edges of",
+                    bytemuck::cast_slice(&edges_of),
+                    U::empty(),
+                ),
             ),
             (
                 bind::SEWN,
@@ -1877,6 +1916,10 @@ impl GpuSolver {
         substep_passes.push(all(SHARE));
         substep_passes.push(all(COLLIDE));
         if model.collider.is_some() {
+            substep_passes.push(over(
+                EDGE_TOUCH,
+                u32::try_from(model.edges.len()).unwrap_or(u32::MAX),
+            ));
             substep_passes.push(all(EDGES));
             substep_passes.push(all(APPLY));
         }
