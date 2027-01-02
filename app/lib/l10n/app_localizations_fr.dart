@@ -127,6 +127,13 @@ class LFr extends L {
       'Un cône léger tenu ouvert par des cerceaux d’acier, à porter sous une jupe ample.';
 
   @override
+  String get templatePetticoat => 'Jupon';
+
+  @override
+  String get templatePetticoatBlurb =>
+      'Un empiècement et des étages de tulle raide froncés, à porter sous une jupe pour la tenir ouverte.';
+
+  @override
   String get templateStraightSkirt => 'Jupe droite';
 
   @override
@@ -466,6 +473,10 @@ class LFr extends L {
   @override
   String get tiersHint =>
       '1 : une jupe simple. À partir de 2, la longueur de la jupe est partagée entre son haut et les étages du dessous, chacun froncé sur celui du dessus. Ampleur : combien chaque étage est plus long que celui du dessus.';
+
+  @override
+  String get petticoatTiersHint =>
+      'Le jupon est 5 cm plus court que la jupe qui le couvre. Sous son empiècement, chaque étage de tulle est froncé sur celui du dessus. Ampleur : combien chaque étage est plus long que celui du dessus ; plus il y en a, plus la jupe s’ouvre.';
 
   @override
   String get errNoTiers =>
@@ -1734,6 +1745,13 @@ class LFr extends L {
 
   @override
   String get fabricTulleBlurb => 'Un filet léger et transparent';
+
+  @override
+  String get fabricStiffNet => 'Tulle raide';
+
+  @override
+  String get fabricStiffNetBlurb =>
+      'Un gros filet qui se tient tout seul : jupons';
 
   @override
   String get fabricOrganza => 'Organza';
@@ -4921,6 +4939,10 @@ class LFr extends L {
 
   @override
   String get hoopTape => 'Ruban de coton';
+
+  @override
+  String get hoopOpen =>
+      'Il ne fait plus le tour : il ne tient rien. Ses bouts doivent se rejoindre aux coutures de côté, sur des points cousus l’un à l’autre.';
 
   @override
   String get errNotARing =>

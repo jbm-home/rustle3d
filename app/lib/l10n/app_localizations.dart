@@ -316,6 +316,18 @@ abstract class L {
   /// **'A light cone held open by steel hoops, worn under a wide skirt.'**
   String get templateHoopSkirtBlurb;
 
+  /// No description provided for @templatePetticoat.
+  ///
+  /// In en, this message translates to:
+  /// **'Petticoat'**
+  String get templatePetticoat;
+
+  /// No description provided for @templatePetticoatBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A yoke and tiers of gathered stiff net, worn under a skirt to hold it open.'**
+  String get templatePetticoatBlurb;
+
   /// No description provided for @templateStraightSkirt.
   ///
   /// In en, this message translates to:
@@ -903,6 +915,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'1: a plain skirt. From 2, the skirt’s length is shared between its top and the tiers under it, each gathered onto the one above. Fullness: how much longer each tier is than the one above.'**
   String get tiersHint;
+
+  /// No description provided for @petticoatTiersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The petticoat hangs 5 cm shorter than the skirt it goes under. Under its yoke, each tier of net is gathered onto the one above. Fullness: how much longer each tier is than the one above; the fuller, the wider the skirt stands.'**
+  String get petticoatTiersHint;
 
   /// No description provided for @errNoTiers.
   ///
@@ -3135,6 +3153,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'A light net, seen through'**
   String get fabricTulleBlurb;
+
+  /// No description provided for @fabricStiffNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Stiff net'**
+  String get fabricStiffNet;
+
+  /// No description provided for @fabricStiffNetBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'A coarse net that stands by itself: petticoats'**
+  String get fabricStiffNetBlurb;
 
   /// No description provided for @fabricOrganza.
   ///
@@ -8271,6 +8301,12 @@ abstract class L {
   /// In en, this message translates to:
   /// **'Cotton tape'**
   String get hoopTape;
+
+  /// No description provided for @hoopOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'It no longer goes all around: it holds nothing. Its ends must meet at the side seams, on points sewn to each other.'**
+  String get hoopOpen;
 
   /// No description provided for @errNotARing.
   ///

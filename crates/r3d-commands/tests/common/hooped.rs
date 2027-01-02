@@ -48,6 +48,46 @@ pub fn widths(hoop: &r3d_sim::BoneLine, x: &[Vec3]) -> [f32; 2] {
     across.fold([f32::MAX, f32::MIN], |[lo, hi], w| [lo.min(w), hi.max(w)])
 }
 
+/// The narrowest width across (m), seen from above, of the circle skirt's
+/// hem.
+pub fn hem_width(s: &Session, drape: &Drape, x: &[Vec3]) -> f32 {
+    let p = s.project();
+    let circle = p
+        .garments()
+        .iter()
+        .find(|(_, g)| {
+            g.template
+                .as_ref()
+                .is_some_and(|t| t.name == "circle_skirt")
+        })
+        .map(|(id, _)| *id)
+        .unwrap();
+    let halves = p
+        .panels()
+        .values()
+        .filter(|panel| panel.garment == circle && !panel.name.starts_with("Waistband"));
+    // A half's hem is its two longest edges (its mirror image starts on
+    // another one).
+    let hem: Vec<Vec3> = halves
+        .flat_map(|panel| {
+            let mut edges = panel.contour.clone();
+            let length = |e: &r3d_core::EdgeId| p.edge_length(*e).unwrap();
+            edges.sort_by(|a, b| length(b).total_cmp(&length(a)));
+            edges.into_iter().take(2)
+        })
+        .flat_map(|e| &drape.edges[&e])
+        .map(|i| x[*i])
+        .collect();
+    (0..36)
+        .map(|k| {
+            let (sin, cos) = (k as f32 * PI / 36.0).sin_cos();
+            let along = hem.iter().map(|p| p.x * cos + p.z * sin);
+            let (lo, hi) = along.fold((f32::MAX, f32::MIN), |(l, h), v| (l.min(v), h.max(v)));
+            hi - lo
+        })
+        .fold(f32::MAX, f32::min)
+}
+
 /// A drape's steel hoops, the hem's first.
 pub fn hoops(drape: &Drape) -> Vec<&r3d_sim::BoneLine> {
     drape

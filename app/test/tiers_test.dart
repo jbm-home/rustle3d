@@ -11,7 +11,15 @@ void main() {
   final fullness = find.byKey(const Key('tierFullness'));
 
   /// Opens the dialog; the list gets its answer once closed.
-  Future<List<Map<String, Object?>?>> open(WidgetTester tester) async {
+  Future<List<Map<String, Object?>?>> open(
+    WidgetTester tester, {
+    Map<String, dynamic> can = const {
+      'least': 1,
+      'most': 4,
+      'usual': 1,
+      'usual_ratio': 1.5,
+    },
+  }) async {
     final answers = <Map<String, Object?>?>[];
     await tester.pumpWidget(
       MaterialApp(
@@ -22,8 +30,9 @@ void main() {
         supportedLocales: L.supportedLocales,
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () async =>
-                answers.add(await askTiers(context, title: 'Straight skirt')),
+            onPressed: () async => answers.add(
+              await askTiers(context, title: 'Straight skirt', can: can),
+            ),
             child: const Text('open'),
           ),
         ),
@@ -58,6 +67,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(answers, [
       {'tiers': 3, 'tier_ratio': 1.8},
+    ]);
+  });
+
+  testWidgets('a petticoat has two tiers at least, full ones', (tester) async {
+    final answers = await open(
+      tester,
+      can: {'least': 2, 'most': 4, 'usual': 3, 'usual_ratio': 2.2},
+    );
+    expect(find.text('1'), findsNothing);
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    expect(answers, [
+      {'tiers': 3, 'tier_ratio': 2.2},
     ]);
   });
 }

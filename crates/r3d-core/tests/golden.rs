@@ -136,8 +136,8 @@ fn sample() -> Project {
         Garment {
             name: "Jacket".into(),
             cloth: Cloth {
-                // A dressy fabric (v40).
-                fabric: Fabric::Brocade,
+                // A fabric of its own (v58).
+                fabric: Fabric::StiffNet,
                 color: Some("#334455".into()),
                 fabric_details: FabricDetails {
                     weight_gsm: Some(310.0),

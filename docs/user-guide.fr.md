@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: 6cd1bf2760add556
+source-sha256: be32c6ccb83750b5
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -82,7 +82,7 @@ que le fichier est arrivé intact.
   derrière ; il est coupé un peu plus petit que le corps pour le serrer, et
   sa longueur se compte sous la taille), jupe
   droite, jupe trapèze, jupe cercle (deux demi-cercles sur une ceinture),
-  jupe à cerceaux (voir **Cerceaux**),
+  jupe à cerceaux et jupon (voir **Cerceaux et jupons**),
   sac cabas (le plus simple pour commencer) ou
   coussin, ras-de-cou (une bande de velours), béret et bob (coupés à la
   tête avec la coiffure qu’elle porte), ou un projet vierge. Les modèles
@@ -1091,20 +1091,27 @@ Entrée. L’application garde votre choix jusqu’à sa fermeture.
 - Le dossier technique liste chaque baleine avec sa matière, sa longueur et
   sa largeur, et les patrons exportés la dessinent en ligne intérieure.
 
-## Cerceaux
+## Cerceaux et jupons
 - Le modèle **Jupe à cerceaux** donne son volume à une jupe ample, à
   l’arrêt comme en marche : un cône de coton léger en huit pièces, avec
   quatre cerceaux d’acier dans des coulisses, le dernier à l’ourlet, et un
   ruban de coton autour de la taille qui porte le poids. Ses mesures sont la
   taille, la longueur et l’**Ourlet**, sa largeur d’un côté à l’autre
-  (110 cm).
-- Ajoutée à un projet qui a une jupe au moins aussi large, elle se place
-  dessous toute seule. Une robe ajustée reste sous elle, ses voiles
-  par-dessus. Déplacez-la avec les flèches de sa fiche, et masquez-la dans la
-  vue 3D avec son œil : elle continue de tenir la jupe.
-- Le tissu posé sur les cerceaux demande plus de calcul, surtout en marche.
+  (environ un mètre, moins si elle est courte). Bien plus large pour la même
+  longueur, elle peut basculer quand l’avatar marche.
+- Le modèle **Jupon** ouvre une jupe plus en douceur : un empiècement de coton
+  et 2 à 4 étages de **tulle raide** froncés. Il demande le nombre d’étages et
+  leur **Ampleur**, combien chacun est plus long que celui du dessus
+  (220 %) : plus il y en a, plus la jupe s’ouvre.
+- Ajoutés à un projet qui a une jupe ample, l’un et l’autre se placent
+  dessous tout seuls, 5 cm plus courts. Une robe ajustée reste sous eux, ses
+  voiles par-dessus. Déplacez-les avec les flèches de leur fiche, et
+  masquez-les dans la vue 3D avec leur œil : ils continuent de tenir la jupe.
+- Le tissu posé dessus demande plus de calcul.
 - La fiche **Détails de montage** d’une pièce liste ses cerceaux avec leur
-  tour ; retirez-en un avec son ×. Le dossier technique les liste tous, et
+  tour ; retirez-en un avec son ×. Un signe d’avertissement marque un cerceau
+  qui ne fait plus le tour, après une couture ou un point modifié : il ne
+  tient rien. Le dossier technique les liste tous, et
   les patrons exportés dessinent leurs coulisses.
 
 ## Surpiqûres
@@ -1135,13 +1142,13 @@ tissus se déplient dessous, rangés par famille (courants, mailles,
 fluides, habillés, transparents, cuirs), chacun en image avec son tissage et ses
 plis. Survolez-en un pour lire à quoi il ressemble, cliquez pour en habiller
 le vêtement ; la liste reste ouverte pour en essayer d’autres, et un nouveau
-clic sur le bouton la replie. Il y en a vingt-cinq (coton, denim, jersey, soie, laine,
-tulle, organza, satin, taffetas, brocart, lin, viscose, gabardine,
+clic sur le bouton la replie. Il y en a vingt-six (coton, denim, jersey, soie, laine,
+tulle, tulle raide, organza, satin, taffetas, brocart, lin, viscose, gabardine,
 molleton, maille stretch, mousseline, crêpe, velours côtelé, velours ras, dentelle, agneau, vachette, daim, simili cuir, vernis).
 Le **satin** est brillant et
 fluide, le **taffetas** craquant, il tient ses plis, le **brocart** épais et
 raide (donnez-lui son motif avec un imprimé), la **viscose** et le **crêpe**
-sont fluides, le **lin** reste sec et net. Le tulle, l’organza et la
+sont fluides, le **lin** reste sec et net. Le **tulle raide** se tient tout seul : c’est celui des jupons. Le tulle, le tulle raide, l’organza et la
 mousseline sont transparents : le corps et les
 vêtements du dessous se voient au travers, moins là où le tissu se
 superpose. La **dentelle** a des fleurs sur un filet : la peau ou la doublure

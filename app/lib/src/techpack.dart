@@ -128,6 +128,7 @@ Map<String, String> techpackLabels(L l) {
     'silk': l.fabricSilk,
     'wool': l.fabricWool,
     'tulle': l.fabricTulle,
+    'stiff_net': l.fabricStiffNet,
     'organza': l.fabricOrganza,
     'satin': l.fabricSatin,
     'taffeta': l.fabricTaffeta,

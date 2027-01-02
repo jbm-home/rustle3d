@@ -234,7 +234,7 @@ pub struct GarmentRemoveRelief {
 }
 
 impl Described for GarmentRemoveRelief {
-    const SUMMARY: &'static str = "Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon, crepe and lace plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth; lambskin, suede and imitation_leather fine_grain; cowhide pebbled; patent smooth). Image files stay in the project folder.";
+    const SUMMARY: &'static str = "Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, stiff_net, organza, taffeta, chiffon, crepe and lace plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth; lambskin, suede and imitation_leather fine_grain; cowhide pebbled; patent smooth). Image files stay in the project folder.";
 }
 
 impl CommandSpec for GarmentRemoveRelief {

@@ -148,6 +148,8 @@ pub enum FabricPreset {
     Silk,
     Wool,
     Tulle,
+    #[serde(rename = "stiff_net")]
+    StiffNet,
     Organza,
     Satin,
     Taffeta,
@@ -172,13 +174,14 @@ pub enum FabricPreset {
 }
 
 impl FabricPreset {
-    pub const ALL: [FabricPreset; 25] = [
+    pub const ALL: [FabricPreset; 26] = [
         FabricPreset::Cotton,
         FabricPreset::Denim,
         FabricPreset::Jersey,
         FabricPreset::Silk,
         FabricPreset::Wool,
         FabricPreset::Tulle,
+        FabricPreset::StiffNet,
         FabricPreset::Organza,
         FabricPreset::Satin,
         FabricPreset::Taffeta,
@@ -216,6 +219,9 @@ impl FabricPreset {
             // A net: light, it gives between its knots, and stands out
             // for its weight (a bending length of about 3.5 cm).
             FabricPreset::Tulle => (25.0, 0.25, 3000.0, 2500.0, 20.0, 10.0, 0.30),
+            // A petticoat's net: coarse and sized, it stands by itself (a
+            // bending length of about 7 cm, our estimate).
+            FabricPreset::StiffNet => (30.0, 0.30, 3000.0, 2500.0, 20.0, 100.0, 0.30),
             // Crisp: the bending length of a light canvas (about 4 cm) at
             // a third of a cotton's weight.
             FabricPreset::Organza => (40.0, 0.15, 5000.0, 4000.0, 25.0, 25.0, 0.30),

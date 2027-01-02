@@ -126,6 +126,13 @@ class LIt extends L {
       'Un cono leggero tenuto aperto da cerchi d’acciaio, da portare sotto una gonna ampia.';
 
   @override
+  String get templatePetticoat => 'Sottogonna';
+
+  @override
+  String get templatePetticoatBlurb =>
+      'Uno sprone e balze di tulle rigido arricciato, da portare sotto una gonna per tenerla aperta.';
+
+  @override
   String get templateStraightSkirt => 'Gonna dritta';
 
   @override
@@ -464,6 +471,10 @@ class LIt extends L {
   @override
   String get tiersHint =>
       '1: una gonna semplice. Da 2 in su, la lunghezza della gonna è divisa tra la parte alta e le balze sotto, ognuna arricciata su quella sopra. Ampiezza: quanto ogni balza è più lunga di quella sopra.';
+
+  @override
+  String get petticoatTiersHint =>
+      'La sottogonna è 5 cm più corta della gonna che la copre. Sotto lo sprone, ogni balza di tulle è arricciata su quella sopra. Ampiezza: quanto ogni balza è più lunga di quella sopra; più è ampia, più la gonna si apre.';
 
   @override
   String get errNoTiers =>
@@ -1729,6 +1740,13 @@ class LIt extends L {
 
   @override
   String get fabricTulleBlurb => 'Una rete leggera e trasparente';
+
+  @override
+  String get fabricStiffNet => 'Tulle rigido';
+
+  @override
+  String get fabricStiffNetBlurb =>
+      'Una rete grossa che sta su da sola: sottogonne';
 
   @override
   String get fabricOrganza => 'Organza';
@@ -4903,6 +4921,10 @@ class LIt extends L {
 
   @override
   String get hoopTape => 'Nastro di cotone';
+
+  @override
+  String get hoopOpen =>
+      'Non fa più tutto il giro: non regge nulla. Le sue estremità devono incontrarsi alle cuciture laterali, su punti cuciti tra loro.';
 
   @override
   String get errNotARing =>

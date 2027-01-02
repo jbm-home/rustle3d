@@ -1772,6 +1772,11 @@ Make a facing along one or more edges in a row of a piece (a front edge and its 
           "type": "string"
         },
         {
+          "const": "stiff_net",
+          "description": "A coarse net that stands by itself (petticoats).",
+          "type": "string"
+        },
+        {
           "const": "organza",
           "description": "A thin, crisp, sheer plain weave.",
           "type": "string"
@@ -2031,6 +2036,11 @@ Change a linked facing's width, cloth or interfacing, and those of the facing ma
         {
           "const": "tulle",
           "description": "A light, stiff net seen through.",
+          "type": "string"
+        },
+        {
+          "const": "stiff_net",
+          "description": "A coarse net that stands by itself (petticoats).",
           "type": "string"
         },
         {
@@ -5465,6 +5475,11 @@ Bind free edges with a bias strip folded over them, a finish and not a piece: `s
           "type": "string"
         },
         {
+          "const": "stiff_net",
+          "description": "A coarse net that stands by itself (petticoats).",
+          "type": "string"
+        },
+        {
           "const": "organza",
           "description": "A thin, crisp, sheer plain weave.",
           "type": "string"
@@ -5796,6 +5811,11 @@ Change a bias binding: its `cloth` (`main`, a contrast cloth, or a new one as bi
         {
           "const": "tulle",
           "description": "A light, stiff net seen through.",
+          "type": "string"
+        },
+        {
+          "const": "stiff_net",
+          "description": "A coarse net that stands by itself (petticoats).",
           "type": "string"
         },
         {
@@ -7723,7 +7743,7 @@ Take an image off its piece. Its file stays in the project folder.
 
 ### `garment.set_fabric`
 
-Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer tulle and organza, satin (shiny, fluid), taffeta (crisp, stands in folds), brocade (thick, stiff), linen (dry, crisp), viscose (flowing), gabardine (dense twill: chinos, jackets), sweatshirting (thick knit: hoodies, joggers), stretch_knit (elastane: leggings, sportswear), chiffon (sheer, flowing), crepe (matte, flowing, heavier than viscose), corduroy, velvet, lace (flowers over a net, seen through; garment.set_lace chooses its motif, shown in place of a print), or a leather: lambskin (thin, supple), cowhide (thick, stiff: heavy jackets, bags), suede (supple, matte), imitation_leather (a film on a knit) or patent (glossy, stiff). Sets how it drapes and how it looks.
+Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer tulle, stiff_net (a petticoat's net, it stands by itself) and organza, satin (shiny, fluid), taffeta (crisp, stands in folds), brocade (thick, stiff), linen (dry, crisp), viscose (flowing), gabardine (dense twill: chinos, jackets), sweatshirting (thick knit: hoodies, joggers), stretch_knit (elastane: leggings, sportswear), chiffon (sheer, flowing), crepe (matte, flowing, heavier than viscose), corduroy, velvet, lace (flowers over a net, seen through; garment.set_lace chooses its motif, shown in place of a print), or a leather: lambskin (thin, supple), cowhide (thick, stiff: heavy jackets, bags), suede (supple, matte), imitation_leather (a film on a knit) or patent (glossy, stiff). Sets how it drapes and how it looks.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -7751,6 +7771,11 @@ Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer
         {
           "const": "tulle",
           "description": "A light, stiff net seen through.",
+          "type": "string"
+        },
+        {
+          "const": "stiff_net",
+          "description": "A coarse net that stands by itself (petticoats).",
           "type": "string"
         },
         {
@@ -7873,7 +7898,7 @@ Choose what the garment is made of: cotton, denim, jersey, silk, wool, the sheer
     },
     "fabric": {
       "$ref": "#/$defs/Fabric",
-      "description": "`cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`,\n`organza` (both seen through), `satin`, `taffeta`,\n`brocade`, `linen`, `viscose`, `gabardine`, `sweatshirting`,\n`stretch_knit`, `chiffon` (seen through), `crepe`, `corduroy`,\n`velvet`, `lace` (open by its motif, garment.set_lace),\n`lambskin`, `cowhide`, `suede`, `imitation_leather` or `patent`."
+      "description": "`cotton`, `denim`, `jersey`, `silk`, `wool`, `tulle`,\n`stiff_net` (a petticoat's), `organza` (all three seen through), `satin`, `taffeta`,\n`brocade`, `linen`, `viscose`, `gabardine`, `sweatshirting`,\n`stretch_knit`, `chiffon` (seen through), `crepe`, `corduroy`,\n`velvet`, `lace` (open by its motif, garment.set_lace),\n`lambskin`, `cowhide`, `suede`, `imitation_leather` or `patent`."
     },
     "garment": {
       "anyOf": [
@@ -8728,7 +8753,7 @@ Give the garment's fabric a relief of its own: a built-in weave (plain, twill, s
 
 ### `garment.remove_relief`
 
-Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, organza, taffeta, chiffon, crepe and lace plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth; lambskin, suede and imitation_leather fine_grain; cowhide pebbled; patent smooth). Image files stay in the project folder.
+Take the garment's own relief off: it shows its fabric's usual weave again (cotton, linen, viscose, tulle, stiff_net, organza, taffeta, chiffon, crepe and lace plain; denim, wool and gabardine twill; silk, satin and brocade satin; jersey, sweatshirting and stretch_knit knit; corduroy its ribs; velvet almost smooth; lambskin, suede and imitation_leather fine_grain; cowhide pebbled; patent smooth). Image files stay in the project folder.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -9291,6 +9316,11 @@ Add a garment to the project, in its own fabric and colour, worn over the others
           "type": "string"
         },
         {
+          "const": "stiff_net",
+          "description": "A coarse net that stands by itself (petticoats).",
+          "type": "string"
+        },
+        {
           "const": "organza",
           "description": "A thin, crisp, sheer plain weave.",
           "type": "string"
@@ -9443,6 +9473,11 @@ Add a contrast cloth to a garment, and cut `panels` in it (a white collar and cu
         {
           "const": "tulle",
           "description": "A light, stiff net seen through.",
+          "type": "string"
+        },
+        {
+          "const": "stiff_net",
+          "description": "A coarse net that stands by itself (petticoats).",
           "type": "string"
         },
         {
@@ -10257,7 +10292,7 @@ Set how a contour point moves from size to size (its grade rule): either `step`,
 
 ### `template.apply`
 
-Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, hoop_skirt, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given; a bustier's `bodice` chooses its `shaping`, princess seams or a front in one piece with bust darts, and `off_shoulder`, a band around the top of each arm; a hoop_skirt is a cone that `hoops` hold open, worn under the innermost skirt wide enough for it; a straight or A-line skirt may be cut in `tiers`, gathered flounces under a shorter top (see flounce.add), each `tier_ratio` times as long as the one above: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.
+Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, jeans, shorts, dress, straight_skirt, a_line_skirt, circle_skirt, hoop_skirt, petticoat, tote_bag, sweatshirt, and for babies and children bodysuit, pyjama_top, pyjama_bottoms, and the sets pyjama and jogging_suit (joggers and a sweatshirt), which add their bottoms and then their top worn over them as two garments, the given length and ease being the top's; library.list gives their kinds) from sizes in cm, the avatar's measurements filling in any left out; a T-shirt's or a dress's `neckline` may be round, v, square or sweetheart, at the depth given; a bustier's `bodice` chooses its `shaping`, princess seams or a front in one piece with bust darts, and `off_shoulder`, a band around the top of each arm; a hoop_skirt is a cone that `hoops` hold open, and a petticoat a yoke and `tiers` of gathered stiff net: both are worn under the innermost skirt wide enough for them; a straight or A-line skirt may be cut in `tiers`, gathered flounces under a shorter top (see flounce.add), each `tier_ratio` times as long as the one above: its pieces are drawn, sewn, placed around the body and given a fabric, ready to simulate and edit. In a project without panels its garment takes the template's name (the project keeps its own); in a project with pieces the template becomes a garment of its own, worn over the others (see garment.set_layer). Returns the garment if one was added, then the panels, seams and notches.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -10455,6 +10490,11 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
           "type": "string"
         },
         {
+          "const": "petticoat",
+          "description": "A petticoat: a yoke and tiers of stiff net, each gathered onto the\none above, worn under a skirt to hold it open.",
+          "type": "string"
+        },
+        {
           "const": "t_shirt",
           "description": "A T-shirt: front, back and two short sleeves.",
           "type": "string"
@@ -10602,14 +10642,14 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
     "sizes": {
       "$ref": "#/$defs/Sizes",
       "default": {},
-      "description": "Sizes in cm; any left out come from the avatar (see template.list)."
+      "description": "Sizes in cm; any left out come from the avatar (see template.list),\nand the length of a `hoop_skirt` or a `petticoat` from the skirt it\ngoes under: 5 cm shorter."
     },
     "template": {
       "$ref": "#/$defs/Template",
-      "description": "`t_shirt`, `shirt`, `trousers`, `hoodie`, `joggers`, `jeans`,\n`leggings`, `shorts`, `dress`, `straight_skirt`, `a_line_skirt`,\n`circle_skirt`, `hoop_skirt`, `tote_bag`,\n`sweatshirt`, `bodysuit`, `pyjama`, `pyjama_top`, `pyjama_bottoms`\nor `jogging_suit`."
+      "description": "`t_shirt`, `shirt`, `trousers`, `hoodie`, `joggers`, `jeans`,\n`leggings`, `shorts`, `dress`, `straight_skirt`, `a_line_skirt`,\n`circle_skirt`, `hoop_skirt`, `petticoat`, `tote_bag`,\n`sweatshirt`, `bodysuit`, `pyjama`, `pyjama_top`, `pyjama_bottoms`\nor `jogging_suit`."
     },
     "tier_ratio": {
-      "description": "Each tier's length over the one above (1 to 3; default 1.5).",
+      "description": "Each tier's length over the one above (1 to 3; default 1.5, a\n`petticoat`'s 2.2).",
       "format": "double",
       "type": [
         "number",
@@ -10617,7 +10657,7 @@ Draft a starter garment (t_shirt, shirt, trousers, hoodie, joggers, leggings, je
       ]
     },
     "tiers": {
-      "description": "A `straight_skirt` or an `a_line_skirt` cut in tiers (1 to 4;\ndefault 1, none): the skirt's length is shared between its top and\ngathered flounces under it, each the next tier.",
+      "description": "A `straight_skirt` or an `a_line_skirt` cut in tiers (1 to 4;\ndefault 1, none): the skirt's length is shared between its top and\ngathered flounces under it, each the next tier. A `petticoat`'s\ntiers of net under its yoke (2 to 4; default 3).",
       "format": "uint32",
       "minimum": 0,
       "type": [

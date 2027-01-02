@@ -72,6 +72,7 @@ add both to the garment with their repeat and see its slubs.
   | Silk | satin (5-end) | 0.75 × 0.75 | 5 × 5 at 0.15 mm |
   | Wool | twill (3/1) | 2.4 × 2.4 | 4 × 4 at 0.6 mm |
   | Tulle | plain (stands for its net) | 1.6 × 1.6 | 2 × 2 at 0.8 mm |
+  | Stiff net | plain (stands for its net) | 2.5 × 2.5 | 2 × 2 at 1.25 mm |
   | Organza | plain | 0.4 × 0.4 | 2 × 2 at 0.2 mm |
   | Satin | satin (5-end) | 0.6 × 0.6 | 5 × 5 at 0.12 mm |
   | Taffeta | plain | 0.35 × 0.35 | 2 × 2 at 0.175 mm |

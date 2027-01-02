@@ -3014,6 +3014,15 @@ class _DetailsCard extends StatelessWidget {
                     style: label,
                   ),
                 ),
+                if (h['closed'] == false)
+                  Tooltip(
+                    message: l.hoopOpen,
+                    child: Icon(
+                      Icons.warning_amber_rounded,
+                      size: 16,
+                      color: p.danger,
+                    ),
+                  ),
                 IconButton(
                   tooltip: l.trimRemove,
                   visualDensity: VisualDensity.compact,

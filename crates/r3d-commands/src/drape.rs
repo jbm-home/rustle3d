@@ -3087,6 +3087,7 @@ pub fn fabric_preset(f: Fabric) -> FabricPreset {
         Fabric::Silk => FabricPreset::Silk,
         Fabric::Wool => FabricPreset::Wool,
         Fabric::Tulle => FabricPreset::Tulle,
+        Fabric::StiffNet => FabricPreset::StiffNet,
         Fabric::Organza => FabricPreset::Organza,
         Fabric::Satin => FabricPreset::Satin,
         Fabric::Taffeta => FabricPreset::Taffeta,

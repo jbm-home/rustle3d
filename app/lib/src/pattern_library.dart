@@ -171,16 +171,17 @@ class _PatternLibraryState extends State<_PatternLibrary>
   }
 
   /// What a click on a built-in pattern does: a T-shirt, a dress or a
-  /// bustier asks for its neckline first, a straight or an A-line skirt for its tiers.
+  /// bustier asks for its neckline first, a straight or an A-line skirt and a
+  /// petticoat for their tiers.
   VoidCallback? _builtinAdder(Map<String, dynamic> t, String title) {
     final step = {'type': 'template.apply', 'template': t['template']};
     final necklines = t['necklines'];
     final add = _adder(step);
-    final tiers = t['tiers'] == true;
-    if (add == null || (necklines == null && !tiers)) return add;
+    final tiers = t['tiers'] as Map<String, dynamic>?;
+    if (add == null || (necklines == null && tiers == null)) return add;
     return () async {
-      final chosen = tiers
-          ? await askTiers(context, title: title)
+      final chosen = tiers != null
+          ? await askTiers(context, title: title, can: tiers)
           : await askNeckline(context, title: title, entry: t);
       if (chosen == null || !mounted) return;
       _adder({...step, ...chosen})?.call();

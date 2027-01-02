@@ -206,6 +206,7 @@ impl Fabric {
             Fabric::Silk => (Weave::Satin, 0.75),
             Fabric::Wool => (Weave::Twill, 2.4),
             Fabric::Tulle => (Weave::Plain, 1.6),
+            Fabric::StiffNet => (Weave::Plain, 2.5),
             Fabric::Organza => (Weave::Plain, 0.4),
             Fabric::Satin => (Weave::Satin, 0.6),
             Fabric::Taffeta => (Weave::Plain, 0.35),

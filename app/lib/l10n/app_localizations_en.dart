@@ -125,6 +125,13 @@ class LEn extends L {
       'A light cone held open by steel hoops, worn under a wide skirt.';
 
   @override
+  String get templatePetticoat => 'Petticoat';
+
+  @override
+  String get templatePetticoatBlurb =>
+      'A yoke and tiers of gathered stiff net, worn under a skirt to hold it open.';
+
+  @override
   String get templateStraightSkirt => 'Straight skirt';
 
   @override
@@ -462,6 +469,10 @@ class LEn extends L {
   @override
   String get tiersHint =>
       '1: a plain skirt. From 2, the skirt’s length is shared between its top and the tiers under it, each gathered onto the one above. Fullness: how much longer each tier is than the one above.';
+
+  @override
+  String get petticoatTiersHint =>
+      'The petticoat hangs 5 cm shorter than the skirt it goes under. Under its yoke, each tier of net is gathered onto the one above. Fullness: how much longer each tier is than the one above; the fuller, the wider the skirt stands.';
 
   @override
   String get errNoTiers =>
@@ -1721,6 +1732,13 @@ class LEn extends L {
 
   @override
   String get fabricTulleBlurb => 'A light net, seen through';
+
+  @override
+  String get fabricStiffNet => 'Stiff net';
+
+  @override
+  String get fabricStiffNetBlurb =>
+      'A coarse net that stands by itself: petticoats';
 
   @override
   String get fabricOrganza => 'Organza';
@@ -4877,6 +4895,10 @@ class LEn extends L {
 
   @override
   String get hoopTape => 'Cotton tape';
+
+  @override
+  String get hoopOpen =>
+      'It no longer goes all around: it holds nothing. Its ends must meet at the side seams, on points sewn to each other.';
 
   @override
   String get errNotARing =>

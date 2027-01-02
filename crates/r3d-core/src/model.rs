@@ -716,6 +716,9 @@ pub enum Fabric {
     Wool,
     /// A light, stiff net seen through.
     Tulle,
+    /// A coarse net that stands by itself (petticoats).
+    #[serde(rename = "stiff_net")]
+    StiffNet,
     /// A thin, crisp, sheer plain weave.
     Organza,
     /// A smooth, shiny weave with body, heavier than silk.
@@ -815,7 +818,7 @@ pub struct FabricLook {
 
 impl Fabric {
     /// Every fabric, family by family, in the order front-ends list them.
-    pub const ALL: [Fabric; 25] = [
+    pub const ALL: [Fabric; 26] = [
         Fabric::Cotton,
         Fabric::Linen,
         Fabric::Denim,
@@ -833,6 +836,7 @@ impl Fabric {
         Fabric::Brocade,
         Fabric::Velvet,
         Fabric::Tulle,
+        Fabric::StiffNet,
         Fabric::Organza,
         Fabric::Chiffon,
         Fabric::Lace,
@@ -857,7 +861,9 @@ impl Fabric {
             Fabric::Satin | Fabric::Taffeta | Fabric::Brocade | Fabric::Velvet => {
                 FabricFamily::Dressy
             }
-            Fabric::Tulle | Fabric::Organza | Fabric::Chiffon | Fabric::Lace => FabricFamily::Sheer,
+            Fabric::Tulle | Fabric::StiffNet | Fabric::Organza | Fabric::Chiffon | Fabric::Lace => {
+                FabricFamily::Sheer
+            }
             Fabric::Lambskin
             | Fabric::Cowhide
             | Fabric::Suede
@@ -876,6 +882,7 @@ impl Fabric {
             Fabric::Silk => 80.0,
             Fabric::Wool => 260.0,
             Fabric::Tulle => 25.0,
+            Fabric::StiffNet => 30.0,
             Fabric::Organza => 40.0,
             Fabric::Satin => 130.0,
             Fabric::Taffeta => 90.0,
@@ -916,6 +923,7 @@ impl Fabric {
             Fabric::Silk => (0xC9A46C, 1.6, 0.3, 0.3, 0.9, 0.25),
             Fabric::Wool => (0x5F5B58, 0.9, 0.9, 0.95, 0.1, 0.05),
             Fabric::Tulle => (0xF1E4E0, 0.4, 0.5, 0.7, 0.2, 0.3),
+            Fabric::StiffNet => (0xF2EEE6, 0.3, 0.5, 0.75, 0.2, 0.25),
             Fabric::Organza => (0xE8D3CF, 1.2, 0.3, 0.35, 0.7, 0.3),
             Fabric::Satin => (0x9C2F45, 1.3, 0.3, 0.42, 0.75, 0.08),
             Fabric::Taffeta => (0x2F5D62, 1.1, 0.35, 0.42, 0.7, 0.08),
@@ -938,6 +946,7 @@ impl Fabric {
         };
         let openness = match self {
             Fabric::Tulle => 0.7,
+            Fabric::StiffNet => 0.6,
             Fabric::Organza => 0.45,
             Fabric::Chiffon => 0.4,
             // Its built-in motif's average.

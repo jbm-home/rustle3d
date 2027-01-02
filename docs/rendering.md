@@ -208,6 +208,7 @@ toward the viewer; orthonormal basis of Duff et al. 2017):
 | Silk | 1.6 | 0.3 | 0.3 | 0.9 | 0.25 |
 | Wool | 0.9 | 0.9 | 0.95 | 0.1 | 0.05 |
 | Tulle | 0.4 | 0.5 | 0.7 | 0.2 | 0.3 |
+| Stiff net | 0.3 | 0.5 | 0.75 | 0.2 | 0.25 |
 | Organza | 1.2 | 0.3 | 0.35 | 0.7 | 0.3 |
 | Satin | 1.3 | 0.3 | 0.42 | 0.75 | 0.08 |
 | Taffeta | 1.1 | 0.35 | 0.42 | 0.7 | 0.08 |
@@ -232,9 +233,9 @@ Sheen strength is on the 3D view's scale (1.6 = full); the photo and the
 glTF export use `sheen / 1.6` times the fibres' lighter tint as the sheen
 colour.
 
-**Sheer cloth** (tulle, organza, chiffon). `FabricLook::openness` is the share of
-light passing straight between the threads, face on: 0.7, 0.45 and
-0.4, 0 for the others. At a slant the light crosses more threads: `openness^(1/|cos θ|)`
+**Sheer cloth** (tulle, stiff net, organza, chiffon). `FabricLook::openness` is the share of
+light passing straight between the threads, face on: 0.7, 0.6,
+0.45 and 0.4, 0 for the others. At a slant the light crosses more threads: `openness^(1/|cos θ|)`
 (Beer–Lambert's law).
 - Photo: a ray crossing the cloth passes through with that probability
   (stochastic transparency, Enderton et al. 2010), camera and shadow rays

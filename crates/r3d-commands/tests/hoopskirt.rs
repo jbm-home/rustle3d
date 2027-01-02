@@ -42,11 +42,20 @@ fn a_hoop_closes_through_the_seams() {
     let hems = json!({"type": "hoop.add", "sides": [{"edge": a[5]}, {"edge": b[5]}]});
     assert_eq!(refused(&mut s, hems.clone()), "invalid.not_a_ring");
     sew(&mut s, &b[6], &a[8]);
+    let twice = json!({"type": "hoop.add",
+        "sides": [{"edge": a[5]}, {"edge": b[5]}, {"edge": a[5]}, {"edge": b[5]}]});
+    assert_eq!(refused(&mut s, twice), "invalid.has_hoop");
     let hoop = run(&mut s, hems.clone())["created"][0].clone();
     assert_eq!(refused(&mut s, hems), "invalid.has_hoop");
     let listed = run(&mut s, json!({"type": "detail.list"}))["hoops"].clone();
     assert_eq!(listed[0]["material"], json!("steel"));
     assert!((listed[0]["length_mm"].as_f64().unwrap() - 200.0).abs() < 1e-3);
+    assert_eq!(listed[0]["closed"], json!(true));
+    // A side seam undone, it holds nothing, and says so.
+    let seam = *s.project().seams().keys().next().unwrap();
+    run(&mut s, json!({"type": "seam.remove", "seam": seam}));
+    let listed = run(&mut s, json!({"type": "detail.list"}))["hoops"].clone();
+    assert_eq!(listed[0]["closed"], json!(false));
     run(&mut s, json!({"type": "hoop.remove", "hoop": hoop}));
     assert_eq!(s.project().hoops().count(), 0);
 }
@@ -121,5 +130,41 @@ fn it_stays_open_walking() {
     for hoop in hoops(&drape) {
         let [least, _] = widths(hoop, solver.positions());
         assert!(least > 0.85, "{least} of its width");
+    }
+}
+
+/// How many of the steel hoops still go all around in `p`.
+fn rings(p: &Project) -> usize {
+    p.hoops()
+        .filter(|(_, h)| h.material == r3d_core::HoopMaterial::Steel)
+        .filter(|(_, h)| p.ring_of(&h.sides).is_some())
+        .count()
+}
+
+#[test]
+fn its_hoops_stay_closed_on_another_body_and_in_every_size() {
+    for body in [
+        json!({"masculinity": 0, "height_cm": 168, "bust_cm": 106, "waist_cm": 89, "hips_cm": 114}),
+        json!({"masculinity": 0, "height_cm": 158, "bust_cm": 82, "waist_cm": 64, "hips_cm": 90}),
+    ] {
+        let mut s = wearing(&[hoop_skirt()]);
+        let garment = *s.project().garments().keys().next().unwrap();
+        run(
+            &mut s,
+            json!({"type": "garment.fit_to", "garment": garment,
+                "avatar": {"body": body, "preset": null}}),
+        );
+        assert_eq!(rings(s.project()), 4, "{body}");
+    }
+    let mut s = wearing(&[hoop_skirt()]);
+    run(
+        &mut s,
+        json!({"type": "grading.set_sizes", "base": "M", "sizes": [
+            {"name": "S", "height_cm": 0, "bust_cm": -8, "waist_cm": -8, "hips_cm": -8},
+            {"name": "M", "height_cm": 0, "bust_cm": 0, "waist_cm": 0, "hips_cm": 0},
+            {"name": "L", "height_cm": 4, "bust_cm": 8, "waist_cm": 9, "hips_cm": 8}]}),
+    );
+    for size in 0..3 {
+        assert_eq!(rings(&s.project().at_size(size)), 4, "size {size}");
     }
 }

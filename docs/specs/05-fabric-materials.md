@@ -7,7 +7,7 @@ As a designer, I pick a fabric from a short list and see the garment behave
 differently. If needed, I can fine-tune it with understandable sliders.
 
 ## Behavior
-- Built-in presets: **Cotton, Denim, Jersey, Silk, Wool, Tulle,
+- Built-in presets: **Cotton, Denim, Jersey, Silk, Wool, Tulle, Stiff net,
   Organza, Satin, Taffeta, Brocade, Linen, Viscose, Gabardine,
   Sweatshirting, Stretch knit, Chiffon, Crepe, Corduroy, Velvet, Lace, Lambskin,
   Cowhide, Suede, Imitation leather, Patent** with our own

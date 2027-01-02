@@ -20,7 +20,7 @@ use crate::model::Project;
 /// Identifies a Rustle3D project file.
 pub const FORMAT: &str = "rustle3d.project";
 /// Version written by this build.
-pub const SCHEMA_VERSION: u32 = 57;
+pub const SCHEMA_VERSION: u32 = 58;
 
 type Migration = fn(Value) -> Result<Value, FileError>;
 
@@ -82,6 +82,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v54_to_v55,
     migrate_v55_to_v56,
     migrate_v56_to_v57,
+    migrate_v57_to_v58,
 ];
 
 fn object<'a>(
@@ -91,6 +92,11 @@ fn object<'a>(
     value.as_object_mut().ok_or_else(|| FileError::Json {
         detail: format!("{what} is not an object"),
     })
+}
+
+/// v58 adds the `stiff_net` fabric. Nothing to convert.
+fn migrate_v57_to_v58(project: Value) -> Result<Value, FileError> {
+    Ok(project)
 }
 
 /// v57 adds hoops, a kind of detail, and lets a garment remember how its

@@ -1,5 +1,5 @@
-// The tiers a skirt from the library is cut in
-// (docs/specs/69-flounces-straps-bindings.md): how many, and how full
+// The tiers a skirt or a petticoat from the library is cut in
+// (docs/specs/69-flounces-straps-bindings.md, 88): how many, and how full
 // each one is, chosen when it is added.
 
 import 'package:flutter/services.dart';
@@ -9,34 +9,38 @@ import 'design/dialog.dart';
 import 'design/tokens.dart';
 import 'i18n.dart';
 
-/// The most tiers `template.apply` cuts a skirt in.
-const _maxTiers = 4;
-
 /// How full a tier may be, over the one above (%).
-const _fullness = (min: 100, usual: 150, max: 300);
+const _fullness = (min: 100, max: 300);
 
-/// Ask for the tiers of the skirt called [title]: the `template.apply`
+/// Ask for the tiers of the skirt called [title], [can] being what
+/// `template.list` says of them: the `template.apply`
 /// arguments to add, null when cancelled.
 Future<Map<String, Object?>?> askTiers(
   BuildContext context, {
   required String title,
+  required Map<String, dynamic> can,
 }) => showAppDialog<Map<String, Object?>>(
   context: context,
-  builder: (_) => _TiersDialog(title: title),
+  builder: (_) => _TiersDialog(title: title, can: can),
 );
 
 class _TiersDialog extends StatefulWidget {
-  const _TiersDialog({required this.title});
+  const _TiersDialog({required this.title, required this.can});
 
   final String title;
+  final Map<String, dynamic> can;
 
   @override
   State<_TiersDialog> createState() => _TiersDialogState();
 }
 
 class _TiersDialogState extends State<_TiersDialog> {
-  int _tiers = 1;
-  final _full = TextEditingController(text: '${_fullness.usual}');
+  late final int _least = widget.can['least'] as int;
+  late final int _most = widget.can['most'] as int;
+  late int _tiers = widget.can['usual'] as int;
+  late final _full = TextEditingController(
+    text: '${((widget.can['usual_ratio'] as num) * 100).round()}',
+  );
   String? _error;
 
   @override
@@ -77,7 +81,7 @@ class _TiersDialogState extends State<_TiersDialog> {
           SegmentedButton<int>(
             key: const Key('tiers'),
             segments: [
-              for (var n = 1; n <= _maxTiers; n++)
+              for (var n = _least; n <= _most; n++)
                 ButtonSegment(value: n, label: Text('$n')),
             ],
             selected: {_tiers},
@@ -111,7 +115,7 @@ class _TiersDialogState extends State<_TiersDialog> {
           ],
           const SizedBox(height: Space.m),
           Text(
-            l.tiersHint,
+            _least > 1 ? l.petticoatTiersHint : l.tiersHint,
             style: ts(fontSize: 12.5, height: 1.4, color: p.textMuted),
           ),
           if (_error case final error?) ...[

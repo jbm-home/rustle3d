@@ -126,6 +126,13 @@ class LEs extends L {
       'Un cono ligero que unos aros de acero mantienen abierto, para llevar bajo una falda amplia.';
 
   @override
+  String get templatePetticoat => 'Enagua';
+
+  @override
+  String get templatePetticoatBlurb =>
+      'Un canesú y niveles de tul rígido fruncido, para llevar bajo una falda y mantenerla abierta.';
+
+  @override
   String get templateStraightSkirt => 'Falda recta';
 
   @override
@@ -464,6 +471,10 @@ class LEs extends L {
   @override
   String get tiersHint =>
       '1: una falda sencilla. A partir de 2, el largo de la falda se reparte entre la parte de arriba y los niveles de debajo, cada uno fruncido sobre el de encima. Vuelo: cuánto más largo es cada nivel que el de encima.';
+
+  @override
+  String get petticoatTiersHint =>
+      'La enagua es 5 cm más corta que la falda que la cubre. Bajo el canesú, cada nivel de tul va fruncido sobre el de encima. Vuelo: cuánto más largo es cada nivel que el de encima; cuanto más vuelo, más se abre la falda.';
 
   @override
   String get errNoTiers =>
@@ -1729,6 +1740,13 @@ class LEs extends L {
 
   @override
   String get fabricTulleBlurb => 'Una red ligera y transparente';
+
+  @override
+  String get fabricStiffNet => 'Tul rígido';
+
+  @override
+  String get fabricStiffNetBlurb =>
+      'Una red gruesa que se sostiene sola: enaguas';
 
   @override
   String get fabricOrganza => 'Organza';
@@ -4913,6 +4931,10 @@ class LEs extends L {
 
   @override
   String get hoopTape => 'Cinta de algodón';
+
+  @override
+  String get hoopOpen =>
+      'Ya no da toda la vuelta: no sostiene nada. Sus extremos deben encontrarse en las costuras laterales, en puntos cosidos entre sí.';
 
   @override
   String get errNotARing =>

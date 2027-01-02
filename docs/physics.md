@@ -1137,22 +1137,47 @@ round, the closed ring's total turn being fixed.
 
 **Cone, not bell.** Under a 98 cm circle skirt a bell, nearly flat over the
 hips, turned inside out like an umbrella from about 6 s of walk, on both
-solvers; halfway between bell and cone, one start in four did. A cone held
-from four starts. Without friction on the body the bell held too; without
+solvers; halfway between bell and cone, one start in four did. A cone holds if
+it hangs steeply enough: widening on each side by 0.47 times its length, it
+tipped over on four starts of four, by 0.42 on one, by 0.38 on none of six
+(the template's default). Without friction on the body the bell held too; without
 friction between the garments, or on the arms or the legs alone, it did not.
 
-GPU, RTX 2080, median per frame:
+### Petticoats (M86)
+
+A petticoat is ordinary cloth: a yoke and tiers of gathered net
+(spec 88). What it needs is a net stiff enough. Under a 98 cm circle skirt in
+satin, the hem's mean width over 10 s of walk, GPU:
+
+| Under the skirt | Mean width |
+|---|---|
+| Nothing | 0.77 m |
+| Tulle (10 µN·m), tiers 1.8 times as long as the one above | 0.81 m |
+| Organza (25 µN·m), the same | 0.84 m |
+| Stiff net (100 µN·m), the same | 0.89 m |
+| Stiff net, tiers 2.2 times as long | 1.00 m |
+
+- **`stiff_net`** bends like a net whose bending length is 7 cm, twice the
+  tulle's: our estimate, no published measure was found.
+- A collision thickness standing for the net's puff (5 or 10 mm) opened the
+  skirt too, but 10 mm raised its waistband by 4 cm: not kept.
+- Three starts give the same mean width within 1 cm, and no crossing.
+
+GPU, RTX 2080, median per frame (2027-01-02, edges asked once, see
+"Avatar" below):
 
 | | At rest | Walking |
 |---|---|---|
-| Circle skirt | 11 ms | 35 ms |
-| The same over hoops | 31 ms | 51–54 ms |
-| Ball gown | 63 ms | 127 ms |
-| The same over hoops | 139 ms | 180 ms |
+| Circle skirt | 11 ms | 19 ms |
+| The same over hoops | 30 ms | 42 ms |
+| The same over a petticoat | 34 ms | 49 ms |
+| Ball gown | 63 ms | 96 ms |
+| The same over hoops | 141 ms | 149 ms |
+| The same over a petticoat | 153 ms | 160 ms |
 
-The rods take 2 ms; the rest comes with the skirts held open and swaying,
-whose contacts are searched more often. A coarser mesh still (75 mm) gained
-nothing clear.
+The rods take 2 ms; the rest comes with the skirts held open, whose contacts
+are searched more often. A coarser mesh gained nothing, neither on the hoop
+skirt (75 mm) nor on the net (50 mm).
 
 ### Fabric parameters (our own documented model)
 
@@ -1189,6 +1214,7 @@ measurement-based calibration on the roadmap.
 | Silk (charmeuse) | 80 | 0.15 | 5000 / 4000 | 15 | 3 % | 1.5 / 1.2 | 0.25 |
 | Wool (suiting) | 260 | 0.60 | 10000 / 8000 | 60 | 3 % | 20 / 15 | 0.45 |
 | Tulle | 25 | 0.25 | 3000 / 2500 | 20 | – | 10 | 0.30 |
+| Stiff net | 30 | 0.30 | 3000 / 2500 | 20 | – | 100 | 0.30 |
 | Organza | 40 | 0.15 | 5000 / 4000 | 25 | – | 25 | 0.30 |
 | Satin | 130 | 0.25 | 7000 / 5500 | 20 | – | 12 | 0.25 |
 | Taffeta | 90 | 0.15 | 8000 / 6500 | 45 | – | 30 | 0.30 |
@@ -1445,6 +1471,12 @@ A garment's fabric can take what the user measured on a sample
   their contact distance + 5 mm) are sampled, serially after the
   parallel particle pass (≈ 6 % more per step on the dress); the template
   tests check triangle middles as well as particles.
+- On the GPU each edge asks the body once (`edge_touch`), then each particle
+  sums its edges' pushes (`edges`). Each particle used to ask for all its
+  edges, six questions in a row and every edge twice: on a walking body,
+  where a question is long, that took 22 of the circle skirt over a
+  petticoat's 61 ms, now 4 (2027-01-02; the positions are the same to the
+  bit).
 - Those edges first required both ends *touching* the body. Pushing the
   ends out took them off the skin, so the edge let go, they fell back
   and were pushed again: every substep, a push turned into velocity and

@@ -24,10 +24,11 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::commands::{
-    ButtonAdd, CurveSpec, EdgeSetCurve, EdgeSplit, ElasticAdd, GarmentAdd, GarmentRename,
-    GarmentSetFabric, InterfacingAdd, InternalLineAdd, NotchAdd, PanelCreatePolygon, PanelMirror,
-    PanelPlace, PanelSetGarment, PanelSetSeamAllowance, PanelUnlink, PinAdd, RunSpec, SeamAdd,
-    SeamSideSpec, SegmentSpec, TopstitchAdd, ZipperAdd, arcs, mirrored_source, waist_height_cm,
+    ButtonAdd, CurveSpec, DEFAULT_FLOUNCE_RATIO, EdgeSetCurve, EdgeSplit, ElasticAdd, GarmentAdd,
+    GarmentRename, GarmentSetFabric, InterfacingAdd, InternalLineAdd, NotchAdd, PanelCreatePolygon,
+    PanelMirror, PanelPlace, PanelSetGarment, PanelSetSeamAllowance, PanelUnlink, PinAdd, RunSpec,
+    SeamAdd, SeamSideSpec, SegmentSpec, TopstitchAdd, ZipperAdd, arcs, mirrored_source,
+    waist_height_cm,
 };
 use crate::drape::{WornAt, arm_drop, worn_at};
 use crate::error::{CommandError, Invalid, positive};
@@ -38,6 +39,9 @@ use crate::spec::CommandSpec;
 mod bustier;
 mod headwear;
 mod hoopskirt;
+mod under;
+
+pub(crate) use under::skirt_over;
 
 /// The starter garments.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -52,6 +56,9 @@ pub enum Template {
     /// A hoop skirt: gores with steel hoops through them, worn under a
     /// skirt to hold it open.
     HoopSkirt,
+    /// A petticoat: a yoke and tiers of stiff net, each gathered onto the
+    /// one above, worn under a skirt to hold it open.
+    Petticoat,
     /// A T-shirt: front, back and two short sleeves.
     TShirt,
     /// A shirt: two fronts, a back, long sleeves with cuffs and a stand
@@ -112,7 +119,7 @@ pub enum Template {
 }
 
 impl Template {
-    pub const ALL: [Template; 25] = [
+    pub const ALL: [Template; 26] = [
         Template::TShirt,
         Template::Shirt,
         Template::Trousers,
@@ -127,6 +134,7 @@ impl Template {
         Template::ALineSkirt,
         Template::CircleSkirt,
         Template::HoopSkirt,
+        Template::Petticoat,
         Template::ToteBag,
         Template::Cushion,
         Template::Sweatshirt,
@@ -157,6 +165,7 @@ impl Template {
             Template::ALineSkirt => "a_line_skirt",
             Template::CircleSkirt => "circle_skirt",
             Template::HoopSkirt => "hoop_skirt",
+            Template::Petticoat => "petticoat",
             Template::ToteBag => "tote_bag",
             Template::Cushion => "cushion",
             Template::TShirt => "t_shirt",
@@ -198,7 +207,8 @@ impl Template {
             | Template::StraightSkirt
             | Template::ALineSkirt
             | Template::CircleSkirt
-            | Template::HoopSkirt => PatternKind::DressesAndSkirts,
+            | Template::HoopSkirt
+            | Template::Petticoat => PatternKind::DressesAndSkirts,
             Template::ToteBag
             | Template::Cushion
             | Template::Choker
@@ -219,6 +229,7 @@ impl Template {
             Template::ALineSkirt => "A-line skirt",
             Template::CircleSkirt => "Circle skirt",
             Template::HoopSkirt => "Hoop skirt",
+            Template::Petticoat => "Petticoat",
             Template::ToteBag => "Tote bag",
             Template::Cushion => "Cushion",
             Template::TShirt => "T-shirt",
@@ -267,9 +278,23 @@ impl Template {
         matches!(self, Template::TShirt | Template::Dress)
     }
 
-    /// Whether it can be cut in tiers (spec 69).
-    pub fn has_tiers(self) -> bool {
-        matches!(self, Template::StraightSkirt | Template::ALineSkirt)
+    /// The tiers it can be cut in (specs 69 and 88).
+    pub fn tiers(self) -> Option<Tiers> {
+        match self {
+            Template::StraightSkirt | Template::ALineSkirt => Some(Tiers {
+                least: 1,
+                most: MAX_TIERS,
+                usual: 1,
+                usual_ratio: DEFAULT_FLOUNCE_RATIO,
+            }),
+            Template::Petticoat => Some(Tiers {
+                least: 2,
+                most: MAX_TIERS,
+                usual: 3,
+                usual_ratio: PETTICOAT_RATIO,
+            }),
+            _ => None,
+        }
     }
 
     /// The part of the body it goes around, when it is measured on it as
@@ -287,6 +312,7 @@ impl Template {
         match self {
             Template::StraightSkirt
             | Template::ALineSkirt
+            | Template::Petticoat
             | Template::Trousers
             | Template::Joggers
             | Template::Leggings
@@ -360,10 +386,23 @@ pub struct Sizes {
 /// The most tiers a skirt is cut in.
 pub const MAX_TIERS: u32 = 4;
 
+/// How much longer each of a petticoat's tiers is than the one above.
+const PETTICOAT_RATIO: f64 = 2.2;
+
+/// The tiers a template can be cut in, and how much longer each is than the
+/// one above. A skirt's first is its top; a petticoat's hang under its yoke.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Tiers {
+    pub least: u32,
+    pub most: u32,
+    pub usual: u32,
+    pub usual_ratio: f64,
+}
+
 /// How far under the hips a tiered skirt's top reaches at least (mm).
 const TIER_TOP_UNDER_HIPS_MM: f64 = 50.0;
 
-/// A skirt of `sizes` cut in `tiers` (two or more) on `p`'s body: its top
+/// A skirt of `sizes` cut in `parts` (two or more) on `p`'s body: its top
 /// piece's length (cm), and how deep each tier under it hangs (mm). The
 /// skirt's length is shared equally, the top reaching at least
 /// [`TIER_TOP_UNDER_HIPS_MM`] under the hips.
@@ -371,13 +410,13 @@ pub(crate) fn tiered(
     p: &Project,
     template: Template,
     sizes: Sizes,
-    tiers: u32,
+    parts: u32,
 ) -> Result<(f64, f64), CommandError> {
     let avatar = avatar_of(p);
     let sizes = sizes.resolve(template, &avatar, waist_height_cm(p)?);
     let len = mm("length_cm", sizes.length_cm)?;
     let hips = HIP_DEPTH * avatar.body.height_cm * 10.0 + TIER_TOP_UNDER_HIPS_MM;
-    let n = f64::from(tiers.max(2));
+    let n = f64::from(parts.max(2));
     let top = (len / n).max(hips);
     let depth = (len - top) / (n - 1.0);
     if depth < crate::commands::FLOUNCE_DEPTH_MM.0 {
@@ -606,6 +645,9 @@ const BUSTIER_EASE_CM: f64 = -2.0;
 /// its hem (cm).
 const HOOP_SKIRT_UP_CM: f64 = 8.0;
 const HOOP_SKIRT_HEM_CM: f64 = 110.0;
+/// At most this much wider than the waist for its length, each side: wider,
+/// it tipped over as the avatar walked (spec 88).
+const HOOP_SKIRT_WIDENS: f64 = 0.38;
 
 impl Sizes {
     /// Every size `template` reads, filled in from `avatar`, whose waist
@@ -623,6 +665,7 @@ impl Sizes {
             Template::CircleSkirt => (0.33 * h, 0.0),
             // Down its slope, clear of the floor.
             Template::HoopSkirt => (waist_height_cm - HOOP_SKIRT_UP_CM, 0.0),
+            Template::Petticoat => (waist_height_cm - HOOP_SKIRT_UP_CM, 2.0),
             Template::Trousers => (waist_height_cm - TROUSER_HEM_CM, 4.0),
             Template::Joggers => (waist_height_cm - JOGGER_HEM_CM, 8.0),
             Template::Leggings => (
@@ -662,11 +705,14 @@ impl Sizes {
             | Template::JoggingSuit => arm - LONG_SLEEVE_SHORT_CM,
             _ => SHORT_SLEEVE * arm,
         };
+        let waist = self.waist_cm.unwrap_or(body.waist_cm);
+        let length = self.length_cm.unwrap_or(round1(length));
+        let hem = waist / PI + 2.0 * HOOP_SKIRT_WIDENS * length;
         let all = Sizes {
-            waist_cm: Some(self.waist_cm.unwrap_or(body.waist_cm)),
+            waist_cm: Some(waist),
             hips_cm: Some(self.hips_cm.unwrap_or(body.hips_cm)),
             chest_cm: Some(self.chest_cm.unwrap_or(body.bust_cm)),
-            length_cm: Some(self.length_cm.unwrap_or(round1(length))),
+            length_cm: Some(length),
             width_cm: Some(self.width_cm.unwrap_or(match template {
                 Template::Cushion => 40.0,
                 _ => 38.0,
@@ -674,7 +720,7 @@ impl Sizes {
             sleeve_cm: Some(self.sleeve_cm.unwrap_or(round1(sleeve))),
             ease_cm: Some(self.ease_cm.unwrap_or(ease)),
             girth_cm: self.girth_cm,
-            hem_cm: Some(self.hem_cm.unwrap_or(HOOP_SKIRT_HEM_CM)),
+            hem_cm: Some(self.hem_cm.unwrap_or(round1(hem).min(HOOP_SKIRT_HEM_CM))),
         };
         let keep = |name: &str, v: Option<f64>| v.filter(|_| template.uses().contains(&name));
         Sizes {
@@ -734,9 +780,10 @@ pub struct TemplateInfo {
     /// first. Empty: it cannot be chosen.
     #[serde(skip_serializing_if = "<[_]>::is_empty")]
     pub shapings: &'static [Shaping],
-    /// Whether it can be cut in tiers (template.apply's `tiers`).
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub tiers: bool,
+    /// The tiers it can be cut in (template.apply's `tiers` and
+    /// `tier_ratio`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tiers: Option<Tiers>,
 }
 
 /// Every template with its default sizes for `project`'s avatar (or the
@@ -748,7 +795,11 @@ pub fn list(project: &Project) -> Result<Vec<TemplateInfo>, CommandError> {
     Template::ALL
         .into_iter()
         .map(|t| {
-            let sizes = Sizes::default().resolve(t, &avatar, waist);
+            let over = skirt_over(project, t, Sizes::default())?;
+            let usual = Sizes::default().resolve(t, &avatar, waist);
+            let sizes = Sizes::default()
+                .under(over, usual.length_cm)
+                .resolve(t, &avatar, waist);
             Ok(TemplateInfo {
                 template: t,
                 title: t.title(),
@@ -765,7 +816,7 @@ pub fn list(project: &Project) -> Result<Vec<TemplateInfo>, CommandError> {
                     })
                     .collect(),
                 shapings: t.shapings(),
-                tiers: t.has_tiers(),
+                tiers: t.tiers(),
             })
         })
         .collect()
@@ -1855,7 +1906,10 @@ fn draft_in(
     };
     match template {
         Template::StraightSkirt => skirt(&mut d, &sizes, &avatar.body, 0.0)?,
-        Template::ALineSkirt => skirt(&mut d, &sizes, &avatar.body, 0.2)?,
+        // A petticoat's yoke.
+        Template::ALineSkirt | Template::Petticoat => {
+            skirt(&mut d, &sizes, &avatar.body, 0.2)?;
+        }
         Template::CircleSkirt => circle_skirt(&mut d, &sizes)?,
         Template::HoopSkirt => {
             hoopskirt::hoop_skirt(&mut d, &sizes, hoops.unwrap_or_default())?;

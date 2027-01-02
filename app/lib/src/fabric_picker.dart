@@ -18,6 +18,7 @@ import 'rust/api/engine.dart';
   'silk' => (l.fabricSilk, l.fabricSilkBlurb),
   'wool' => (l.fabricWool, l.fabricWoolBlurb),
   'tulle' => (l.fabricTulle, l.fabricTulleBlurb),
+  'stiff_net' => (l.fabricStiffNet, l.fabricStiffNetBlurb),
   'organza' => (l.fabricOrganza, l.fabricOrganzaBlurb),
   'satin' => (l.fabricSatin, l.fabricSatinBlurb),
   'taffeta' => (l.fabricTaffeta, l.fabricTaffetaBlurb),

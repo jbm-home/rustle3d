@@ -118,6 +118,12 @@ class LZh extends L {
   String get templateHoopSkirtBlurb => '由钢圈撑开的轻薄圆锥裙，穿在宽大的裙子里面。';
 
   @override
+  String get templatePetticoat => '衬裙';
+
+  @override
+  String get templatePetticoatBlurb => '育克加多层抽褶硬网纱，穿在裙子里面把裙摆撑开。';
+
+  @override
   String get templateStraightSkirt => '直筒裙';
 
   @override
@@ -441,6 +447,10 @@ class LZh extends L {
   @override
   String get tiersHint =>
       '1：普通半裙。2 层及以上时，裙长由上部和下面各层平分，每层抽褶缝在上一层上。褶量：每层比上一层长多少。';
+
+  @override
+  String get petticoatTiersHint =>
+      '衬裙比外面的裙子短 5 厘米。育克下面，每层网纱抽褶缝在上一层上。褶量：每层比上一层长多少；褶量越大，裙子撑得越开。';
 
   @override
   String get errNoTiers => '只有直筒裙和A字裙可以分层裁剪。';
@@ -1654,6 +1664,12 @@ class LZh extends L {
 
   @override
   String get fabricTulleBlurb => '轻盈透明的网纱';
+
+  @override
+  String get fabricStiffNet => '硬网纱';
+
+  @override
+  String get fabricStiffNetBlurb => '能自己立住的粗网：衬裙';
 
   @override
   String get fabricOrganza => '欧根纱';
@@ -4623,6 +4639,9 @@ class LZh extends L {
 
   @override
   String get hoopTape => '棉带';
+
+  @override
+  String get hoopOpen => '它不再绕成一圈，因此撑不住裙子。两端必须在侧缝处相接，落在彼此缝合的点上。';
 
   @override
   String get errNotARing => '所选裁片必须在同一高度彼此缝合，绕服装一整圈。';

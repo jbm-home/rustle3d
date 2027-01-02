@@ -151,6 +151,7 @@ pub const LABELS: &[(&str, &str)] = &[
     ("silk", "Silk"),
     ("wool", "Wool"),
     ("tulle", "Tulle"),
+    ("stiff_net", "Stiff net"),
     ("organza", "Organza"),
     ("satin", "Satin"),
     ("taffeta", "Taffeta"),
