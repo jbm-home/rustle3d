@@ -11,12 +11,11 @@
 //! seams without a break. Our own construction, from general knowledge of
 //! underwear cuts.
 
-use std::sync::OnceLock;
-
 use glam::Vec3;
 use r3d_core::Texture;
 use r3d_core::underwear::{Piece, UnderwearColour};
 
+use crate::files::Kept;
 use crate::look::{to_linear, to_srgb};
 use crate::measure;
 use crate::model::{BodyModel, BodyShape};
@@ -117,17 +116,18 @@ pub fn dress(skin: &Texture, worn: Worn) -> Texture {
 
 /// A piece's mask, made once.
 fn mask(piece: Piece) -> Option<&'static Mask> {
-    static MASKS: [OnceLock<Option<Mask>>; 3] = [OnceLock::new(), OnceLock::new(), OnceLock::new()];
+    static MASKS: [Kept<Mask>; 3] = [Kept::new(), Kept::new(), Kept::new()];
     let slot = match piece {
         Piece::Bra => &MASKS[0],
         Piece::Briefs => &MASKS[1],
         Piece::Boxers => &MASKS[2],
     };
-    slot.get_or_init(|| {
-        let model = BodyModel::shared().ok()?;
-        Some(paint(&Reference::of(model)?, piece, model))
+    slot.get_or(|| {
+        let model = BodyModel::shared().map_err(drop)?;
+        let reference = Reference::of(model).ok_or(())?;
+        Ok::<_, ()>(paint(&reference, piece, model))
     })
-    .as_ref()
+    .ok()
 }
 
 /// The reference body and the heights the pieces are placed from (m).

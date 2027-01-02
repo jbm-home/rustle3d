@@ -20,6 +20,12 @@ if command -v flutter_rust_bridge_codegen >/dev/null; then
   [ "$before" = "$(bindings)" ] \
     || { echo "Flutter bindings were stale (now regenerated): review them and run again"; exit 1; }
 fi
+# grep reads to the end: -q would stop rustup in the middle.
+if command -v node >/dev/null && rustup target list --installed | grep wasm32-unknown-unknown >/dev/null; then
+  echo "== web"; ./scripts/web-check.sh
+else
+  echo "== web: skipped (needs Node.js and: rustup target add wasm32-unknown-unknown)"
+fi
 if command -v node >/dev/null; then
   echo "== glTF validator"; ./scripts/validate-exports.sh
 fi

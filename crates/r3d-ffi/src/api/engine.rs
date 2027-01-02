@@ -1378,7 +1378,7 @@ impl Engine {
 
     /// A solver for `scene`: on the app's GPU, or on the CPU when there is
     /// no usable GPU or it failed before.
-    fn solver(&self, scene: SimScene) -> Box<dyn Solver> {
+    fn solver(&self, scene: SimScene) -> Box<dyn Solver + Send> {
         if !self.cpu_only.load(Ordering::Relaxed) {
             match self.gpu_solver(scene.clone()) {
                 Some(solver) => return Box::new(solver),
@@ -2036,7 +2036,7 @@ impl Engine {
             }
             _ => (drape::prepare(&project, Some(&form)).map_err(err)?, 0.0),
         };
-        let solver = |scene| self.solver(scene);
+        let solver = |scene| -> Box<dyn Solver> { self.solver(scene) };
         let out = record(
             &project,
             &mut drape,

@@ -128,14 +128,18 @@ viewer is used.
 The marketplace itself (accounts, payment, moderation); changing the fabric
 or the size on the page; the garment moving; views of the 2D pieces.
 
-## Open choices (maintainer)
+## Choices (maintainer, 2027-01-02)
 
-- Does the online library show the 3D view for every pattern? Proposed: yes,
-  they are all free.
-- Where the listing module runs: in the maker's browser (nothing to install
-  on the server, but the server must not trust its results) or on the
-  server. Proposed: the server, which keeps the `.r3dp` anyway.
-- The body: with a face, or a plain form?
+- The online library shows the 3D view for every pattern: they are all free.
+- **The client computes, the server checks and keeps.** The drape and the 3D
+  view are made by the maker's app. The listing module, one file, runs in
+  the maker's browser for a preview, and on the marketplace's server (Node,
+  already there) once, when the product is published: what is sold comes
+  from the `.r3dp`, and can be made again without its maker.
+- No server version of the app. Draping in series or photos in number would
+  call for one: `r3d` in a container of its own, taking its work from the
+  marketplace's database, no port open.
+- The body: a plain form, without face or hair.
 
 ## Acceptance criteria
 

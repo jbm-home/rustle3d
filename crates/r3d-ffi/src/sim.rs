@@ -16,7 +16,7 @@ const FRAME_DT: f32 = 1.0 / 60.0;
 
 enum Control {
     /// Replace the solver (paused) with this one.
-    Load(Box<dyn Solver>),
+    Load(Box<dyn Solver + Send>),
     Run(bool),
     /// Hold the cloth around a particle (and run).
     Grab(usize),
@@ -109,7 +109,7 @@ impl SimThread {
     }
 
     /// Load a new solver, paused, replacing the current one.
-    pub fn load(&self, mut solver: Box<dyn Solver>) {
+    pub fn load(&self, mut solver: Box<dyn Solver + Send>) {
         solver.heed(self.orders.clone());
         let positions = solver.positions().to_vec();
         let backend = solver.backend();
@@ -212,7 +212,7 @@ impl Drop for SimThread {
 
 fn publish(
     out: &Mutex<Published>,
-    solver: Option<&dyn Solver>,
+    solver: Option<&(dyn Solver + Send)>,
     running: bool,
     step_ms: f64,
     failed: Option<&StepError>,
@@ -238,7 +238,7 @@ fn publish(
 }
 
 fn run(rx: &Receiver<Control>, out: &Mutex<Published>, orders: &Superseded) {
-    let mut solver: Option<Box<dyn Solver>> = None;
+    let mut solver: Option<Box<dyn Solver + Send>> = None;
     let mut failed: Option<StepError> = None;
     let mut running = false;
     let mut step_ms = 0.0;
@@ -344,7 +344,7 @@ mod tests {
     use r3d_sim::scene::{Particle, Triangle};
     use r3d_sim::{CpuSolver, FabricPreset, SimScene};
 
-    fn triangle() -> Box<dyn Solver> {
+    fn triangle() -> Box<dyn Solver + Send> {
         let p = |x: f32, y: f32| Particle {
             position: Vec3::new(x, 1.0, y),
             rest: Vec2::new(x, y),

@@ -38,7 +38,6 @@ with the same crates and files (the whole path: spec 91).
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| ⬜ | M106 | The core in the browser | Our Rust crates compile for the web, checked by CI | [91](docs/specs/91-core-in-the-browser.md) |
 | ⬜ | M107 | The marketplace's version | Reduced: the buyer turns the draped garment around without being given its pattern; the marketplace gets the PDF from the `.r3dp` when a product's page is created | [92](docs/specs/92-garment-viewer.md), with a go/no-go gate on the view |
 | ⬜ | M108 | Try it in the browser | The cloth pulled, its fabric and length changed, before downloading the app | [93](docs/specs/93-online-trial.md), with a go/no-go gate |
 | ⬜ | M109 | The app in the browser | The same Flutter app over the Rust core: a trial first, then its spec | [91](docs/specs/91-core-in-the-browser.md), "The full app" |
@@ -169,6 +168,7 @@ Tried by the maintainer or covered by tests; what is left on them is in
 | ✅ | M80 | Grade rule tables (`.rul`) | 2026-12-31 | [86](docs/specs/86-grade-rule-tables.md) |
 | ✅ | M104 | Turntable video | 2026-12-31 | [89](docs/specs/89-turntable-video.md) |
 | ✅ | M105 | Smooth views while the cloth drapes | 2026-12-31 | [90](docs/specs/90-smooth-views-while-draping.md) |
+| ✅ | M106 | The core for the web: our crates compile for it, and draft, print and drape in Node | 2027-01-02 | [91](docs/specs/91-core-in-the-browser.md) |
 
 ## Open points
 

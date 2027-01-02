@@ -4,11 +4,12 @@ use glam::Vec3;
 
 use r3d_core::Measure;
 
+use crate::files::{self, Kept};
 use crate::measure::Landmarks;
 use crate::pack::{BodyPack, Bone, Influences, PackError, Target};
 
 /// The built-in body pack (MakeHuman CC0 assets, see `assets/avatars/`).
-static BUILTIN_PACK: &[u8] = include_bytes!("../../../assets/avatars/makehuman-body.r3dbody");
+pub const BUILTIN_PACK: &str = "makehuman-body.r3dbody";
 
 /// Circumferences the model can adjust directly.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -157,18 +158,16 @@ const SMOOTH_PASSES: usize = 30;
 impl BodyModel {
     /// The built-in MakeHuman-based body.
     pub fn builtin() -> Result<Self, PackError> {
-        Self::from_pack(BodyPack::from_bytes(BUILTIN_PACK)?)
+        Self::from_pack(BodyPack::from_bytes(
+            files::get(BUILTIN_PACK).ok_or(PackError::Missing)?,
+        )?)
     }
 
     /// The built-in body, loaded once and shared (it embeds a few MB of
     /// geometry).
     pub fn shared() -> Result<&'static Self, PackError> {
-        static MODEL: std::sync::OnceLock<Result<BodyModel, PackError>> =
-            std::sync::OnceLock::new();
-        MODEL
-            .get_or_init(Self::builtin)
-            .as_ref()
-            .map_err(Clone::clone)
+        static MODEL: Kept<BodyModel> = Kept::new();
+        MODEL.get_or(Self::builtin)
     }
 
     pub fn from_pack(pack: BodyPack) -> Result<Self, PackError> {

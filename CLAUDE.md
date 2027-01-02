@@ -135,6 +135,7 @@ If `cargo` is not on `PATH`, run `source ~/.cargo/env` first.
 | `r3d-mcp`      | MCP server over the command layer (stdio or local socket)            |
 | `r3d-cli`      | `r3d` binary: scripts, simulate, export, render, `mcp`               |
 | `r3d-ffi`      | Bridge for the Flutter desktop app (`app/`): engine, views, libraries |
+| `r3d-web-check` | Test program: the core run as WebAssembly (`scripts/web-check.sh`)   |
 
 ## 5. Workflow
 

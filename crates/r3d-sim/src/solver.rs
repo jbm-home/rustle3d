@@ -397,8 +397,9 @@ impl Superseded {
     }
 }
 
-/// A cloth solver backend.
-pub trait Solver: Send + std::fmt::Debug {
+/// A cloth solver backend. Not `Send`: on the web the GPU's objects belong
+/// to their thread. Who moves one to another thread asks for it.
+pub trait Solver: std::fmt::Debug {
     /// Where it runs: `"cpu"` or `"gpu"`.
     fn backend(&self) -> &'static str;
 

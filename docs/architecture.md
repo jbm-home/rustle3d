@@ -64,6 +64,14 @@ the change log at the end. Sections marked **Open** are explicitly undecided.
 | `r3d-mcp` | commands, io (videos), render, `rmcp`, `tokio` | GUI toolkit |
 | `r3d-cli` | commands, render, mcp, `clap` | GUI toolkit |
 | `r3d-ffi` | commands, render, sim-gpu (the app drapes on the GPU), avatar, io (exports), mcp (attached agents), `flutter_rust_bridge` (the Flutter app in `app/`, see 7.1) | |
+| `r3d-web-check` | commands, avatar, core, io, sim; a program for tests only, run as WebAssembly | render, sim-gpu |
+
+**The web** (spec 91): every crate down to `r3d-commands` and `r3d-render`
+compiles for `wasm32-unknown-unknown`, which `scripts/web-check.sh` keeps
+true. Native only: `r3d_io::video` (its encoder is C++) and the catalogue's
+download (`r3d_commands::online`), which a page makes itself. The avatars'
+files are built into native programs and given by the page on the web
+(`r3d_avatar::files`).
 
 Changes to the split suggested in the brief:
 
@@ -750,3 +758,4 @@ in the app, remembered in their library folder). The code stays
 | 2026-12-31 | M104 turntable video (spec 89): `r3d_mcp::turntable::Turntable` for the app, the command line and agents; `r3d_io::video` writes the MP4; `render_turntable`, `r3d render --view turntable`, `PhotoRequest::turn`. New dependency of `r3d-io`: `openh264` (BSD-2-Clause, Cisco's encoder built from source; a C++ compiler, which Flutter needs already). `r3d-mcp` now depends on `r3d-io`. What let a drape outlive its call is taken out of `draping.rs` into `background.rs`, for videos too | H.264 is what every player and social network takes; the free alternative in Rust, AV1, is not. The systems' own encoders would need `unsafe` code for each, and Linux has none. No schema change: a video's settings are not the project's |
 | 2027-01-01 | M86 hoops (spec 88): `Detail::Hoop` and `TemplateRef::hoops` (schema v57, nothing to migrate), `hoop.add`, `hoop.remove`, the `hoop_skirt` template; `BoneLine::closed` and `kg_per_m`, a closed rod solved whole on both solvers; `drape/hooped.rs` starts its pieces on the hoops. `template.apply` wears it under the innermost skirt wide enough | A ring is a closed bone, so the bones' solver carries it. Cones only: a bell turned inside out in a walk |
 | 2027-01-02 | M86 petticoat (spec 88): the `petticoat` template, `Fabric::StiffNet` (schema v58, nothing to migrate); `Template::tiers` says which tiers a template can have, in `template.list` too; `templates/under.rs` finds the skirt that what is drafted goes under, before drafting, and gives it its length. On the GPU, `edge_touch` asks the body once per edge | The tiers of the skirts (spec 69) make a petticoat once the net is stiff enough. Every outfit walks faster, the positions unchanged |
+| 2027-01-02 | M106 the core for the web (spec 91): eight crates compile for `wasm32-unknown-unknown`, and those without a GPU run in Node (`r3d-web-check`, `scripts/web-check.sh`). `r3d_avatar::files` holds the avatars' files, built in or given; `Solver` no longer requires `Send`; `r3d_io::video` and the catalogue's download are native only. No new dependency | One core for the desktop and the web. wgpu's feature that declares its web types `Send` stops working once a page has threads (M109), so the trait asks for less. Folders are not separated: no `Workspace` can be opened on the web, so no action runs there |

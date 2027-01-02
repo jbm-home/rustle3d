@@ -12,240 +12,72 @@ use std::sync::{Arc, Mutex, OnceLock};
 use glam::Vec3;
 use r3d_core::{Hair, HairColour, Shoes, Skin, Texture};
 
+use crate::files::{self, Kept};
 use crate::hat::Covered;
 use crate::model::{BodyModel, vertex_normals};
 use crate::pack::{Look, Proxy};
 use crate::underwear::Worn;
 
-const AFRICAN_FEMALE: &[u8] = include_bytes!("../../../assets/avatars/skins/african-female.jpg");
-const AFRICAN_MALE: &[u8] = include_bytes!("../../../assets/avatars/skins/african-male.jpg");
-const ASIAN_FEMALE: &[u8] = include_bytes!("../../../assets/avatars/skins/asian-female.jpg");
-const ASIAN_MALE: &[u8] = include_bytes!("../../../assets/avatars/skins/asian-male.jpg");
-const CAUCASIAN_FEMALE: &[u8] =
-    include_bytes!("../../../assets/avatars/skins/caucasian-female.jpg");
-const CAUCASIAN_MALE: &[u8] = include_bytes!("../../../assets/avatars/skins/caucasian-male.jpg");
-const EYE: &[u8] = include_bytes!("../../../assets/avatars/skins/eye.jpg");
-
 /// The hair, eyebrow and eyelash images: their brightness and coverage,
 /// tinted here. By their name in the body pack.
-const HAIR_IMAGES: [(&str, &[u8]); 45] = [
-    (
-        "hair-afro01",
-        include_bytes!("../../../assets/avatars/hair/hair-afro01.png"),
-    ),
-    (
-        "hair-bob01",
-        include_bytes!("../../../assets/avatars/hair/hair-bob01.png"),
-    ),
-    (
-        "hair-bob02",
-        include_bytes!("../../../assets/avatars/hair/hair-bob02.png"),
-    ),
-    (
-        "hair-braid01",
-        include_bytes!("../../../assets/avatars/hair/hair-braid01.png"),
-    ),
-    (
-        "hair-cortu_short_messy_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-cortu_short_messy_hair.png"),
-    ),
-    (
-        "hair-culturalibre_hair_01",
-        include_bytes!("../../../assets/avatars/hair/hair-culturalibre_hair_01.png"),
-    ),
-    (
-        "hair-culturalibre_hair_02",
-        include_bytes!("../../../assets/avatars/hair/hair-culturalibre_hair_02.png"),
-    ),
-    (
-        "hair-culturalibre_hair_05",
-        include_bytes!("../../../assets/avatars/hair/hair-culturalibre_hair_05.png"),
-    ),
-    (
-        "hair-culturalibre_hair_18",
-        include_bytes!("../../../assets/avatars/hair/hair-culturalibre_hair_18.png"),
-    ),
-    (
-        "hair-elvs_50s_updo",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_50s_updo.png"),
-    ),
-    (
-        "hair-elvs_adrienne_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_adrienne_hair.png"),
-    ),
-    (
-        "hair-elvs_ashley_may_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_ashley_may_hair.png"),
-    ),
-    (
-        "hair-elvs_double_mh_braid",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_double_mh_braid.png"),
-    ),
-    (
-        "hair-elvs_french_braid_variation",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_french_braid_variation.png"),
-    ),
-    (
-        "hair-elvs_hazel_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_hazel_hair.png"),
-    ),
-    (
-        "hair-elvs_island_princess_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_island_princess_hair.png"),
-    ),
-    (
-        "hair-elvs_katherine_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_katherine_hair.png"),
-    ),
-    (
-        "hair-elvs_keylth_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_keylth_hair.png"),
-    ),
-    (
-        "hair-elvs_lady_hippy_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_lady_hippy_hair.png"),
-    ),
-    (
-        "hair-elvs_maxwell_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_maxwell_hair.png"),
-    ),
-    (
-        "hair-elvs_reverse_french_braid_bun",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_reverse_french_braid_bun.png"),
-    ),
-    (
-        "hair-elvs_short_daisy_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_short_daisy_hair.png"),
-    ),
-    (
-        "hair-elvs_that_80s_babe_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_that_80s_babe_hair.png"),
-    ),
-    (
-        "hair-elvs_unkempt_french_braid",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_unkempt_french_braid.png"),
-    ),
-    (
-        "hair-elvs_witchy_lil_bob",
-        include_bytes!("../../../assets/avatars/hair/hair-elvs_witchy_lil_bob.png"),
-    ),
-    (
-        "hair-faydaen_hair_1",
-        include_bytes!("../../../assets/avatars/hair/hair-faydaen_hair_1.png"),
-    ),
-    (
-        "hair-grinsegold_wig_bun_blonde_braids",
-        include_bytes!("../../../assets/avatars/hair/hair-grinsegold_wig_bun_blonde_braids.png"),
-    ),
-    (
-        "hair-littleright_bobcut_hair",
-        include_bytes!("../../../assets/avatars/hair/hair-littleright_bobcut_hair.png"),
-    ),
-    (
-        "hair-long01",
-        include_bytes!("../../../assets/avatars/hair/hair-long01.png"),
-    ),
-    (
-        "hair-ponytail01",
-        include_bytes!("../../../assets/avatars/hair/hair-ponytail01.png"),
-    ),
-    (
-        "hair-rehmanpolanski_hair_bun_brown",
-        include_bytes!("../../../assets/avatars/hair/hair-rehmanpolanski_hair_bun_brown.png"),
-    ),
-    (
-        "hair-short01",
-        include_bytes!("../../../assets/avatars/hair/hair-short01.png"),
-    ),
-    (
-        "hair-short02",
-        include_bytes!("../../../assets/avatars/hair/hair-short02.png"),
-    ),
-    (
-        "hair-short03",
-        include_bytes!("../../../assets/avatars/hair/hair-short03.png"),
-    ),
-    (
-        "hair-short04",
-        include_bytes!("../../../assets/avatars/hair/hair-short04.png"),
-    ),
-    (
-        "hair-sonntag78_blond_with_headband",
-        include_bytes!("../../../assets/avatars/hair/hair-sonntag78_blond_with_headband.png"),
-    ),
-    (
-        "hair-toigo_blunt_bob",
-        include_bytes!("../../../assets/avatars/hair/hair-toigo_blunt_bob.png"),
-    ),
-    (
-        "hair-toigo_blunt_bob_with_bangs",
-        include_bytes!("../../../assets/avatars/hair/hair-toigo_blunt_bob_with_bangs.png"),
-    ),
-    (
-        "hair-toigo_curled_under_bob",
-        include_bytes!("../../../assets/avatars/hair/hair-toigo_curled_under_bob.png"),
-    ),
-    (
-        "hair-toigo_curled_under_bob_with_bangs",
-        include_bytes!("../../../assets/avatars/hair/hair-toigo_curled_under_bob_with_bangs.png"),
-    ),
-    (
-        "hair-toigo_inverted_bob",
-        include_bytes!("../../../assets/avatars/hair/hair-toigo_inverted_bob.png"),
-    ),
-    (
-        "hair-toigo_inverted_bob_with_bangs",
-        include_bytes!("../../../assets/avatars/hair/hair-toigo_inverted_bob_with_bangs.png"),
-    ),
-    (
-        "eyebrows-feminine",
-        include_bytes!("../../../assets/avatars/hair/eyebrows-feminine.png"),
-    ),
-    (
-        "eyebrows-masculine",
-        include_bytes!("../../../assets/avatars/hair/eyebrows-masculine.png"),
-    ),
-    (
-        "eyelashes",
-        include_bytes!("../../../assets/avatars/hair/eyelashes.png"),
-    ),
+const HAIR_IMAGES: [&str; 45] = [
+    "hair-afro01",
+    "hair-bob01",
+    "hair-bob02",
+    "hair-braid01",
+    "hair-cortu_short_messy_hair",
+    "hair-culturalibre_hair_01",
+    "hair-culturalibre_hair_02",
+    "hair-culturalibre_hair_05",
+    "hair-culturalibre_hair_18",
+    "hair-elvs_50s_updo",
+    "hair-elvs_adrienne_hair",
+    "hair-elvs_ashley_may_hair",
+    "hair-elvs_double_mh_braid",
+    "hair-elvs_french_braid_variation",
+    "hair-elvs_hazel_hair",
+    "hair-elvs_island_princess_hair",
+    "hair-elvs_katherine_hair",
+    "hair-elvs_keylth_hair",
+    "hair-elvs_lady_hippy_hair",
+    "hair-elvs_maxwell_hair",
+    "hair-elvs_reverse_french_braid_bun",
+    "hair-elvs_short_daisy_hair",
+    "hair-elvs_that_80s_babe_hair",
+    "hair-elvs_unkempt_french_braid",
+    "hair-elvs_witchy_lil_bob",
+    "hair-faydaen_hair_1",
+    "hair-grinsegold_wig_bun_blonde_braids",
+    "hair-littleright_bobcut_hair",
+    "hair-long01",
+    "hair-ponytail01",
+    "hair-rehmanpolanski_hair_bun_brown",
+    "hair-short01",
+    "hair-short02",
+    "hair-short03",
+    "hair-short04",
+    "hair-sonntag78_blond_with_headband",
+    "hair-toigo_blunt_bob",
+    "hair-toigo_blunt_bob_with_bangs",
+    "hair-toigo_curled_under_bob",
+    "hair-toigo_curled_under_bob_with_bangs",
+    "hair-toigo_inverted_bob",
+    "hair-toigo_inverted_bob_with_bangs",
+    "eyebrows-feminine",
+    "eyebrows-masculine",
+    "eyelashes",
 ];
-
-/// The shoes' normal maps; the two pairs of boots share theirs.
-const TOWN_RELIEF: &[u8] = include_bytes!("../../../assets/avatars/shoes/shoes-town-relief.jpg");
-const BOOTS_RELIEF: &[u8] = include_bytes!("../../../assets/avatars/shoes/shoes-boots-relief.jpg");
 
 /// The shoes' images: their brightness, and where they take the shoes'
 /// colour (the soles keep their grey).
-const SHOE_IMAGES: [(&str, &[u8]); 7] = [
-    (
-        "shoes-town",
-        include_bytes!("../../../assets/avatars/shoes/shoes-town.png"),
-    ),
-    (
-        "shoes-plain",
-        include_bytes!("../../../assets/avatars/shoes/shoes-plain.png"),
-    ),
-    (
-        "shoes-trainers",
-        include_bytes!("../../../assets/avatars/shoes/shoes-trainers.png"),
-    ),
-    (
-        "shoes-flats",
-        include_bytes!("../../../assets/avatars/shoes/shoes-flats.png"),
-    ),
-    (
-        "shoes-bow-flats",
-        include_bytes!("../../../assets/avatars/shoes/shoes-bow-flats.png"),
-    ),
-    (
-        "shoes-ankle-boots",
-        include_bytes!("../../../assets/avatars/shoes/shoes-ankle-boots.png"),
-    ),
-    (
-        "shoes-long-toe-boots",
-        include_bytes!("../../../assets/avatars/shoes/shoes-long-toe-boots.png"),
-    ),
+const SHOE_IMAGES: [&str; 7] = [
+    "shoes-town",
+    "shoes-plain",
+    "shoes-trainers",
+    "shoes-flats",
+    "shoes-bow-flats",
+    "shoes-ankle-boots",
+    "shoes-long-toe-boots",
 ];
 
 /// The grey the hair's and the shoes' images' median brightness is (the
@@ -542,12 +374,12 @@ pub fn hair_image(name: &str, rgb: u32) -> Option<Keyed> {
     static CACHE: OnceLock<Tinted> = OnceLock::new();
     let key = 0x4a12_0000_0000_0000
         ^ (u64::from(rgb) << 8)
-        ^ HAIR_IMAGES.iter().position(|(n, _)| *n == name)? as u64;
+        ^ HAIR_IMAGES.iter().position(|n| *n == name)? as u64;
     let cache = CACHE.get_or_init(Default::default);
     if let Some(t) = cache.lock().ok()?.get(&(name.to_owned(), rgb)) {
         return Some((key, t.clone()));
     }
-    let bytes = HAIR_IMAGES.iter().find(|(n, _)| *n == name)?.1;
+    let bytes = files::get(&format!("hair/{name}.png"))?;
     let texture = Arc::new(tint(&decode_grey_alpha(bytes)?, rgb));
     cache
         .lock()
@@ -561,14 +393,15 @@ pub fn shoe_image(shoes: Shoes) -> Option<Keyed> {
     type Made = Mutex<HashMap<Shoes, Arc<Texture>>>;
     static CACHE: OnceLock<Made> = OnceLock::new();
     let name = shoes.style.asset()?;
-    let i = SHOE_IMAGES.iter().position(|(n, _)| *n == name)?;
+    let i = SHOE_IMAGES.iter().position(|n| *n == name)?;
     let rgb = shoes.colour.rgb();
     let key = 0x54ee_0000_0000_0000 ^ (u64::from(rgb) << 8) ^ i as u64;
     let cache = CACHE.get_or_init(Default::default);
     if let Some(t) = cache.lock().ok()?.get(&shoes) {
         return Some((key, t.clone()));
     }
-    let texture = Arc::new(dye(&decode_grey_alpha(SHOE_IMAGES.get(i)?.1)?, rgb));
+    let bytes = files::get(&format!("shoes/{name}.png"))?;
+    let texture = Arc::new(dye(&decode_grey_alpha(bytes)?, rgb));
     cache.lock().ok()?.insert(shoes, texture.clone());
     Some((key, texture))
 }
@@ -577,14 +410,17 @@ pub fn shoe_image(shoes: Shoes) -> Option<Keyed> {
 /// shows their seams.
 fn shoe_relief(style: r3d_core::ShoeStyle) -> Option<Keyed> {
     use r3d_core::ShoeStyle;
-    static TOWN: OnceLock<Option<Arc<Texture>>> = OnceLock::new();
-    static BOOTS: OnceLock<Option<Arc<Texture>>> = OnceLock::new();
-    let (key, made, bytes) = match style {
-        ShoeStyle::Town => (0, &TOWN, TOWN_RELIEF),
-        ShoeStyle::AnkleBoots | ShoeStyle::LongToeBoots => (1, &BOOTS, BOOTS_RELIEF),
+    static TOWN: Kept<Arc<Texture>> = Kept::new();
+    static BOOTS: Kept<Arc<Texture>> = Kept::new();
+    // The two pairs of boots share theirs.
+    let (key, made, file) = match style {
+        ShoeStyle::Town => (0, &TOWN, "shoes/shoes-town-relief.jpg"),
+        ShoeStyle::AnkleBoots | ShoeStyle::LongToeBoots => {
+            (1, &BOOTS, "shoes/shoes-boots-relief.jpg")
+        }
         _ => return None,
     };
-    let texture = made.get_or_init(|| decode(bytes).map(Arc::new)).clone()?;
+    let texture = made.get_or(|| image(file).ok_or(())).ok()?.clone();
     Some((0x54ef_0000_0000_0000 ^ key, texture))
 }
 
@@ -705,15 +541,15 @@ pub fn skin_image(skin: Skin, masculine: bool) -> Option<Keyed> {
     if let Some(t) = cache.lock().ok()?.get(&(skin, masculine)) {
         return Some((key, t.clone()));
     }
-    let bytes = match (skin, masculine) {
-        (Skin::Light, false) => CAUCASIAN_FEMALE,
-        (Skin::Light, true) => CAUCASIAN_MALE,
-        (Skin::Medium | Skin::Tan, false) => ASIAN_FEMALE,
-        (Skin::Medium | Skin::Tan, true) => ASIAN_MALE,
-        (_, false) => AFRICAN_FEMALE,
-        (_, true) => AFRICAN_MALE,
+    let file = match (skin, masculine) {
+        (Skin::Light, false) => "skins/caucasian-female.jpg",
+        (Skin::Light, true) => "skins/caucasian-male.jpg",
+        (Skin::Medium | Skin::Tan, false) => "skins/asian-female.jpg",
+        (Skin::Medium | Skin::Tan, true) => "skins/asian-male.jpg",
+        (_, false) => "skins/african-female.jpg",
+        (_, true) => "skins/african-male.jpg",
     };
-    let mut texture = decode(bytes)?;
+    let mut texture = decode(files::get(file)?)?;
     recolour(&mut texture, rgb);
     let texture = Arc::new(texture);
     cache
@@ -747,11 +583,14 @@ pub fn dressed_skin_image(skin: Skin, masculine: bool, worn: Worn) -> Option<Key
 
 /// The eyes' image (brown irises).
 pub fn eye_image() -> Option<Keyed> {
-    static IMAGE: OnceLock<Option<Arc<Texture>>> = OnceLock::new();
-    IMAGE
-        .get_or_init(|| decode(EYE).map(Arc::new))
-        .clone()
-        .map(|t| (0xe7e0_0000_0000_0001, t))
+    static IMAGE: Kept<Arc<Texture>> = Kept::new();
+    let eye = IMAGE.get_or(|| image("skins/eye.jpg").ok_or(())).ok()?;
+    Some((0xe7e0_0000_0000_0001, eye.clone()))
+}
+
+/// Our own JPEG file `name`, decoded.
+fn image(name: &str) -> Option<Arc<Texture>> {
+    decode(files::get(name)?).map(Arc::new)
 }
 
 /// One of our own JPEG files, as RGBA.

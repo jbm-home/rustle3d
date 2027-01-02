@@ -2287,6 +2287,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "r3d-web-check"
+version = "27.1.2"
+dependencies = [
+ "r3d-avatar",
+ "r3d-commands",
+ "r3d-core",
+ "r3d-io",
+ "r3d-sim",
+ "serde_json",
+]
+
+[[package]]
 name = "r3d_ffi"
 version = "27.1.2"
 dependencies = [

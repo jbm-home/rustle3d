@@ -45,6 +45,9 @@ const NO_PARENT: u32 = u32::MAX;
 /// Errors reading a pack.
 #[derive(Debug, Clone, thiserror::Error, PartialEq, Eq)]
 pub enum PackError {
+    /// The built-in body was not given yet (a web page fetches it).
+    #[error("the built-in body is not loaded")]
+    Missing,
     #[error("not a body pack")]
     BadMagic,
     #[error("truncated body pack")]

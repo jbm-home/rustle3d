@@ -195,6 +195,12 @@ Contributors also need `cargo install flutter_rust_bridge_codegen --version 2.13
 to regenerate the Dart bindings after changing `crates/r3d-ffi/src/api`;
 see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 
+The core also compiles for the web (spec 91). `make check` tries it once
+`rustup target add wasm32-unknown-unknown` is done and Node.js is there;
+alone: `./scripts/web-check.sh`. Two modules are native only: the video
+encoder (`r3d_io::video`, C++) and the download of the online catalogue,
+which a web page makes itself.
+
 ## Troubleshooting
 
 | Symptom | What to do |

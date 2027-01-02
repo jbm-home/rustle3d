@@ -11,8 +11,9 @@ group wiki, 2026-10).
 
 ## Status
 
-Accepted 2026-12-31 (M106), after M105 (spec 90). Nothing has been compiled for the
-web yet: the blockers below come from reading the code.
+Done 2027-01-02 (M106). Accepted 2026-12-31, after M105 (spec 90). The
+eight crates compile for the web, and a T-shirt is drafted, printed and
+draped in WebAssembly by `scripts/web-check.sh`.
 
 ## Where this leads
 
@@ -56,39 +57,60 @@ M109's trial must answer, with a gate written then:
 
 ## This milestone
 
-### What blocks each crate
+### What blocked each crate
 
-| Crate | On the web |
-|---|---|
-| `r3d-geom`, `r3d-sim` | Nothing found; rayon runs on the calling thread |
-| `r3d-core` | `project_dir` (files) |
-| `r3d-io` | `video` (`openh264`, C++); `openusd` to be checked. PDF, SVG, DXF, glTF: nothing found |
-| `r3d-avatar` | 46 MB of assets, skins and hair built in with `include_bytes!`; presets and motions read from files |
-| `r3d-render` | Waits (`pollster`, `poll`) in `gpu` and `offscreen`; the avatars, through `r3d-avatar` |
-| `r3d-sim-gpu` | Waits in setup and in each frame: they compile, but cannot run (spec 93) |
-| `r3d-commands` | Files in ten modules, `ureq`, a program launched for FBX, `Instant`. `Session` itself is in memory |
+As compiled for `wasm32-unknown-unknown` on 2027-01-02:
 
-### What is done
+| Crate | Compiled as it was | What was done |
+|---|---|---|
+| `r3d-geom`, `r3d-core`, `r3d-sim`, `r3d-render` | Yes | `Solver` no longer asks for `Send`: the app does, where a solver changes thread |
+| `r3d-avatar` | Yes, with its 46 MB of files inside | The files are given by the page (below) |
+| `r3d-io` | No: `openh264` is C++ | `video` is native only. `openusd` compiles |
+| `r3d-sim-gpu` | No: a browser's GPU objects stay on their thread | `Solver` without `Send` |
+| `r3d-commands` | No: `ureq` | The download alone is native (`online/download.rs`) |
 
-- The modules a browser cannot have (video, FBX through Blender, project
-  folders, downloads) are compiled for native targets only, by whole
-  modules, not line by line.
-- The avatars' files are **given** to `r3d-avatar` as bytes. The desktop
-  still builds them in; a web page fetches the ones it shows.
-- CI and `scripts/check.sh` compile `r3d-geom`, `r3d-core`, `r3d-sim`,
-  `r3d-io`, `r3d-avatar`, `r3d-render`, `r3d-sim-gpu` and `r3d-commands` for
-  `wasm32-unknown-unknown`. In `check.sh`, only where the target is
-  installed, and it says so when it skips.
+Compiling is not running. What stops a page when it is called:
+
+| Call | Where | For |
+|---|---|---|
+| A wait on the GPU | `r3d_render::gpu` and `offscreen`, `GpuSolver` | M107 for the first, spec 93 for the solver |
+| `Instant::now` | `GpuSolver::step`, `drape::simulate` | Spec 93. A page steps a solver itself, it does not call `simulate` |
+| `SystemTime` | `versions::now`, which `dxf_with_rules` calls too (the date in a rule table) | M109, if a page exports DXF: it would give the date |
+| A temporary folder, a process | `blender`, the writing of a pattern file | Nothing: only actions call them, see below |
+
+### Folders need no separation
+
+Accepted by the maintainer on 2027-01-02. The first draft compiled everything that touches a folder for native
+targets only. Reading the code, then running it, showed no need: on the web
+the standard library's files answer with an error, so a `Workspace` can be
+neither created nor opened there, and every action takes one. Cutting them
+out would have moved ten actions between modules and put conditions in
+`Step` or taken `Action` out of it, for no difference on a page. The price:
+nothing but `web-check.sh` keeps a page's path clear of the calls above, the
+compiler does not. M109 will say how the web keeps a project.
+
+The photos' environments (7 MB) stay in `r3d-commands`: only a `Workspace`
+reads them, and the linker leaves them out of a page's program.
+
+### The avatars' files
+
+`r3d_avatar::files` has them by their path in `assets/avatars`. The desktop
+builds them in; on the web the page gives each one (`files::give`), and
+what was asked for before it arrived is asked again, not kept as a failure.
+
+### Kept so
+
+`scripts/web-check.sh`, run by `scripts/check.sh` where the target is
+installed (it says so when it skips) and by CI:
+
+- the eight crates compile for the web;
+- `r3d-web-check`, a small program, runs in Node: it drafts a T-shirt,
+  writes its PDF and drapes it for three frames on the processor. A clock
+  or a wait on that path stops it. `r3d-render` and `r3d-sim-gpu` are only
+  compiled: they need a browser (specs 92 and 93).
 
 A storage layer that hides whether a project is a folder, the browser's or a
 server's is **not** made now: it would have one user. It comes with M109.
-
-### Order
-
-1. Install the target, compile crate by crate, and correct the table above
-   with what really fails. If a crate needs more than separating modules,
-   stop and say so before going on.
-2. The separations, then the avatars' files, then CI.
 
 ## Not in this spec
 

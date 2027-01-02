@@ -1,0 +1,20 @@
+[package]
+name = "r3d-web-check"
+description = "Runs the core as a web page would, to prove it does not only compile (spec 91)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+r3d-avatar.workspace = true
+r3d-commands.workspace = true
+r3d-core.workspace = true
+r3d-io.workspace = true
+r3d-sim.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

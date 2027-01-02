@@ -11,7 +11,6 @@
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 
 use r3d_core::Fabric;
 use serde::{Deserialize, Serialize};
@@ -25,6 +24,8 @@ use crate::pattern_file::{self, Manifest};
 use crate::spec::Described;
 use crate::workspace::{Workspace, WorkspaceError};
 use schemars::JsonSchema;
+
+mod download;
 
 /// The site's catalogue.
 pub const DEFAULT_SOURCE: &str = "https://app.rustle3d.com/library/v1/index.json";
@@ -40,8 +41,6 @@ const MAX_INDEX: u64 = 1 << 20;
 const MAX_PICTURE: u64 = 4 << 20;
 /// A pattern file's largest size (bytes).
 const MAX_PATTERN: u64 = 64 << 20;
-/// How long a request may take.
-const TIMEOUT: Duration = Duration::from_secs(30);
 
 /// The catalogue's index.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -217,25 +216,9 @@ impl OnlineLibrary {
         let bytes = match &self.source {
             Source::Url(folder) => {
                 let url = format!("{folder}{name}");
-                let agent: ureq::Agent = ureq::Agent::config_builder()
-                    .timeout_global(Some(TIMEOUT))
-                    // Never sent on to an unprotected address.
-                    .https_only(folder.starts_with("https://"))
-                    .user_agent("Rustle3D")
-                    .build()
-                    .into();
-                let mut response = agent.get(&url).call().map_err(|e| unreachable(&url, e))?;
-                response
-                    .body_mut()
-                    .with_config()
-                    .limit(limit + 1)
-                    .read_to_vec()
-                    .map_err(|e| match e {
-                        ureq::Error::BodyExceedsLimit(_) => {
-                            invalid(format!("{name} is over {} KB", limit / 1024))
-                        }
-                        e => unreachable(&url, e),
-                    })?
+                download::get(&url, limit)
+                    .map_err(|e| unreachable(&url, e))?
+                    .ok_or_else(|| invalid(format!("{name} is over {} KB", limit / 1024)))?
             }
             Source::Folder(folder) => {
                 let path = folder.join(name);

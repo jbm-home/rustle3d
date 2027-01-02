@@ -12,6 +12,7 @@ members = [
     "crates/r3d-mcp",
     "crates/r3d-cli",
     "crates/r3d-ffi",
+    "crates/r3d-web-check",
     "xtask",
 ]
 

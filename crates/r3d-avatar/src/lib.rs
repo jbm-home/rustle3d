@@ -8,6 +8,7 @@
 //! - [`pack`]: the compact binary body pack (`assets/avatars/*.r3dbody`).
 //! - [`model`]: shape parameters → vertex positions.
 //! - [`measure`]: stature and girths, measured like a tailor would.
+//! - [`files`]: the files above, built in or given by a web page.
 //! - [`fit`]: the shape that matches given measurements.
 //! - [`tape`]: every measurement of a body (neck, shoulders, arms,
 //!   legs…).
@@ -25,6 +26,7 @@
 
 pub mod bvh;
 pub mod captured;
+pub mod files;
 pub mod fit;
 mod gait;
 mod hat;

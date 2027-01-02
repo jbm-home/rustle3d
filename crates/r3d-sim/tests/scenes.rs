@@ -106,9 +106,9 @@ fn results_do_not_depend_on_the_thread_count() {
         .num_threads(1)
         .build()
         .unwrap()
-        .install(|| run(&cpu, make(), 0.5));
+        .install(|| run(&cpu, make(), 0.5).positions().to_vec());
     let many = run(&cpu, make(), 0.5);
-    assert_eq!(one.positions(), many.positions());
+    assert_eq!(one, many.positions());
 }
 
 #[test]
