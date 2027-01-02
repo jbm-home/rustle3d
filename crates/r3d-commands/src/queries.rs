@@ -1073,6 +1073,7 @@ impl QuerySpec for DetailList {
                     "material": h.material,
                     "panels": panels,
                     "length_mm": r3(p.hoop_length(h)),
+                    "closed": p.ring_of(&h.sides).is_some(),
                 })
             })
             .collect();

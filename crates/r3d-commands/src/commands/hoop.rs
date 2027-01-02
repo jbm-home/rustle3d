@@ -42,7 +42,12 @@ impl CommandSpec for HoopAdd {
             .chain(p.hoops().flat_map(|(_, h)| &h.sides));
         let twice = taken.any(|t| sides.iter().any(|s| overlap(p, t, s)));
         drop(taken);
-        if twice {
+        let again = (1..sides.len()).any(|k| {
+            let (before, rest) = sides.split_at(k);
+            rest.first()
+                .is_some_and(|s| before.iter().any(|b| overlap(p, b, s)))
+        });
+        if twice || again {
             return Err(CommandError::invalid("sides", Invalid::HasHoop));
         }
         let id = tx.new_detail_id();

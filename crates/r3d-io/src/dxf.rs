@@ -863,6 +863,12 @@ fn groups(
     let to_mm = |p: DVec2| p * mm_per_unit;
     for g in &mut groups {
         g.entities = g.entities.iter().map(|e| transformed(e, &to_mm)).collect();
+        // Scaled, a huge number may have left the reals.
+        g.entities.retain(|e| match &e.geometry {
+            Geometry::Polyline(points, _) => points.iter().all(|p| p.is_finite()),
+            Geometry::Point(at) => at.is_finite(),
+            Geometry::Text(at, height, _) => at.is_finite() && height.is_finite(),
+        });
     }
     Ok((groups, (mm_per_unit, scale)))
 }

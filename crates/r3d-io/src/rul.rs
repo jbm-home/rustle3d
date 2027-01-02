@@ -27,7 +27,7 @@ use r3d_geom::DVec2;
 
 const MM_PER_INCH: f64 = 25.4;
 /// A shift larger than this is not one (mm).
-const MAX_SHIFT_MM: f64 = 100_000.0;
+const MAX_SHIFT_MM: f64 = 10_000.0;
 
 /// What a table holds.
 #[derive(Clone, Debug, PartialEq)]

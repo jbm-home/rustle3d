@@ -39,6 +39,18 @@ pub(crate) fn validate_body(b: &Body) -> Result<(), CommandError> {
     }
 }
 
+/// A whole avatar's body, preset and other measurements.
+pub(super) fn validate_avatar(a: &Avatar) -> Result<(), CommandError> {
+    validate_body(&a.body)?;
+    if let Some(p) = &a.preset {
+        non_blank("preset", p)?;
+    }
+    for (m, cm) in &a.measures {
+        in_range(m.name(), *cm, m.range_cm())?;
+    }
+    Ok(())
+}
+
 /// Set the avatar's measurements.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]

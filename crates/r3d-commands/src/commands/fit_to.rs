@@ -9,7 +9,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use super::avatar::validate_body;
+use super::avatar::validate_avatar;
 use super::ease::{still_held, take};
 use super::{GarmentAddEase, GarmentGrade, check_outlines, outline_states};
 use crate::ease::{EaseLevel, HemEase, differences, levels};
@@ -199,7 +199,7 @@ fn graded_for(p: &Project, id: GarmentId, body: &Body) -> Result<Project, Comman
 impl CommandSpec for GarmentFitTo {
     fn apply(&self, tx: &mut Transaction<'_>) -> Result<CommandOutput, CommandError> {
         super::object::wearable(tx, "garment")?;
-        validate_body(&self.avatar.body)?;
+        validate_avatar(&self.avatar)?;
         let before = tx.project().clone();
         let graded = graded_for(&before, self.garment, &self.avatar.body)?;
         let panels: BTreeSet<PanelId> = before

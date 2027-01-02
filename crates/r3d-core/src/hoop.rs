@@ -22,7 +22,7 @@ const STEEL_KG_M3: f64 = 7850.0;
 /// A cotton tape's weight (kg/m).
 const TAPE_KG_M: f64 = 0.003;
 /// A line's end this close to a point of the outline is on it (mm).
-const ON_POINT_MM: f64 = 0.01;
+pub(crate) const ON_POINT_MM: f64 = 0.01;
 
 /// What a hoop is made of.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

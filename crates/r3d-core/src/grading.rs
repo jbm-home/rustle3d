@@ -16,6 +16,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use glam::DVec2;
 use r3d_geom::CubicBez;
 
+use crate::hoop::ON_POINT_MM;
 use crate::id::{EdgeId, GarmentId, PanelId};
 use crate::measure::EdgeGeometry;
 use crate::model::{Avatar, Body, Edge, EdgeCurve, Grading, PathSegment, Point, Project};
@@ -54,7 +55,8 @@ struct Moved {
 
 impl Field {
     /// How far what lies at `p`, in the base size, moves: as the outline
-    /// around it, by inverse squared distance.
+    /// around it, by inverse squared distance; on a point of the outline,
+    /// as that point (a hoop's channel starts there).
     fn at(&self, p: DVec2) -> DVec2 {
         self.weighed(p, |m| m.base)
     }
@@ -65,6 +67,10 @@ impl Field {
     }
 
     fn weighed(&self, p: DVec2, place: impl Fn(&Moved) -> DVec2) -> DVec2 {
+        let on = self.0.iter().find(|m| place(m).distance(p) < ON_POINT_MM);
+        if let Some(m) = on {
+            return m.sized - m.base;
+        }
         let mut sum = DVec2::ZERO;
         let mut weights = 0.0;
         for m in &self.0 {
