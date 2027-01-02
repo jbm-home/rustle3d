@@ -1181,6 +1181,11 @@ class LIt extends L {
   String get exportDxf => 'DXF-AAMA (software di modellistica)';
 
   @override
+  String exportedWithoutView(String file) {
+    return '$file esportato, senza la vista 3D: avvia prima la simulazione per includerla.';
+  }
+
+  @override
   String exported(String file) {
     return 'Esportato: $file.';
   }
@@ -4401,6 +4406,13 @@ class LIt extends L {
   @override
   String get modelGltfHint =>
       'Un unico file .glb con i pezzi, i colori, la stampa e il rilievo del tessuto. La scelta migliore per Blender.';
+
+  @override
+  String get modelProtected => 'Non includere il cartamodello nel file';
+
+  @override
+  String get modelProtectedHint =>
+      'Per mostrare il capo su una pagina web: niente pezzi in piano, cuciture o nomi. Una persona esperta potrebbe ancora spianare la forma 3D.';
 
   @override
   String get modelUsdHint =>

@@ -59,6 +59,10 @@ pub struct Entry {
     pub file: String,
     /// Its pieces picture, beside the index.
     pub picture: String,
+    /// The garment to turn around (GLB, spec 92), beside the index, if the
+    /// pattern file has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view: Option<String>,
     /// The pattern file's size.
     pub bytes: u64,
     /// The pattern file's SHA-256, in lower-case hex.
@@ -74,7 +78,10 @@ impl Entry {
                 .id
                 .bytes()
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
-        id && is_plain(&self.file) && is_plain(&self.picture) && self.sha256.len() == 64
+        id && is_plain(&self.file)
+            && is_plain(&self.picture)
+            && self.view.as_deref().is_none_or(is_plain)
+            && self.sha256.len() == 64
     }
 }
 
@@ -393,7 +400,7 @@ pub fn build(files: &[PathBuf], out: &Path) -> Result<Index, WorkspaceError> {
     let mut patterns = Vec::new();
     let mut ids: Vec<String> = Vec::new();
     for file in files {
-        let (manifest, picture) = pattern_file::summary(file)?;
+        let listed = pattern_file::read_file(file)?;
         let stem = file
             .file_stem()
             .map(|s| s.to_string_lossy().into_owned())
@@ -413,12 +420,16 @@ pub fn build(files: &[PathBuf], out: &Path) -> Result<Index, WorkspaceError> {
             id: id.clone(),
             file: format!("{id}.{}", pattern_file::EXTENSION),
             picture: format!("{id}.png"),
+            view: listed.view.as_ref().map(|_| format!("{id}.glb")),
             bytes: bytes.len() as u64,
             sha256: sha256(&bytes),
-            manifest,
+            manifest: listed.manifest,
         };
         write(&out.join(&entry.file), &bytes)?;
-        write(&out.join(&entry.picture), &picture)?;
+        write(&out.join(&entry.picture), &listed.picture)?;
+        if let (Some(name), Some(view)) = (&entry.view, &listed.view) {
+            write(&out.join(name), view)?;
+        }
         patterns.push(json!(entry));
         ids.push(id);
     }

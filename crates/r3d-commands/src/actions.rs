@@ -19,12 +19,14 @@ use serde_json::{Value, json};
 use r3d_core::{AnyId, Localizable, Message, Project};
 
 use crate::commands::{PatternImport, PieceSpec};
-use crate::drape::{self, Drape};
+use crate::drape::{self, Drape, Form};
 use crate::error::{CommandError, Invalid};
+use crate::prints::Looks;
 use crate::progress::Progress;
 use crate::recording::{Take, record};
 use crate::registry::Command;
 use crate::spec::Described;
+use crate::viewing::protected_scene;
 use crate::workspace::{Workspace, WorkspaceError};
 
 /// An operation that writes files.
@@ -95,7 +97,11 @@ impl ActionSpec for ExportSvg {
     const READS_ONLY: bool = true;
 
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
-        let svg = to_svg(&drawing(ws, self.sizes.as_deref(), Paper::Single)?);
+        let svg = to_svg(&drawing(
+            ws.session().project(),
+            self.sizes.as_deref(),
+            Paper::Single,
+        )?);
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "svg"));
         Ok(json!({ "path": ws.export(&path, svg.as_bytes())? }))
     }
@@ -118,11 +124,10 @@ fn size_indices(project: &r3d_core::Project, names: &[String]) -> Result<Vec<usi
 /// The pattern drawing of an export, in `sizes` or as drawn, its pieces
 /// laid out for `paper` (the board stays as it is).
 fn drawing(
-    ws: &Workspace,
+    project: &Project,
     sizes: Option<&[String]>,
     paper: Paper,
 ) -> Result<Drawing, CommandError> {
-    let project = ws.session().project();
     let indices = sizes
         .map(|names| size_indices(project, names))
         .transpose()?;
@@ -174,15 +179,25 @@ impl Described for ExportPdf {
     const SUMMARY: &'static str = "Export all panels as a PDF at 1:1 scale, tiled on A4/Letter pages (labelled A1, A2…, with overlap guides) or on one large page. The pieces are laid out in rows for print (the board is left as it is): on tiles the layout that prints the fewest pages, blank pages around the pieces left out; on one page, the width of a 36 in plotter roll. Print at 100 % and check the 100 mm test square. With `sizes`, the pattern in those sizes of the range: one alone, or a graded nest. Returns the written path and page count.";
 }
 
+/// The PDF of `project` at 1:1 scale and its number of pages, in `sizes`
+/// of its range or as drawn.
+pub fn pdf(
+    project: &Project,
+    paper: PaperSpec,
+    sizes: Option<&[String]>,
+) -> Result<(Vec<u8>, usize), CommandError> {
+    let paper = Paper::from(paper);
+    let drawing = drawing(project, sizes, paper)?;
+    let bytes = to_pdf(&drawing, paper)?;
+    Ok((bytes, printed(&drawing, paper).2.len()))
+}
+
 impl ActionSpec for ExportPdf {
     const READS_ONLY: bool = true;
 
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
-        let paper = Paper::from(self.paper);
-        let drawing = drawing(ws, self.sizes.as_deref(), paper)?;
-        let pages = printed(&drawing, paper).2.len();
+        let (bytes, pages) = pdf(ws.session().project(), self.paper, self.sizes.as_deref())?;
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "pdf"));
-        let bytes = to_pdf(&drawing, paper).map_err(CommandError::from)?;
         let written = ws.export(&path, &bytes)?;
         Ok(json!({ "path": written, "pages": pages }))
     }
@@ -409,16 +424,29 @@ impl ActionSpec for AvatarImport {
 /// The draped garment to export: the cached drape if it is up to date,
 /// otherwise the starting positions; which one, for the result.
 fn draped(ws: &Workspace, avatar: bool) -> Result<(Scene3d, &'static str), WorkspaceError> {
+    draped_as(ws, avatar, drape::scene3d)
+}
+
+/// How a scene is made of a drape: [`drape::scene3d`] or
+/// [`protected_scene`].
+type Make = fn(&Project, &Drape, &[Vec3], Option<&Form>, Option<&[Vec3]>, &Looks) -> Scene3d;
+
+/// [`draped`], the scene made by `make`.
+fn draped_as(
+    ws: &Workspace,
+    avatar: bool,
+    make: Make,
+) -> Result<(Scene3d, &'static str), WorkspaceError> {
     let project = ws.session().project();
     let latest = drape::Latest::load(ws.dir(), project)?;
     Ok((
-        drape::scene3d(
+        make(
             project,
             &latest.drape,
             &latest.positions,
             latest.form.as_ref(),
             latest.body.as_deref().filter(|_| avatar),
-            &crate::prints::Looks::read(project, Some(ws.dir())),
+            &Looks::read(project, Some(ws.dir())),
         ),
         latest.state(),
     ))
@@ -435,17 +463,26 @@ pub struct ExportGltf {
     /// Include the avatar as its own node (default false).
     #[serde(default)]
     pub avatar: bool,
+    /// Keep the flat pieces out of the file, to show the garment without
+    /// giving its pattern (default false).
+    #[serde(default)]
+    pub protected: bool,
 }
 
 impl Described for ExportGltf {
-    const SUMMARY: &'static str = "Export the draped garment as glTF 2.0 binary (GLB): one named node and mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline (in repeats of the garment's print, embedded as its base colour texture; 1 unit = 1 m of fabric without one), the fabric as a PBR material with KHR_materials_sheen and its relief (a normal and a metallic-roughness texture on TEXCOORD_1, in repeats of the relief along the grain); the avatar too if asked. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written path.";
+    const SUMMARY: &'static str = "Export the draped garment as glTF 2.0 binary (GLB): one named node and mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline (in repeats of the garment's print, embedded as its base colour texture; 1 unit = 1 m of fabric without one), the fabric as a PBR material with KHR_materials_sheen and its relief (a normal and a metallic-roughness texture on TEXCOORD_1, in repeats of the relief along the grain); the avatar too if asked. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. With `protected`, for a shop's page: the seams welded, no piece names, no relief, and the print baked at a screen's size through texture coordinates that do not follow the pieces; the draped surface itself can still be flattened by who sets about it. Returns the written path.";
 }
 
 impl ActionSpec for ExportGltf {
     const READS_ONLY: bool = true;
 
     fn run(&self, ws: &mut Workspace) -> Result<Value, WorkspaceError> {
-        let (scene, state) = draped(ws, self.avatar)?;
+        let make = if self.protected {
+            protected_scene
+        } else {
+            drape::scene3d
+        };
+        let (scene, state) = draped_as(ws, self.avatar, make)?;
         let path = self.path.clone().unwrap_or_else(|| default_path(ws, "glb"));
         let written = ws.export(&path, &to_glb(&scene))?;
         Ok(json!({ "path": written, "drape": state, "pieces": scene.pieces.len() }))
@@ -652,7 +689,7 @@ fn recorded(
         cpu,
         progress,
     )?;
-    let looks = crate::prints::Looks::read(project, Some(ws.dir()));
+    let looks = Looks::read(project, Some(ws.dir()));
     let (scene, motion) = out.scene(project, &latest.drape, form, avatar, &looks);
     Ok((scene, motion, state))
 }

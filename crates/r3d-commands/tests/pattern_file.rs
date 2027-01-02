@@ -87,7 +87,7 @@ fn the_jeans_file_says_what_it_is() {
 
     let m: Value = serde_json::from_slice(&entry(&file, "manifest.json")).unwrap();
     assert_eq!(m["format"], "rustle3d.pattern");
-    assert_eq!(m["version"], 1);
+    assert_eq!(m["version"], 2);
     assert_eq!(m["app_version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(m["name"], "Jeans");
     assert_eq!(m["kind"], "bottoms");
@@ -140,6 +140,19 @@ fn a_pattern_file_imports_back() {
         json!({"type": "library.import", "path": "exports/Jeans.r3dp"}),
     );
     assert_eq!(out["name"], "Jeans 2");
+    // One of version 1, from an app before the 3D view.
+    let exports = ws.dir().join("exports");
+    rewritten(
+        &exports.join("Jeans.r3dp"),
+        &exports.join("v1.r3dp"),
+        |m| m["version"] = json!(1),
+        None,
+    );
+    let old = run(
+        &mut ws,
+        json!({"type": "library.import", "path": "exports/v1.r3dp"}),
+    );
+    assert_eq!(old["name"], "Jeans 3");
     assert_eq!(out["kind"], "bottoms");
     assert_eq!(out["template"], "jeans");
     // Added to a project like the original.
@@ -223,7 +236,7 @@ fn anything_else_is_refused_and_nothing_added() {
     rewritten(
         &file,
         &exports.join("newer.r3dp"),
-        |m| m["version"] = json!(2),
+        |m| m["version"] = json!(3),
         None,
     );
     assert_eq!(import(&mut ws, "newer.r3dp"), "pattern_file.newer");
@@ -249,7 +262,7 @@ fn anything_else_is_refused_and_nothing_added() {
         |_| {},
         Some(("pattern/../../evil.txt", b"x")),
     );
-    assert_eq!(import(&mut ws, "escape.r3dp"), "archive.invalid");
+    assert_eq!(import(&mut ws, "escape.r3dp"), "pattern_file.invalid");
 
     // A picture that is not a PNG.
     let mut zip = ZipArchive::new(File::open(&file).unwrap()).unwrap();

@@ -141,12 +141,36 @@ impl Builder {
     }
 }
 
+/// The extension of the fabric's sheen, the one [`to_glb`] uses.
+pub const SHEEN: &str = "KHR_materials_sheen";
+
+/// The JSON document and the binary chunk of the GLB `bytes`; `None` when
+/// they are not one.
+pub fn read_glb(bytes: &[u8]) -> Option<(Value, &[u8])> {
+    let word = |at: usize| -> Option<usize> {
+        let word = bytes.get(at..at + 4)?.try_into().ok()?;
+        Some(u32::from_le_bytes(word) as usize)
+    };
+    let whole = bytes.starts_with(b"glTF") && word(4)? == 2 && word(8)? == bytes.len();
+    if !whole || bytes.get(16..20)? != b"JSON" {
+        return None;
+    }
+    let end = word(12)?.checked_add(20)?;
+    let doc = serde_json::from_slice(bytes.get(20..end)?).ok()?;
+    let data = match bytes.get(end..)? {
+        [] => &[][..],
+        rest if rest.get(4..8)? == b"BIN\0" => rest.get(8..)?,
+        _ => return None,
+    };
+    Some((doc, data))
+}
+
 /// The scene as a GLB file.
 pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
     let mut b = Builder::default();
     let mut meshes = Vec::new();
     let mut nodes = vec![json!({ "name": scene.name, "children": [] })];
-    for piece in &scene.pieces {
+    for piece in scene.pieces.iter().chain(&scene.trims) {
         meshes.push(b.mesh(piece));
         nodes.push(json!({ "name": piece.name, "mesh": meshes.len() - 1 }));
     }
@@ -213,7 +237,7 @@ pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
                 let strength = (m.sheen / 1.6).min(1.0);
                 let tint = |c: f32| (c + (1.0 - c) * m.sheen_lift) * strength;
                 material["extensions"] = json!({
-                    "KHR_materials_sheen": {
+                    SHEEN: {
                         "sheenColorFactor": [tint(r), tint(g), tint(bl)],
                         "sheenRoughnessFactor": m.sheen_roughness,
                     },
@@ -238,7 +262,7 @@ pub fn to_glb(scene: &Scene3d) -> Vec<u8> {
         "buffers": [{ "byteLength": b.bin.len() }],
     });
     if uses_sheen {
-        doc["extensionsUsed"] = json!(["KHR_materials_sheen"]);
+        doc["extensionsUsed"] = json!([SHEEN]);
     }
     if !images.is_empty() {
         doc["textures"] = json!(
@@ -313,6 +337,7 @@ pub(crate) mod tests {
                 [1.0, y + 1.0, 0.0],
                 [0.0, y + 1.0, 0.0],
             ],
+            normals: Vec::new(),
             uvs: vec![[0.0, 0.0], [1.0, 0.0], [1.0, -1.0], [0.0, -1.0]],
             relief_uvs: vec![[0.0, 0.0], [500.0, 0.0], [500.0, -500.0], [0.0, -500.0]],
             indices: vec![0, 1, 2, 0, 2, 3],
@@ -322,6 +347,7 @@ pub(crate) mod tests {
             generator: "test".into(),
             name: "Skirt".into(),
             pieces: vec![square("Front", 0.0), square("Back", 2.0)],
+            trims: Vec::new(),
             avatar: vec![Mesh3d {
                 uvs: Vec::new(),
                 relief_uvs: Vec::new(),

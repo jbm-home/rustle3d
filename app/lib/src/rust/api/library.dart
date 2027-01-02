@@ -63,8 +63,9 @@ void deleteLibraryPattern({required String libraryDir, required String name}) =>
       name: name,
     );
 
-/// Write a saved pattern as the pattern file (`.r3dp`) `archive`, to share it.
-Future<void> exportLibraryPattern({
+/// Write a saved pattern as the pattern file (`.r3dp`) `archive`, to share
+/// it; whether it shows the garment in 3D.
+Future<bool> exportLibraryPattern({
   required String libraryDir,
   required String name,
   required String archive,

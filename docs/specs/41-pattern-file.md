@@ -30,17 +30,19 @@ A pattern file is a ZIP archive with the extension `.r3dp`, holding:
 ```
 manifest.json        what the pattern is (below); the first entry
 preview/pieces.png   the pattern's pieces on a white background
+preview/garment.glb  the garment in 3D, protected (spec 92); only when it
+                     is draped
 pattern/…            the library pattern's folder (spec 32): project.json,
                      library.json, the images its print and relief use
 ```
 
-`manifest.json` (version 1) is the part a shop reads; it never needs
+`manifest.json` (version 2) is the part a shop reads; it never needs
 `pattern/`, whose format follows the app's.
 
 | Field | Value |
 |---|---|
 | `format` | `"rustle3d.pattern"` |
-| `version` | `1`; a reader refuses a version it does not know |
+| `version` | `2` (`1` before the 3D view, M107; still read); a reader refuses a version it does not know |
 | `app_version` | the app that wrote it (`"26.12.1"`) |
 | `name` | the pattern's name |
 | `kind` | `tops`, `bottoms`, `dresses_and_skirts`, `accessories`, `children` |
@@ -66,9 +68,19 @@ lines, notches and grainline thinner; 1200 × 1200 pixels with a margin. It is d
 command line and servers write the same file as the app.
 
 Limits a reader checks, and the app keeps to: the manifest at most
-64 KB; the picture a PNG of at most 2048 × 2048; entries only
-`manifest.json`, `preview/pieces.png` and under `pattern/`, with no
-absolute path, no `..`, no link; spec 06's limits once unpacked.
+64 KB; the picture a PNG of at most 2048 × 2048 and 8 MB; the 3D view a GLB
+of at most 32 MB, whole in itself (no address of another file, no extension
+but the fabric's sheen, PNG pictures of at most 2048 × 2048);
+`pattern/project.json` at most 16 MB, the whole of `pattern/` at most
+256 MB and 10 000 entries. Entries only `manifest.json`,
+`preview/pieces.png`, `preview/garment.glb` and under `pattern/`; no
+absolute path, no `..`, no link, and no two names that some system takes
+for the same file (case, a dot or a space at the end, `:`, `\`).
+
+The app's import and the marketplace's module (spec 92) read a file through
+the same checks, so that what is listed is what opens. Who lists a file
+gets a manifest made again from its pattern (but for its version, the
+app's and the kind): a file can say anything of itself.
 
 ### Writing one
 

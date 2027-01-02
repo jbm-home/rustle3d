@@ -49,6 +49,7 @@ Each pattern:
 | `id` | its stable name in the catalogue (`robe-asym`): lower-case letters, digits and `-` |
 | `file` | the pattern file, relative to the index (`robe-asym.r3dp`) |
 | `picture` | its pieces picture (spec 41's `preview/pieces.png`), relative to the index |
+| `view` | the garment in 3D (`<id>.glb`, spec 92), relative to the index; absent when the pattern file has none |
 | `bytes` | the pattern file's size |
 | `sha256` | the pattern file's SHA-256, in hex |
 | `manifest` | the pattern file's manifest (spec 41), as is: name, kind, sizes, fabric, colour, the app that wrote it… |

@@ -144,13 +144,13 @@ impl Recording {
         let body = avatar.then(|| self.body(form, 0));
         let scene =
             crate::drape::scene3d(project, drape, start, Some(form), body.as_deref(), looks);
-        let bands = crate::drape::band::Bands::new(drape, project);
+        let marks = crate::drape::ClothMarks::new(drape, project);
         let frames = self
             .frames
             .iter()
             .enumerate()
             .map(|(i, cloth)| {
-                let mut meshes = crate::drape::piece_positions(drape, &bands, cloth);
+                let mut meshes = crate::drape::cloth_positions(drape, &marks, cloth);
                 if avatar {
                     let body = self.body(form, i);
                     meshes.extend(crate::avatar_look::part_positions(project, form, &body));

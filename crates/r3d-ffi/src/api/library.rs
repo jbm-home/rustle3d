@@ -75,12 +75,13 @@ pub fn delete_library_pattern(library_dir: String, name: String) -> Result<(), A
     patterns(&library_dir).delete(&name).map_err(err)
 }
 
-/// Write a saved pattern as the pattern file (`.r3dp`) `archive`, to share it.
+/// Write a saved pattern as the pattern file (`.r3dp`) `archive`, to share
+/// it; whether it shows the garment in 3D.
 pub fn export_library_pattern(
     library_dir: String,
     name: String,
     archive: String,
-) -> Result<(), ApiError> {
+) -> Result<bool, ApiError> {
     patterns(&library_dir)
         .export(&name, Path::new(&archive))
         .map_err(err)

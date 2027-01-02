@@ -38,6 +38,8 @@ use r3d_core::{
 use r3d_geom::DVec2;
 use r3d_geom::Rigid;
 use r3d_geom::mesh::{FineZone, MeshError, mesh_panel};
+use r3d_geom::trims::{BUTTON_RGB, Trim, ZIPPER_RGB};
+use r3d_io::scene3d::{Image3d, Material3d, Mesh3d, Relief3d, Scene3d, TextureAlpha};
 use r3d_sim::collide::{Skin, StaticMesh, closest_feature};
 use r3d_sim::motion::{BodyMotion, SkinPoint};
 use r3d_sim::scene::{Closure, Follower, Particle, Stack, Triangle};
@@ -5952,10 +5954,11 @@ impl Latest {
 }
 
 /// Where the points of each piece [`scene3d`] makes, and then of each of
-/// `bands` (the project's), are with the cloth at `positions`.
-pub(crate) fn piece_positions(
+/// the project's bindings and trims (`marks`), are with the cloth at
+/// `positions`.
+pub(crate) fn cloth_positions(
     drape: &Drape,
-    bands: &band::Bands,
+    marks: &ClothMarks,
     positions: &[Vec3],
 ) -> Vec<Vec<[f32; 3]>> {
     let cloth = ClothAt::new(drape, positions);
@@ -5965,7 +5968,12 @@ pub(crate) fn piece_positions(
         .iter()
         .filter_map(|piece| cloth.positions.get(piece.particles.clone()))
         .map(array)
-        .chain(bands.on(&cloth).iter().map(|b| array(&b.positions)))
+        .chain(marks.bands(&cloth).iter().map(|b| array(&b.positions)))
+        .chain(
+            trims(marks, &cloth)
+                .iter()
+                .map(|(.., t)| array(&t.positions)),
+        )
         .collect()
 }
 
@@ -5976,9 +5984,75 @@ pub(crate) fn above(floor: f32, positions: &mut [[f32; 3]]) {
     }
 }
 
-/// A binding's meshes in exports (English default; i18n:
+/// A binding's meshes in exports, and the trims' (English default; i18n:
 /// docs/architecture.md §7.7).
 const BAND_NAME: &str = "Binding";
+const BUTTONS_NAME: &str = "Buttons";
+const ZIPPERS_NAME: &str = "Zippers";
+const STITCHES_NAME: &str = "Stitches";
+
+/// The trims of `marks` on `cloth`: for each kind and colour, its name,
+/// its colour (`0xRRGGBB`) and its triangles.
+fn trims(marks: &ClothMarks, cloth: &ClothAt) -> Vec<(&'static str, u32, Trim)> {
+    let (mut buttons, mut zippers) = (Trim::default(), Trim::default());
+    for b in marks.buttons(cloth) {
+        buttons.add_button(b);
+    }
+    for z in marks.zippers(cloth) {
+        zippers.add_zipper(&z);
+    }
+    let mut threads: BTreeMap<u32, Trim> = BTreeMap::new();
+    for (stitches, rgb, width) in marks.stitches(cloth) {
+        let thread = threads.entry(rgb).or_default();
+        for s in &stitches {
+            thread.add_stitch(s, width);
+        }
+    }
+    let mut out = vec![
+        (BUTTONS_NAME, BUTTON_RGB, buttons),
+        (ZIPPERS_NAME, ZIPPER_RGB, zippers),
+    ];
+    out.extend(threads.into_iter().map(|(rgb, t)| (STITCHES_NAME, rgb, t)));
+    out.retain(|(.., t)| !t.indices.is_empty());
+    out
+}
+
+/// Add the trims of `marks` on `cloth` to `scene`.
+pub(crate) fn add_trims(scene: &mut Scene3d, marks: &ClothMarks, cloth: &ClothAt) {
+    for (name, rgb, trim) in trims(marks, cloth) {
+        let array = |v: &[Vec3]| v.iter().map(|p| p.to_array()).collect();
+        scene.trims.push(Mesh3d {
+            name: name.into(),
+            positions: array(&trim.positions),
+            normals: array(&trim.normals),
+            uvs: Vec::new(),
+            relief_uvs: Vec::new(),
+            indices: trim.indices,
+            material: scene.materials.len(),
+        });
+        scene.materials.push(Material3d {
+            name: name.into(),
+            rgb,
+            sheen: 0.0,
+            sheen_roughness: 0.0,
+            sheen_lift: 0.0,
+            roughness: TRIM_ROUGHNESS,
+            double_sided: true,
+            alpha: TextureAlpha::Unused,
+            opacity: 1.0,
+            texture: None,
+            relief: None,
+        });
+    }
+}
+
+/// How rough the trims are in exports: horn, brass and thread alike.
+const TRIM_ROUGHNESS: f32 = 0.6;
+
+/// The tool an export names as its maker.
+pub(crate) fn generator() -> String {
+    format!("Rustle3D {}", env!("CARGO_PKG_VERSION"))
+}
 
 /// The avatar's colour in exports: its skin tone, or a dress form's.
 pub(crate) fn avatar_rgb(project: &Project) -> u32 {
@@ -5994,7 +6068,7 @@ pub(crate) fn avatar_rgb(project: &Project) -> u32 {
 /// [`crate::prints::Prints`] and [`crate::reliefs::Reliefs`]); a piece
 /// with images on it has a material and a texture of its own, where they
 /// are painted; then one per bias binding and piece it runs along, in
-/// its cloth's material; the avatar (`form`) too when `avatar`, its surface
+/// its cloth's material; the trims; the avatar (`form`) too when `avatar`, its surface
 /// as it stands, is given. The floor `form` stands on is at 0 in the scene.
 pub fn scene3d(
     project: &Project,
@@ -6003,8 +6077,7 @@ pub fn scene3d(
     form: Option<&Form>,
     avatar: Option<&[Vec3]>,
     looks: &crate::prints::Looks,
-) -> r3d_io::scene3d::Scene3d {
-    use r3d_io::scene3d::{Image3d, Material3d, Mesh3d, Relief3d, Scene3d, TextureAlpha};
+) -> Scene3d {
     let image = |f: &crate::reliefs::ImageFile| Image3d {
         bytes: f.bytes.clone(),
         mime: f.mime,
@@ -6083,6 +6156,7 @@ pub fn scene3d(
                     .panel(piece.panel)
                     .map_or_else(|| piece.panel.to_string(), |p| p.name.clone()),
                 positions: at.iter().map(|p| p.to_array()).collect(),
+                normals: Vec::new(),
                 uvs: match painted.get(&piece.panel) {
                     Some(p) => crate::prints::uvs_in(drape, piece, &p.frame),
                     None => crate::prints::piece_uvs(
@@ -6112,13 +6186,14 @@ pub fn scene3d(
             })
         })
         .collect();
-    let bands = band::Bands::new(drape, project).on(&cloth);
-    pieces.extend(bands.into_iter().map(|b| {
+    let marks = ClothMarks::new(drape, project);
+    pieces.extend(marks.bands(&cloth).into_iter().map(|b| {
         let print = looks.prints.get(&b.cloth).map_or(1.0, |p| p.aspect);
         let relief = looks.reliefs.get(&b.cloth).map(|r| r.image.aspect);
         let uvs = |frame: Option<r3d_core::UvFrame>| frame.map(|f| b.uvs(&f)).unwrap_or_default();
         Mesh3d {
             name: BAND_NAME.into(),
+            normals: Vec::new(),
             uvs: uvs(project.strip_print_frame(b.cloth, print)),
             relief_uvs: uvs(relief.and_then(|a| project.strip_relief_frame(b.cloth, a))),
             material: cloths.iter().position(|c| *c == b.cloth).unwrap_or(0),
@@ -6126,15 +6201,33 @@ pub fn scene3d(
             indices: b.indices,
         }
     }));
-    let mut avatar_parts = Vec::new();
+    let mut scene = Scene3d {
+        generator: generator(),
+        name: project.name().to_owned(),
+        pieces,
+        trims: Vec::new(),
+        avatar: Vec::new(),
+        materials,
+    };
+    add_trims(&mut scene, &marks, &cloth);
     if let Some((form, surface)) = form.zip(avatar) {
-        let (parts, looks) = crate::avatar_look::export_look(project, form, surface);
-        let first = materials.len();
-        let png = |bytes| Image3d {
-            bytes,
-            mime: "image/png",
-        };
-        materials.extend(looks.into_iter().map(|m| Material3d {
+        add_avatar(&mut scene, project, form, surface);
+    }
+    scene.lower(form.map_or(0.0, Form::floor));
+    scene
+}
+
+/// Add the avatar `form`, its surface at `surface`, to `scene`.
+pub(crate) fn add_avatar(scene: &mut Scene3d, project: &Project, form: &Form, surface: &[Vec3]) {
+    let (parts, looks) = crate::avatar_look::export_look(project, form, surface);
+    let first = scene.materials.len();
+    let png = |bytes| Image3d {
+        bytes,
+        mime: "image/png",
+    };
+    scene
+        .materials
+        .extend(looks.into_iter().map(|m| Material3d {
             name: m.name.into(),
             rgb: m.rgb,
             sheen: 0.0,
@@ -6151,32 +6244,20 @@ pub fn scene3d(
                 strength: 1.0,
             }),
         }));
-        avatar_parts = parts
-            .into_iter()
-            .map(|(part, material)| Mesh3d {
-                name: part.name.into(),
-                positions: part.positions.iter().map(|p| p.to_array()).collect(),
-                relief_uvs: match part.relief {
-                    Some(_) => part.uvs.clone(),
-                    None => Vec::new(),
-                },
-                uvs: part.uvs,
-                indices: part.triangles.into_iter().flatten().collect(),
-                material: first + material,
-            })
-            .collect();
-    }
-    let floor = form.map_or(0.0, Form::floor);
-    for mesh in pieces.iter_mut().chain(&mut avatar_parts) {
-        above(floor, &mut mesh.positions);
-    }
-    Scene3d {
-        generator: format!("Rustle3D {}", env!("CARGO_PKG_VERSION")),
-        name: project.name().to_owned(),
-        pieces,
-        avatar: avatar_parts,
-        materials,
-    }
+    scene
+        .avatar
+        .extend(parts.into_iter().map(|(part, material)| Mesh3d {
+            name: part.name.into(),
+            positions: part.positions.iter().map(|p| p.to_array()).collect(),
+            normals: Vec::new(),
+            relief_uvs: match part.relief {
+                Some(_) => part.uvs.clone(),
+                None => Vec::new(),
+            },
+            uvs: part.uvs,
+            indices: part.triangles.into_iter().flatten().collect(),
+            material: first + material,
+        }));
 }
 
 #[cfg(test)]

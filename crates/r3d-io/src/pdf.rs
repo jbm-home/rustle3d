@@ -17,10 +17,14 @@ pub const PAGE_MARGIN_MM: f64 = 10.0;
 /// Overlap between neighbouring tiles, used to align the pages (mm).
 pub const TILE_OVERLAP_MM: f64 = 10.0;
 const FONT: Name<'static> = Name(b"F1");
+/// The pattern, drawn once and shown by every page.
+const PATTERN: Name<'static> = Name(b"P1");
 
 /// The most pages a pattern is printed on: a mistake in its size beyond
 /// that, and a file that would fill the memory.
 pub const MAX_PAGES: usize = 2000;
+/// The largest grid of tiles looked at, blank ones included.
+const MAX_TILES: usize = 10 * MAX_PAGES;
 
 /// A pattern too large to print ([`MAX_PAGES`]).
 #[derive(Debug, thiserror::Error)]
@@ -80,6 +84,14 @@ fn tile_count(total: f64, window: f64, step: f64) -> usize {
     }
 }
 
+/// How many columns and rows of tiles cover `size`; `None` past
+/// [`MAX_TILES`].
+fn tile_counts(size: DVec2, window: DVec2, step: DVec2) -> Option<(usize, usize)> {
+    let cols = tile_count(size.x, window.x, step.x);
+    let rows = tile_count(size.y, window.y, step.y);
+    (cols.saturating_mul(rows) <= MAX_TILES).then_some((cols, rows))
+}
+
 /// Page size and windows for a drawing: every tile of the grid over its
 /// bounds, blank or not. Tiles go left to right, top to bottom; rows are
 /// lettered and columns numbered (`A1`, `A2`, … `B1`).
@@ -113,37 +125,87 @@ pub fn layout(d: &Drawing, paper: Paper) -> (DVec2, DVec2, Vec<Tile>) {
 /// those of the grid, so the pages still assemble.
 pub fn printed(d: &Drawing, paper: Paper) -> (DVec2, DVec2, Vec<Tile>) {
     let (page, window, tiles) = layout(d, paper);
+    let Some((_, _, step)) = grid(paper) else {
+        return (page, window, tiles);
+    };
+    let cols = tile_count(d.bounds.max.x - d.bounds.min.x, window.x, step.x);
+    let drawn = drawn_on(d, &tiles, cols, window, step);
     let pieces: Vec<&[DVec2]> = d
         .lines
         .iter()
         .filter(|l| l.closed && matches!(l.stroke, Stroke::Cut | Stroke::Size(_)))
         .map(|l| l.points.as_slice())
         .collect();
-    let tiles = tiles
-        .into_iter()
-        .filter(|t| {
-            let rect = Aabb {
-                min: t.origin,
-                max: t.origin + window,
-            };
-            let middle = t.origin + window * 0.5;
-            pieces.iter().any(|p| polygon::contains(p, middle))
-                || d.lines.iter().any(|l| {
-                    let n = l.points.len();
-                    let segments = if l.closed { n } else { n.saturating_sub(1) };
-                    (0..segments).any(|i| {
-                        let a = l.points[i];
-                        let b = l.points[(i + 1) % n];
-                        segment_meets(a, b, &rect)
-                    }) || (n == 1 && contains(&rect, l.points[0]))
-                })
-        })
-        .collect();
-    (page, window, tiles)
+    // A tile overlaps the one on its left: without a line on either, both
+    // are inside a piece or neither is.
+    let mut left = None;
+    let mut kept = Vec::new();
+    for (i, (tile, drawn)) in tiles.into_iter().zip(drawn).enumerate() {
+        if i % cols == 0 {
+            left = None;
+        }
+        let keep = if drawn {
+            left = None;
+            true
+        } else {
+            let middle = tile.origin + window * 0.5;
+            *left.get_or_insert_with(|| pieces.iter().any(|p| polygon::contains(p, middle)))
+        };
+        if keep {
+            kept.push(tile);
+        }
+    }
+    (page, window, kept)
 }
 
-fn contains(r: &Aabb, p: DVec2) -> bool {
-    p.x >= r.min.x && p.x <= r.max.x && p.y >= r.min.y && p.y <= r.max.y
+/// Whether a line of `d` passes through each of `tiles`, `cols` to a row.
+fn drawn_on(d: &Drawing, tiles: &[Tile], cols: usize, window: DVec2, step: DVec2) -> Vec<bool> {
+    let mut drawn = vec![false; tiles.len()];
+    let rows = tiles.len() / cols.max(1);
+    // The tiles that reach from `from` to `to`, distances from the edge the
+    // tiles start at.
+    let reach = |from: f64, to: f64, window: f64, step: f64, count: usize| {
+        let first = ((from - window) / step).floor().max(0.0) as usize;
+        let last = (to / step).ceil().max(0.0) as usize;
+        first..last.saturating_add(1).min(count)
+    };
+    let corner = DVec2::new(d.bounds.min.x, d.bounds.max.y);
+    for line in &d.lines {
+        let n = line.points.len();
+        let segments = if line.closed || n == 1 {
+            n
+        } else {
+            n.saturating_sub(1)
+        };
+        for (i, &a) in line.points.iter().enumerate().take(segments) {
+            let b = line
+                .points
+                .get(i + 1)
+                .or(line.points.first())
+                .copied()
+                .unwrap_or(a);
+            let (min, max) = (a.min(b), a.max(b));
+            let across = reach(min.x - corner.x, max.x - corner.x, window.x, step.x, cols);
+            for r in reach(corner.y - max.y, corner.y - min.y, window.y, step.y, rows) {
+                for c in across.clone() {
+                    let at = r * cols + c;
+                    let (Some(drawn), Some(tile)) = (drawn.get_mut(at), tiles.get(at)) else {
+                        continue;
+                    };
+                    *drawn = *drawn || segment_meets(a, b, &shown(tile, window));
+                }
+            }
+        }
+    }
+    drawn
+}
+
+/// The part of the board `tile` shows.
+fn shown(tile: &Tile, window: DVec2) -> Aabb {
+    Aabb {
+        min: tile.origin,
+        max: tile.origin + window,
+    }
 }
 
 /// Whether segment `a`–`b` passes through rectangle `r` (Liang–Barsky clip).
@@ -242,8 +304,9 @@ fn cost(boxes: &[(PanelId, Aabb)], moves: &BTreeMap<PanelId, DVec2>, paper: Pape
     let Some((_, window, step)) = grid(paper) else {
         return (1, area);
     };
-    let cols = tile_count(size.x, window.x, step.x);
-    let rows = tile_count(size.y, window.y, step.y);
+    let Some((cols, rows)) = tile_counts(size, window, step) else {
+        return (usize::MAX, area);
+    };
     let mut touched = 0;
     for r in 0..rows {
         for c in 0..cols {
@@ -369,6 +432,11 @@ pub(crate) fn draw(c: &mut Content, d: &Drawing, unit: f32, min_label_mm: f64) {
 
 /// Render the drawing as a PDF document.
 pub fn to_pdf(d: &Drawing, paper: Paper) -> Result<Vec<u8>, TooManyPages> {
+    if let Some((_, window, step)) = grid(paper)
+        && tile_counts(d.bounds.max - d.bounds.min, window, step).is_none()
+    {
+        return Err(TooManyPages);
+    }
     let (page_mm, window, tiles) = printed(d, paper);
     if tiles.len() > MAX_PAGES {
         return Err(TooManyPages);
@@ -379,8 +447,9 @@ pub fn to_pdf(d: &Drawing, paper: Paper) -> Result<Vec<u8>, TooManyPages> {
     let catalog = Ref::new(1);
     let tree = Ref::new(2);
     let font = Ref::new(3);
+    let pattern = Ref::new(4);
     let page_ids: Vec<Ref> = (0..tiles.len())
-        .map(|i| Ref::new(4 + 2 * i as i32))
+        .map(|i| Ref::new(5 + 2 * i as i32))
         .collect();
     pdf.catalog(catalog).pages(tree);
     pdf.pages(tree)
@@ -389,6 +458,23 @@ pub fn to_pdf(d: &Drawing, paper: Paper) -> Result<Vec<u8>, TooManyPages> {
     pdf.type1_font(font)
         .base_font(Name(b"Helvetica"))
         .encoding_predefined(Name(b"WinAnsiEncoding"));
+
+    // Every page draws the whole pattern, shifted to its tile: that is what
+    // puts a tiled pattern back together when it is imported.
+    let mut whole = Content::new();
+    draw(&mut whole, d, 1.0, 0.0);
+    let whole = whole.finish();
+    let mut form = pdf.form_xobject(pattern, &whole);
+    // All a tile can show.
+    let (min, max) = (d.bounds.min - window, d.bounds.max + window);
+    form.bbox(Rect::new(
+        min.x as f32,
+        min.y as f32,
+        max.x as f32,
+        max.y as f32,
+    ));
+    form.resources().fonts().pair(FONT, font);
+    form.finish();
 
     for (i, tile) in tiles.iter().enumerate() {
         let page_id = page_ids[i];
@@ -402,7 +488,10 @@ pub fn to_pdf(d: &Drawing, paper: Paper) -> Result<Vec<u8>, TooManyPages> {
         ));
         page.parent(tree);
         page.contents(content_id);
-        page.resources().fonts().pair(FONT, font);
+        let mut resources = page.resources();
+        resources.fonts().pair(FONT, font);
+        resources.x_objects().pair(PATTERN, pattern);
+        resources.finish();
         page.finish();
 
         let mut c = Content::new();
@@ -457,7 +546,7 @@ pub fn to_pdf(d: &Drawing, paper: Paper) -> Result<Vec<u8>, TooManyPages> {
         );
         c.clip_nonzero();
         c.end_path();
-        draw(&mut c, d, 1.0, 0.0);
+        c.x_object(PATTERN);
         c.restore_state();
         pdf.stream(content_id, &c.finish());
     }

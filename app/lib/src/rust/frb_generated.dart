@@ -225,7 +225,7 @@ abstract class RustLibApi extends BaseApi {
     required bool pdf,
   });
 
-  Future<void> crateApiEngineEngineExportPatternFile({
+  Future<bool> crateApiEngineEngineExportPatternFile({
     required Engine that,
     required String garment,
     required String name,
@@ -642,7 +642,7 @@ abstract class RustLibApi extends BaseApi {
     required String id,
   });
 
-  Future<void> crateApiLibraryExportLibraryPattern({
+  Future<bool> crateApiLibraryExportLibraryPattern({
     required String libraryDir,
     required String name,
     required String archive,
@@ -1764,7 +1764,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiEngineEngineExportPatternFile({
+  Future<bool> crateApiEngineEngineExportPatternFile({
     required Engine that,
     required String garment,
     required String name,
@@ -1791,7 +1791,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
+          decodeSuccessData: sse_decode_bool,
           decodeErrorData: sse_decode_api_error,
         ),
         constMeta: kCrateApiEngineEngineExportPatternFileConstMeta,
@@ -4809,7 +4809,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<void> crateApiLibraryExportLibraryPattern({
+  Future<bool> crateApiLibraryExportLibraryPattern({
     required String libraryDir,
     required String name,
     required String archive,
@@ -4829,7 +4829,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
+          decodeSuccessData: sse_decode_bool,
           decodeErrorData: sse_decode_api_error,
         ),
         constMeta: kCrateApiLibraryExportLibraryPatternConstMeta,
@@ -8899,8 +8899,9 @@ class EngineImpl extends RustOpaque implements Engine {
   /// Write `garment` as the pattern file (`.r3dp`, spec 41) at `path`,
   /// named `name`, of kind `kind` (`tops`, `bottoms`,
   /// `dresses_and_skirts`, `accessories`, `children`), without the
-  /// library.
-  Future<void> exportPatternFile({
+  /// library; whether it shows the garment in 3D (spec 92): the 3D view
+  /// must have it draped.
+  Future<bool> exportPatternFile({
     required String garment,
     required String name,
     required String kind,

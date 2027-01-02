@@ -7,7 +7,7 @@
 
 use std::ffi::OsStr;
 use std::fs::{self, File};
-use std::io::{self, Read};
+use std::io::{self, Read, Seek};
 use std::path::{Component, Path, PathBuf};
 
 use r3d_core::file::FileError;
@@ -276,20 +276,21 @@ pub fn unpack(archive: &Path, parent: &Path) -> Result<PathBuf, WorkspaceError> 
     .map(|s| s.to_string_lossy().into_owned())
     .unwrap_or_default();
 
-    unpack_at(&mut zip, &prefix, parent, &stem)
+    unpack_at(&mut zip, &prefix, MAX_UNPACKED_BYTES, parent, &stem)
 }
 
 /// Unpack the project under `prefix` (`""` or `"folder/"`) in `zip` into a
 /// new folder of `parent` named after `name`, and return that folder. The
 /// project must open; otherwise nothing is left behind.
 pub(crate) fn unpack_at(
-    zip: &mut ZipArchive<File>,
+    zip: &mut ZipArchive<impl Read + Seek>,
     prefix: &str,
+    limit: u64,
     parent: &Path,
     name: &str,
 ) -> Result<PathBuf, WorkspaceError> {
     let target = free_path(parent, name);
-    let result = extract(zip, prefix, &target).and_then(|()| {
+    let result = extract(zip, prefix, limit, &target).and_then(|()| {
         for sub in SUBDIRS {
             let p = target.join(sub);
             fs::create_dir_all(&p).map_err(|e| WorkspaceError::Write {
@@ -310,18 +311,63 @@ pub(crate) fn unpack_at(
     }
 }
 
-/// Extract the entries under `prefix` into `target`, refusing any that
-/// would land outside it and stopping past [`MAX_UNPACKED_BYTES`].
-fn extract(zip: &mut ZipArchive<File>, prefix: &str, target: &Path) -> Result<(), WorkspaceError> {
-    let too_large = || WorkspaceError::ArchiveTooLarge {
-        limit_mb: MAX_UNPACKED_BYTES >> 20,
-    };
+/// Extract the entries under `prefix` into `target`, as [`walk`] checks
+/// them.
+fn extract(
+    zip: &mut ZipArchive<impl Read + Seek>,
+    prefix: &str,
+    limit: u64,
+    target: &Path,
+) -> Result<(), WorkspaceError> {
     let write_err = |path: &Path, e: &dyn std::fmt::Display| WorkspaceError::Write {
         path: path.display().to_string(),
         detail: e.to_string(),
     };
     fs::create_dir_all(target).map_err(|e| write_err(target, &e))?;
-    let mut budget = MAX_UNPACKED_BYTES;
+    walk(zip, prefix, limit, |rel, entry| {
+        let path = target.join(rel);
+        let Some(entry) = entry else {
+            fs::create_dir_all(&path).map_err(|e| write_err(&path, &e))?;
+            return Ok(0);
+        };
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir).map_err(|e| write_err(dir, &e))?;
+        }
+        let mut out = File::create(&path).map_err(|e| write_err(&path, &e))?;
+        copy(entry, &mut out)
+    })
+}
+
+/// Read every entry under `prefix` as [`extract`] would, and keep nothing.
+pub(crate) fn check(
+    zip: &mut ZipArchive<impl Read + Seek>,
+    prefix: &str,
+    limit: u64,
+) -> Result<(), WorkspaceError> {
+    walk(zip, prefix, limit, |_, entry| {
+        entry.map_or(Ok(0), |e| copy(e, &mut io::sink()))
+    })
+}
+
+fn copy(mut entry: &mut dyn Read, out: &mut impl io::Write) -> Result<u64, WorkspaceError> {
+    io::copy(&mut entry, out).map_err(|e| WorkspaceError::Archive {
+        detail: e.to_string(),
+    })
+}
+
+/// Give `take` the entries under `prefix`, a folder without content;
+/// it returns how many bytes it read. Refuses an entry that would land
+/// outside the folder, and stops past `limit` bytes.
+fn walk(
+    zip: &mut ZipArchive<impl Read + Seek>,
+    prefix: &str,
+    limit: u64,
+    mut take: impl FnMut(&Path, Option<&mut dyn Read>) -> Result<u64, WorkspaceError>,
+) -> Result<(), WorkspaceError> {
+    let too_large = || WorkspaceError::ArchiveTooLarge {
+        limit_mb: limit >> 20,
+    };
+    let mut budget = limit;
     for i in 0..zip.len() {
         let mut entry = zip.by_index(i).map_err(|e| WorkspaceError::Archive {
             detail: e.to_string(),
@@ -347,25 +393,16 @@ fn extract(zip: &mut ZipArchive<File>, prefix: &str, target: &Path) -> Result<()
         if in_cache || entry.is_symlink() {
             continue;
         }
-        let path = target.join(rel);
         if entry.is_dir() {
-            fs::create_dir_all(&path).map_err(|e| write_err(&path, &e))?;
+            take(rel, None)?;
             continue;
         }
         if entry.size() > budget {
             return Err(too_large());
         }
-        if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir).map_err(|e| write_err(dir, &e))?;
-        }
-        let mut out = File::create(&path).map_err(|e| write_err(&path, &e))?;
         // The declared size can lie: count what actually comes out.
-        let written = io::copy(&mut (&mut entry).take(budget + 1), &mut out).map_err(|e| {
-            WorkspaceError::Archive {
-                detail: e.to_string(),
-            }
-        })?;
-        budget = budget.checked_sub(written).ok_or_else(too_large)?;
+        let read = take(rel, Some(&mut (&mut entry).take(budget + 1)))?;
+        budget = budget.checked_sub(read).ok_or_else(too_large)?;
     }
     Ok(())
 }

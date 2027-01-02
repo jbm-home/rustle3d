@@ -82,6 +82,10 @@ struct ExportArgs {
     /// Include the avatar in a 3D export.
     #[arg(long)]
     avatar: bool,
+    /// glTF export: keep the flat pieces out of the file, to show the
+    /// garment without giving its pattern.
+    #[arg(long)]
+    protected: bool,
     /// Pattern exports: these sizes of the range, comma-separated (one
     /// alone, or several nested), or `all`.
     #[arg(long)]
@@ -777,6 +781,7 @@ fn cmd_export(project: &Path, args: ExportArgs) -> Result<(), Failure> {
         format,
         paper,
         avatar,
+        protected,
         sizes,
         rules,
         out,
@@ -787,6 +792,13 @@ fn cmd_export(project: &Path, args: ExportArgs) -> Result<(), Failure> {
         return Err(CommandError::Malformed {
             name: "rules".into(),
             detail: "only --format dxf has a grade rule table".into(),
+        }
+        .into());
+    }
+    if protected && !matches!(format, Format::Glb) {
+        return Err(CommandError::Malformed {
+            name: "protected".into(),
+            detail: "only --format glb can leave the pattern out".into(),
         }
         .into());
     }
@@ -807,7 +819,11 @@ fn cmd_export(project: &Path, args: ExportArgs) -> Result<(), Failure> {
                 PaperArg::Single => "single",
             }
         }),
-        Format::Glb => json!({ "type": "export.gltf", "avatar": avatar }),
+        Format::Glb => json!({
+            "type": "export.gltf",
+            "avatar": avatar,
+            "protected": protected,
+        }),
         Format::Usd => json!({
             "type": "export.usd",
             "avatar": avatar,

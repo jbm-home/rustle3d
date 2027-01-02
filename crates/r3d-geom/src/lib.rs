@@ -26,6 +26,7 @@ pub mod rigid;
 pub mod solve;
 pub mod transform;
 pub mod trimesh;
+pub mod trims;
 pub mod winding;
 
 pub use bezier::CubicBez;

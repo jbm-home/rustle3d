@@ -201,6 +201,10 @@ alone: `./scripts/web-check.sh`. Two modules are native only: the video
 encoder (`r3d_io::video`, C++) and the download of the online catalogue,
 which a web page makes itself.
 
+`cargo xtask web` builds what the web pages load into `target/web`
+(spec 92). It also needs `cargo install wasm-bindgen-cli --version 0.2.130`
+(the version in `Cargo.toml`) and `wasm-opt`, from Binaryen.
+
 ## Troubleshooting
 
 | Symptom | What to do |

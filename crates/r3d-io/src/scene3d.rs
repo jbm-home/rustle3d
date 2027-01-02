@@ -6,6 +6,9 @@
 pub struct Mesh3d {
     pub name: String,
     pub positions: Vec<[f32; 3]>,
+    /// Unit normals, one per position, or none: those of its own
+    /// triangles then ([`Mesh3d::normals`]).
+    pub normals: Vec<[f32; 3]>,
     /// Texture coordinates, one per position, or none. For a
     /// piece they come from its pattern along its grainline (spec 25): in
     /// repeats of its garment's print, or 1 unit = 1 m of fabric without
@@ -121,6 +124,8 @@ pub struct Scene3d {
     pub generator: String,
     pub name: String,
     pub pieces: Vec<Mesh3d>,
+    /// Buttons, zippers and stitches: a mesh for each kind and colour.
+    pub trims: Vec<Mesh3d>,
     /// The avatar's parts (its body, eyes, hair…), or none.
     pub avatar: Vec<Mesh3d>,
     pub materials: Vec<Material3d>,
@@ -133,16 +138,35 @@ pub struct Motion3d {
     /// Pictures a second.
     pub fps: u32,
     /// Picture by picture, each mesh's positions, as many as it has:
-    /// [`Scene3d::pieces`] first, then [`Scene3d::avatar`].
+    /// [`Scene3d::meshes`], in their order.
     pub frames: Vec<Vec<Vec<[f32; 3]>>>,
 }
 
 impl Scene3d {
+    /// Every mesh: the pieces, the trims, then the avatar's parts.
+    pub fn meshes(&self) -> impl Iterator<Item = &Mesh3d> {
+        self.pieces.iter().chain(&self.trims).chain(&self.avatar)
+    }
+
+    fn meshes_mut(&mut self) -> impl Iterator<Item = &mut Mesh3d> {
+        self.pieces
+            .iter_mut()
+            .chain(&mut self.trims)
+            .chain(&mut self.avatar)
+    }
+
+    /// Everything `by` (m) lower.
+    pub fn lower(&mut self, by: f32) {
+        for p in self.meshes_mut().flat_map(|m| &mut m.positions) {
+            p[1] -= by;
+        }
+    }
+
     /// The scene without its fabrics' relief, for a format with a single
     /// set of texture coordinates: read at the print's, the relief would
     /// come out at the wrong size.
     pub fn without_relief(mut self) -> Self {
-        for mesh in self.pieces.iter_mut().chain(&mut self.avatar) {
+        for mesh in self.meshes_mut() {
             mesh.relief_uvs.clear();
         }
         for material in &mut self.materials {
@@ -153,13 +177,17 @@ impl Scene3d {
 }
 
 impl Mesh3d {
-    /// Smooth vertex normals: the sum of the adjacent triangles' area
-    /// normals, normalised.
+    /// Its normals, or smooth ones when it has none of its own.
     pub fn normals(&self) -> Vec<[f32; 3]> {
-        self.normals_at(&self.positions)
+        if self.normals.len() == self.positions.len() {
+            self.normals.clone()
+        } else {
+            self.normals_at(&self.positions)
+        }
     }
 
-    /// [`Mesh3d::normals`] with the mesh's points at `positions`.
+    /// Smooth vertex normals with the mesh's points at `positions`: the
+    /// sum of the adjacent triangles' area normals, normalised.
     pub fn normals_at(&self, positions: &[[f32; 3]]) -> Vec<[f32; 3]> {
         let mut n = vec![[0.0f32; 3]; positions.len()];
         for t in self.indices.as_chunks::<3>().0 {

@@ -3,13 +3,14 @@
 //! pattern shops read to fill a listing, and a picture of its pieces.
 //!
 //! A ZIP archive (PKWARE APPNOTE): `manifest.json` first, then
-//! `preview/pieces.png`, then the library pattern's folder under
-//! `pattern/`. The manifest is a stable contract of its own; `pattern/`
+//! `preview/pieces.png` and, when the garment is draped,
+//! `preview/garment.glb` ([`crate::viewing`]), then the library pattern's
+//! folder under `pattern/`. The manifest is a stable contract of its own; `pattern/`
 //! follows the app's project format.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
-use std::io::{Read, Write};
+use std::io::{Read, Seek, Write};
 use std::path::{Path, PathBuf};
 
 use r3d_core::project_dir::{self, PROJECT_FILE};
@@ -21,6 +22,7 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use crate::blender::WorkFolder;
 use crate::commands::SizeChart;
+use crate::error::{CommandError, Invalid};
 use crate::library::{self, PatternKind};
 use crate::production::{self, MarkerSpec};
 use crate::projects;
@@ -30,15 +32,25 @@ use crate::workspace::WorkspaceError;
 pub const EXTENSION: &str = "r3dp";
 /// The manifest's `format`.
 pub const FORMAT: &str = "rustle3d.pattern";
-/// The manifest's version this app writes and reads.
-pub const VERSION: u64 = 1;
+/// The manifest's version this app writes; it reads those before too (1:
+/// without the 3D view).
+pub const VERSION: u64 = 2;
 const MANIFEST: &str = "manifest.json";
 const PREVIEW: &str = "preview/pieces.png";
+const VIEW: &str = "preview/garment.glb";
 const PATTERN: &str = "pattern/";
 /// The manifest's largest size (bytes).
 const MAX_MANIFEST: u64 = 64 * 1024;
-/// The picture's largest side (px).
-const MAX_PREVIEW_PX: u32 = 2048;
+/// The pictures' largest side (px): the pieces', and those in the 3D view.
+const MAX_PICTURE_PX: u32 = 2048;
+/// The pieces picture's largest size (bytes).
+const MAX_PREVIEW: u64 = 8 << 20;
+/// The 3D view's largest size (bytes).
+const MAX_VIEW: u64 = 32 << 20;
+/// The pattern's largest size (bytes), its images and avatar apart.
+const MAX_PROJECT: u64 = 16 << 20;
+/// What the pattern's folder unpacks to at most (bytes).
+const MAX_PATTERN: u64 = 256 << 20;
 /// Without a size range, the yardage's one entry.
 const BASE: &str = "base";
 
@@ -173,8 +185,14 @@ fn invalid(detail: impl Into<String>) -> WorkspaceError {
 }
 
 /// Write the library pattern in the folder `dir`, of kind `kind`, as the
-/// pattern file `out`.
-pub fn write(dir: &Path, kind: PatternKind, out: &Path) -> Result<(), WorkspaceError> {
+/// pattern file `out`, with its 3D view if given
+/// ([`crate::viewing::view`]).
+pub fn write(
+    dir: &Path,
+    kind: PatternKind,
+    view: Option<&[u8]>,
+    out: &Path,
+) -> Result<(), WorkspaceError> {
     let project = project_dir::load(dir)?.project;
     let manifest = Manifest::of(&project, kind);
     let preview = r3d_io::preview::pieces_png(&project)?;
@@ -198,6 +216,10 @@ pub fn write(dir: &Path, kind: PatternKind, out: &Path) -> Result<(), WorkspaceE
     let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
     zip.start_file(PREVIEW, stored).map_err(|e| write_err(&e))?;
     zip.write_all(&preview).map_err(|e| write_err(&e))?;
+    if let Some(view) = view {
+        zip.start_file(VIEW, options).map_err(|e| write_err(&e))?;
+        zip.write_all(view).map_err(|e| write_err(&e))?;
+    }
     folder.add_to(&mut zip, PATTERN.trim_end_matches('/'), out)?;
     zip.finish().map_err(|e| write_err(&e))?;
     Ok(())
@@ -212,6 +234,7 @@ pub fn write_garment(
     garment: GarmentId,
     name: &str,
     kind: PatternKind,
+    view: Option<&[u8]>,
     out: &Path,
 ) -> Result<(), WorkspaceError> {
     let tmp = WorkFolder::new().map_err(|e| WorkspaceError::Write {
@@ -219,115 +242,240 @@ pub fn write_garment(
         detail: e.to_string(),
     })?;
     library::write_pattern(tmp.path(), project_dir, project, garment, name, kind)?;
-    write(tmp.path(), kind, out)
+    write(tmp.path(), kind, view, out)
 }
 
 /// Check the pattern file `archive` and unpack its pattern into a new
 /// folder of `parent`, named after it; returns that folder. Nothing is
 /// left behind when it is refused.
 pub fn unpack(archive: &Path, parent: &Path) -> Result<PathBuf, WorkspaceError> {
-    let (mut zip, manifest) = open(archive)?;
-    let name = manifest
-        .get("name")
-        .and_then(Value::as_str)
-        .unwrap_or("Pattern")
-        .to_owned();
-    projects::unpack_at(&mut zip, PATTERN, parent, &name)
+    let mut checked = Checked::open(named(archive)?)?;
+    let name = checked.contents.project.name().to_owned();
+    projects::unpack_at(&mut checked.zip, PATTERN, MAX_PATTERN, parent, &name)
 }
 
-/// The manifest and the pieces picture of the pattern file `archive`,
-/// once checked as [`unpack`] checks it.
-pub fn summary(archive: &Path) -> Result<(Manifest, Vec<u8>), WorkspaceError> {
-    let (mut zip, manifest) = open(archive)?;
-    let manifest: Manifest =
-        serde_json::from_value(manifest).map_err(|e| invalid(format!("{MANIFEST}: {e}")))?;
-    let mut picture = Vec::new();
-    zip.by_name(PREVIEW)
-        .map_err(|_| invalid(format!("no {PREVIEW}")))?
-        .read_to_end(&mut picture)
-        .map_err(|e| invalid(e.to_string()))?;
-    Ok((manifest, picture))
+/// What a pattern file holds, for who lists it.
+#[derive(Clone, Debug)]
+pub struct Listed {
+    /// Made again from the pattern: a file can say anything of itself.
+    pub manifest: Manifest,
+    /// The pieces picture (PNG).
+    pub picture: Vec<u8>,
+    /// The garment to turn around (GLB), if it was draped.
+    pub view: Option<Vec<u8>>,
+    pub project: Project,
 }
 
-/// The pattern file `archive`, checked, and its manifest.
-fn open(archive: &Path) -> Result<(ZipArchive<File>, Value), WorkspaceError> {
+/// The pattern file `file`, read without a folder and refused for what
+/// [`library::Library::import`] would refuse it for.
+pub fn read(file: impl Read + Seek) -> Result<Listed, WorkspaceError> {
+    let Contents {
+        head,
+        picture,
+        view,
+        project,
+    } = Checked::open(file)?.contents;
+    Ok(Listed {
+        manifest: Manifest {
+            version: head.version,
+            app_version: head.app_version,
+            ..Manifest::of(&project, head.kind)
+        },
+        picture,
+        view,
+        project,
+    })
+}
+
+/// [`read`] from the file `archive`.
+pub fn read_file(archive: &Path) -> Result<Listed, WorkspaceError> {
+    read(named(archive)?)
+}
+
+/// The file `archive`, if its name says it is a pattern file.
+fn named(archive: &Path) -> Result<File, WorkspaceError> {
     let is_ours = archive
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case(EXTENSION));
     if !is_ours {
         return Err(invalid(format!("not a .{EXTENSION} file")));
     }
-    let file = File::open(archive).map_err(|e| WorkspaceError::Read {
+    File::open(archive).map_err(|e| WorkspaceError::Read {
         path: archive.display().to_string(),
         detail: e.to_string(),
-    })?;
-    let mut zip = ZipArchive::new(file).map_err(|e| invalid(e.to_string()))?;
-    if zip.len() > projects::MAX_ENTRIES {
-        return Err(WorkspaceError::ArchiveTooLarge {
-            limit_mb: projects::MAX_UNPACKED_BYTES >> 20,
-        });
-    }
-    let names = zip
-        .file_names()
-        .map(|n| n.map(|n| n.into_owned()))
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|e| invalid(e.to_string()))?;
-    if let Some(other) = names
-        .iter()
-        .find(|n| !matches!(n.as_str(), MANIFEST | PREVIEW | "preview/") && !n.starts_with(PATTERN))
-    {
-        return Err(invalid(format!("unexpected entry `{other}`")));
-    }
-    if !names
-        .iter()
-        .any(|n| *n == format!("{PATTERN}{PROJECT_FILE}"))
-    {
-        return Err(invalid(format!("no {PATTERN}{PROJECT_FILE}")));
-    }
-
-    let manifest = read_manifest(&mut zip)?;
-    if names.iter().any(|n| n == PREVIEW) {
-        check_preview(&mut zip)?;
-    }
-    Ok((zip, manifest))
+    })
 }
 
-/// The manifest, as JSON, once its `format` and `version` are known.
-fn read_manifest(zip: &mut ZipArchive<File>) -> Result<Value, WorkspaceError> {
-    let mut entry = zip
-        .by_name(MANIFEST)
-        .map_err(|_| invalid(format!("no {MANIFEST}")))?;
+/// What the manifest alone knows; the rest is the pattern's.
+#[derive(Deserialize)]
+struct Head {
+    version: u64,
+    app_version: String,
+    kind: PatternKind,
+}
+
+/// A pattern file's entries, each checked.
+struct Contents {
+    head: Head,
+    picture: Vec<u8>,
+    view: Option<Vec<u8>>,
+    project: Project,
+}
+
+/// A pattern file that can be listed and imported: both start here, so
+/// that what is sold is what opens.
+struct Checked<R> {
+    zip: ZipArchive<R>,
+    contents: Contents,
+}
+
+impl<R: Read + Seek> Checked<R> {
+    fn open(file: R) -> Result<Self, WorkspaceError> {
+        let mut zip = ZipArchive::new(file).map_err(|e| invalid(e.to_string()))?;
+        if zip.len() > projects::MAX_ENTRIES {
+            return Err(WorkspaceError::ArchiveTooLarge {
+                limit_mb: MAX_PATTERN >> 20,
+            });
+        }
+        check_names(&mut zip)?;
+        let head = head(&entry(&mut zip, MANIFEST, MAX_MANIFEST)?)?;
+        let picture = entry(&mut zip, PREVIEW, MAX_PREVIEW)?;
+        check_picture(PREVIEW, &picture)?;
+        let view = if zip.index_for_name(VIEW).is_some() {
+            let view = entry(&mut zip, VIEW, MAX_VIEW)?;
+            check_view(&view)?;
+            Some(view)
+        } else {
+            None
+        };
+        projects::check(&mut zip, PATTERN, MAX_PATTERN)?;
+        let project = entry(&mut zip, &format!("{PATTERN}{PROJECT_FILE}"), MAX_PROJECT)?;
+        let project = String::from_utf8(project).map_err(|e| invalid(e.to_string()))?;
+        let project = r3d_core::file::from_json(&project)?.project;
+        if project.panels().is_empty() {
+            return Err(CommandError::invalid("archive", Invalid::Empty).into());
+        }
+        Ok(Self {
+            zip,
+            contents: Contents {
+                head,
+                picture,
+                view,
+                project,
+            },
+        })
+    }
+}
+
+/// The entries are those of a pattern file, and each is one file of its
+/// own wherever it is unpacked: no link, no name that another system
+/// reads as another file's.
+fn check_names(zip: &mut ZipArchive<impl Read + Seek>) -> Result<(), WorkspaceError> {
+    if zip.has_duplicate_names() {
+        return Err(invalid("two entries of the same name"));
+    }
+    let mut seen = BTreeSet::new();
+    for i in 0..zip.len() {
+        let entry = zip.by_index(i).map_err(|e| invalid(e.to_string()))?;
+        let name = entry
+            .name()
+            .map_err(|e| invalid(e.to_string()))?
+            .into_owned();
+        let ours = matches!(name.as_str(), MANIFEST | PREVIEW | VIEW | "preview/");
+        if !ours && !name.starts_with(PATTERN) {
+            return Err(invalid(format!("unexpected entry `{name}`")));
+        }
+        // Windows drops what ends a name, and `a:b` is a part of file `a`.
+        let strange = name.trim_end_matches('/').split('/').any(|part| {
+            part.is_empty() || part.ends_with(['.', ' ']) || part.contains([':', '\\'])
+        });
+        // Both ways: some letters have two small forms.
+        let folded = name.trim_end_matches('/').to_uppercase().to_lowercase();
+        if strange || entry.is_symlink() || !seen.insert(folded) {
+            return Err(invalid(format!("unsafe entry `{name}`")));
+        }
+    }
+    Ok(())
+}
+
+/// The bytes of the entry `name`, at most `max`, counted as they come out:
+/// the declared size can lie.
+fn entry(
+    zip: &mut ZipArchive<impl Read + Seek>,
+    name: &str,
+    max: u64,
+) -> Result<Vec<u8>, WorkspaceError> {
     let mut bytes = Vec::new();
-    (&mut entry)
-        .take(MAX_MANIFEST + 1)
+    zip.by_name(name)
+        .map_err(|_| invalid(format!("no {name}")))?
+        .take(max + 1)
         .read_to_end(&mut bytes)
         .map_err(|e| invalid(e.to_string()))?;
-    if bytes.len() as u64 > MAX_MANIFEST {
-        return Err(invalid(format!(
-            "{MANIFEST} over {} KB",
-            MAX_MANIFEST / 1024
-        )));
+    if bytes.len() as u64 > max {
+        return Err(invalid(format!("{name} over {} KB", max >> 10)));
     }
-    let manifest: Value =
-        serde_json::from_slice(&bytes).map_err(|e| invalid(format!("{MANIFEST}: {e}")))?;
+    Ok(bytes)
+}
+
+/// The manifest's [`Head`], once its `format` and `version` are known.
+fn head(manifest: &[u8]) -> Result<Head, WorkspaceError> {
+    let unreadable = |e: serde_json::Error| invalid(format!("{MANIFEST}: {e}"));
+    let manifest: Value = serde_json::from_slice(manifest).map_err(unreadable)?;
     if manifest.get("format").and_then(Value::as_str) != Some(FORMAT) {
         return Err(invalid(format!("{MANIFEST} is not a {FORMAT}")));
     }
     match manifest.get("version").and_then(Value::as_u64) {
-        Some(VERSION) => Ok(manifest),
-        Some(v) if v > VERSION => Err(WorkspaceError::PatternFileNewer { version: v }),
-        _ => Err(invalid(format!("{MANIFEST} has no known version"))),
+        Some(1..=VERSION) => {}
+        Some(v) if v > VERSION => return Err(WorkspaceError::PatternFileNewer { version: v }),
+        _ => return Err(invalid(format!("{MANIFEST} has no known version"))),
+    }
+    let head: Head = serde_json::from_value(manifest).map_err(unreadable)?;
+    let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '+');
+    if head.app_version.len() > 64 || !head.app_version.chars().all(plain) {
+        return Err(invalid(format!("{MANIFEST}: app_version")));
+    }
+    Ok(head)
+}
+
+/// `bytes`, of the entry `name`, are a PNG of at most [`MAX_PICTURE_PX`] a
+/// side.
+fn check_picture(name: &str, bytes: &[u8]) -> Result<(), WorkspaceError> {
+    match r3d_io::preview::png_size(bytes) {
+        Some((w, h)) if w <= MAX_PICTURE_PX && h <= MAX_PICTURE_PX => Ok(()),
+        Some(_) => Err(invalid(format!(
+            "{name}: a picture over {MAX_PICTURE_PX} × {MAX_PICTURE_PX}"
+        ))),
+        None => Err(invalid(format!("{name}: not a PNG"))),
     }
 }
 
-/// The picture is a PNG of at most [`MAX_PREVIEW_PX`] a side.
-fn check_preview(zip: &mut ZipArchive<File>) -> Result<(), WorkspaceError> {
-    let entry = zip.by_name(PREVIEW).map_err(|e| invalid(e.to_string()))?;
-    match r3d_io::preview::png_size(entry) {
-        Some((w, h)) if w <= MAX_PREVIEW_PX && h <= MAX_PREVIEW_PX => Ok(()),
-        Some(_) => Err(invalid(format!(
-            "{PREVIEW} over {MAX_PREVIEW_PX} × {MAX_PREVIEW_PX}"
-        ))),
-        None => Err(invalid(format!("{PREVIEW} is not a PNG"))),
+/// The 3D view is a GLB as [`r3d_io::gltf`] writes them: whole in itself
+/// (a page that shows it fetches nothing else), with PNG pictures.
+fn check_view(bytes: &[u8]) -> Result<(), WorkspaceError> {
+    let (doc, data) =
+        r3d_io::gltf::read_glb(bytes).ok_or_else(|| invalid(format!("{VIEW} is not a GLB")))?;
+    let list = |key: &str| doc.get(key).and_then(Value::as_array).into_iter().flatten();
+    if list("buffers")
+        .chain(list("images"))
+        .any(|b| b.get("uri").is_some())
+    {
+        return Err(invalid(format!("{VIEW} needs other files")));
     }
+    if let Some(other) = list("extensionsUsed")
+        .chain(list("extensionsRequired"))
+        .find(|e| e.as_str() != Some(r3d_io::gltf::SHEEN))
+    {
+        return Err(invalid(format!("{VIEW}: unexpected extension {other}")));
+    }
+    for image in list("images") {
+        let number = |v: Option<&Value>| v.and_then(Value::as_u64).map(|n| n as usize);
+        let picture = || {
+            let view = doc
+                .get("bufferViews")?
+                .get(number(image.get("bufferView"))?)?;
+            data.get(number(view.get("byteOffset")).unwrap_or(0)..)
+        };
+        check_picture(VIEW, picture().unwrap_or_default())?;
+    }
+    Ok(())
 }

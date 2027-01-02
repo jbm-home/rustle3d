@@ -13,6 +13,7 @@ members = [
     "crates/r3d-cli",
     "crates/r3d-ffi",
     "crates/r3d-web-check",
+    "crates/r3d-listing",
     "xtask",
 ]
 
@@ -69,6 +70,9 @@ sha2 = "0.11"
 openusd = { version = "0.9", default-features = false }
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 wgpu = "30"
+# The version of the `wasm-bindgen` program must be this one
+# (`cargo xtask web`).
+wasm-bindgen = "=0.2.130"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "io-util", "net", "sync", "time"] }
 
 [workspace.lints.rust]
@@ -108,6 +112,14 @@ opt-level = 2
 # The photo renderer builds its hierarchy and curved triangles on the CPU.
 [profile.dev.package.r3d-render]
 opt-level = 2
+
+# What a web page loads: small first.
+[profile.web]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
 
 [profile.release]
 lto = "thin"

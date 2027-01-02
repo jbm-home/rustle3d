@@ -29,6 +29,7 @@ use crate::session::Session;
 use crate::spec::Described;
 use crate::step::Step;
 use crate::templates::Template;
+use crate::viewing;
 use crate::workspace::{Workspace, WorkspaceError};
 
 /// The folder of library patterns in the user's library folder.
@@ -248,10 +249,14 @@ impl PatternLibrary {
     }
 
     /// Write the pattern `name` as the pattern file `out` (spec 41), to
-    /// share it.
-    pub fn export(&self, name: &str, out: &Path) -> Result<(), WorkspaceError> {
+    /// share it, with the 3D view of its latest drape; whether it has one.
+    pub fn export(&self, name: &str, out: &Path) -> Result<bool, WorkspaceError> {
         let pattern = self.get(name)?;
-        pattern_file::write(&pattern.path, pattern.kind, out)
+        let project = project_dir::load(&pattern.path)?.project;
+        let garment = project.garments().keys().next();
+        let view = garment.and_then(|g| viewing::latest_view(&pattern.path, &project, *g));
+        pattern_file::write(&pattern.path, pattern.kind, view.as_deref(), out)?;
+        Ok(view.is_some())
     }
 
     /// Add the pattern of the pattern file `archive` (by [`Self::export`]);
@@ -629,7 +634,7 @@ pub struct LibraryExport {
 }
 
 impl Described for LibraryExport {
-    const SUMMARY: &'static str = "Write a pattern of the user's library as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it: a manifest pattern shops read (name, kind, template, fabric, colour, size chart and sizes, yardage per size, pieces), a picture of the pieces and the pattern; library.import adds it to a library. Returns the written path, relative to the project folder.";
+    const SUMMARY: &'static str = "Write a pattern of the user's library as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it: a manifest pattern shops read (name, kind, template, fabric, colour, size chart and sizes, yardage per size, pieces), a picture of the pieces, the garment in 3D to turn around when the pattern's own project was simulated (protected, see export.gltf) and the pattern; library.import adds it to a library. Returns the written path, relative to the project folder, and whether it has the 3D `view`.";
 }
 
 impl ActionSpec for LibraryExport {
@@ -638,8 +643,8 @@ impl ActionSpec for LibraryExport {
         let pattern = library.get(&self.name)?;
         let path = pattern_file_path(self.path.as_deref(), &pattern.name)?;
         let out = ws.export_path(&path)?;
-        library.export(&pattern.name, &out)?;
-        Ok(json!({ "path": path }))
+        let view = library.export(&pattern.name, &out)?;
+        Ok(json!({ "path": path, "view": view }))
     }
 }
 
@@ -685,7 +690,7 @@ pub struct ExportPatternFile {
 }
 
 impl Described for ExportPatternFile {
-    const SUMMARY: &'static str = "Write a garment of the project as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it or sell it: the same file library.export writes once the garment is saved to the library (a manifest with name, kind, fabric, colour, sizes and yardage per size, a picture of the pieces, and the pattern), without adding it to the library. Kinds: tops, bottoms, dresses_and_skirts, accessories, children (default tops). Returns the written path, relative to the project folder.";
+    const SUMMARY: &'static str = "Write a garment of the project as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it or sell it: the same file library.export writes once the garment is saved to the library (a manifest with name, kind, fabric, colour, sizes and yardage per size, a picture of the pieces, and the pattern), without adding it to the library. When the garment was draped with `simulate` and has not changed since, the file also shows it in 3D on a plain body, protected (see export.gltf): simulate first, for a shop's page. Kinds: tops, bottoms, dresses_and_skirts, accessories, children (default tops). Returns the written path, relative to the project folder, and whether it has the 3D `view`.";
 }
 
 impl ActionSpec for ExportPatternFile {
@@ -704,15 +709,17 @@ impl ActionSpec for ExportPatternFile {
         };
         let path = pattern_file_path(self.path.as_deref(), &name)?;
         let out = ws.export_path(&path)?;
+        let view = viewing::latest_view(ws.dir(), project, self.garment);
         pattern_file::write_garment(
             ws.dir(),
-            ws.session().project(),
+            project,
             self.garment,
             &name,
             self.kind,
+            view.as_deref(),
             &out,
         )?;
-        Ok(json!({ "path": path }))
+        Ok(json!({ "path": path, "view": view.is_some() }))
     }
 }
 

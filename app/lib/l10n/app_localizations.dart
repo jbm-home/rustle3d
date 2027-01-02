@@ -2146,6 +2146,12 @@ abstract class L {
   /// **'DXF-AAMA (pattern software)'**
   String get exportDxf;
 
+  /// No description provided for @exportedWithoutView.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported {file}, without the 3D view: start the simulation first to include it.'**
+  String exportedWithoutView(String file);
+
   /// No description provided for @exported.
   ///
   /// In en, this message translates to:
@@ -7425,6 +7431,18 @@ abstract class L {
   /// In en, this message translates to:
   /// **'One .glb file with the pieces, colours, print and the fabric\'s relief. The best choice for Blender.'**
   String get modelGltfHint;
+
+  /// No description provided for @modelProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep the pattern out of the file'**
+  String get modelProtected;
+
+  /// No description provided for @modelProtectedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To show the garment on a web page: no flat pieces, no seams, no names. Someone skilled could still flatten the 3D shape.'**
+  String get modelProtectedHint;
 
   /// No description provided for @modelUsdHint.
   ///

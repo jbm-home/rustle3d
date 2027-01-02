@@ -1178,6 +1178,11 @@ class LEn extends L {
   String get exportDxf => 'DXF-AAMA (pattern software)';
 
   @override
+  String exportedWithoutView(String file) {
+    return 'Exported $file, without the 3D view: start the simulation first to include it.';
+  }
+
+  @override
   String exported(String file) {
     return 'Exported $file.';
   }
@@ -4387,6 +4392,13 @@ class LEn extends L {
   @override
   String get modelGltfHint =>
       'One .glb file with the pieces, colours, print and the fabric\'s relief. The best choice for Blender.';
+
+  @override
+  String get modelProtected => 'Keep the pattern out of the file';
+
+  @override
+  String get modelProtectedHint =>
+      'To show the garment on a web page: no flat pieces, no seams, no names. Someone skilled could still flatten the 3D shape.';
 
   @override
   String get modelUsdHint =>

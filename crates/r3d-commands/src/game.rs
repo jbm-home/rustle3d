@@ -47,6 +47,9 @@ pub const MAX_LODS: usize = 5;
 const CLIP_FPS: f32 = 30.0;
 /// Texels of padding around each piece in the maps.
 const PADDING: u32 = 8;
+/// The gap between two pieces in the atlas, as a share of their total
+/// side.
+const PIECE_GAP: f32 = 0.03;
 /// Size of the base-colour atlas when no normal map sets it.
 const COLOUR_SIZE: u32 = 1024;
 
@@ -492,7 +495,7 @@ fn merge(d: &Dressed<'_>) -> Vec<Merged> {
                     .extend(corners.iter().map(|t| t.map(|i| i + base)));
             }
             let side;
-            (m.atlas, side) = pack(&flats, m.positions.len());
+            (m.atlas, side) = pack(&flats, m.positions.len(), PIECE_GAP);
             m.side_mm = f64::from(side) * 1000.0;
             Some(m)
         })
@@ -521,10 +524,10 @@ fn safe_name(name: &str) -> String {
 
 /// Lay the pieces' flat shapes (pattern, m; each from vertex `start`)
 /// side by side in the unit square at one scale, upright, `v` down: rows
-/// of pieces, tallest first, a gap between them, the row width that
-/// fills the square best. Atlas coordinates of `n` vertices, and the
+/// of pieces, tallest first, `gap` (a share of their total side) between
+/// them, the row width that fills the square best. Atlas coordinates of `n` vertices, and the
 /// square's side (m).
-fn pack(flats: &[(usize, Vec<Vec2>)], n: usize) -> (Vec<Vec2>, f32) {
+pub(crate) fn pack(flats: &[(usize, Vec<Vec2>)], n: usize, gap: f32) -> (Vec<Vec2>, f32) {
     let boxes: Vec<(Vec2, Vec2)> = flats
         .iter()
         .map(|(_, pts)| {
@@ -537,7 +540,7 @@ fn pack(flats: &[(usize, Vec<Vec2>)], n: usize) -> (Vec<Vec2>, f32) {
         .iter()
         .map(|(lo, hi)| (*hi - *lo).max(Vec2::ZERO).element_product())
         .sum();
-    let gap = 0.03 * area.max(1e-6).sqrt();
+    let gap = gap * area.max(1e-6).sqrt();
     let widest = boxes.iter().map(|(lo, hi)| hi.x - lo.x).fold(0.0, f32::max);
     let all: f32 = boxes.iter().map(|(lo, hi)| hi.x - lo.x + gap).sum();
     let mut order: Vec<usize> = (0..boxes.len()).collect();
@@ -835,7 +838,7 @@ fn mesh_of(
     }
 }
 
-fn png(size: u32, rgba: Vec<u8>) -> Image3d {
+pub(crate) fn png(size: u32, rgba: Vec<u8>) -> Image3d {
     Image3d {
         bytes: r3d_io::texture::encode_png(&Texture {
             width: size,
@@ -1277,7 +1280,7 @@ mod tests {
         };
         // Two pieces drawn on top of each other on the board.
         let flats = vec![(0, square(0.0, 0.5)), (4, square(0.1, 0.3))];
-        let (uv, _) = pack(&flats, 8);
+        let (uv, _) = pack(&flats, 8, PIECE_GAP);
         assert!(
             uv.iter()
                 .all(|p| p.x >= 0.0 && p.y >= 0.0 && p.x <= 1.0 && p.y <= 1.0)

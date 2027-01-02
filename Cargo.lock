@@ -2220,6 +2220,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "r3d-listing"
+version = "27.1.2"
+dependencies = [
+ "r3d-commands",
+ "r3d-core",
+ "serde_json",
+ "tempfile",
+ "wasm-bindgen",
+ "zip",
+]
+
+[[package]]
 name = "r3d-mcp"
 version = "27.1.2"
 dependencies = [

@@ -35,7 +35,9 @@ JSON
  {"type":"export.gltf","path":"out.glb","avatar":true}]
 JSON
   target/debug/r3d run "$project" "$work/$template-export.json" >/dev/null
-  files+=("$project/out.glb")
+  target/debug/r3d export "$project" --format glb --avatar --protected --out protected.glb >/dev/null
+  target/debug/r3d export "$project" --format glb --protected --out protected-alone.glb >/dev/null
+  files+=("$project/out.glb" "$project/protected.glb" "$project/protected-alone.glb")
 done
 tee="$work/t_shirt.r3d"
 target/debug/r3d export "$tee" --format game --avatar --normal-map 256 --out game.glb >/dev/null

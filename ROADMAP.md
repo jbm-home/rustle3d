@@ -38,7 +38,7 @@ with the same crates and files (the whole path: spec 91).
 
 | | # | Milestone | What it gives | Spec |
 |:-:|---|---|---|---|
-| ⬜ | M107 | The marketplace's version | Reduced: the buyer turns the draped garment around without being given its pattern; the marketplace gets the PDF from the `.r3dp` when a product's page is created | [92](docs/specs/92-garment-viewer.md), with a go/no-go gate on the view |
+| 🔨 | M107 | The marketplace's version | Reduced: the buyer turns the draped garment around without being given its pattern; the marketplace gets the PDF from the `.r3dp` when a product's page is created. Protected export, `.r3dp` with its 3D view and listing module built 2027-01-02; the buyer's page is left, its viewer to be chosen | [92](docs/specs/92-garment-viewer.md), with a go/no-go gate on the view |
 | ⬜ | M108 | Try it in the browser | The cloth pulled, its fabric and length changed, before downloading the app | [93](docs/specs/93-online-trial.md), with a go/no-go gate |
 | ⬜ | M109 | The app in the browser | The same Flutter app over the Rust core: a trial first, then its spec | [91](docs/specs/91-core-in-the-browser.md), "The full app" |
 | ⬜ | M110 | The cloud version | Accounts and projects kept online, on top of M109; storage, costs and licence to decide | — |
@@ -353,7 +353,6 @@ From the ball gown of 2026-12-15 (B-numbers are the report's):
   at the edges (M14)
 - [ ] Anisotropic highlights for satin; the relief in the OBJ and
   game-ready exports (M43)
-- [ ] Trims in the glTF and OBJ exports (M20)
 - [ ] Game export: `MSFT_lod`, roughness or sheen maps, stitches in the
   baked textures, engines' linear blend at elbows and shoulders (M15, M34,
   M36)

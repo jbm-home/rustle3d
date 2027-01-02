@@ -879,6 +879,7 @@ mod tests {
                 [0.0, 1.0, 0.0],
                 [0.0, 0.0, 1.0],
             ],
+            normals: Vec::new(),
             uvs: Vec::new(),
             relief_uvs: Vec::new(),
             indices: vec![0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3],
@@ -892,6 +893,7 @@ mod tests {
             generator: "test".into(),
             name: "t".into(),
             pieces: Vec::new(),
+            trims: Vec::new(),
             avatar: vec![tetra()],
             materials: Vec::new(),
         };

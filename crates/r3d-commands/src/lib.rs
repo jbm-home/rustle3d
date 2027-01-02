@@ -60,6 +60,7 @@ pub mod step;
 pub mod techpack;
 pub mod templates;
 pub mod versions;
+pub mod viewing;
 pub mod workspace;
 
 pub use error::{CommandError, Invalid};

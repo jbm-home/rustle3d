@@ -1184,6 +1184,11 @@ class LFr extends L {
   String get exportDxf => 'DXF-AAMA (logiciels de patronage)';
 
   @override
+  String exportedWithoutView(String file) {
+    return '$file exporté, sans la vue 3D : lancez d’abord la simulation pour l’inclure.';
+  }
+
+  @override
   String exported(String file) {
     return 'Exporté : $file.';
   }
@@ -4419,6 +4424,13 @@ class LFr extends L {
   @override
   String get modelGltfHint =>
       'Un seul fichier .glb avec les pièces, les couleurs, l’imprimé et le relief du tissu. Le meilleur choix pour Blender.';
+
+  @override
+  String get modelProtected => 'Ne pas mettre le patron dans le fichier';
+
+  @override
+  String get modelProtectedHint =>
+      'Pour montrer le vêtement sur une page web : ni pièces à plat, ni coutures, ni noms. Une personne avertie pourrait encore mettre à plat la forme 3D.';
 
   @override
   String get modelUsdHint =>

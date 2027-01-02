@@ -21,6 +21,9 @@ class _ModelExportDialogState extends State<_ModelExportDialog> {
   ExportFormat _format = ExportFormat.glb;
   late bool _avatar = widget.hasBody;
 
+  /// Without the flat pieces, in glTF alone.
+  bool _protected = false;
+
   /// FBX is converted by the user's own Blender.
   final _blender = hasBlender();
 
@@ -106,6 +109,16 @@ class _ModelExportDialogState extends State<_ModelExportDialog> {
               onChanged: (v) => setState(() => _avatar = v),
             ),
           ],
+          if (_format == ExportFormat.glb)
+            SwitchListTile(
+              key: const ValueKey('modelProtected'),
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(l.modelProtected),
+              subtitle: Text(l.modelProtectedHint),
+              value: _protected,
+              onChanged: (v) => setState(() => _protected = v),
+            ),
           if (canMove) ...[
             const SizedBox(height: Space.s),
             Text(l.modelMovement, style: ts(fontSize: 13, color: p.text)),
@@ -182,7 +195,9 @@ class _ModelExportDialogState extends State<_ModelExportDialog> {
           onPressed: missing || badLength
               ? null
               : () => Navigator.pop(context, (
-                  _format,
+                  _format == ExportFormat.glb && _protected
+                      ? ExportFormat.glbProtected
+                      : _format,
                   _avatar,
                   motion == null
                       ? null

@@ -42,7 +42,7 @@ pub fn to_obj(scene: &Scene3d, stem: &str) -> ObjFiles {
         .collect();
     // OBJ indices are 1-based and count across the whole file.
     let (mut v0, mut vt0) = (1usize, 1usize);
-    for mesh in scene.pieces.iter().chain(&scene.avatar) {
+    for mesh in scene.meshes() {
         let has_uv = mesh.uvs.len() == mesh.positions.len() && !mesh.uvs.is_empty();
         // Writing to a String cannot fail.
         let _ = writeln!(out, "o {}", token(&mesh.name));

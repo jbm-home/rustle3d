@@ -3,7 +3,7 @@ Traduction française de user-guide.md (la source fait foi), publiée sur
 app.rustle3d.com. Elle suit le guide anglais dans le même commit ; après
 l'avoir mise à jour : ./scripts/guide-hash.sh --write (check.sh échoue tant
 que source-sha256 n'est pas le hash du guide anglais).
-source-sha256: be32c6ccb83750b5
+source-sha256: 03cfe6c9f48577d6
 -->
 
 # Guide d’utilisation de Rustle3D
@@ -1683,7 +1683,11 @@ choisissez-en un, puis où enregistrer.
   nom et son genre. Le fichier contient tout le patron, une image de ses
   pièces et ce qu’une boutique lit pour le présenter (voir la bibliothèque
   de patrons plus haut). **Importer…** dans la bibliothèque l’ajoute. Le
-  vêtement n’est pas ajouté à votre bibliothèque.
+  vêtement n’est pas ajouté à votre bibliothèque. Quand la vue 3D le montre
+  drapé, le fichier contient aussi le vêtement en 3D, sur un corps neutre,
+  pour la page d’une boutique : sans le patron, comme ci-dessous. Lancez la
+  simulation avant d’exporter ; le message de fin vous dit s’il manque. Un
+  corps que vous avez importé n’y figure pas.
 
 **Imprimer ou découper** :
 - **SVG à l’échelle 1** : un seul dessin à taille réelle, pour les
@@ -1720,11 +1724,17 @@ choisissez-en un, puis où enregistrer.
 (sections plus bas).
 
 ### Logiciels 3D
-**Exporter › Pour les logiciels 3D…** propose cinq formats :
+**Exporter › Pour les logiciels 3D…** propose cinq formats, avec les
+boutons, les fermetures fermées et les surpiqûres (sauf en STL) :
 - **glTF** : un seul fichier `.glb` avec les pièces, les couleurs,
   l’imprimé et le relief du tissu (une carte de normales et une carte de
   rugosité). Le meilleur choix pour Blender (**File › Import › glTF
-  2.0**).
+  2.0**). Activez **Ne pas mettre le patron dans le fichier** pour montrer
+  le vêtement sur une page web : le fichier n’a alors ni pièces à plat, ni
+  coutures, ni noms de pièces, et l’imprimé est dessiné à la taille d’un
+  écran, sans le relief du tissu. Cela n’empêche pas un spécialiste de
+  remettre à plat la forme 3D, à quelques millimètres près. Sans cette option, le fichier livre le
+  patron : on peut y lire ses pièces à taille réelle.
 - **USD** : le format ouvert du cinéma et des studios 3D, pour Maya,
   3ds Max, Blender et Unreal, avec les pièces, les couleurs, l’imprimé et
   le relief. Un seul fichier `.usdz` ; à l’enregistrement, choisissez le

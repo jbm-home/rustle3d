@@ -15,6 +15,7 @@
 //!   (spec 43).
 //! - `online-library <folder> [--out DIR]`: build the online pattern
 //!   catalogue from a folder of `.r3dp` files (spec 47).
+//! - `web [--out DIR]`: build what the web pages load (spec 92).
 
 mod corpus;
 mod dev;
@@ -25,6 +26,7 @@ mod makehuman_look;
 mod makehuman_shoes;
 mod online;
 mod version;
+mod web;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -57,8 +59,9 @@ fn main() -> ExitCode {
         Some("version") => version::run(&root(), rest),
         Some("corpus") => corpus::run_corpus(&root(), rest),
         Some("online-library") => online::run(&root(), rest),
+        Some("web") => web::run(&root(), rest),
         _ => Err(
-            "usage: cargo xtask <gen-docs|fetch-makehuman|run|build|version|make-help|corpus|online-library> [--release] [-- <flutter args>]"
+            "usage: cargo xtask <gen-docs|fetch-makehuman|run|build|version|make-help|corpus|online-library|web> [--release] [-- <flutter args>]"
                 .to_owned(),
         ),
     };

@@ -1182,6 +1182,11 @@ class LEs extends L {
   String get exportDxf => 'DXF-AAMA (software de patronaje)';
 
   @override
+  String exportedWithoutView(String file) {
+    return '$file exportado, sin la vista 3D: inicia antes la simulación para incluirla.';
+  }
+
+  @override
   String exported(String file) {
     return '$file exportado.';
   }
@@ -4412,6 +4417,13 @@ class LEs extends L {
   @override
   String get modelGltfHint =>
       'Un solo archivo .glb con las piezas, los colores, el estampado y el relieve de la tela. La mejor opción para Blender.';
+
+  @override
+  String get modelProtected => 'No incluir el patrón en el archivo';
+
+  @override
+  String get modelProtectedHint =>
+      'Para mostrar la prenda en una página web: sin piezas planas, costuras ni nombres. Una persona experta aún podría aplanar la forma 3D.';
 
   @override
   String get modelUsdHint =>

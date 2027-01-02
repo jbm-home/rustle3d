@@ -78,7 +78,7 @@ fn binary(data: sdf::Data) -> io::Result<Vec<u8>> {
 fn animated(layer: &Layer, scene: &Scene3d, motion: &Motion3d) -> io::Result<sdf::Data> {
     let vectors = |v: &[[f32; 3]]| Value::Vec3fVec(v.iter().map(|p| (*p).into()).collect());
     let mut data = parsed(layer)?;
-    let meshes: Vec<&Mesh3d> = scene.pieces.iter().chain(&scene.avatar).collect();
+    let meshes: Vec<&Mesh3d> = scene.meshes().collect();
     for (path, index) in &layer.meshes {
         let Some(mesh) = meshes.get(*index) else {
             continue;
@@ -190,6 +190,7 @@ fn layer(scene: &Scene3d, stem: &str) -> Layer {
         let pieces: Vec<(usize, &Mesh3d)> = scene
             .pieces
             .iter()
+            .chain(&scene.trims)
             .enumerate()
             .filter(|(_, p)| p.material == i)
             .collect();
@@ -204,7 +205,9 @@ fn layer(scene: &Scene3d, stem: &str) -> Layer {
         }
     }
     if !scene.avatar.is_empty() {
-        let parts: Vec<(usize, &Mesh3d)> = (scene.pieces.len()..).zip(&scene.avatar).collect();
+        let parts: Vec<(usize, &Mesh3d)> = (scene.pieces.len() + scene.trims.len()..)
+            .zip(&scene.avatar)
+            .collect();
         let path = format!("/{root}/{}", names.take("Avatar"));
         layer.group(&path, "Avatar", &parts, scene, &materials);
     }
@@ -222,8 +225,7 @@ struct Layer {
     out: String,
     stem: String,
     images: Vec<(String, Vec<u8>)>,
-    /// Where each mesh is, and its rank in the scene (the pieces, then
-    /// the avatar's parts).
+    /// Where each mesh is, and its rank in the scene ([`Scene3d::meshes`]).
     meshes: Vec<(String, usize)>,
 }
 

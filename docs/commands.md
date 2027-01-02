@@ -14287,7 +14287,7 @@ Export all panels as a PDF at 1:1 scale, tiled on A4/Letter pages (labelled A1, 
 
 ### `export.gltf`
 
-Export the draped garment as glTF 2.0 binary (GLB): one named node and mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline (in repeats of the garment's print, embedded as its base colour texture; 1 unit = 1 m of fabric without one), the fabric as a PBR material with KHR_materials_sheen and its relief (a normal and a metallic-roughness texture on TEXCOORD_1, in repeats of the relief along the grain); the avatar too if asked. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. Returns the written path.
+Export the draped garment as glTF 2.0 binary (GLB): one named node and mesh per piece, metres, Y up, texture coordinates from the pattern along each piece's grainline (in repeats of the garment's print, embedded as its base colour texture; 1 unit = 1 m of fabric without one), the fabric as a PBR material with KHR_materials_sheen and its relief (a normal and a metallic-roughness texture on TEXCOORD_1, in repeats of the relief along the grain); the avatar too if asked. Uses the cached drape from `simulate` if it is up to date, otherwise the starting positions, and says which. With `protected`, for a shop's page: the seams welded, no piece names, no relief, and the print baked at a screen's size through texture coordinates that do not follow the pieces; the draped surface itself can still be flattened by who sets about it. Returns the written path.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -14308,6 +14308,11 @@ Export the draped garment as glTF 2.0 binary (GLB): one named node and mesh per 
         "string",
         "null"
       ]
+    },
+    "protected": {
+      "default": false,
+      "description": "Keep the flat pieces out of the file, to show the garment without\ngiving its pattern (default false).",
+      "type": "boolean"
     }
   },
   "title": "ExportGltf",
@@ -14664,7 +14669,7 @@ Export all panels as DXF-AAMA (ASTM D6673, ASCII DXF in mm), for pattern and cut
 
 ### `export.pattern_file`
 
-Write a garment of the project as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it or sell it: the same file library.export writes once the garment is saved to the library (a manifest with name, kind, fabric, colour, sizes and yardage per size, a picture of the pieces, and the pattern), without adding it to the library. Kinds: tops, bottoms, dresses_and_skirts, accessories, children (default tops). Returns the written path, relative to the project folder.
+Write a garment of the project as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it or sell it: the same file library.export writes once the garment is saved to the library (a manifest with name, kind, fabric, colour, sizes and yardage per size, a picture of the pieces, and the pattern), without adding it to the library. When the garment was draped with `simulate` and has not changed since, the file also shows it in 3D on a plain body, protected (see export.gltf): simulate first, for a shop's page. Kinds: tops, bottoms, dresses_and_skirts, accessories, children (default tops). Returns the written path, relative to the project folder, and whether it has the 3D `view`.
 
 <details><summary>Parameters (JSON schema)</summary>
 
@@ -15730,7 +15735,7 @@ Delete a pattern of the user's library (projects it was added to keep their garm
 
 ### `library.export`
 
-Write a pattern of the user's library as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it: a manifest pattern shops read (name, kind, template, fabric, colour, size chart and sizes, yardage per size, pieces), a picture of the pieces and the pattern; library.import adds it to a library. Returns the written path, relative to the project folder.
+Write a pattern of the user's library as a pattern file (.r3dp) in the project folder (default exports/<name>.r3dp), to share it: a manifest pattern shops read (name, kind, template, fabric, colour, size chart and sizes, yardage per size, pieces), a picture of the pieces, the garment in 3D to turn around when the pattern's own project was simulated (protected, see export.gltf) and the pattern; library.import adds it to a library. Returns the written path, relative to the project folder, and whether it has the 3D `view`.
 
 <details><summary>Parameters (JSON schema)</summary>
 

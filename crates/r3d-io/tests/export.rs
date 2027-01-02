@@ -205,6 +205,24 @@ fn blank_tiles_around_the_pieces_are_not_printed() {
 }
 
 #[test]
+fn a_piece_too_large_to_print_is_refused_at_once() {
+    let huge = project(190_000.0, 190_000.0, 10.0);
+    let d = print_drawing(&huge, None, Paper::A4);
+    assert!(to_pdf(&d, Paper::A4).is_err());
+}
+
+#[test]
+fn the_pattern_is_written_once_and_shown_on_every_page() {
+    let d = pattern_drawing(&project(1000.0, 700.0, 10.0));
+    let bytes = to_pdf(&d, Paper::A4).unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    let pages = printed(&d, Paper::A4).2.len();
+    assert!(pages > 10);
+    assert_eq!(text.matches("/P1 Do").count(), pages);
+    assert_eq!(text.matches("(100 mm)").count(), 1);
+}
+
+#[test]
 fn print_layout_packs_the_pieces_without_overlap_and_prints_fewer_pages() {
     let p = two_pieces(150.0, 200.0, DVec2::new(3000.0, 0.0));
     let board = pattern_drawing(&p);

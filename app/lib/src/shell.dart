@@ -3025,7 +3025,7 @@ class _ShellState extends State<Shell> {
       ExportFormat.usd => ['usdz', movement == null ? 'usda' : 'usdc'],
       ExportFormat.svg => ['svg'],
       ExportFormat.pdfA4 || ExportFormat.pdfSingle => ['pdf'],
-      ExportFormat.glb => ['glb'],
+      ExportFormat.glb || ExportFormat.glbProtected => ['glb'],
       ExportFormat.obj => ['obj'],
       ExportFormat.stl => ['stl'],
       ExportFormat.fbx => ['fbx'],

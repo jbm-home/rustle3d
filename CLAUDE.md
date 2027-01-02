@@ -106,6 +106,7 @@ cargo fmt --all                              # format
 cargo run -p r3d-cli -- --help               # headless CLI (binary: r3d)
 cargo xtask run [--release] [-- <flutter args>]  # desktop app for this OS (or: make run / make run-release)
 cargo xtask build [--release]                # CLI + desktop app for this OS (or: make build / make build-release)
+cargo xtask web                              # what the web pages load, into target/web (spec 92)
 cargo xtask gen-docs                         # regenerate docs/commands.md (a test checks it)
 UPDATE_GOLDEN=1 cargo test -p r3d-core       # regenerate current-version golden files
 cargo bench -p r3d-sim                       # CPU solver benchmarks (docs/physics.md §7)
@@ -135,6 +136,7 @@ If `cargo` is not on `PATH`, run `source ~/.cargo/env` first.
 | `r3d-mcp`      | MCP server over the command layer (stdio or local socket)            |
 | `r3d-cli`      | `r3d` binary: scripts, simulate, export, render, `mcp`               |
 | `r3d-ffi`      | Bridge for the Flutter desktop app (`app/`): engine, views, libraries |
+| `r3d-listing`  | What the marketplace asks of a `.r3dp`, as WebAssembly (`cargo xtask web`) |
 | `r3d-web-check` | Test program: the core run as WebAssembly (`scripts/web-check.sh`)   |
 
 ## 5. Workflow

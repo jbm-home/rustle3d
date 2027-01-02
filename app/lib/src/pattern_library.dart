@@ -768,8 +768,9 @@ Future<String?> exportPatternFile(
     ],
   );
   if (to == null || !context.mounted) return null;
+  final bool shown;
   try {
-    await engine.exportPatternFile(
+    shown = await engine.exportPatternFile(
       garment: garment,
       name: name,
       kind: kind,
@@ -778,9 +779,11 @@ Future<String?> exportPatternFile(
   } on ApiError catch (e) {
     return context.mounted ? context.error(e) : null;
   }
-  return context.mounted
-      ? context.l.exported(to.path.split(RegExp(r'[/\\]')).last)
-      : null;
+  if (!context.mounted) return null;
+  final file = to.path.split(RegExp(r'[/\\]')).last;
+  return shown
+      ? context.l.exported(file)
+      : context.l.exportedWithoutView(file);
 }
 
 /// A garment (when there are several), a name and a kind: to save it to

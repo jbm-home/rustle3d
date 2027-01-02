@@ -1134,6 +1134,11 @@ class LZh extends L {
   String get exportDxf => 'DXF-AAMA（制版软件）';
 
   @override
+  String exportedWithoutView(String file) {
+    return '已导出 $file，但不含 3D 视图：请先运行模拟以包含它。';
+  }
+
+  @override
   String exported(String file) {
     return '已导出 $file。';
   }
@@ -4160,6 +4165,12 @@ class LZh extends L {
 
   @override
   String get modelGltfHint => '一个 .glb 文件，包含裁片、颜色、印花和面料纹理。Blender 的最佳选择。';
+
+  @override
+  String get modelProtected => '文件中不包含纸样';
+
+  @override
+  String get modelProtectedHint => '用于在网页上展示服装：不含平面裁片、缝线和名称。熟练的人仍可能将 3D 形状展平。';
 
   @override
   String get modelUsdHint =>

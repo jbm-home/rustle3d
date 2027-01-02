@@ -494,6 +494,9 @@ pub enum ExportFormat {
     PdfSingle,
     /// The garment as the 3D view shows it, glTF 2.0 binary.
     Glb,
+    /// The same without the flat pieces, to show the garment without
+    /// giving its pattern (spec 92).
+    GlbProtected,
     /// The garment as the 3D view shows it, or moving, OpenUSD: text
     /// (`.usda`) or binary (`.usdc`) with its images beside it, else one
     /// `.usdz` file.
@@ -2059,14 +2062,15 @@ impl Engine {
     /// Write `garment` as the pattern file (`.r3dp`, spec 41) at `path`,
     /// named `name`, of kind `kind` (`tops`, `bottoms`,
     /// `dresses_and_skirts`, `accessories`, `children`), without the
-    /// library.
+    /// library; whether it shows the garment in 3D (spec 92): the 3D view
+    /// must have it draped.
     pub fn export_pattern_file(
         &self,
         garment: String,
         name: String,
         kind: String,
         path: String,
-    ) -> Result<(), ApiError> {
+    ) -> Result<bool, ApiError> {
         let id = garment
             .parse::<r3d_core::GarmentId>()
             .map_err(|_| ApiError::new("malformed", format!("not a garment: {garment}")))?;
@@ -2075,9 +2079,11 @@ impl Engine {
                 .map_err(|_| ApiError::new("malformed", format!("not a kind: {kind}")))?;
         self.long("export", |_| {
             // A copy: the marker of every size is laid out without the lock.
-            let (dir, project) = {
+            let (dir, project, view) = {
                 let ws = self.workspace()?;
-                (ws.dir().to_path_buf(), ws.session().project().clone())
+                let project = ws.session().project();
+                let view = self.garment_view(&ws, id)?;
+                (ws.dir().to_path_buf(), project.clone(), view)
             };
             r3d_commands::pattern_file::write_garment(
                 &dir,
@@ -2085,10 +2091,48 @@ impl Engine {
                 id,
                 &name,
                 kind,
+                view.as_deref(),
                 std::path::Path::new(&path),
             )
-            .map_err(err)
+            .map_err(err)?;
+            Ok(view.is_some())
         })
+    }
+
+    /// `garment` in 3D for its pattern file (spec 92), as the 3D view shows
+    /// it; `None` when it is not draped there.
+    fn garment_view(
+        &self,
+        ws: &Workspace,
+        garment: r3d_core::GarmentId,
+    ) -> Result<Option<Vec<u8>>, ApiError> {
+        let project = ws.session().project();
+        let Some(now) = self.sim()?.as_ref().map(|t| t.latest()) else {
+            return Ok(None);
+        };
+        let form = self.form_now(FormKey::of(project))?;
+        let cloth = self.cloth.lock().map_err(|_| poisoned())?;
+        let Some(drape) = cloth
+            .as_ref()
+            .filter(|d| now.loaded && now.positions.len() == d.scene.particles.len())
+        else {
+            return Ok(None);
+        };
+        let animation = self.animation.lock().map_err(|_| poisoned())?.clone();
+        let body = form
+            .as_deref()
+            .map(|f| f.posed(animation.as_ref(), now.time));
+        let moment = r3d_commands::viewing::Moment {
+            drape,
+            positions: &now.positions,
+            form: form.as_deref(),
+            body: body.as_deref(),
+            time: now.time,
+        };
+        let looks = self.looks_of(project, ws.dir())?;
+        Ok(r3d_commands::viewing::view(
+            project, garment, &moment, &looks,
+        ))
     }
 
     fn export_to(&self, format: ExportFormat, path: &str, avatar: bool) -> Result<(), ApiError> {
@@ -2118,6 +2162,7 @@ impl Engine {
                     dxf.into_bytes()
                 }
                 ExportFormat::Glb
+                | ExportFormat::GlbProtected
                 | ExportFormat::Usd
                 | ExportFormat::Obj
                 | ExportFormat::Stl
@@ -2150,7 +2195,12 @@ impl Engine {
                         .filter(|_| avatar)
                         .map(|f| f.posed(animation.as_ref(), time));
                     let looks = self.looks_of(project, ws.dir())?;
-                    let scene = drape::scene3d(
+                    let make = if format == ExportFormat::GlbProtected {
+                        r3d_commands::viewing::protected_scene
+                    } else {
+                        drape::scene3d
+                    };
+                    let scene = make(
                         project,
                         drape,
                         &positions,
